@@ -109,12 +109,14 @@ private struct FlightPath: View {
 struct ImageCard: View {
     let payload: ImagePayload
     @State private var showsFull = false
+    @State private var loadedSize: CGSize?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            RemoteImage(url: payload.url)
-                .aspectRatio(payload.aspect ?? 4 / 3, contentMode: .fit)
+            Color.clear
+                .aspectRatio(ImageFrame.ratio(declared: payload.aspect, loaded: loadedSize), contentMode: .fit)
                 .frame(maxWidth: .infinity)
+                .overlay { RemoteImage(url: payload.url, onLoad: { loadedSize = $0.size }) }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
                 .onTapGesture { showsFull = true }
