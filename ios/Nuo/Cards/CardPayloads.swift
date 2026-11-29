@@ -135,15 +135,32 @@ struct MediaPayload: Hashable {
     var symbol: String?
 }
 
+/// Where a value stands against its target: in it, behind, or off it.
+enum CardTone: Hashable {
+    case good, warn, bad
+
+    init?(_ raw: String?) {
+        switch raw?.lowercased() {
+        case "good", "ok", "green", "success": self = .good
+        case "warn", "warning", "orange", "late": self = .warn
+        case "bad", "red", "alert", "danger": self = .bad
+        default: return nil
+        }
+    }
+}
+
 struct MetricItem: Hashable {
     var label: String
     var value: String
+    var detail: String?
+    var tone: CardTone?
 }
 
 struct MetricsPayload: Hashable {
     var title: String?
     var symbol: String?
     var items: [MetricItem]
+    var caption: String?
 }
 
 struct ChartPointPayload: Hashable {
@@ -151,14 +168,89 @@ struct ChartPointPayload: Hashable {
     var value: Double
 }
 
+struct ChartSeriesPayload: Hashable {
+    var name: String?
+    var points: [ChartPointPayload]
+}
+
+/// A target range drawn behind the values; a single target has `low == high`.
+struct ChartBand: Hashable {
+    var low: Double
+    var high: Double
+}
+
 struct ChartPayload: Hashable {
+    static let maxSeries = 3
+
     var title: String?
     var symbol: String?
     var unit: String?
-    /// "bar" (default) or "line".
+    /// "bar" (default), "line" or "area".
     var style: String?
-    var points: [ChartPointPayload]
+    var series: [ChartSeriesPayload]
     var average: Double?
+    var target: ChartBand?
+    var caption: String?
+
+    var isLine: Bool { ["line", "area"].contains((style ?? "bar").lowercased()) }
+
+    /// Every x label once, a label only some series give placed right after the one it follows there: a day the
+    /// first series skips must not move to the end of the axis.
+    var labels: [String] {
+        var merged: [String] = []
+        for series in series {
+            var previous: Int?
+            for point in series.points {
+                if let index = merged.firstIndex(of: point.label) {
+                    previous = index
+                } else {
+                    let index = previous.map { $0 + 1 } ?? 0
+                    merged.insert(point.label, at: index)
+                    previous = index
+                }
+            }
+        }
+        return merged
+    }
+
+    /// Bars grow from zero. A line keeps to its values (a weight between 76 and 79 kg drawn from zero is flat),
+    /// unless they already come close to zero.
+    var yDomain: ClosedRange<Double> {
+        var values = series.flatMap(\.points).map(\.value)
+        if let target { values += [target.low, target.high] }
+        if let average { values.append(average) }
+        guard var low = values.min(), var high = values.max() else { return 0...1 }
+        if !isLine || (low >= 0 && low < high * 0.35) { low = min(low, 0) }
+        if high == low { high = low + max(abs(low) * 0.1, 1) }
+        let pad = (high - low) * 0.08
+        return (low == 0 ? 0 : low - pad)...(high + pad)
+    }
+}
+
+/// At most `limit` labels spread from the first to the last, for an axis that can't fit them all.
+enum ChartAxis {
+    static func labels(_ all: [String], limit: Int) -> [String] {
+        guard all.count > limit, limit >= 2 else { return all }
+        let step = Double(all.count - 1) / Double(limit - 1)
+        return (0..<limit).map { all[Int((Double($0) * step).rounded())] }
+    }
+}
+
+struct RingItem: Hashable {
+    var label: String
+    var value: Double
+    var target: Double
+    var unit: String?
+
+    var progress: Double { target > 0 ? value / target : 0 }
+}
+
+struct RingsPayload: Hashable {
+    static let maxItems = 4
+
+    var title: String?
+    var items: [RingItem]
+    var caption: String?
 }
 
 struct NowPlayingPayload: Hashable {
@@ -362,6 +454,7 @@ indirect enum ResponseBlock: Hashable {
     case media(MediaPayload)
     case metrics(MetricsPayload)
     case chart(ChartPayload)
+    case rings(RingsPayload)
     case nowPlaying(NowPlayingPayload)
     case photos(PhotosPayload)
     case image(ImagePayload)
