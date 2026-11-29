@@ -1,0 +1,135 @@
+# Nuo
+
+Your personal assistant, on your own server, in your pocket.
+
+Nuo is a self-hosted personal assistant: a gateway that runs agents (Claude Code, Codex, Grok, Gemini) on a machine
+you own, with native iPhone, Mac and Apple Watch apps to talk to them. Each agent becomes a bot with its own instructions, memory
+and tools; around them, Nuo keeps your calendar, reminders, documents and data in one place that your bots can read
+and update.
+
+[![Nuo demo: chat with a bot on iPhone, then the Mac app](docs/media/nuo-demo.gif)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4)
+
+Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
+
+<p>
+  <img src="docs/media/iphone-session.png" alt="A run recap card with pace, heart rate zones and laps on iPhone" width="220">
+  <img src="docs/media/iphone-drink.png" alt="A scanned drink with its score card on iPhone" width="220">
+  <img src="docs/media/iphone-home.png" alt="A home card with an open window alert and room readings from Home Assistant on iPhone" width="220">
+</p>
+<p>
+  <img src="docs/media/mac-chat.png" alt="A conversation in the Mac app" width="670">
+  <img src="docs/media/mac-dashboard.png" alt="A dashboard in the Mac app" width="670">
+  <img src="docs/media/mac-docs.png" alt="A Markdown document in the Mac app" width="670">
+</p>
+
+## Features
+
+- **Bots on real agents.** Chat with Claude Code, Codex, Grok or Gemini running on your server, with streaming
+  answers, tool calls you approve from the phone, slash commands, attachments and rich cards.
+- **Native apps.** SwiftUI apps for iPhone, Mac and Apple Watch, with widgets, a share extension, dictation and
+  meeting transcription, Face ID lock.
+- **Calendar and booking.** One merged agenda of every calendar on your devices, event creation, travel time alerts,
+  and public booking pages for others to pick a slot.
+- **Reminders, projects and places.** Time and location reminders, areas and projects, pushed by the gateway.
+- **Documents and data.** A git-backed Markdown workspace with a rich editor, typed collections in SQLite with full
+  history, and dashboards built from SQL.
+- **Scheduled tasks.** Prompts and commands that run on a schedule and report back.
+- **Shared browser.** A persistent Chrome on the server that your agents drive and you watch live from the app.
+- **Health and workouts.** Bots read Apple Health on the iPhone at the moment of the question and put structured
+  sessions on the Apple Watch.
+- **Profiles.** A few friends can share one gateway, each isolated in their own profile and Linux user.
+- **Security first.** Device keys in the Secure Enclave, short bound tokens, TOTP enrolment, network zones,
+  step-up with Face ID for dangerous actions ([security model](docs/security.md)).
+
+## How it works
+
+```
+ iPhone / Mac / Watch apps ──HTTPS + WebSocket──▶ gateway (Bun, TypeScript) ──ACP──▶ agent CLIs
+                                                    │                              (Claude Code, Codex, Grok, Gemini)
+                                                    ├── SQLite: conversations, devices, data, calendar mirror
+                                                    ├── git: Markdown documents
+                                                    └── MCP server: lets bots use reminders, calendar, data, devices
+```
+
+The gateway is the only thing the apps talk to. It runs the agents through the
+[Agent Client Protocol](https://agentclientprotocol.com), stores everything on your machine, and sends push
+notifications through APNs. Reach it on your local network, through a VPN, or through a tunnel.
+
+## Install
+
+You download the apps and install only the gateway, on a machine of yours. No Xcode, no Apple developer account.
+
+### Apps
+
+| Device | Where |
+|---|---|
+| iPhone and Apple Watch | App Store (coming soon) |
+| Mac | Mac App Store (coming soon) |
+
+Until they are published, build them from source ([docs/development.md](docs/development.md)).
+
+### Gateway
+
+On a Debian or Ubuntu machine, or a Mac, as the user that will own the gateway:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mbenaiss/nuo/main/install.sh | bash
+```
+
+It asks a few questions (each with a default), shows every `sudo` command before running it, then installs Bun and
+the missing packages, runs the gateway as a service (systemd user service on Linux, launchd agent on macOS), enrols
+the 2FA second factor and prints a pairing code. Run it again to update. `bash -s -- --yes` accepts every default,
+`--dry-run` shows the plan without changing anything, `--uninstall` removes it. Options, forks and what it changes:
+[docs/install.md](docs/install.md#one-line-install).
+
+**With a coding agent.** [docs/install-with-an-agent.md](docs/install-with-an-agent.md) holds a prompt to paste into
+Claude Code, Codex, Gemini CLI or another coding agent, which then installs the gateway for you on this machine or
+on a server over ssh, and reports what it did.
+
+### Sign in to an agent
+
+Nuo drives the agent CLIs you already use, with your own account: log in to at least one on the gateway machine
+(`claude` then `/login`, `codex login`, `agy` or `grok`). The installer lists the ones it found and how to install
+the missing ones.
+
+### Pair
+
+Open the app on the same network as the gateway and type the gateway URL, the profile `owner`, the pairing code and
+the code of your authenticator app. Step by step, and how to reach the gateway away from home:
+[docs/getting-started.md](docs/getting-started.md).
+
+## Documentation
+
+| Topic | |
+|---|---|
+| [Getting started](docs/getting-started.md) | the apps, the gateway, signing in to an agent, pairing |
+| [Server install](docs/install.md) | one-line install, network, push, upgrade, backup, move, uninstall |
+| [Install with an agent](docs/install-with-an-agent.md) | a prompt for a coding agent that installs Nuo for you |
+| [Private overlay](docs/private-overlay.md) | keep your own bots, tools and collections out of the repository |
+| [Security model](docs/security.md) | threat model and the layers that answer it |
+| [Profiles](docs/profiles.md) | sharing a gateway with friends |
+| [Development](docs/development.md) | building the apps, demo mode, a gateway from your checkout |
+| [Distribution](docs/distribution.md) | Ad Hoc iPhone builds and notarized Mac builds of your own |
+| [Protocol](docs/protocol.md) | REST and WebSocket API between apps and gateway |
+| [Files on the gateway](docs/layout.md) | what lives where under `~/nuo` |
+| [Data](docs/data.md), [Documents](docs/documents.md), [Calendar](docs/calendar.md), [Health](docs/health.md) | feature references |
+
+## Repository layout
+
+| Folder | What |
+|---|---|
+| `gateway/` | Bun/TypeScript gateway: bots, agents, profiles, auth, schedules, data |
+| `ios/` | SwiftUI apps (iPhone, Mac, Watch, widgets, share extension) and the document editor |
+| `scripts/`, `deploy/` | install, deploy, backup and host setup |
+| `docs/` | documentation |
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and
+[docs/development.md](docs/development.md) to build the apps and run a gateway from your checkout. Report security
+issues privately as
+described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

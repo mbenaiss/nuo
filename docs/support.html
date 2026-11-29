@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuo: Support</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<p class="nav"><a href="./">Nuo</a> · <a href="privacy.html">Privacy</a> · <a href="#fr">Français</a></p>
+
+<h1>Support</h1>
+
+<h2>Getting started</h2>
+<ol>
+<li>Install the gateway on a server you control: <a href="https://github.com/mbenaiss/nuo/blob/main/docs/getting-started.md">getting started</a>.</li>
+<li>Sign the gateway in to an AI agent (Claude, Codex or Gemini) with your own account.</li>
+<li>Open Nuo, enter your gateway's address, a pairing code and your two-factor code.</li>
+</ol>
+<p>No gateway yet? Tap <strong>Try the Demo</strong> on the first screen to explore the app with made-up data. Leave it from Settings.</p>
+
+<h2>Common questions</h2>
+<p><strong>The app says it cannot reach the gateway.</strong> Check that the address is right and that the gateway runs (<code>systemctl --user status nuo-gateway</code>). From outside your network the gateway needs a public address, for example through a tunnel: see <a href="https://github.com/mbenaiss/nuo/blob/main/docs/install.md">install</a>.</p>
+<p><strong>Notifications do not arrive.</strong> Allow them in Settings › Notifications › Nuo. Your gateway sends them through the push relay unless you turned it off: see <a href="https://github.com/mbenaiss/nuo/blob/main/docs/push-relay.md">push relay</a>.</p>
+<p><strong>The pairing code is refused.</strong> Codes last 10 minutes and work once. Create a new one on the gateway.</p>
+
+<h2>Contact</h2>
+<p>Report a problem or ask a question in <a href="https://github.com/mbenaiss/nuo/issues">GitHub issues</a>. Please never paste pairing codes, two-factor codes or keys there.</p>
+
+<hr>
+
+<h1 id="fr">Assistance</h1>
+
+<h2>Pour commencer</h2>
+<ol>
+<li>Installe la passerelle sur un serveur à toi : <a href="https://github.com/mbenaiss/nuo/blob/main/docs/getting-started.md">premiers pas</a>.</li>
+<li>Connecte la passerelle à un agent IA (Claude, Codex ou Gemini) avec ton propre compte.</li>
+<li>Ouvre Nuo, saisis l'adresse de ta passerelle, un code d'association et ton code à deux facteurs.</li>
+</ol>
+<p>Pas encore de passerelle ? Touche <strong>Essayer la démo</strong> sur le premier écran pour découvrir l'app avec des données inventées. Tu la quittes depuis Réglages.</p>
+
+<h2>Questions fréquentes</h2>
+<p><strong>L'app ne joint pas la passerelle.</strong> Vérifie l'adresse et que la passerelle tourne (<code>systemctl --user status nuo-gateway</code>). Hors de chez toi, elle a besoin d'une adresse publique, par exemple via un tunnel : voir <a href="https://github.com/mbenaiss/nuo/blob/main/docs/install.md">installation</a>.</p>
+<p><strong>Les notifications n'arrivent pas.</strong> Autorise-les dans Réglages › Notifications › Nuo. Ta passerelle les envoie par le relais, sauf si tu l'as coupé : voir <a href="https://github.com/mbenaiss/nuo/blob/main/docs/push-relay.md">relais push</a>.</p>
+<p><strong>Le code d'association est refusé.</strong> Un code dure 10 minutes et ne sert qu'une fois. Crée-en un nouveau sur la passerelle.</p>
+
+<h2>Contact</h2>
+<p>Signale un problème ou pose une question dans les <a href="https://github.com/mbenaiss/nuo/issues">issues GitHub</a>. N'y colle jamais de code d'association, de code à deux facteurs ni de clé.</p>
+</main>
+</body>
+</html>

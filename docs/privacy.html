@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuo: Privacy Policy</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<p class="nav"><a href="./">Nuo</a> · <a href="support.html">Support</a> · <a href="#fr">Français</a></p>
+
+<h1>Privacy Policy</h1>
+<p class="meta">Applies to the Nuo apps for iPhone, iPad, Apple Watch and Mac. Last updated: November 29, 2026.</p>
+
+<h2>The short version</h2>
+<p>Nuo is the app side of a gateway you install and run on your own server. Your conversations, files, memories and settings live on that gateway, not with us. We run no account system, no analytics, no advertising and no tracking, and we do not sell or share anything about you.</p>
+
+<h2>Where your data goes</h2>
+<ul>
+<li><strong>Your gateway.</strong> The app talks only to the gateway you pair it with. Messages, photos, voice recordings, documents and the answers you ask for (calendar, location, health, weather) are sent to that gateway, which you or your organization operate. Its operator decides how it is stored and kept.</li>
+<li><strong>The AI agents you choose.</strong> Your gateway forwards your requests to the AI agents you sign it in to (for example Claude, Codex or Gemini), under your own account with that provider. Their privacy policy applies to what they receive. Nuo never sends your data to an AI provider you did not set up.</li>
+<li><strong>Push notifications.</strong> Apple only delivers notifications for the App Store apps when they are signed with our key. When your gateway has no key of its own, it sends each notification through our push relay, which forwards it to Apple and answers with Apple's verdict. The relay sees the device token and the notification content while it delivers it. It stores neither and logs no notification content. It keeps per-token and per-address counters in memory, for one hour, to limit abuse. The relay runs behind Cloudflare, which processes the connection. You can turn the relay off with <code>NUO_PUSH_RELAY_URL=off</code> on your gateway, or use your own Apple key.</li>
+<li><strong>Apple services.</strong> Voice is transcribed on the device unless you choose transcription by your gateway. Weather comes from Apple WeatherKit. Crash reports reach us only if you opt in to share them with developers in your device settings.</li>
+<li><strong>Open Food Facts.</strong> When a bot shows a food product, the app looks up its barcode in the public Open Food Facts database. Only the barcode is sent.</li>
+<li><strong>Links you open.</strong> Pictures and links in a conversation that point to another website are loaded from that website.</li>
+</ul>
+
+<h2>Permissions</h2>
+<p>Each permission is asked only when you use the feature, and you can turn it off at any time in Settings.</p>
+<ul>
+<li><strong>Health:</strong> read only when you ask a bot about your activity, sleep, workouts or weight. Nothing is written to Health, nothing is kept by the app, and only the answer goes to your gateway. Health data is never used for advertising or sold.</li>
+<li><strong>Location:</strong> read when a request needs it (where am I, weather here, directions, location reminders). Nuo does not track your location.</li>
+<li><strong>Calendars:</strong> shown in the app, and read or changed by your bots only within the limits you set in Settings › Bot Access.</li>
+<li><strong>Microphone, speech recognition, camera, photos:</strong> used when you talk to a bot, record a meeting or send a picture. Meeting recordings are temporary files, deleted once transcribed.</li>
+<li><strong>Face ID:</strong> handled by iOS. The app only learns whether it succeeded.</li>
+<li><strong>Local network:</strong> to reach your gateway on your network.</li>
+</ul>
+
+<h2>On your device</h2>
+<p>The app keeps its pairing key in the Keychain and a cache of recent conversations so it opens quickly. Unpairing, or deleting the app, removes them.</p>
+
+<h2>The demo</h2>
+<p>“Try the Demo” runs entirely on the device with made-up data. Nothing is sent anywhere.</p>
+
+<h2>Children</h2>
+<p>Nuo is not directed at children and collects nothing from anyone.</p>
+
+<h2>Changes and contact</h2>
+<p>Changes to this policy are published on this page and in the project's history on GitHub. For questions, open an issue at <a href="https://github.com/mbenaiss/nuo/issues">github.com/mbenaiss/nuo/issues</a>.</p>
+
+<hr>
+
+<h1 id="fr">Politique de confidentialité</h1>
+<p class="meta">S'applique aux apps Nuo pour iPhone, iPad, Apple Watch et Mac. Dernière mise à jour : 29 novembre 2026.</p>
+
+<h2>En bref</h2>
+<p>Nuo est l'app d'une passerelle que tu installes sur ton propre serveur. Tes conversations, fichiers, souvenirs et réglages restent sur cette passerelle, pas chez nous. Pas de compte chez nous, pas de statistiques d'usage, pas de publicité, pas de pistage, et rien n'est vendu ni partagé.</p>
+
+<h2>Où vont tes données</h2>
+<ul>
+<li><strong>Ta passerelle.</strong> L'app ne parle qu'à la passerelle à laquelle tu l'as associée. Messages, photos, voix, documents et les réponses que tu demandes (agenda, position, santé, météo) vont à cette passerelle, que toi ou ton organisation exploitez. C'est elle qui décide de leur conservation.</li>
+<li><strong>Les agents IA que tu choisis.</strong> Ta passerelle transmet tes demandes aux agents IA auxquels tu l'as connectée (par exemple Claude, Codex ou Gemini), avec ton propre compte chez ce fournisseur. Sa politique de confidentialité s'applique à ce qu'il reçoit. Nuo n'envoie jamais tes données à un fournisseur que tu n'as pas configuré.</li>
+<li><strong>Notifications.</strong> Apple ne livre les notifications des apps de l'App Store que si elles sont signées avec notre clé. Quand ta passerelle n'a pas sa propre clé, elle envoie chaque notification par notre relais, qui la transmet à Apple et renvoie la réponse d'Apple. Le relais voit le jeton de l'appareil et le contenu de la notification le temps de la livrer, n'en garde aucun et ne journalise aucun contenu. Il garde en mémoire, pendant une heure, des compteurs par jeton et par adresse pour limiter les abus. Il passe par Cloudflare, qui traite la connexion. Tu peux couper le relais avec <code>NUO_PUSH_RELAY_URL=off</code> sur ta passerelle, ou utiliser ta propre clé Apple.</li>
+<li><strong>Services d'Apple.</strong> La voix est transcrite sur l'appareil, sauf si tu choisis la transcription par ta passerelle. La météo vient d'Apple WeatherKit. Les rapports de plantage ne nous parviennent que si tu acceptes de les partager avec les développeurs dans les réglages de l'appareil.</li>
+<li><strong>Open Food Facts.</strong> Quand un bot affiche un produit alimentaire, l'app cherche son code-barres dans la base publique Open Food Facts. Seul le code-barres est envoyé.</li>
+<li><strong>Liens que tu ouvres.</strong> Les images et liens d'une conversation qui pointent vers un autre site sont chargés depuis ce site.</li>
+</ul>
+
+<h2>Autorisations</h2>
+<p>Chaque autorisation n'est demandée qu'au moment où tu utilises la fonction, et se retire à tout moment dans Réglages.</p>
+<ul>
+<li><strong>Santé :</strong> lue seulement quand tu interroges un bot sur ton activité, ton sommeil, tes séances ou ton poids. Rien n'est écrit dans Santé, rien n'est gardé par l'app, et seule la réponse part vers ta passerelle. Jamais utilisée pour de la publicité ni vendue.</li>
+<li><strong>Position :</strong> lue quand une demande en a besoin (où suis-je, météo ici, itinéraire, rappels de lieu). Nuo ne suit pas tes déplacements.</li>
+<li><strong>Calendriers :</strong> affichés dans l'app, lus ou modifiés par tes bots dans les limites fixées dans Réglages › Accès des bots.</li>
+<li><strong>Micro, reconnaissance vocale, appareil photo, photos :</strong> quand tu parles à un bot, enregistres une réunion ou envoies une image. Les enregistrements de réunion sont des fichiers temporaires, supprimés une fois transcrits.</li>
+<li><strong>Face ID :</strong> géré par iOS, l'app sait seulement si c'est réussi.</li>
+<li><strong>Réseau local :</strong> pour joindre ta passerelle sur ton réseau.</li>
+</ul>
+
+<h2>Sur ton appareil</h2>
+<p>L'app garde sa clé d'association dans le trousseau et un cache des conversations récentes pour s'ouvrir vite. Les dissocier ou supprimer l'app les efface.</p>
+
+<h2>La démo</h2>
+<p>« Essayer la démo » tourne entièrement sur l'appareil avec des données inventées. Rien n'est envoyé.</p>
+
+<h2>Enfants</h2>
+<p>Nuo ne s'adresse pas aux enfants et ne collecte rien sur personne.</p>
+
+<h2>Modifications et contact</h2>
+<p>Les modifications sont publiées sur cette page et dans l'historique du projet sur GitHub. Pour toute question, ouvre une issue sur <a href="https://github.com/mbenaiss/nuo/issues">github.com/mbenaiss/nuo/issues</a>.</p>
+</main>
+</body>
+</html>
