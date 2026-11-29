@@ -931,6 +931,10 @@ attachment is also kept in media and returned with a `url` in the persisted mess
 Assistant text may contain card lines (LocalAI convention): a line `::<kind> {json}` on its own,
 e.g. `::weather {...}`, `::flight {...}`, `::image {"url": "/api/media/abc.png", "caption": "…"}`,
 `::place {...}`, `::chart {...}`, `::callout {...}`, `::facts {...}`. Unknown kinds render as text.
+`::chart` takes up to 3 series (`points` of `{x, y}`, or `x_labels` with `values`, `null` for a gap), a target band
+(`target_min`/`target_max`) or line (`target`), an `average` and a `caption`. `::metrics {title, items: [{label,
+value, sub?, tone?}], caption?}` shows big figures, `tone` good, warn or bad coloring each against its target.
+`::rings {title, items: [{label, value, target, unit?}]}` draws up to 4 progress rings.
 `::product {barcode, portion_g?}` is a food (the app reads Open Food Facts), `::cosmetic {barcode, name, brand?,
 image?, score?, verdict, counts, flagged: [{name, risk}]}` a cosmetic (tap: `GET /api/scan/:code?kind=cosmetic`),
 `::parcel {id, number, label?, carrier?, status, statusLabel, lastEvent?, lastEventAt?, eta?, url, events}` a parcel.

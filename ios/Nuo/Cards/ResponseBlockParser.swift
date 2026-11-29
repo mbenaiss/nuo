@@ -391,6 +391,82 @@ enum ResponseBlockParser {
         return []
     }
 
+    private static func metricItems(_ value: Any?) -> [MetricItem] {
+        guard let objects = value as? [[String: Any]] else {
+            return pairs(value).map { MetricItem(label: $0.0, value: $0.1) }
+        }
+        return objects.compactMap { entry in
+            let e = Fields(json: entry)
+            guard let label = e.string("label", "key", "name"), let value = e.string("value") else { return nil }
+            return MetricItem(label: label, value: value, detail: e.string("sub", "detail", "hint"), tone: CardTone(e.string("tone", "status")))
+        }
+    }
+
+    /// Reads both the card's own shape (`series[].points` of `{x, y}`) and the one the chart tools take
+    /// (`x_labels` with `series[].values`, `null` for a missing day).
+    private static func chart(_ json: [String: Any]) -> ChartPayload? {
+        let f = Fields(json: json)
+        let labels = (json["x_labels"] ?? json["labels"]) as? [Any]
+        var rawSeries = json["series"] as? [[String: Any]] ?? []
+        if rawSeries.isEmpty, json["points"] != nil || json["values"] != nil { rawSeries = [json] }
+        let series = rawSeries.compactMap { entry -> ChartSeriesPayload? in
+            let points = chartPoints(entry["points"]) ?? chartPoints(values: entry["values"], labels: labels) ?? []
+            guard !points.isEmpty else { return nil }
+            return ChartSeriesPayload(name: Fields(json: entry).string("name", "label"), points: points)
+        }
+        let payload = ChartPayload(
+            title: f.string("title"), symbol: f.string("symbol", "icon"), unit: f.string("unit"), style: f.string("type", "style"),
+            series: Array(series.prefix(ChartPayload.maxSeries)), average: f.double("average", "avg"),
+            target: chartBand(json), caption: f.string("caption"))
+        return payload.labels.count >= 2 ? payload : nil
+    }
+
+    private static func chartPoints(_ value: Any?) -> [ChartPointPayload]? {
+        if let raw = value as? [[String: Any]] {
+            return raw.compactMap { entry in
+                let e = Fields(json: entry)
+                guard let label = e.string("label", "l", "x"), let value = e.double("value", "v", "y"), value.isFinite else { return nil }
+                return ChartPointPayload(label: label, value: value)
+            }
+        }
+        if let raw = value as? [[Any]] {
+            return raw.compactMap { pair in
+                guard pair.count >= 2 else { return nil }
+                let value = (pair[1] as? NSNumber)?.doubleValue ?? Double("\(pair[1])")
+                guard let value, value.isFinite else { return nil }
+                return ChartPointPayload(label: "\(pair[0])", value: value)
+            }
+        }
+        return nil
+    }
+
+    private static func chartPoints(values: Any?, labels: [Any]?) -> [ChartPointPayload]? {
+        guard let values = values as? [Any], let labels else { return nil }
+        return zip(labels, values).compactMap { label, value in
+            guard let value = (value as? NSNumber)?.doubleValue, value.isFinite else { return nil }
+            return ChartPointPayload(label: "\(label)", value: value)
+        }
+    }
+
+    private static func chartBand(_ json: [String: Any]) -> ChartBand? {
+        let f = Fields(json: json)
+        var low = f.double("target_min", "targetMin")
+        var high = f.double("target_max", "targetMax")
+        let range = json["target"] ?? json["band"]
+        if let range = range as? [String: Any] {
+            let r = Fields(json: range)
+            low = low ?? r.double("min", "low", "from")
+            high = high ?? r.double("max", "high", "to")
+        } else if let range = range as? [NSNumber], range.count == 2 {
+            low = low ?? range[0].doubleValue
+            high = high ?? range[1].doubleValue
+        } else if let single = f.double("target") {
+            low = low ?? single
+        }
+        guard let first = low ?? high, let second = high ?? low, first.isFinite, second.isFinite else { return nil }
+        return ChartBand(low: min(first, second), high: max(first, second))
+    }
+
     private static func degrees(_ value: String?) -> String? {
         guard let value, !value.isEmpty else { return nil }
         if value.contains("°") { return value }
@@ -535,30 +611,23 @@ enum ResponseBlockParser {
             guard let title = f.string("title") else { return nil }
             return .media(MediaPayload(title: title, subtitle: f.string("subtitle", "description"), url: f.string("url"), symbol: f.string("symbol")))
 
-        case "metrics":
-            let items = pairs(json["items"]).map { MetricItem(label: $0.0, value: $0.1) }
+        case "metrics", "stats":
+            let items = metricItems(json["items"] ?? json["stats"])
             guard !items.isEmpty else { return nil }
-            return .metrics(MetricsPayload(title: f.string("title"), symbol: f.string("symbol", "icon"), items: items))
+            return .metrics(MetricsPayload(title: f.string("title"), symbol: f.string("symbol", "icon"), items: items, caption: f.string("caption", "footer")))
 
         case "chart", "graph", "trend":
-            var points: [ChartPointPayload] = []
-            let series = (json["series"] as? [[String: Any]])?.first
-            if let raw = (series?["points"] ?? json["points"]) as? [[String: Any]] {
-                points = raw.compactMap { entry in
-                    let e = Fields(json: entry)
-                    guard let label = e.string("label", "l", "x"), let value = e.double("value", "v", "y"), value.isFinite else { return nil }
-                    return ChartPointPayload(label: label, value: value)
-                }
-            } else if let raw = (series?["points"] ?? json["points"]) as? [[Any]] {
-                points = raw.compactMap { pair in
-                    guard pair.count >= 2 else { return nil }
-                    let value = (pair[1] as? NSNumber)?.doubleValue ?? Double("\(pair[1])")
-                    guard let value, value.isFinite else { return nil }
-                    return ChartPointPayload(label: "\(pair[0])", value: value)
-                }
+            return chart(json).map(ResponseBlock.chart)
+
+        case "rings", "progress":
+            let items = ((json["items"] ?? json["rings"]) as? [[String: Any]] ?? []).compactMap { entry -> RingItem? in
+                let e = Fields(json: entry)
+                guard let label = e.string("label", "name"), let value = e.double("value", "current"), value.isFinite,
+                      let target = e.double("target", "goal", "max"), target.isFinite, target > 0 else { return nil }
+                return RingItem(label: label, value: value, target: target, unit: e.string("unit"))
             }
-            guard points.count >= 2 else { return nil }
-            return .chart(ChartPayload(title: f.string("title"), symbol: f.string("symbol", "icon"), unit: f.string("unit"), style: f.string("type", "style"), points: points, average: f.double("average", "avg")))
+            guard !items.isEmpty else { return nil }
+            return .rings(RingsPayload(title: f.string("title"), items: Array(items.prefix(RingsPayload.maxItems)), caption: f.string("caption")))
 
         case "nowplaying", "music", "track":
             guard let title = f.string("title", "track", "name") else { return nil }

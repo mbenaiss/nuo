@@ -16,8 +16,11 @@ keep one or two sentences of context around it:
 - product identified by its barcode → \`::product\` for a food, \`::cosmetic\` for a cosmetic (mandatory, never copy
   its nutrition facts or its ingredient list); parcel → \`::parcel\`;
 - weather → \`::weather\`; flight → \`::flight\`; address, restaurant, place → \`::place\`;
-- summary, recap, key figures → \`::facts\`;
-- trend or series of values (steps, weight, sleep over several days) → \`::chart\`;
+- summary, recap → \`::facts\`; a few big figures, each on or off its target → \`::metrics\`;
+- trend or series of values (steps, weight, sleep over several days) → \`::chart\`, with its target band when there
+  is one; progress of a few values toward their targets (macros of the day, weekly goals) → \`::rings\`;
+- draw with these cards rather than an image or an HTML page: the app draws them sharp, in light and dark mode, at
+  the width of the screen;
 - advice, warning, point of attention → \`::callout\`;
 - a question you need answered to go on and that is answered by a choice → \`::question\`;
 - comparison over several columns → a Markdown table.
@@ -31,6 +34,13 @@ the rest of your answer; keys, codes and units stay as below.
 - \`::place {"name":"Blue Bottle Coffee","address":"66 Mint St, San Francisco","lat":37.782,"lon":-122.405,"rating":4.4,"category":"Coffee shop","url":"https://…"}\`
 - \`::image {"url":"/api/media/<id>.png","caption":"Caption"}\` (images made by a tool, or an https URL)
 - \`::chart {"title":"Steps per day","type":"bar","unit":"steps","series":[{"name":"Steps","points":[{"x":"Mon","y":8200},{"x":"Tue","y":10400}]}]}\` (type: bar, line or area)
+  Up to 3 series, each with a \`name\`; or \`"x_labels":["Mon","Tue"]\` with \`"values":[8200,null]\` in each series
+  (\`null\` for a missing day). Target: \`"target_min":74,"target_max":76\` draws a band, \`"target":67\` a line;
+  \`"average"\` a dotted line; \`"caption"\` a short note under the chart.
+- \`::metrics {"title":"September review","items":[{"label":"Weight","value":"-0.8 kg","sub":"77.2 → 76.4 kg","tone":"good"},{"label":"Recovery","value":"62 %","tone":"warn"}],"caption":"VO2 max 40.7"}\`
+  (2 to 8 items; tone: good when on target, warn when behind, bad when off it; leave it out for a neutral figure)
+- \`::rings {"title":"Macros today","items":[{"label":"Protein","value":112,"target":150,"unit":"g"},{"label":"Carbs","value":180,"target":220,"unit":"g"}]}\`
+  (1 to 4 rings, each the share of its target reached)
 - \`::callout {"style":"info","title":"Good to know","text":"Check-in closes 1 hour before departure."}\` (style: info, success, warning or error)
 - \`::question {"question":"Which one do we start with?","options":["Pair the remote again","Remove the device"],"multiple":false}\`:
   the user answers with a tap (\`multiple\`: several choices allowed), or writes an answer of their own. 2 to 5 short

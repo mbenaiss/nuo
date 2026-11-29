@@ -60,6 +60,8 @@ struct BlockView: View {
             MetricsCard(payload: payload)
         case let .chart(payload):
             ChartCard(payload: payload)
+        case let .rings(payload):
+            RingsCard(payload: payload)
         case let .nowPlaying(payload):
             NowPlayingCard(payload: payload)
         case let .photos(payload):
@@ -520,16 +522,31 @@ struct MetricsCard: View {
                 ForEach(Array(payload.items.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(item.label).font(.caption).foregroundStyle(Color.text2).lineLimit(1)
-                        Text(item.value).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(item.value).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(tint(item.tone)).lineLimit(1).minimumScaleFactor(0.7)
+                        if let detail = item.detail {
+                            Text(detail).font(.caption2).foregroundStyle(Color.text3).lineLimit(2)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
                     .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
                 }
             }
+            if let caption = payload.caption {
+                Text(caption).font(.footnote).foregroundStyle(Color.text2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    private func tint(_ tone: CardTone?) -> Color {
+        switch tone {
+        case .good: .good
+        case .warn: .accentInk
+        case .bad: .bad
+        case nil: .ink
+        }
     }
 }
 

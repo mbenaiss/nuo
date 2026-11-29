@@ -127,6 +127,11 @@ enum MessageContent {
             return [compact(String(localized: "PARCEL"), "shippingbox.fill", .accent, parcel.label ?? String(localized: "Parcel \(parcel.number)"), parcel.statusLabel, parcel.lastEvent)]
         case let .media(media):
             return [.card(.phoneOnly(kind: String(localized: "Link"), symbol: "play.rectangle.fill", title: media.title))]
+        case let .rings(rings):
+            let items = rings.items.map { item in
+                FactItem(key: item.label, value: "\(item.progress.formatted(.percent.precision(.fractionLength(0)))) · \(ChartFormat.value(item.value))/\(ChartFormat.value(item.target))\(item.unit.map { " \($0)" } ?? "")")
+            }
+            return [.card(.facts(FactsPayload(title: rings.title, items: items)))]
         case let .chart(chart):
             return [.card(.phoneOnly(kind: String(localized: "Chart"), symbol: "chart.bar.fill", title: chart.title))]
         case let .photos(photos):

@@ -408,48 +408,151 @@ struct NowPlayingCard: View {
 
 struct ChartCard: View {
     let payload: ChartPayload
-    private static let chartHeight: CGFloat = 160
-    private var isLine: Bool { ["line", "area"].contains((payload.style ?? "bar").lowercased()) }
+    private static let chartHeight: CGFloat = 170
+    /// A phone fits a week of short day names under a chart, but only five dates before they overlap.
+    private var axisLabels: Int { payload.labels.contains { $0.count > 3 } ? 5 : 7 }
+
+    private var single: Bool { payload.series.count == 1 }
+    private var unitSuffix: String { payload.unit.map { " \($0)" } ?? "" }
 
     var body: some View {
+        let domain = payload.yDomain
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                Kicker(text: payload.title ?? String(localized: "Trend"), symbol: payload.symbol ?? "chart.bar.fill")
+                Kicker(text: payload.title ?? String(localized: "Trend"), symbol: payload.symbol ?? (payload.isLine ? "chart.xyaxis.line" : "chart.bar.fill"))
                 Spacer(minLength: 0)
-                if let average = payload.average {
-                    Text("Avg. \(ChartFormat.value(average))\(payload.unit.map { " \($0)" } ?? "")").font(.caption.weight(.medium)).foregroundStyle(Color.text2)
+                if let note = headerNote {
+                    Text(note).font(.caption.weight(.medium)).foregroundStyle(Color.text2).lineLimit(1)
                 }
             }
             Chart {
-                ForEach(Array(payload.points.enumerated()), id: \.offset) { _, point in
-                    if isLine {
-                        LineMark(x: .value("x", point.label), y: .value("y", point.value))
-                            .foregroundStyle(Color.accent)
-                            .interpolationMethod(.catmullRom)
-                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        AreaMark(x: .value("x", point.label), y: .value("y", point.value))
-                            .foregroundStyle(LinearGradient(colors: [Color.accent.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom))
-                            .interpolationMethod(.catmullRom)
+                if let target = payload.target {
+                    if target.high > target.low {
+                        RectangleMark(yStart: .value("Target low", target.low), yEnd: .value("Target high", target.high))
+                            .foregroundStyle(Color.good.opacity(0.13))
                     } else {
-                        BarMark(x: .value("x", point.label), y: .value("y", point.value), width: .ratio(0.55))
-                            .foregroundStyle(LinearGradient(colors: [Color.accent2, Color.accent], startPoint: .top, endPoint: .bottom))
-                            .cornerRadius(5)
+                        RuleMark(y: .value("Target", target.low))
+                            .foregroundStyle(Color.good.opacity(0.7))
+                            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    }
+                }
+                ForEach(Array(payload.series.enumerated()), id: \.offset) { index, series in
+                    ForEach(Array(series.points.enumerated()), id: \.offset) { _, point in
+                        if payload.isLine {
+                            if single {
+                                AreaMark(x: .value("x", point.label), yStart: .value("Base", domain.lowerBound), yEnd: .value("y", point.value))
+                                    .foregroundStyle(LinearGradient(colors: [ChartPalette.color(0).opacity(0.22), .clear], startPoint: .top, endPoint: .bottom))
+                                    .interpolationMethod(.monotone)
+                            }
+                            LineMark(x: .value("x", point.label), y: .value("y", point.value), series: .value("Series", "\(index)"))
+                                .foregroundStyle(color(index))
+                                .interpolationMethod(.monotone)
+                                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                        } else if single {
+                            BarMark(x: .value("x", point.label), y: .value("y", point.value), width: .ratio(0.55))
+                                .foregroundStyle(LinearGradient(colors: [Color.accent2, Color.accent], startPoint: .top, endPoint: .bottom))
+                                .cornerRadius(5)
+                        } else {
+                            BarMark(x: .value("x", point.label), y: .value("y", point.value), width: .ratio(0.8))
+                                .foregroundStyle(color(index))
+                                .position(by: .value("Series", "\(index)"))
+                                .cornerRadius(4)
+                        }
                     }
                 }
                 if let average = payload.average {
                     RuleMark(y: .value("Average", average)).foregroundStyle(Color.text3).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
             }
-            .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2).foregroundStyle(Color.text2) } }
+            // A line starts on the edge of the plot, where its first and last labels would be cut in half.
+            .chartXScale(domain: payload.labels, range: .plotDimension(padding: payload.isLine ? 14 : 0))
+            .chartYScale(domain: domain)
+            .chartXAxis {
+                AxisMarks(values: ChartAxis.labels(payload.labels, limit: axisLabels)) { _ in
+                    AxisValueLabel().font(.caption2).foregroundStyle(Color.text2)
+                }
+            }
             .chartYAxis {
                 AxisMarks(position: .trailing) { _ in
                     AxisGridLine().foregroundStyle(Color.line)
                     AxisValueLabel().font(.caption2).foregroundStyle(Color.text3)
                 }
             }
+            .chartLegend(.hidden)
             .frame(height: Self.chartHeight)
+            if !single {
+                HStack(spacing: Spacing.sm) {
+                    ForEach(Array(payload.series.enumerated()), id: \.offset) { index, series in
+                        HStack(spacing: Spacing.xxs) {
+                            Circle().fill(color(index)).frame(width: 8, height: 8)
+                            Text(series.name ?? String(localized: "Series \(index + 1)")).font(.caption).foregroundStyle(Color.text2).lineLimit(1)
+                        }
+                    }
+                }
+            }
+            if let caption = payload.caption {
+                Text(caption).font(.footnote).foregroundStyle(Color.text2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    private var headerNote: String? {
+        if let target = payload.target {
+            let range = target.high > target.low
+                ? "\(ChartFormat.value(target.low))-\(ChartFormat.value(target.high))"
+                : ChartFormat.value(target.low)
+            return String(localized: "Target range \(range + unitSuffix)")
+        }
+        return payload.average.map { String(localized: "Avg. \(ChartFormat.value($0))\(unitSuffix)") }
+    }
+
+    private func color(_ index: Int) -> Color { ChartPalette.color(index) }
+}
+
+struct RingsCard: View {
+    let payload: RingsPayload
+    private static let ringSize: CGFloat = 68
+    private static let lineWidth: CGFloat = 8
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
+            if let title = payload.title { Kicker(text: title, symbol: "circle.circle") }
+            HStack(alignment: .top, spacing: Spacing.xs) {
+                ForEach(Array(payload.items.enumerated()), id: \.offset) { index, item in
+                    ring(item, color: ChartPalette.color(index))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            if let caption = payload.caption {
+                Text(caption).font(.footnote).foregroundStyle(Color.text2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func ring(_ item: RingItem, color: Color) -> some View {
+        VStack(spacing: Spacing.xxs) {
+            ZStack {
+                Circle().stroke(color.opacity(0.16), lineWidth: Self.lineWidth)
+                Circle()
+                    .trim(from: 0, to: min(max(item.progress, 0), 1))
+                    .stroke(color, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(item.progress.formatted(.percent.precision(.fractionLength(0))))
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(Color.ink)
+                    .minimumScaleFactor(0.7)
+                    .padding(Self.lineWidth)
+            }
+            .frame(width: Self.ringSize, height: Self.ringSize)
+            .padding(.bottom, Spacing.xxs)
+            Text(item.label).font(.caption.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Text(verbatim: "\(ChartFormat.value(item.value)) / \(ChartFormat.value(item.target))\(item.unit.map { " \($0)" } ?? "")")
+                .font(.caption2.monospacedDigit()).foregroundStyle(Color.text2).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
