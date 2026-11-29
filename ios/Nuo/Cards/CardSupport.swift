@@ -119,6 +119,7 @@ private enum ImageCache {
 struct RemoteImage: View {
     let url: String
     var contentMode: ContentMode = .fill
+    var onLoad: ((PlatformImage) -> Void)?
     @Environment(\.mediaLoader) private var loader
     @State private var image: PlatformImage?
     @State private var failed = false
@@ -141,6 +142,7 @@ struct RemoteImage: View {
         .task(id: url) {
             if let cached = ImageCache.shared.object(forKey: url as NSString) {
                 image = cached.image
+                onLoad?(cached.image)
                 return
             }
             do {
@@ -149,6 +151,7 @@ struct RemoteImage: View {
                 if let decoded {
                     ImageCache.shared.setObject(ImageBox(decoded), forKey: url as NSString)
                     withAnimation(.easeOut(duration: 0.2)) { image = decoded }
+                    onLoad?(decoded)
                 } else {
                     failed = true
                 }
