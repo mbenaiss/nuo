@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 struct WatchMessageContentTests {
@@ -20,6 +21,11 @@ struct WatchMessageContentTests {
     | Envoyer le devis | 17/11 | Julie Martin |
     | Réserver le stand | 20/11 | Karim Haddad |
     """
+
+    /// The Mac running the tests may keep a twelve-hour clock: both ends of a meeting must then read "2:00 PM–3:00 PM".
+    static func hour(_ value: Int) -> String {
+        MessageContent.hour(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: value))!)
+    }
 
     @Test func anAgendaTableBecomesOneCardPerMeeting() throws {
         let blocks = MessageContent.blocks(Self.agenda)
@@ -57,7 +63,7 @@ struct WatchMessageContentTests {
         guard case let .card(.event(title, when, location)) = blocks[2] else { Issue.record("no event card"); return }
         #expect(title == "Revue devis salon de Lyon")
         #expect(location == "Visio")
-        #expect(when?.hasSuffix("14:00–15:00") == true)
+        #expect(when?.hasSuffix(Self.hour(14) + "–" + Self.hour(15)) == true)
         guard case let .table(table) = blocks[3] else { Issue.record("no table"); return }
         #expect(table.rows.map(\.time) == ["17/11", "20/11"])
         #expect(table.rows.map(\.title) == ["Envoyer le devis", "Réserver le stand"])

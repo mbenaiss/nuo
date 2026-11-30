@@ -185,8 +185,8 @@ enum MessageContent {
     private static func when(_ event: EventPayload) -> String? {
         if event.allDay { return shortDate(event.date) }
         guard let start = shortDateTime(event.date) else { return nil }
-        guard let end = event.endDate, end.count >= 16 else { return start }
-        return start + "–" + end.dropFirst(11).prefix(5)
+        guard let end = event.endDate, let endDate = stampParser.date(from: String(end.prefix(16))) else { return start }
+        return start + "–" + hour(endDate)
     }
 
     // MARK: - Dates
@@ -216,7 +216,6 @@ enum MessageContent {
         guard let value, !value.isEmpty else { return nil }
         guard let date = stampParser.date(from: String(value.prefix(16))) else { return shortDate(value) }
         let calendar = Calendar.current
-        let hour = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(.current))
         let day: String
         if calendar.isDate(date, inSameDayAs: now) {
             day = String(localized: "today")
@@ -225,7 +224,12 @@ enum MessageContent {
         } else {
             day = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(.current))
         }
-        return "\(day) · \(hour)"
+        return "\(day) · \(hour(date))"
+    }
+
+    /// "14:00", or "2:00 PM" where the clock runs on twelve hours.
+    static func hour(_ date: Date) -> String {
+        date.formatted(.dateTime.hour().minute().locale(.current))
     }
 }
 
