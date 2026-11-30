@@ -49,6 +49,8 @@
 	<string>Face ID unlocks Nuo and confirms sensitive actions (devices, finances, commands).</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>To answer your bots when you ask them about your fitness: activity, cardio, sleep, workouts and weight. Nuo reads Health only when a request comes in, keeps nothing and sends nothing to the gateway beyond the answer. You choose the data shared, and you turn off access in Settings › Bot Access.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Nuo writes nothing to Health itself. When you ask a bot to plan a workout, Nuo hands it to the Fitness app and the Workout app on your Apple Watch, which record it in Health only once you do it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Nuo connects to your gateway on the local network.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

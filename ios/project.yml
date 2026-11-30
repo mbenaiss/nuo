@@ -64,6 +64,7 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: "With “Always”, your bots get your location even when Nuo is closed, for example for directions or the weather here. Nuo only reads it when a request comes in, never continuously."
         NSCalendarsFullAccessUsageDescription: "Nuo shows your calendars, works out when you're free and lets your bots read, create and edit your events, iCloud included, when you ask them. You choose what they can do in Settings › Bot Access."
         NSHealthShareUsageDescription: "To answer your bots when you ask them about your fitness: activity, cardio, sleep, workouts and weight. Nuo reads Health only when a request comes in, keeps nothing and sends nothing to the gateway beyond the answer. You choose the data shared, and you turn off access in Settings › Bot Access."
+        NSHealthUpdateUsageDescription: "Nuo writes nothing to Health itself. When you ask a bot to plan a workout, Nuo hands it to the Fitness app and the Workout app on your Apple Watch, which record it in Health only once you do it."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         UIBackgroundModes: [remote-notification, audio, fetch]
