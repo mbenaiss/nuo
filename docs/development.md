@@ -109,6 +109,11 @@ the app group, push and WeatherKit capabilities for you. For push notifications,
 your developer account and set `APNS_*` on the gateway ([install.md](install.md#push-notifications)), with
 `APNS_TOPIC` equal to `NUO_BUNDLE_ID`.
 
+On Xcode Cloud, `ios/ci_scripts/ci_post_clone.sh` writes `Local.xcconfig` from the workflow's environment
+variables: `NUO_DEVELOPMENT_TEAM` (for `DEVELOPMENT_TEAM`), `NUO_BUNDLE_ID`, and optionally `NUO_APP_GROUP`,
+`NUO_DEFAULT_GATEWAY`, `NUO_PUSH_RELAY_URL`, `NUO_STORAGE_PREFIX` and `NUO_EXTRA_URL_SCHEME`, URLs written plainly.
+`make ci-scripts-check` tests it.
+
 To hand your builds to a few friends (Ad Hoc for iPhone, Developer ID for Mac), see
 [distribution.md](distribution.md).
 
