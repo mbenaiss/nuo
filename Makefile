@@ -1,6 +1,6 @@
-.PHONY: all gateway-check mail-worker-check editor-check ios-build mac-test deploy local-setup local-run local-pair
+.PHONY: all gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test deploy local-setup local-run local-pair
 
-all: gateway-check mail-worker-check editor-check ios-build mac-test
+all: gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test
 
 gateway-check:
 	cd gateway && bun install && bun run typecheck && bun test
@@ -12,6 +12,10 @@ mail-worker-check:
 # Round-trip tests of the document editor, then its bundle in ios/Nuo/Resources/DocEditor (commit the result).
 editor-check:
 	cd ios/DocEditor && bun install && bun run typecheck && bun test && bun run build
+
+# The Local.xcconfig Xcode Cloud writes from a workflow's environment variables.
+ci-scripts-check:
+	sh ios/ci_scripts/post_clone_test.sh
 
 ios-build:
 	cd ios && xcodegen generate && xcodebuild -project Nuo.xcodeproj -scheme Nuo -destination 'generic/platform=iOS Simulator' -quiet build
