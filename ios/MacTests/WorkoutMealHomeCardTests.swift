@@ -121,6 +121,23 @@ struct WorkoutMealHomeCardTests {
         #expect(dinner.items.isEmpty)
     }
 
+    @Test func aMealMissingItsLastBraceStillShowsAsACard() throws {
+        let line = #"::meal {"name":"Entrecôte frites","meal":"Déjeuner","calories":1050,"protein":57,"items":[{"name":"Échalotes confites","portion":"3","calories":40},{"name":"Sauce","portion":"1 ramequin","calories":80}],"goal":{"calories":2200,"protein":150},"day":{"calories":1599,"protein":96},"score":{"value":13,"summary":"Riche en protéines, mais les frites alourdissent les lipides.","criteria":[{"name":"Fibres","value":"~4 g","level":"poor","detail":"Juste la salade"}],"improve":"Salade à la place de la moitié des frites pour passer à 15/20."}"#
+        let text = line + "\nIl te reste ~650 kcal à manger aujourd'hui."
+        let blocks = ResponseBlockParser.parse(text)
+        guard case let .meal(lunch)? = blocks.first else { Issue.record("not a meal card"); return }
+        #expect(lunch.name == "Entrecôte frites")
+        #expect(lunch.items.map(\.name) == ["Échalotes confites", "Sauce"])
+        #expect(lunch.score?.value == 13)
+        #expect(blocks.last == .paragraph("Il te reste ~650 kcal à manger aujourd'hui."))
+        #expect(ResponseBlockParser.parse(text, streaming: true) == [])
+    }
+
+    @Test func aMarkerCutInsideAStringStaysText() {
+        let line = #"::meal {"name":"Entrecôte frites","note":"Riche en protéi"#
+        #expect(ResponseBlockParser.parse(line) == [.paragraph(line)])
+    }
+
     // MARK: Home
 
     @Test func aHouseReadsRoomsDevicesAlertsAndEnergy() throws {
@@ -176,8 +193,10 @@ struct WorkoutMealHomeCardTests {
     // MARK: Shared
 
     @Test func brokenOrUnknownMarkersStayText() {
-        let broken = #"::workout {"sport":"run","duration":52"#
-        #expect(ResponseBlockParser.parse(broken) == [.paragraph(broken)])
+        let cut = #"::workout {"sport":"run","title":"Fractionné 10 x 4"#
+        #expect(ResponseBlockParser.parse(cut) == [.paragraph(cut)])
+        let strayCloser = #"::workout {"sport":"run","duration":52]}"#
+        #expect(ResponseBlockParser.parse(strayCloser) == [.paragraph(strayCloser)])
         let unknown = #"::gym {"title":"Haut du corps"}"#
         #expect(ResponseBlockParser.parse(unknown) == [.paragraph(unknown)])
         let notAnObject = #"::meal ["Pomme"]"#
