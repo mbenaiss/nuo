@@ -54,6 +54,8 @@ in to at least one, as the gateway user:
 | Codex | `codex login` |
 | Gemini (Antigravity) | `agy`, Google sign-in |
 | Grok | `grok`, sign in when asked |
+| OpenCode | `opencode auth login` |
+| Ollama | no login: OpenCode installed, Ollama running, `ollama pull <model>` |
 
 The installer lists the agents it found and how to install the missing ones; the full table is in
 [install.md](install.md#requirements). An agent that is missing or logged out shows as unavailable in the app.

@@ -639,14 +639,14 @@ message so it shows in history.
 
 ## Switching agent or model
 
-The chat can move a conversation to another agent (Claude Code, Codex, Grok, Gemini) or model with `agent` /
+The chat can move a conversation to another agent (Claude Code, Codex, Grok, Gemini, OpenCode, Ollama) or model with `agent` /
 `model` / `effort` on a `prompt`. The choice is stored on the conversation (`Conversation.agent`, `model`, `effort`)
 and applies to every later turn, across gateway restarts; the bot's `BotConfig` does not change. `agent` without
 `model` takes that agent's default model and clears the previous agent's `effort`. An unknown `agent` is an `error`.
 
 - **Same agent, another model.** The running session switches model in place (ACP `session/set_config_option` or
   `session/set_model`; Grok restarts its process and resumes the same session id; Antigravity passes the model on
-  each prompt). The native session and its history stay; prompt caches are per model, so the first turn after the
+  each prompt; OpenCode and Ollama switch through `session/set_config_option`). The native session and its history stay; prompt caches are per model, so the first turn after the
   switch is a cache miss.
 - **Another agent.** Native sessions are not portable. The conversation keeps one native session per agent
   (`agentSessions`, gateway-side only); the new agent resumes its own session when it has one, else starts a fresh

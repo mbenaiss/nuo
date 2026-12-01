@@ -28,7 +28,7 @@ import { launcherBrowser, PROFILE_BROWSER_DIR, profileCdpPort, userUid } from ".
 const browserEnv = browserOptionsFromEnv();
 const parcelBrowser = new BrowserManager(browserEnv);
 
-const KNOWN = new Set<string>(["claude", "codex", "grok", "gemini"]);
+const KNOWN = new Set<string>(["claude", "codex", "grok", "gemini", "opencode", "ollama"]);
 
 const layout = defaultLayout();
 for (const f of seedConfig(layout.config, REPO_CONFIG_DIR)) console.log(`[nuo] ${f} copied to ${layout.config}`);

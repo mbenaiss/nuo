@@ -225,7 +225,7 @@ interface ActivePrompt {
 }
 
 export interface AcpSessionHooks {
-  spawnSpec(model?: string, effort?: string): Promise<SpawnSpec>;
+  spawnSpec(model?: string, effort?: string, opts?: SessionOptions): Promise<SpawnSpec>;
   sessionMeta?(opts: SessionOptions): Record<string, unknown> | undefined;
   /** Mode id to switch to for a permission policy, if the agent has a matching mode. */
   modeFor?(policy: PermissionPolicy, modes: SelectOption[]): string | undefined;
@@ -330,7 +330,7 @@ export class AcpSession implements AgentSession {
   }
 
   private async spawnAndConnect(model?: string, effort?: string) {
-    const spec = await this.hooks.spawnSpec(model, effort);
+    const spec = await this.hooks.spawnSpec(model, effort, this.opts);
     this.currentModel = model;
     this.currentEffort = effort;
     this.exitInfo = null;
@@ -1129,7 +1129,7 @@ export abstract class AcpRuntime implements AgentRuntime {
   constructor(protected readonly host: AgentHost = LOCAL_HOST) {}
 
   /** Command line for the ACP agent process. Throws when the binary is missing. */
-  protected abstract spawnSpec(model?: string, effort?: string): Promise<SpawnSpec>;
+  protected abstract spawnSpec(model?: string, effort?: string, opts?: SessionOptions): Promise<SpawnSpec>;
   abstract status(): Promise<Status>;
   /** Models used when the agent cannot be asked (not installed, not logged in, probe failed). */
   protected abstract fallbackModels(): Promise<ModelInfo[]>;
@@ -1153,7 +1153,7 @@ export abstract class AcpRuntime implements AgentRuntime {
 
   protected hooks(): AcpSessionHooks {
     return {
-      spawnSpec: (m, e) => this.spawnSpec(m, e),
+      spawnSpec: (m, e, o) => this.spawnSpec(m, e, o),
       sessionMeta: (o) => this.sessionMeta(o),
       modeFor: (p, m) => this.modeFor(p, m),
       authMethod: (m) => this.authMethod(m),

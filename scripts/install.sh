@@ -579,6 +579,8 @@ if ((healthy)); then
       codex: "npm i -g @agentclientprotocol/codex-acp @openai/codex; log in: codex login",
       gemini: "the Antigravity CLI in ~/.local/bin/agy; log in: agy",
       grok: "npm i -g @xai-official/grok; log in: grok",
+      opencode: "curl -fsSL https://opencode.ai/install | bash; log in to a provider: opencode auth login",
+      ollama: "OpenCode (see above), then a running Ollama with a model: ollama pull qwen3:8b",
     };
     const h = JSON.parse(await Bun.stdin.text());
     let ready = 0;
@@ -591,8 +593,8 @@ if ((healthy)); then
     console.log(ready ? `  ${ready} agent(s) ready.` : "  No agent is ready yet: install and log in to at least one (the npm packages need Node.js 20 or newer), then restart the gateway.");
   ' || echo "  could not read the agents from the gateway"
 else
-  echo "  binaries the gateway looks for (in ~/.local/bin, ~/.bun/bin, ~/.npm-global/bin, linuxbrew, /opt/homebrew/bin, /usr/local/bin):"
-  for bin in node claude claude-agent-acp codex codex-acp grok agy gog; do
+  echo "  binaries the gateway looks for (in ~/.local/bin, ~/.bun/bin, ~/.npm-global/bin, ~/.opencode/bin, linuxbrew, /opt/homebrew/bin, /usr/local/bin):"
+  for bin in node claude claude-agent-acp codex codex-acp grok agy opencode ollama gog; do
     if p="$(command -v "$bin")"; then printf '  %-18s %s\n' "$bin" "$p"; else printf '  %-18s missing\n' "$bin"; fi
   done
   echo "  install and log in to at least one agent: docs/install.md, Requirements"
