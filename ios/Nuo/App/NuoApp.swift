@@ -235,10 +235,12 @@ struct MainView: View {
                 DeviceToolsCenter.shared.permissionsChanged()
                 EventNotifications.scheduleRefresh()
                 MuscuStore.shared.scenePhaseChanged(active: true)
+                MuscuWodStore.shared.scenePhaseChanged(active: true)
             } else if phase == .background {
                 CalendarBridge.shared.scheduleBackgroundRefresh()
                 // The rest goes on with the screen closed: its end comes as a notification.
                 MuscuStore.shared.scenePhaseChanged(active: false)
+                MuscuWodStore.shared.scenePhaseChanged(active: false)
             }
         }
         .sheet(item: $router.editor) { target in

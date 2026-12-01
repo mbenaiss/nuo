@@ -77,6 +77,10 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   parcel_track: "refused",
   parcel_list: "refused",
   product_lookup: "refused",
+  // The coach's timed WODs: a change to its plan, not an "add" of the relay's kind.
+  timed_wod_save: "refused",
+  timed_wod_list: "refused",
+  timed_wod_delete: "refused",
   // The overview bot's reading tools.
   bots_list: "refused",
   conversations_search: "refused",

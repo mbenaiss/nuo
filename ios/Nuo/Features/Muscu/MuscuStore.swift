@@ -8,6 +8,7 @@ protocol NuoMuscuAPI: Sendable {
     func finishMuscu(_ body: MuscuFinishedBody) async throws -> MuscuLogged
     func searchMuscu(_ query: String) async throws -> MuscuSearchResult
     func muscuWorkouts(day: String) async throws -> MuscuDayWorkouts
+    func finishWod(_ body: MuscuWodResultBody) async throws -> MuscuLogged
 }
 
 extension NuoClient: NuoMuscuAPI {
@@ -25,6 +26,10 @@ extension NuoClient: NuoMuscuAPI {
 
     func muscuWorkouts(day: String) async throws -> MuscuDayWorkouts {
         try await request("GET", "/api/muscu/workouts?day=\(day)")
+    }
+
+    func finishWod(_ body: MuscuWodResultBody) async throws -> MuscuLogged {
+        try await request("POST", "/api/muscu/wods/results", body: body)
     }
 }
 
@@ -107,6 +112,7 @@ final class MuscuStore {
             let local = defaults.data(forKey: Keys.loads).flatMap { try? JSONDecoder().decode(MuscuLoads.self, from: $0) }
             loads = MuscuLoads(gateway: fresh.loads, local: local)
             if run == nil { restoreRun() }
+            MuscuWodStore.shared.catalogChanged()
             await sendPending()
         } catch {
             loadError = catalog == nil ? error.localizedDescription : nil

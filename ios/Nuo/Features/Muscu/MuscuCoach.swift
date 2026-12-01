@@ -32,7 +32,8 @@ enum MuscuCoach {
     }
 }
 
-/// `nuo://muscu/session/<id>`, `nuo://muscu/use/<name>` and `nuo://muscu/add/<name>`, written by the Coach.
+/// `nuo://muscu/session/<id>`, `nuo://muscu/use/<name>`, `nuo://muscu/add/<name>` and `nuo://muscu/wod/<id>`, written
+/// by the Coach.
 @MainActor
 enum MuscuLink {
     static func handle(_ parts: [String]) {
@@ -48,6 +49,8 @@ enum MuscuLink {
             if !name.isEmpty { store.useFromCoach(name) }
         case "add":
             if !name.isEmpty { store.addFromCoach(name) }
+        case "wod":
+            if let id = Int(rest) { MuscuWodStore.shared.show(wodId: id) }
         default:
             break
         }

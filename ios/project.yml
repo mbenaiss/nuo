@@ -350,6 +350,7 @@ targets:
       - path: Nuo/Features/DeviceTools/HealthReport.swift
       - path: Nuo/Features/DeviceTools/WorkoutPlanDraft.swift
       - path: Nuo/Features/Muscu/MuscuRun.swift
+      - path: Nuo/Features/Muscu/MuscuWod.swift
       - path: Shared/MuscuRestLink.swift
       - path: Mac/Folders/LocalFolderTools.swift
       - path: Nuo/Cards/Scan/IngredientsReader.swift

@@ -13,7 +13,7 @@ const ALLOWED = ["apple_event_create", "apple_event_update", "bot_ask", "calenda
 const none = { createdEvents: new Set<string>() };
 
 describe("relay whitelist: every tool a bot can be offered is classified", () => {
-  const declared = [...toolDefinitions(Date.now(), { overview: true }), ...RELAY_ADD_TOOLS].map((t) => t.name);
+  const declared = [...toolDefinitions(Date.now(), { overview: true, muscu: true }), ...RELAY_ADD_TOOLS].map((t) => t.name);
 
   test("each tool of the nuo server, a new one included, has a rule", () => {
     const unclassified = declared.filter((n) => !(n in NUO_TOOL_RULES));

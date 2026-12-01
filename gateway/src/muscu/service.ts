@@ -4,6 +4,7 @@ import { t } from "../i18n/language";
 import { existsSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { fold, loadCatalog, type ExerciseCatalog } from "./catalog";
+import { formatText, movementText, normalizeWod, parseResult, parseWod, scoreText, WodInputError, wodRecap, type Wod, type WodLast } from "./wods";
 
 /**
  * The owner's gym sessions, read live from the fitness coach's database (`wods`, written by its `save_wod` tool) so
@@ -24,6 +25,8 @@ export function muscuFromEnv(env: Record<string, string | undefined> = process.e
 }
 
 export class MuscuInputError extends Error {}
+
+type WodRow = { id: number; name: string; config_json: string; note: string | null };
 
 export interface MuscuExercise {
   name: string;
@@ -59,7 +62,7 @@ export interface LastLoad {
 }
 
 /** What this gateway offers the Muscu screen beyond the base session list; the app hides a feature whose name is missing. */
-export const MUSCU_FEATURES = ["search", "extras", "merge"];
+export const MUSCU_FEATURES = ["search", "extras", "merge", "wods"];
 
 export interface MuscuList {
   features: string[];
@@ -68,6 +71,8 @@ export interface MuscuList {
   photos: Record<string, string>;
   /** Last load lifted on every exercise and replacement named in the sessions, when there is one. */
   loads: Record<string, LastLoad>;
+  /** The timed WODs, newest first, each with its last result. */
+  wods: (Wod & { last?: WodLast })[];
 }
 
 /** One set as done: its block and each exercise of the superset with what was really lifted. */
@@ -245,6 +250,21 @@ export class Muscu {
         workout_id INTEGER NOT NULL,
         base_detail TEXT
       );
+      CREATE TABLE IF NOT EXISTS muscu_wods (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT NOT NULL,
+        config_json TEXT NOT NULL,
+        note        TEXT,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+      );
+      CREATE TABLE IF NOT EXISTS muscu_wod_runs (
+        run_id      TEXT PRIMARY KEY,
+        wod_id      INTEGER NOT NULL,
+        workout_id  INTEGER NOT NULL,
+        day         TEXT NOT NULL,
+        result_json TEXT NOT NULL,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+      );
     `);
     // Tables made before the "complete a workout" feature lack the column; NULL means the screen created the workout.
     const cols = db.query("PRAGMA table_info(muscu_runs)").all() as { name: string }[];
@@ -276,7 +296,104 @@ export class Muscu {
       const last = load.get(fold(name)) as LastLoad | null;
       if (last) loads[name] = last;
     }
-    return { features: MUSCU_FEATURES, sessions, photos, loads };
+    return { features: MUSCU_FEATURES, sessions, photos, loads, wods: this.wods() };
+  }
+
+  private wods(): (Wod & { last?: WodLast })[] {
+    const db = this.open();
+    const rows = db.query("SELECT id, name, config_json, note FROM muscu_wods ORDER BY created_at DESC, id DESC").all() as WodRow[];
+    const last = db.query("SELECT result_json FROM muscu_wod_runs WHERE wod_id = ? ORDER BY day DESC, created_at DESC LIMIT 1");
+    return rows
+      .map(parseWod)
+      .filter((w): w is Wod => !!w)
+      .map((w) => {
+        const row = last.get(w.id) as { result_json: string } | null;
+        if (!row) return w;
+        const { runId: _, wodId: __, ...result } = JSON.parse(row.result_json);
+        return { ...w, last: result as WodLast };
+      });
+  }
+
+  private wod(id: unknown): Wod {
+    if (typeof id !== "number" || !Number.isInteger(id)) throw new MuscuInputError("id is required");
+    const row = this.open().query("SELECT id, name, config_json, note FROM muscu_wods WHERE id = ?").get(id) as WodRow | null;
+    const wod = row && parseWod(row);
+    if (!wod) throw new MuscuInputError(t("muscu.wodNotFound"));
+    return wod;
+  }
+
+  /** The coach's `timed_wod_*` tools; the answer is the text the coach reads. */
+  wodTool(name: string, args: Record<string, unknown>): string {
+    try {
+      switch (name) {
+        case "timed_wod_save": {
+          const wod = normalizeWod(args);
+          const { name: wodName, note, ...config } = wod;
+          const db = this.open();
+          let id: number;
+          if (args.id !== undefined && args.id !== null) {
+            id = this.wod(args.id).id;
+            db.query("UPDATE muscu_wods SET name = ?, config_json = ?, note = ? WHERE id = ?").run(wodName, JSON.stringify(config), note || null, id);
+          } else {
+            id = (db.query("INSERT INTO muscu_wods (name, config_json, note) VALUES (?, ?, ?) RETURNING id").get(wodName, JSON.stringify(config), note || null) as { id: number }).id;
+          }
+          return `Saved timed WOD #${id} "${wodName}": ${formatText(wod)}, ${wod.movements.map(movementText).join(", ")}. It is in the WOD tab of the Muscu screen (link: nuo://muscu/wod/${id}).`;
+        }
+        case "timed_wod_list": {
+          const wods = this.wods();
+          if (!wods.length) return "No timed WOD saved.";
+          return wods
+            .map((w) => {
+              const last = w.last ? `\nLast: ${w.last.day}, ${scoreText(w, w.last)}${w.last.rx ? "" : " (scaled)"}` : "";
+              return `#${w.id} ${w.name}: ${formatText(w)}, ${w.movements.map(movementText).join(", ")}${w.note ? `\nNote: ${w.note}` : ""}${last}`;
+            })
+            .join("\n\n");
+        }
+        case "timed_wod_delete": {
+          const wod = this.wod(args.id);
+          this.open().query("DELETE FROM muscu_wods WHERE id = ?").run(wod.id);
+          return `Timed WOD #${wod.id} "${wod.name}" deleted.`;
+        }
+        default:
+          throw new MuscuInputError(`unknown tool ${name}`);
+      }
+    } catch (e) {
+      if (e instanceof WodInputError) throw new MuscuInputError(e.message);
+      throw e;
+    }
+  }
+
+  /** Logs a timed WOD as the coach's workout; the same run sent again rewrites it. */
+  finishWod(input: unknown): { workoutId: number; title: string; detail: string } {
+    let result;
+    try {
+      result = parseResult(input);
+    } catch (e) {
+      if (e instanceof WodInputError) throw new MuscuInputError(e.message);
+      throw e;
+    }
+    const wod = this.wod(result.wodId);
+    const db = this.open();
+    const title = `WOD: ${wod.name}`;
+    const detail = wodRecap(wod, result);
+    return db.transaction(() => {
+      const known = db.query("SELECT workout_id AS id FROM muscu_wod_runs WHERE run_id = ?").get(result.runId) as { id: number } | null;
+      let workoutId: number;
+      if (known) {
+        db.query("UPDATE workouts SET day = ?, title = ?, detail = ? WHERE id = ?").run(result.day, title, detail, known.id);
+        workoutId = known.id;
+      } else {
+        workoutId = (db.query("INSERT INTO workouts (day, title, detail) VALUES (?, ?, ?) RETURNING id").get(result.day, title, detail) as { id: number }).id;
+      }
+      db.query("INSERT OR REPLACE INTO muscu_wod_runs (run_id, wod_id, workout_id, day, result_json) VALUES (?, ?, ?, ?, ?)").run(
+        result.runId,
+        wod.id,
+        workoutId,
+        result.day,
+        JSON.stringify(result),
+      );
+      return { workoutId, title, detail };
+    })();
   }
 
   /** Catalog exercises matching a free-text query, each with its photo and last known load. */

@@ -17,7 +17,13 @@ turn that asked for it and in that conversation's transcript, like a weather ans
 
 One read happens without a bot: the recap of the Muscu screen shows the Apple Watch strength workout that matches the
 session (duration, heart rate, active energy), read from Santé on the iPhone with the system's Santé consent. It is
-shown on that screen only and never sent to the gateway; « Accès des bots » does not cover it, since no bot asks.
+shown on that screen only and never sent to the gateway; « Accès des bots » does not cover it, since no bot asks. The
+same goes for a WOD of that screen (AMRAP, EMOM, Tabata, For Time), read as the HIIT or functional workout it overlaps.
+
+The WOD tab can also put the WOD's intervals on the watch itself, as a HIIT custom workout scheduled at once, when its
+« Guider le rythme sur l'Apple Watch » switch is on. It asks the Séances consent if it was never given, and the plan
+leaves the watch's list once the run is closed. WorkoutKit cannot start it from the iPhone: the user starts it in the
+watch's Workout app.
 
 The iPhone only. A Mac holds no Santé data and pairs with no watch, so `DeviceToolGroup.available` drops `.health` and
 `.workouts` on macOS, the Mac never declares them, and the gateway's iPhone-first tiering never falls back to a Mac for

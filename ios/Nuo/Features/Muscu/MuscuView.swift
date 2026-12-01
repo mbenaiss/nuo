@@ -6,19 +6,30 @@ struct MuscuScreen: View {
     let onClose: () -> Void
     @Environment(SessionStore.self) private var session
     @State private var store = MuscuStore.shared
+    @State private var wods = MuscuWodStore.shared
     @State private var confirmsAbandon = false
     @State private var confirmsFinish = false
 
+    /// The WOD tab is offered when the gateway has WODs and nothing is under way.
+    private var offersTabs: Bool { wods.available && !wods.wods.isEmpty && store.run == nil && wods.run == nil }
+    private var showsWods: Bool { wods.run != nil || (offersTabs && wods.showsWods) || (store.session == nil && wods.wod != nil && store.run == nil) }
+
     var body: some View {
         NavigationStack {
-            content
-                .background(Color.canvas)
-                .navigationTitle(store.session?.name ?? String(localized: "Gym"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
+            Group {
+                if showsWods { wodContent } else { content }
+            }
+            .safeAreaInset(edge: .top) {
+                if offersTabs { tabs }
+            }
+            .background(Color.canvas)
+            .navigationTitle(showsWods ? String(localized: "WOD") : store.session?.name ?? String(localized: "Gym"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
         }
         .task {
             store.attach(session.api)
+            wods.attach(session.api)
             await store.load()
         }
         .confirmationDialog("Abandon this session?", isPresented: $confirmsAbandon, titleVisibility: .visible) {
@@ -59,13 +70,48 @@ struct MuscuScreen: View {
         }
     }
 
+    private var tabs: some View {
+        Picker("Kind of workout", selection: Binding(get: { wods.showsWods }, set: { wods.showsWods = $0 })) {
+            Text("Sessions").tag(false)
+            Text("WOD and HIIT").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, Spacing.gutter)
+        .padding(.vertical, Spacing.xs)
+        .background(Color.canvas)
+    }
+
+    @ViewBuilder
+    private var wodContent: some View {
+        if let wod = wods.wod {
+            if let run = wods.run, run.wodId == wod.id {
+                if run.isFinished {
+                    MuscuWodRecap(store: wods, wod: wod, run: run, onClose: {
+                        wods.close()
+                        onClose()
+                    })
+                } else {
+                    MuscuWodRunView(store: wods, wod: wod, run: run)
+                }
+            } else {
+                MuscuWodStart(store: wods, wod: wod)
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No WOD", systemImage: "timer")
+            } description: {
+                Text("Ask the Coach for an AMRAP, an EMOM, a Tabata or a For Time.")
+            }
+        }
+    }
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) { Image(systemName: "xmark") }
                 .accessibilityLabel("Close")
         }
-        if let run = store.run, !run.isFinished {
+        if !showsWods, let run = store.run, !run.isFinished {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { confirmsFinish = true } label: { Label("Finish session", systemImage: "flag.checkered") }

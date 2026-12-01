@@ -104,6 +104,7 @@ export const en = {
   "muscu.sessionNotFound": "session not found",
   "muscu.unknownBlock": "unknown block",
   "muscu.workoutNotFound": "workout not found for this day",
+  "muscu.wodNotFound": "WOD not found",
   "transcription.cancelled": "transcription dropped by the app",
   "transcription.providerTimeout": "{provider} did not answer in time",
   "transcription.providerUnreachable": "{provider} unreachable: {detail}",

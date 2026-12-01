@@ -44,6 +44,8 @@ struct MuscuCatalog: Codable, Hashable, Sendable {
         case extras
         /// `GET /api/muscu/workouts` and `into`: completing a workout the Coach already logged.
         case merge
+        /// `wods` and `POST /api/muscu/wods/results`: the timed workouts of the WOD tab.
+        case wods
     }
 
     var sessions: [MuscuSession]
@@ -52,6 +54,8 @@ struct MuscuCatalog: Codable, Hashable, Sendable {
     var loads: [String: MuscuLastLoad]
     /// Absent from an older gateway, which would file an added exercise under block A.
     var features: [String]?
+    /// Absent from a gateway without the WOD tab.
+    var wods: [MuscuWod]?
 
     func has(_ feature: Feature) -> Bool { features?.contains(feature.rawValue) ?? false }
 }

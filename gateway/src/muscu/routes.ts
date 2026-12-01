@@ -1,11 +1,20 @@
 import { HttpError } from "../bots/service";
 import { t } from "../i18n/language";
 import { MuscuInputError, PHOTO_PREFIX, type Muscu } from "./service";
+import { WOD_TOOL_NAMES } from "./wods";
 
 type Ctx = { req: Request; params: string[]; url: URL };
 export type MuscuRoute = [string, RegExp, (ctx: Ctx) => unknown];
 
 const PHOTO_ROUTE = new RegExp(`^${PHOTO_PREFIX.replace(/\//g, "\\/")}(.+)$`);
+
+async function json(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new HttpError(400, "invalid JSON body");
+  }
+}
 
 function asHttp<T>(run: () => T): T {
   try {
@@ -36,13 +45,32 @@ export function muscuRoutes(m: Muscu): MuscuRoute[] {
       "POST",
       /^\/api\/muscu\/sessions$/,
       async ({ req }) => {
-        let body: unknown;
-        try {
-          body = await req.json();
-        } catch {
-          throw new HttpError(400, "invalid JSON body");
-        }
+        const body = await json(req);
         return asHttp(() => m.finish(body));
+      },
+    ],
+    [
+      "POST",
+      /^\/api\/muscu\/wods\/results$/,
+      async ({ req }) => {
+        const body = await json(req);
+        return asHttp(() => m.finishWod(body));
+      },
+    ],
+  ];
+}
+
+/** For the profile's `nuo` MCP server (local token): the coach's `timed_wod_*` tools. */
+export function muscuLocalRoutes(m: Muscu): MuscuRoute[] {
+  return [
+    [
+      "POST",
+      /^\/api\/muscu\/tools\/([a-z_]+)$/,
+      async ({ req, params }) => {
+        if (!WOD_TOOL_NAMES.has(params[0]!)) throw new HttpError(404, `unknown muscu tool ${params[0]}`);
+        const body = await json(req);
+        const args = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+        return { text: asHttp(() => m.wodTool(params[0]!, args)) };
       },
     ],
   ];

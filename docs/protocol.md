@@ -416,8 +416,8 @@ Muscu screen (optional: it reads an external fitness database that is not part o
 gym sessions the Coach bot saves with `save_wod`, read live from its database (`NUO_FITNESS_DB`, default
 `<dir>/data/fitness.db`). `GET /api/muscu` → `{features, sessions: [{id, name, note, blocks: [{exercises: [{name, reps, alts}],
 note?}], sets, rest, restBlock, rir?, days}], photos: {<exercise>: "/api/muscu/photos/…"}, loads: {<exercise>: {kg, reps,
-day}}}` (newest first; photos and last loads of every exercise and replacement named; `features` lists `search`,
-`extras` and `merge`, and the app hides what an older gateway leaves out). `GET /api/muscu/photos/:path`
+day}}, wods}` (newest first; photos and last loads of every exercise and replacement named; `features` lists `search`,
+`extras`, `merge` and `wods`, and the app hides what an older gateway leaves out). `GET /api/muscu/photos/:path`
 serves a machine photo of the chrono's `webapp/chrono/img` (catalog `exercises.js`, the chrono's own).
 `GET /api/muscu/exercises?q=` (1 to 60 characters) → `{exercises: [{name, photo?, load?}]}`, at most 20 catalog
 exercises by name or pattern. `GET /api/muscu/workouts?day=YYYY-MM-DD` → `{workouts: [{id, title, createdAt}]}`, the
@@ -428,6 +428,18 @@ the loads (`muscu_loads`); the same `runId` sent again rewrites that workout (`m
 `block: null` is an exercise added during the session (recap line `Added · …`). `into` completes a workout of the same
 day instead: its title and detail are kept and the recap goes after them, once, however many times the run is sent.
 The app reads the matching Apple Watch workout from Health for the recap screen only; it is not sent.
+
+The WOD tab: timed workouts the gateway keeps itself, beside the screen's tables in the fitness database
+(`muscu_wods`), since the coach's `save_wod` stores only sessions in blocks. `wods` in `GET /api/muscu` →
+`[{id, name, format, note, movements: [{name, reps?, unit?, load?}], minutes?, every?, rounds?, work?, rest?, ladder?,
+last?}]`, `format` one of `amrap` (`minutes`), `emom` (`minutes` intervals of `every` s), `tabata` (`rounds` of
+`work`/`rest` s) and `fortime` (`rounds` or a `ladder` of reps per round, `minutes` as the cap); `unit` is `m`, `cal`
+or `s` when not reps. `last` is the latest result. `POST /api/muscu/wods/results {runId, wodId, day, seconds, rx, rpe?,
+rounds?, reps?, finished?, laps?, roundReps?}` logs it in `workouts` (title `WOD: <name>`, detail = an English recap
+with the score) and keeps it (`muscu_wod_runs`); the same `runId` sent again rewrites that workout. `laps` are round
+times, or an EMOM's time per interval with `null` for one that ran out. The coach writes the WODs with the `nuo`
+server's `timed_wod_save`, `timed_wod_list` and `timed_wod_delete`, offered only to a bot with the `fitness` tool
+server (`NUO_MUSCU`), which reach `POST /api/muscu/tools/:name` with the local token.
 
 Speech to text (dictation and meetings): the apps record, then send the whole recording once to
 `POST /api/transcriptions` (paired app only, 120 per device per 10 min and 3 at once, 64 MB), `multipart/form-data`:

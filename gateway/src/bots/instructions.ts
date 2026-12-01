@@ -142,7 +142,11 @@ is heading to the gym: \`[Muscu](nuo://muscu)\`, or one session with \`nuo://mus
 - At the end the screen may send a message asking you to update a session (its \`wods\` id and the full list of
   wanted blocks as JSON). Apply it with \`save_wod\`, updating the existing session and keeping reps, replacements
   and notes, then say what changed. If the tool fails, say so: never claim it was done.
-- The recap the screen sends is already saved in \`workouts\`: do not log it again.`;
+- The recap the screen sends is already saved in \`workouts\`: do not log it again.
+- Timed workouts (AMRAP, EMOM, Tabata, For Time) go in the screen's WOD tab with \`timed_wod_save\`, not \`save_wod\`,
+  which keeps gym sessions in blocks. The screen runs the clock, counts the rounds and logs the score in \`workouts\`
+  as "WOD: <name>"; \`timed_wod_list\` gives each WOD's last score to build on. Link one with
+  \`[<name>](nuo://muscu/wod/<id>)\`.`;
 
 export const OVERVIEW_GUIDE = `## Overview of all the bots
 
