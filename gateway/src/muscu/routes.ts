@@ -7,10 +7,21 @@ export type MuscuRoute = [string, RegExp, (ctx: Ctx) => unknown];
 
 const PHOTO_ROUTE = new RegExp(`^${PHOTO_PREFIX.replace(/\//g, "\\/")}(.+)$`);
 
+function asHttp<T>(run: () => T): T {
+  try {
+    return run();
+  } catch (e) {
+    if (e instanceof MuscuInputError) throw new HttpError(400, e.message);
+    throw e;
+  }
+}
+
 /** Paired app: the Muscu screen. */
 export function muscuRoutes(m: Muscu): MuscuRoute[] {
   return [
     ["GET", /^\/api\/muscu$/, () => m.list()],
+    ["GET", /^\/api\/muscu\/exercises$/, ({ url }) => asHttp(() => m.searchExercises(url.searchParams.get("q")))],
+    ["GET", /^\/api\/muscu\/workouts$/, ({ url }) => asHttp(() => m.workouts(url.searchParams.get("day")))],
     [
       "GET",
       PHOTO_ROUTE,
@@ -31,12 +42,7 @@ export function muscuRoutes(m: Muscu): MuscuRoute[] {
         } catch {
           throw new HttpError(400, "invalid JSON body");
         }
-        try {
-          return m.finish(body);
-        } catch (e) {
-          if (e instanceof MuscuInputError) throw new HttpError(400, e.message);
-          throw e;
-        }
+        return asHttp(() => m.finish(body));
       },
     ],
   ];

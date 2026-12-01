@@ -414,13 +414,20 @@ each change of status (category `nuo.parcel`, destination `nuo://data/colis/:id`
 
 Muscu screen (optional: it reads an external fitness database that is not part of this repository, and without `NUO_FITNESS_DIR` the gateway serves no Muscu route, so the screen has nothing to show; owner only, with `NUO_FITNESS_DIR` pointing at the fitness coach's checkout; otherwise 404): the
 gym sessions the Coach bot saves with `save_wod`, read live from its database (`NUO_FITNESS_DB`, default
-`<dir>/data/fitness.db`). `GET /api/muscu` → `{sessions: [{id, name, note, blocks: [{exercises: [{name, reps, alts}],
+`<dir>/data/fitness.db`). `GET /api/muscu` → `{features, sessions: [{id, name, note, blocks: [{exercises: [{name, reps, alts}],
 note?}], sets, rest, restBlock, rir?, days}], photos: {<exercise>: "/api/muscu/photos/…"}, loads: {<exercise>: {kg, reps,
-day}}}` (newest first; photos and last loads of every exercise and replacement named). `GET /api/muscu/photos/:path`
-serves a machine photo of the chrono's `webapp/chrono/img` (catalog `exercises.js`, the chrono's own). `POST
-/api/muscu/sessions {runId, sessionId, day, seconds, sets: [{block, exercises: [{name, base, reps, kg}]}]}` logs the
+day}}}` (newest first; photos and last loads of every exercise and replacement named; `features` lists `search`,
+`extras` and `merge`, and the app hides what an older gateway leaves out). `GET /api/muscu/photos/:path`
+serves a machine photo of the chrono's `webapp/chrono/img` (catalog `exercises.js`, the chrono's own).
+`GET /api/muscu/exercises?q=` (1 to 60 characters) → `{exercises: [{name, photo?, load?}]}`, at most 20 catalog
+exercises by name or pattern. `GET /api/muscu/workouts?day=YYYY-MM-DD` → `{workouts: [{id, title, createdAt}]}`, the
+day's workouts the screen did not create. `POST
+/api/muscu/sessions {runId, sessionId, day, seconds, sets: [{block, exercises: [{name, base, reps, kg}]}], into?}` logs the
 finished session in the coach's `workouts` table (title `Muscu — <name>`, detail = the chrono's recap) and remembers
 the loads (`muscu_loads`); the same `runId` sent again rewrites that workout (`muscu_runs`) → `{workoutId, title, detail}`.
+`block: null` is an exercise added during the session (recap line `Added · …`). `into` completes a workout of the same
+day instead: its title and detail are kept and the recap goes after them, once, however many times the run is sent.
+The app reads the matching Apple Watch workout from Health for the recap screen only; it is not sent.
 
 Speech to text (dictation and meetings): the apps record, then send the whole recording once to
 `POST /api/transcriptions` (paired app only, 120 per device per 10 min and 3 at once, 64 MB), `multipart/form-data`:

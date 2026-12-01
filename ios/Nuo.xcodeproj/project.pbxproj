@@ -544,6 +544,7 @@
 		8E523C7BBB4EB6367D595FD0 /* WidgetActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F32DA4547C63CE700E4F4C00 /* WidgetActivityViews.swift */; };
 		8E72F73EE7F2BF45F22D4CEB /* BotEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE166A2DAD1E823CB6F2B225 /* BotEditorView.swift */; };
 		8E7C01430B421F276C299164 /* VoicePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46E78D5287BC15E967AB0887 /* VoicePickerSheet.swift */; };
+		8EB6C6678403EB3287FDAC76 /* MuscuCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0257A263EEE4EEC99FBF79C /* MuscuCoach.swift */; };
 		8EC6894963404196FB1EBCA1 /* CommandSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DD2722DBA74D1D64167536 /* CommandSheets.swift */; };
 		8EF8485BBF6E692F0AC85F64 /* DocsIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532BCEF2C699F461FD1521B0 /* DocsIndex.swift */; };
 		8EFB36073622FDB584FC1BC9 /* WidgetAgenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD734BEC6508A4AA43C4710C /* WidgetAgenda.swift */; };
@@ -606,6 +607,7 @@
 		9EF7015F75C5BFDA0552F63A /* TurnLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3888D7B23B42987AB570FE6 /* TurnLabels.swift */; };
 		9F183B61E7EE95743822C4C9 /* ReminderOrganisationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA95E986E517C1CECA8DF83 /* ReminderOrganisationViews.swift */; };
 		9F29581243ADD3EFD8682312 /* WidgetReminderText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E09B811FB0BD681BFEDF5B0B /* WidgetReminderText.swift */; };
+		9F2E88155BC8127379CBE981 /* MuscuRecap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E9B53635822381726C3F85 /* MuscuRecap.swift */; };
 		9F374246AB3E20E9F71D8DFF /* WatchWidgetsEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF504B5C19132235E322782A /* WatchWidgetsEntry.swift */; };
 		9FB6ADA568CCB0728C22E8D7 /* RecipePayloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE60276AC64E856D8D75FCA3 /* RecipePayloads.swift */; };
 		A039D88FE35257F302BB8304 /* TranscriptFollowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14DB64F6C3AF9209FC7FFB1 /* TranscriptFollowTests.swift */; };
@@ -680,6 +682,7 @@
 		B036596DB0D979DC6BAFA2B8 /* IngredientsReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D41DCE8822910BA79DC1CA4 /* IngredientsReader.swift */; };
 		B0504D2F7BF30AF2D7607515 /* GatewayLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7545DDADD1F2520683E7059 /* GatewayLanguage.swift */; };
 		B0DE8257B842118BDB15DFE7 /* WallClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66471E6A0D2FB9B6A76FE5C9 /* WallClock.swift */; };
+		B1154F4429E79C1C49D2F624 /* MuscuExerciseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0417B8217D0FF0B4F3CA3032 /* MuscuExerciseSheet.swift */; };
 		B1161C27FE213FBE76B73AF4 /* RecipeCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E78A055E73BC366A9714E2 /* RecipeCardTests.swift */; };
 		B1661508A8080065FB8495A7 /* ProductOrigin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC11D4E81022FD5CC114BD1C /* ProductOrigin.swift */; };
 		B16CC92422246C5C5578E0C1 /* FoodScoreViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6CE26BAFD503AC54709616 /* FoodScoreViews.swift */; };
@@ -1050,6 +1053,7 @@
 		02F4A81750928D975820F530 /* GatewayRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayRouter.swift; sourceTree = "<group>"; };
 		030284923EB0774C2935662C /* PhoneTurnFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTurnFeedTests.swift; sourceTree = "<group>"; };
 		03FDA78B5559BBF2680B0B08 /* RemindersStore+Phone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemindersStore+Phone.swift"; sourceTree = "<group>"; };
+		0417B8217D0FF0B4F3CA3032 /* MuscuExerciseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExerciseSheet.swift; sourceTree = "<group>"; };
 		04291DD63845CF1FE744E07D /* GoalNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalNotice.swift; sourceTree = "<group>"; };
 		0430E51C0F3599B2CCEBDEEF /* VoiceSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSession.swift; sourceTree = "<group>"; };
 		04865A5476A3B2F27C5A02A7 /* RecordingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingsStore.swift; sourceTree = "<group>"; };
@@ -1343,6 +1347,7 @@
 		921CA21ABF6B2E0A424E6605 /* QueuedPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueuedPrompt.swift; sourceTree = "<group>"; };
 		92387E315CE442A47C476A57 /* Complications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Complications.swift; sourceTree = "<group>"; };
 		93859821D07DA264CDD9709B /* BotWakeSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotWakeSection.swift; sourceTree = "<group>"; };
+		93E9B53635822381726C3F85 /* MuscuRecap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuRecap.swift; sourceTree = "<group>"; };
 		94AFD4C88EE07643FABE6CA5 /* CompiledModelCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompiledModelCacheTests.swift; sourceTree = "<group>"; };
 		9580D7C7BC2BE538CA73B668 /* MemoryDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDocument.swift; sourceTree = "<group>"; };
 		95DD2722DBA74D1D64167536 /* CommandSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSheets.swift; sourceTree = "<group>"; };
@@ -1459,6 +1464,7 @@
 		CF406B2AB9884DB4DC75B80A /* LiveDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictation.swift; sourceTree = "<group>"; };
 		CFF2F16928D9E0B8E0C2F19D /* ResponseBlockParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResponseBlockParserTests.swift; sourceTree = "<group>"; };
 		CFF34C3A10657AFFD1700473 /* DeviceToolsAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceToolsAPI.swift; sourceTree = "<group>"; };
+		D0257A263EEE4EEC99FBF79C /* MuscuCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuCoach.swift; sourceTree = "<group>"; };
 		D0301A515877FB9B777B749F /* RemindersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersView.swift; sourceTree = "<group>"; };
 		D0379D7F320E537085CACB40 /* NuoShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NuoShare.entitlements; sourceTree = "<group>"; };
 		D0AEA9C953BF96DA1754586B /* MeetingCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingCloud.swift; sourceTree = "<group>"; };
@@ -1574,7 +1580,7 @@
 		FCD30D054F6839500F1162EE /* MacSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSidebar.swift; sourceTree = "<group>"; };
 		FE21A7354E95AE66BF744A0F /* AskCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskCenter.swift; sourceTree = "<group>"; };
 		FFEBC67F8EFF6AE176AE8000 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		"TEMP_E584C817-6D35-4A0A-A74F-2FCD2C0D3878" /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		"TEMP_E33803F1-BFC2-4586-8BF4-2B88A887930D" /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2623,6 +2629,9 @@
 			isa = PBXGroup;
 			children = (
 				9829F94C69679DC515DBBB12 /* MuscuActivity.swift */,
+				D0257A263EEE4EEC99FBF79C /* MuscuCoach.swift */,
+				0417B8217D0FF0B4F3CA3032 /* MuscuExerciseSheet.swift */,
+				93E9B53635822381726C3F85 /* MuscuRecap.swift */,
 				96A1A2C95DF40F11D25A5D5D /* MuscuRun.swift */,
 				DE194A48BE18E6E84E6A425C /* MuscuStore.swift */,
 				D725D5C97B4BCEE682581DD1 /* MuscuView.swift */,
@@ -2747,10 +2756,10 @@
 			path = Files;
 			sourceTree = "<group>";
 		};
-		"TEMP_81E452DC-D2B3-424D-8F7C-B17F7E87C96B" /* ios */ = {
+		"TEMP_60427C46-4462-4E28-8AB9-DA7369758BDE" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_E584C817-6D35-4A0A-A74F-2FCD2C0D3878" /* Base.xcconfig */,
+				"TEMP_E33803F1-BFC2-4586-8BF4-2B88A887930D" /* Base.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -3419,6 +3428,9 @@
 				FBFB2007B04625E22B05A547 /* MiniMonthView.swift in Sources */,
 				6E2609A7CDC74386AAA71F4A /* MuscuActivity.swift in Sources */,
 				F1B3A607BDAEE86794837E44 /* MuscuActivityAttributes.swift in Sources */,
+				8EB6C6678403EB3287FDAC76 /* MuscuCoach.swift in Sources */,
+				B1154F4429E79C1C49D2F624 /* MuscuExerciseSheet.swift in Sources */,
+				9F2E88155BC8127379CBE981 /* MuscuRecap.swift in Sources */,
 				A4591FB0BCBFF67E90A41ADF /* MuscuRestLink.swift in Sources */,
 				C150EBE5D9DB52D17DD3FD6E /* MuscuRun.swift in Sources */,
 				F36546BBB82E4E3EB91A246D /* MuscuStore.swift in Sources */,
@@ -4065,7 +4077,7 @@
 		};
 		1D9E17E44284D8E0A80C756D /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E584C817-6D35-4A0A-A74F-2FCD2C0D3878" /* Base.xcconfig */;
+			baseConfigurationReference = "TEMP_E33803F1-BFC2-4586-8BF4-2B88A887930D" /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -4321,7 +4333,7 @@
 		};
 		AFDCBA230022FF43A80F47B1 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E584C817-6D35-4A0A-A74F-2FCD2C0D3878" /* Base.xcconfig */;
+			baseConfigurationReference = "TEMP_E33803F1-BFC2-4586-8BF4-2B88A887930D" /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

@@ -103,6 +103,7 @@ export const en = {
   "muscu.photoNotFound": "photo not found",
   "muscu.sessionNotFound": "session not found",
   "muscu.unknownBlock": "unknown block",
+  "muscu.workoutNotFound": "workout not found for this day",
   "transcription.cancelled": "transcription dropped by the app",
   "transcription.providerTimeout": "{provider} did not answer in time",
   "transcription.providerUnreachable": "{provider} unreachable: {detail}",

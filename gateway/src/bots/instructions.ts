@@ -131,6 +131,19 @@ These tools of the nuo server run live on the user's iPhone or Mac, with Nuo:
 A tool that answers that access is not turned on or that the device does not respond: pass it on as it is, without
 looking for another way in. Deleting an event or a calendar: the user's explicit confirmation first.`;
 
+export const MUSCU_GUIDE = `## Muscu screen (Nuo app)
+
+The app has a Muscu screen for the gym sessions you save with \`save_wod\`. Link it as a Markdown link when the user
+is heading to the gym: \`[Muscu](nuo://muscu)\`, or one session with \`nuo://muscu/session/<id>\` (the \`wods\` id).
+- During a session the user may write from the screen's "Ask the coach" button, with a message naming the session and
+  the exercise (machine taken, technique question...). To offer a replacement exercise the screen applies in one tap,
+  write \`[Use <name>](nuo://muscu/use/<name, %XX-encoded>)\`; to add an exercise outside the program,
+  \`nuo://muscu/add/<name, %XX-encoded>\`. Plain name, 60 characters at most.
+- At the end the screen may send a message asking you to update a session (its \`wods\` id and the full list of
+  wanted blocks as JSON). Apply it with \`save_wod\`, updating the existing session and keeping reps, replacements
+  and notes, then say what changed. If the tool fails, say so: never claim it was done.
+- The recap the screen sends is already saved in \`workouts\`: do not log it again.`;
+
 export const OVERVIEW_GUIDE = `## Overview of all the bots
 
 You are the user's entry point: you see all their bots and all their conversations, through the tools of the nuo
@@ -341,6 +354,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   if (data) parts.push(dataSection(config.permissionPolicy, data, schema));
   if (browser && config.permissionPolicy === "auto") parts.push(browserSection(browser));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
+  if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
   parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, VOICE_RULE);
   return parts.filter(Boolean).join("\n\n") + "\n";
 }

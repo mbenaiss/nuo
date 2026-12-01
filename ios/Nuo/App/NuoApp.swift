@@ -180,7 +180,7 @@ struct MainView: View {
                                 if let bot = bots.bot(id: target.botId) {
                                     ChatView(
                                         store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, session: session, bots: bots),
-                                        initialPrompt: target.initialPrompt)
+                                        initialPrompt: target.initialPrompt, initialDraft: target.initialDraft)
                                         .id(target)
                                         .toolbarVisibility(.hidden, for: .tabBar)
                                 }

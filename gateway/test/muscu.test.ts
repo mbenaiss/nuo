@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { effectiveInstructions } from "../src/bots/instructions";
 import { Muscu, muscuFromEnv, parseSession, recap, type MuscuOptions } from "../src/muscu/service";
 import { startTestApp, type TestApp } from "./helpers";
 
@@ -174,6 +175,140 @@ describe("muscu service", () => {
   });
 });
 
+/** Tuesday's extras: a Cable Curl added during the session (hors programme), 3 sets, 12 → 15 kg is not real health data, just loads. */
+const cableCurl = (reps: number, kg: number | null) => ({ block: null, exercises: [{ name: "Cable Curl", base: "Cable Curl", reps, kg }] });
+
+describe("muscu interactive session", () => {
+  test("lists the features this gateway offers", () => {
+    const { m } = service();
+    expect(m.list().features).toEqual(["search", "extras", "merge"]);
+  });
+
+  test("searches the catalog by name, accents, pattern, with photo and last load", () => {
+    const { m } = service();
+    m.finish(tuesday);
+    expect(m.searchExercises("pec").exercises).toEqual([{ name: "Pec Fly", photo: "/api/muscu/photos/mx/pec-fly.jpg", load: { kg: 32.5, reps: 12, day: "2026-09-08" } }]);
+    expect(m.searchExercises("HALTERE").exercises.map((e) => e.name)).toEqual(["Rowing haltère"]);
+    expect(m.searchExercises("haltère").exercises[0]!.photo).toBe("/api/muscu/photos/db-row-0.jpg");
+    // « tirage » only appears in the patterns of the pulldown and the seated row.
+    expect(m.searchExercises("tirage vertical").exercises.map((e) => e.name)).toEqual(["Lat Pulldown", "Seated Row machine"]);
+    expect(m.searchExercises("chest press").exercises[0]).toEqual({ name: "Chest Press machine", photo: "/api/muscu/photos/mx/chest-press.jpg" });
+    expect(m.searchExercises("squat").exercises).toEqual([]);
+  });
+
+  test("an empty or overlong query is refused", () => {
+    const { m } = service();
+    expect(() => m.searchExercises("  ")).toThrow("q must be");
+    expect(() => m.searchExercises(undefined)).toThrow("q must be");
+    expect(() => m.searchExercises("x".repeat(61))).toThrow("q must be");
+  });
+
+  test("sets with block null are exercises added on the day: counted apart, recapped on an Added line, loads remembered", () => {
+    const { m, db } = service();
+    const out = m.finish({ ...tuesday, sets: [...tuesday.sets, cableCurl(12, 15), cableCurl(10, 17.5), cableCurl(8, 20)] });
+    expect(out.detail.split("\n")).toEqual([
+      'Session "Haut du corps" (Muscu screen): 32:14, 3/6 sets.',
+      "Actual order: A → B · 2 reps in reserve targeted",
+      "A · Chest Press 1×10 · 30 kg; ⇄ Pec Fly (instead of Chest Press) 1×12 · 32.5 kg; Seated Row 2×10 · 45 kg",
+      "B · Lat Pulldown 1×10 · 47.5 kg; Lateral Raise 1×15",
+      "Added · Cable Curl 12, 10, 8 · 15 → 20 kg",
+    ]);
+    // Block 19 is the highest accepted index; it is still checked against the session.
+    expect(() => m.finish({ ...tuesday, sets: [{ block: 19, exercises: tuesday.sets[0]!.exercises }] })).toThrow("unknown block");
+    expect(db.query("SELECT kg, reps FROM muscu_loads WHERE key = 'cable curl'").get()).toEqual({ kg: 20, reps: 8 });
+  });
+
+  test("added sets without a planned one leave the order empty and are grouped by name", () => {
+    const upper = parseSession({ id: 101, name: "Haut du corps", config_json: JSON.stringify(UPPER_BODY), note: null })!;
+    const text = recap(upper, { ...tuesday, seconds: 600, sets: [cableCurl(12, 15), cableCurl(12, 15)] });
+    expect(text.split("\n")).toEqual([
+      'Session "Haut du corps" (Muscu screen): 10:00, 0/6 sets.',
+      "Actual order: none · 2 reps in reserve targeted",
+      "Not done: A, B",
+      "Added · Cable Curl 2×12 · 15 kg",
+    ]);
+  });
+
+  test("without added sets the recap is the one the coach already reads", () => {
+    const upper = parseSession({ id: 101, name: "Haut du corps", config_json: JSON.stringify(UPPER_BODY), note: null })!;
+    expect(recap(upper, tuesday)).not.toContain("Added");
+  });
+
+  test("lists the day's workouts except those created by the screen, newest first", () => {
+    const { m, db } = service();
+    const insert = db.query("INSERT INTO workouts (day, title, detail, created_at) VALUES (?, ?, ?, ?)");
+    insert.run("2026-09-08", "Séance salle", "Pompes 4×15", "2026-09-08 12:30:00");
+    insert.run("2026-09-08", "Footing 8 km", null, "2026-09-08 19:10:00");
+    insert.run("2026-09-09", "Yoga", null, "2026-09-09 07:00:00");
+    m.finish(tuesday);
+    expect(m.workouts("2026-09-08")).toEqual({
+      workouts: [
+        { id: 2, title: "Footing 8 km", createdAt: "2026-09-08 19:10:00" },
+        { id: 1, title: "Séance salle", createdAt: "2026-09-08 12:30:00" },
+      ],
+    });
+    expect(() => m.workouts("08/09/2026")).toThrow("YYYY-MM-DD");
+  });
+
+  test("into completes the coach's workout: its title stays, its detail comes first, a resend never doubles the recap", () => {
+    const { m, db } = service();
+    const id = (db.query("INSERT INTO workouts (day, title, detail) VALUES ('2026-09-08', 'Séance salle', 'Pompes 4×15') RETURNING id").get() as { id: number }).id;
+    const first = m.finish({ ...tuesday, into: id });
+    expect(first).toMatchObject({ workoutId: id, title: "Séance salle" });
+    expect(first.detail).toBe(`Pompes 4×15\n\n${recap(m.list().sessions[1]!, tuesday)}`);
+    const again = m.finish({ ...tuesday, seconds: 2100, into: id });
+    expect(again.workoutId).toBe(id);
+    const rows = db.query("SELECT title, detail FROM workouts").all() as { title: string; detail: string }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.title).toBe("Séance salle");
+    expect(rows[0]!.detail.startsWith("Pompes 4×15\n\nSession")).toBe(true);
+    expect(rows[0]!.detail.match(/Session "/g)).toHaveLength(1);
+    expect(rows[0]!.detail).toContain("35:00");
+    // Another target on the resend: the first one is kept.
+    const other = (db.query("INSERT INTO workouts (day, title) VALUES ('2026-09-08', 'Footing 8 km') RETURNING id").get() as { id: number }).id;
+    expect(m.finish({ ...tuesday, into: other }).workoutId).toBe(id);
+    expect(db.query("SELECT detail FROM workouts WHERE id = ?").get(other)).toEqual({ detail: null });
+    // The completed workout no longer shows in the list.
+    expect(m.workouts("2026-09-08").workouts.map((w) => w.id)).toEqual([other]);
+  });
+
+  test("into refuses a missing workout, another day and a workout the screen created", () => {
+    const { m, db } = service();
+    const other = (db.query("INSERT INTO workouts (day, title) VALUES ('2026-09-07', 'Course') RETURNING id").get() as { id: number }).id;
+    expect(() => m.finish({ ...tuesday, into: 999 })).toThrow("workout not found");
+    expect(() => m.finish({ ...tuesday, into: other })).toThrow("workout not found");
+    expect(() => m.finish({ ...tuesday, into: "12" })).toThrow("into must be");
+    const screen = m.finish({ ...tuesday, runId: "run-2026-09-08-0900" });
+    expect(() => m.finish({ ...tuesday, into: screen.workoutId })).toThrow("workout not found");
+    expect(db.query("SELECT COUNT(*) AS n FROM muscu_runs").get()).toEqual({ n: 1 });
+  });
+
+  test("a muscu_runs table made before base_detail gets the column and keeps its runs", () => {
+    const f = fitnessDir();
+    cleanups.push(() => f.db.close(), () => rmSync(f.dir, { recursive: true, force: true }));
+    f.db.exec("CREATE TABLE muscu_runs (run_id TEXT PRIMARY KEY, workout_id INTEGER NOT NULL);");
+    f.db.exec("INSERT INTO workouts (day, title, detail) VALUES ('2026-09-01', 'Séance jambes', 'old recap');");
+    f.db.exec("INSERT INTO muscu_runs (run_id, workout_id) VALUES ('run-2026-09-01-1800', 1);");
+    const m = new Muscu(f.options);
+    cleanups.push(() => m.close());
+    m.list();
+    const cols = (f.db.query("PRAGMA table_info(muscu_runs)").all() as { name: string }[]).map((c) => c.name);
+    expect(cols).toEqual(["run_id", "workout_id", "base_detail"]);
+    expect(f.db.query("SELECT base_detail FROM muscu_runs").get()).toEqual({ base_detail: null });
+    const out = m.finish({ ...tuesday, runId: "run-2026-09-01-1800", day: "2026-09-01" });
+    expect(out.workoutId).toBe(1);
+  });
+
+  test("the coach guide appears only for bots with the fitness tool server", () => {
+    const base = { name: "Coach", instructions: "Coach sportif de Julie.", permissionPolicy: "ask" } as any;
+    const withFitness = effectiveInstructions({ ...base, toolServers: ["fitness"] });
+    expect(withFitness).toContain("nuo://muscu/session/<id>");
+    expect(withFitness).toContain("nuo://muscu/use/");
+    expect(withFitness).toContain("`save_wod`");
+    expect(effectiveInstructions({ ...base, toolServers: [] })).not.toContain("nuo://muscu");
+  });
+});
+
 describe("muscu routes", () => {
   let t: TestApp;
   afterEach(async () => t && (await t.close()));
@@ -196,6 +331,30 @@ describe("muscu routes", () => {
     expect(done.status).toBe(200);
     expect(done.data.title).toBe("Muscu — Haut du corps");
     expect((await t.api("POST", "/api/muscu/sessions", { ...tuesday, sessionId: 99 })).status).toBe(400);
+  });
+
+  test("the paired app searches the catalog and lists the day's workouts", async () => {
+    const f = fitnessDir();
+    cleanups.push(() => f.db.close(), () => rmSync(f.dir, { recursive: true, force: true }));
+    f.db.exec("INSERT INTO workouts (day, title, detail, created_at) VALUES ('2026-09-08', 'Séance salle', 'Pompes 4×15', '2026-09-08 12:30:00')");
+    t = await startTestApp({ muscu: f.options });
+    expect((await t.api("GET", "/api/muscu")).data.features).toEqual(["search", "extras", "merge"]);
+    const found = await t.api("GET", "/api/muscu/exercises?q=chest%20press");
+    expect(found.status).toBe(200);
+    expect(found.data).toEqual({ exercises: [{ name: "Chest Press machine", photo: "/api/muscu/photos/mx/chest-press.jpg" }] });
+    expect((await t.api("GET", "/api/muscu/exercises?q=")).status).toBe(400);
+    expect((await t.api("GET", "/api/muscu/exercises")).status).toBe(400);
+    expect((await t.api("GET", `/api/muscu/exercises?q=${"a".repeat(61)}`)).status).toBe(400);
+
+    const day = await t.api("GET", "/api/muscu/workouts?day=2026-09-08");
+    expect(day.status).toBe(200);
+    expect(day.data).toEqual({ workouts: [{ id: 1, title: "Séance salle", createdAt: "2026-09-08 12:30:00" }] });
+    expect((await t.api("GET", "/api/muscu/workouts?day=demain")).status).toBe(400);
+
+    const done = await t.api("POST", "/api/muscu/sessions", { ...tuesday, into: 1 });
+    expect(done.status).toBe(200);
+    expect(done.data.title).toBe("Séance salle");
+    expect((await t.api("POST", "/api/muscu/sessions", { ...tuesday, runId: "run-2026-09-08-2000", into: 42 })).status).toBe(400);
   });
 
   test("needs a paired device", async () => {

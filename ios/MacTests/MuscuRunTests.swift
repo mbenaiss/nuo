@@ -49,6 +49,8 @@ struct MuscuRunTests {
         #expect(first.map(\.kg) == [30, nil])
         #expect(first.map(\.reps) == [10, 10])
         #expect(run.stepLabel(in: upperBody) == "Block A · set 1/3")
+        let oneMachine = MuscuRun(session: legs, loads: loads, now: tuesday, id: "run-2026-09-10-1830")
+        #expect(oneMachine.stepLabel(in: legs) == "Leg Press · set 1/3")
     }
 
     @Test func aSetRestsWithinTheBlockThenLongerWhenMovingToTheNext() {
@@ -66,7 +68,7 @@ struct MuscuRunTests {
         #expect(run.stepLabel(in: upperBody) == "Block B · set 1/3")
     }
 
-    @Test func blocksGoInAnyOrderAndTheLastSetEndsTheSession() {
+    @Test func blocksGoInAnyOrderAndTheLastSetWaitsForFinish() {
         var loads = MuscuLoads()
         var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
         run.switchBlock(to: 1)
@@ -76,10 +78,109 @@ struct MuscuRunTests {
         #expect(run.rest == nil)
         run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(500))
         run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(1934))
-        #expect(run.isFinished)
+        // An exercise can still be added: only « Finish » ends the session.
+        #expect(!run.isFinished)
+        #expect(run.allDone(in: upperBody))
         #expect(run.realOrder == [1, 0])
         #expect(run.setsDone == 5)
         #expect(run.rest == nil)
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(2000))
+        #expect(run.setsDone == 5)
+        run.finish(now: tuesday.addingTimeInterval(2000))
+        #expect(run.isFinished)
+    }
+
+    @Test func anExerciseAddedOnTheSpotIsSentOutsideTheBlocks() throws {
+        var loads = MuscuLoads(gateway: ["Kettlebell triceps extension": MuscuLastLoad(kg: 8, reps: 12, day: "2026-09-01")])
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(60))
+        run.addExercise("  Kettlebell triceps extension ", in: upperBody, loads: loads, photo: "/api/muscu/photos/kb-triceps-0.jpg")
+        #expect(run.current == 2)
+        #expect(run.isAdded(2))
+        #expect(run.stepLabel(in: upperBody) == "Kettlebell triceps extension · set 1/3")
+        #expect(run.exercises(of: 2, in: upperBody).map(\.kg) == [8])
+        #expect(run.photos?["Kettlebell triceps extension"] == "/api/muscu/photos/kb-triceps-0.jpg")
+        #expect(run.setsTotal(in: upperBody) == 9)
+        run.setKg(12, key: "2.0")
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(200))
+        #expect(run.rest?.kind == .set)
+        #expect(loads.kg(for: "kettlebell triceps extension") == 12)
+        run.finish(now: tuesday.addingTimeInterval(1934))
+        let body = run.finishedBody(calendar: paris, into: 4821)
+        #expect(body.sets.map(\.block) == [0, nil])
+        #expect(body.into == 4821)
+        let json = try #require(String(data: JSONEncoder().encode(body.sets[1]), encoding: .utf8))
+        #expect(json.contains("\"block\":null"))
+        // A run saved with an added exercise resumes with it.
+        let resumed = MuscuRun.restore(try JSONEncoder().encode(run), sessions: [upperBody], now: tuesday.addingTimeInterval(2000))
+        #expect(resumed?.added?.map(\.name) == ["Kettlebell triceps extension"])
+    }
+
+    @Test func aRunSavedBeforeAddedExercisesStillResumes() throws {
+        var run = MuscuRun(session: upperBody, loads: MuscuLoads(), now: tuesday, id: "run-2026-09-08-1845")
+        var loads = MuscuLoads()
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday)
+        var saved = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as? [String: Any])
+        saved.removeValue(forKey: "added")
+        saved.removeValue(forKey: "photos")
+        let data = try JSONSerialization.data(withJSONObject: saved)
+        #expect(MuscuRun.restore(data, sessions: [upperBody], now: tuesday.addingTimeInterval(30))?.setsDone == 1)
+    }
+
+    @Test func aForgottenLoadIsFilledOnTheRecapAndSentAgain() {
+        var loads = MuscuLoads()
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        run.setKg(30, key: "0.0")
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday)
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(120))
+        run.uploaded = true
+        #expect(run.exercisesWithoutLoad == ["Seated Row"])
+        run.fillMissingKg(45, for: "Seated Row")
+        #expect(run.exercisesWithoutLoad.isEmpty)
+        #expect(run.log.map { $0.exercises.map(\.kg) } == [[30, 45], [30, 45]])
+        #expect(!run.uploaded)
+    }
+
+    @Test func theSessionTypeChangesAreTheLiftedSwapsTheRealOrderAndTheAddedExercises() throws {
+        var loads = MuscuLoads()
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        run.switchBlock(to: 1)
+        run.replaceExercise(block: 1, exercise: 0, with: "Cable Lat Pulldown", in: upperBody, loads: loads)
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday)
+        // Swapped then put back before any set: nothing to keep.
+        run.replaceExercise(block: 0, exercise: 1, with: "Seated Cable Row", in: upperBody, loads: loads)
+        run.switchBlock(to: 0)
+        run.replaceExercise(block: 0, exercise: 1, with: "Seated Row", in: upperBody, loads: loads)
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(120))
+        run.addExercise("Kettlebell triceps extension", in: upperBody, loads: loads)
+        run.setReps(12, key: "2.0")
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(240))
+        run.addExercise("Hanging leg raise", in: upperBody, loads: loads)
+
+        let changes = MuscuTypeChange.changes(of: run, in: upperBody)
+        #expect(changes.map(\.kind) == [
+            .swap(block: 1, exercise: 0, from: "Lat Pulldown", to: "Cable Lat Pulldown"),
+            .order([1, 0]),
+            .added(name: "Kettlebell triceps extension", reps: 12),
+        ])
+        #expect(changes.map { $0.label(in: upperBody) } == [
+            "Cable Lat Pulldown instead of Lat Pulldown",
+            "New order: Block B, Block A",
+            "Add Kettlebell triceps extension (12 reps)",
+        ])
+
+        let kept = MuscuTypeChange.blocks(of: upperBody, keeping: [changes[0], changes[1]])
+        #expect(kept.map { $0.exercises.map(\.name) } == [["Cable Lat Pulldown", "Lateral Raise"], ["Chest Press", "Seated Row"]])
+        #expect(kept[0].exercises[0].alts == ["Lat Pulldown"])
+        #expect(kept[0].exercises[0].reps == 10)
+
+        let message = MuscuTypeChange.message(for: upperBody, keeping: [changes[2]])
+        #expect(message.hasPrefix("Update the session type « Upper body » (id 101) with these changes:\n- Add Kettlebell triceps extension (12 reps)\n"))
+        let json = try #require(message.components(separatedBy: "```json\n").last?.components(separatedBy: "\n```").first)
+        let target = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        #expect(target["id"] as? Int == 101)
+        #expect((target["blocks"] as? [Any])?.count == 3)
+        #expect(target["days"] as? [Int] == [2])
     }
 
     @Test func aTakenMachineIsReplacedWithItsOwnLoadAndTheOriginalBecomesTheWayBack() {
@@ -122,7 +223,12 @@ struct MuscuRunTests {
         #expect(resumed == run)
         // The rest ran out while the app was closed.
         #expect(MuscuRun.restore(data, sessions: [upperBody], now: tuesday.addingTimeInterval(90))?.rest == nil)
-        #expect(MuscuRun.restore(data, sessions: [upperBody], now: tuesday.addingTimeInterval(5 * 3600)) == nil)
+        // Forgotten with a set logged: it ends at that set, for its recap to be saved.
+        let forgotten = MuscuRun.restore(data, sessions: [upperBody], now: tuesday.addingTimeInterval(20 * 3600))
+        #expect(forgotten?.endedAt == tuesday)
+        #expect(forgotten?.rest == nil)
+        let untouched = MuscuRun(session: upperBody, loads: MuscuLoads(), now: tuesday, id: "run-2026-09-08-1846")
+        #expect(MuscuRun.restore(try JSONEncoder().encode(untouched), sessions: [upperBody], now: tuesday.addingTimeInterval(5 * 3600)) == nil)
         var shorter = upperBody
         shorter.blocks.removeLast()
         #expect(MuscuRun.restore(data, sessions: [shorter], now: tuesday) == nil)

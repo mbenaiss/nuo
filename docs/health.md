@@ -15,6 +15,10 @@ Nothing is stored. The gateway keeps, per device, only the list of tool names th
 (`device.capabilities.<deviceId>` in `meta`) — never a figure, a sample or a session. A health answer exists in the
 turn that asked for it and in that conversation's transcript, like a weather answer.
 
+One read happens without a bot: the recap of the Muscu screen shows the Apple Watch strength workout that matches the
+session (duration, heart rate, active energy), read from Santé on the iPhone with the system's Santé consent. It is
+shown on that screen only and never sent to the gateway; « Accès des bots » does not cover it, since no bot asks.
+
 The iPhone only. A Mac holds no Santé data and pairs with no watch, so `DeviceToolGroup.available` drops `.health` and
 `.workouts` on macOS, the Mac never declares them, and the gateway's iPhone-first tiering never falls back to a Mac for
 them. HealthKit samples are encrypted while the iPhone is locked: a request that lands on a locked iPhone answers

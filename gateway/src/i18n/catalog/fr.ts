@@ -101,6 +101,7 @@ export const fr: Record<MessageKey, string> = {
   "muscu.photoNotFound": "photo introuvable",
   "muscu.sessionNotFound": "séance introuvable",
   "muscu.unknownBlock": "bloc inconnu",
+  "muscu.workoutNotFound": "séance introuvable pour ce jour",
   "transcription.cancelled": "transcription abandonnée par l'app",
   "transcription.providerTimeout": "{provider} ne répond pas à temps",
   "transcription.providerUnreachable": "{provider} injoignable : {detail}",

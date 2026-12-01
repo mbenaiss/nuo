@@ -38,7 +38,7 @@ final class WorkspaceRouter {
     var showsMeetings = false
 
     /// Handles `nuo://data/<collection>[/<rowId>]`, `nuo://dashboard/<slug>`, `nuo://docs/<path>`,
-    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser` and `nuo://muscu`; other links
+    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>]`; other links
     /// are left to `AppRouter`.
     @discardableResult
     func open(url: URL) -> Bool {
@@ -72,6 +72,9 @@ final class WorkspaceRouter {
             showsBrowser = true
         case "muscu":
             showsMuscu = true
+            #if os(iOS)
+            MuscuLink.handle(parts)
+            #endif
         default:
             return false
         }

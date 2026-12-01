@@ -12,7 +12,7 @@ final class MuscuActivity {
 
     func update(session: MuscuSession, run: MuscuRun) {
         let state = State(step: run.stepLabel(in: session), restUntil: run.rest?.until, restTotal: run.rest?.total,
-                          setsDone: run.setsDone, setsTotal: session.sets * session.blocks.count)
+                          setsDone: run.setsDone, setsTotal: run.setsTotal(in: session))
         guard state != lastState else { return }
         lastState = state
         let content = ActivityContent(state: state, staleDate: nil)
