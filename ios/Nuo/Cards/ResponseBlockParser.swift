@@ -85,6 +85,29 @@ enum CardMarkup {
         }
         return depth
     }
+
+    /// The brackets a marker's JSON leaves open, closed in order: models sometimes drop the last `}` of a card.
+    /// Nil when nothing is open or the text cannot be closed by appending (an open string, a stray closer).
+    static func missingClosers(_ text: String) -> String? {
+        var open: [Character] = []
+        var quoted = false
+        var escaped = false
+        for character in text {
+            if escaped { escaped = false; continue }
+            if quoted, character == "\\" { escaped = true; continue }
+            if character == "\"" { quoted.toggle(); continue }
+            guard !quoted else { continue }
+            switch character {
+            case "{": open.append("}")
+            case "[": open.append("]")
+            case "}", "]":
+                guard open.popLast() == character else { return nil }
+            default: break
+            }
+        }
+        guard !quoted, !open.isEmpty else { return nil }
+        return String(open.reversed())
+    }
 }
 
 private final class ParsedBlocksBox {
@@ -136,7 +159,7 @@ enum ResponseBlockParser {
 
             if trimmed.hasPrefix("::") {
                 flushParagraph()
-                let marker = parseMarker(trimmed)
+                let marker = parseMarker(trimmed, repair: !streaming)
                 if case let .questions(asked)? = marker, case let .questions(previous)? = blocks.last {
                     blocks[blocks.count - 1] = .questions(previous + asked)
                 } else if let marker {
@@ -288,7 +311,8 @@ enum ResponseBlockParser {
 
     // MARK: - Card markers
 
-    private static func parseMarker(_ line: String) -> ResponseBlock? {
+    /// `repair` closes what the JSON left open; off while streaming, where an open marker is still arriving.
+    private static func parseMarker(_ line: String, repair: Bool) -> ResponseBlock? {
         let body = line.dropFirst(2)
         let name: String
         let jsonPart: String
@@ -299,9 +323,11 @@ enum ResponseBlockParser {
             name = String(body).lowercased().trimmingCharacters(in: .whitespaces)
             jsonPart = ""
         }
+        func object(_ text: String) -> [String: Any]? {
+            text.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        }
         guard !jsonPart.isEmpty,
-              let data = jsonPart.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+              let json = object(jsonPart) ?? (repair ? CardMarkup.missingClosers(jsonPart).flatMap { object(jsonPart + $0) } : nil)
         else {
             return shorthandCallout(String(body))
         }
@@ -403,14 +429,15 @@ enum ResponseBlockParser {
     }
 
     /// Reads both the card's own shape (`series[].points` of `{x, y}`) and the one the chart tools take
-    /// (`x_labels` with `series[].values`, `null` for a missing day).
+    /// (`x_labels` with `series[].values`, `null` for a missing day), `x_labels` also inside a series.
     private static func chart(_ json: [String: Any]) -> ChartPayload? {
         let f = Fields(json: json)
         let labels = (json["x_labels"] ?? json["labels"]) as? [Any]
         var rawSeries = json["series"] as? [[String: Any]] ?? []
         if rawSeries.isEmpty, json["points"] != nil || json["values"] != nil { rawSeries = [json] }
         let series = rawSeries.compactMap { entry -> ChartSeriesPayload? in
-            let points = chartPoints(entry["points"]) ?? chartPoints(values: entry["values"], labels: labels) ?? []
+            let own = (entry["x_labels"] ?? entry["labels"]) as? [Any]
+            let points = chartPoints(entry["points"]) ?? chartPoints(values: entry["values"], labels: own ?? labels) ?? []
             guard !points.isEmpty else { return nil }
             return ChartSeriesPayload(name: Fields(json: entry).string("name", "label"), points: points)
         }

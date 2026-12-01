@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { McpServerSpec } from "../agents/types";
 
 /** What an MCP server's command line may show: where things are, never how to get in. */
-const PUBLIC_ENV = new Set(["HOME", "USER", "LOGNAME", "LANG", "TZ", "PATH", "NUO_MEDIA_DIR", "NUO_WORKDIR", "NUO_BOT_ID", "NUO_CONVERSATION_ID", "NUO_OVERVIEW", "NUO_RELAY", "NUO_ENV_FILE"]);
+const PUBLIC_ENV = new Set(["HOME", "USER", "LOGNAME", "LANG", "TZ", "PATH", "NUO_MEDIA_DIR", "NUO_WORKDIR", "NUO_BOT_ID", "NUO_CONVERSATION_ID", "NUO_OVERVIEW", "NUO_RELAY", "NUO_MUSCU", "NUO_ENV_FILE"]);
 const SH_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const NUO_ENV_NAME = "nuo.env";
 

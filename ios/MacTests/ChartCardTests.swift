@@ -32,6 +32,14 @@ struct ChartCardTests {
         #expect(range.target == ChartBand(low: 135, high: 165))
     }
 
+    @Test func readsLabelsGivenInsideTheSeries() throws {
+        let payload = try #require(chart(#"""
+        ::chart {"title":"Recovery 7 jours","type":"line","unit":"%","series":[{"name":"Recovery","x_labels":["mer 25","jeu 26","ven 27","sam 28","dim 29","lun 30","mar 1"],"values":[66,54,61,63,92,62,null]}],"target":67,"caption":"Seuil vert = 67 %"}
+        """#))
+        #expect(payload.series.first?.points.map(\.label) == ["mer 25", "jeu 26", "ven 27", "sam 28", "dim 29", "lun 30"])
+        #expect(payload.target == ChartBand(low: 67, high: 67))
+    }
+
     @Test func keepsThreeSeriesAtMost() throws {
         let payload = try #require(chart(#"""
         ::chart {"x_labels":["Lun","Mar"],"series":[{"name":"Recovery","values":[62,71]},{"name":"Sommeil","values":[80,85]},{"name":"Strain","values":[12,15]},{"name":"HRV","values":[48,55]}]}

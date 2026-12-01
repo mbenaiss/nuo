@@ -1678,6 +1678,7 @@ export class Runner {
       NUO_BOT_ID: conv.botId,
       NUO_CONVERSATION_ID: conv.id,
       ...(config.overview ? { NUO_OVERVIEW: "1" } : {}),
+      ...(config.toolServers?.includes("fitness") ? { NUO_MUSCU: "1" } : {}),
       ...(relay ? { NUO_RELAY: "1" } : {}),
     };
     for (const k of ["HOME", "LANG", "TZ"]) if (process.env[k]) env[k] = process.env[k]!;

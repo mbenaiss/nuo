@@ -14,6 +14,7 @@ import { SCAN_TOOL_NAMES, SCAN_TOOLS } from "../scan/tools";
 import { parseDotenv } from "../bots/catalog";
 import { CALLER_HEADER, callOverviewTool, OVERVIEW_TOOL_NAMES, OVERVIEW_TOOLS, OverviewToolError } from "./overview-tools";
 import { RELAY_ADD_TOOL_NAMES, RELAY_ADD_TOOLS } from "../relay/tools";
+import { WOD_TOOL_NAMES, WOD_TOOLS } from "../muscu/wods";
 import { NUO_TOOL_RULES, RELAY_DROPPED_FIELDS, relayRefusalText } from "../relay/whitelist";
 
 const DEFAULT_TIMEZONE = "Europe/Paris";
@@ -27,6 +28,8 @@ export interface NuoEnv {
   overview?: boolean;
   /** A session the relay started: only the tools that add (src/relay/whitelist.ts). */
   relay?: boolean;
+  /** The coach (a bot with the fitness tool server): the Muscu screen's timed WODs. */
+  muscu?: boolean;
 }
 
 type Args = Record<string, unknown>;
@@ -112,7 +115,7 @@ async function withFileContent(a: Args): Promise<Args> {
   return { ...rest, content_base64: (await readFile(path)).toString("base64") };
 }
 
-export function toolDefinitions(now = Date.now(), opts: { overview?: boolean; relay?: boolean } = {}) {
+export function toolDefinitions(now = Date.now(), opts: { overview?: boolean; relay?: boolean; muscu?: boolean } = {}) {
   const all = [...allToolDefinitions(now, opts), ...(opts.relay ? RELAY_ADD_TOOLS : [])];
   return opts.relay ? all.filter((t) => NUO_TOOL_RULES[t.name] === "add").map(forRelay) : all;
 }
@@ -129,7 +132,7 @@ function forRelay<T extends { inputSchema: unknown }>(tool: T): T {
   return { ...tool, inputSchema: { ...schema, properties } };
 }
 
-function allToolDefinitions(now: number, opts: { overview?: boolean }) {
+function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boolean }) {
   const nowText = describeNow(DEFAULT_TIMEZONE, now);
   const scheduleProps = {
     cron: {
@@ -240,6 +243,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean }) {
     ...DEVICE_TOOLS,
     ...SCAN_TOOLS,
     ...(opts.overview ? OVERVIEW_TOOLS : []),
+    ...(opts.muscu ? WOD_TOOLS : []),
   ];
 }
 
@@ -316,6 +320,10 @@ export class NuoTools {
     if (GOOGLE_TOOL_NAMES.has(name)) return this.forward(`/api/google/tools/${name}`, a);
     if (DEVICE_TOOL_NAMES.has(name)) return this.forward(`/api/device/tools/${name}`, name === "mac_file_write" ? await withFileContent(a) : a);
     if (SCAN_TOOL_NAMES.has(name)) return this.forward(`/api/scan/tools/${name}`, a);
+    if (WOD_TOOL_NAMES.has(name)) {
+      if (!this.env.muscu) throw new ToolError(`${name} is reserved for the coach, the bot with the fitness tool server`);
+      return this.forward(`/api/muscu/tools/${name}`, a);
+    }
     if (OVERVIEW_TOOL_NAMES.has(name)) {
       if (!this.env.overview) throw new ToolError(`${name} is reserved for the bot that sees all the bots (Nuo › bot › Initiative)`);
       try {
@@ -408,7 +416,7 @@ export class NuoTools {
 
 export function createNuoServer(tools: NuoTools, now: () => number = Date.now): Server {
   const server = new Server({ name: "nuo", version: "1.0.0" }, { capabilities: { tools: {} } });
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions(now(), { overview: tools.env.overview, relay: tools.env.relay }) }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions(now(), { overview: tools.env.overview, relay: tools.env.relay, muscu: tools.env.muscu }) }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
       const text = await tools.call(req.params.name, (req.params.arguments ?? {}) as Args);
@@ -435,11 +443,11 @@ export function nuoEnv(env: Record<string, string | undefined> = process.env): R
 }
 
 if (import.meta.main) {
-  const { NUO_URL, NUO_LOCAL_TOKEN, NUO_BOT_ID, NUO_CONVERSATION_ID, NUO_OVERVIEW, NUO_RELAY } = nuoEnv();
+  const { NUO_URL, NUO_LOCAL_TOKEN, NUO_BOT_ID, NUO_CONVERSATION_ID, NUO_OVERVIEW, NUO_RELAY, NUO_MUSCU } = nuoEnv();
   if (!NUO_URL || !NUO_LOCAL_TOKEN || !NUO_BOT_ID) {
     console.error("nuo MCP server: NUO_URL and NUO_LOCAL_TOKEN (or NUO_ENV_FILE) and NUO_BOT_ID are required");
     process.exit(1);
   }
-  const tools = new NuoTools({ url: NUO_URL, token: NUO_LOCAL_TOKEN, botId: NUO_BOT_ID, conversationId: NUO_CONVERSATION_ID || undefined, overview: NUO_OVERVIEW === "1", relay: NUO_RELAY === "1" });
+  const tools = new NuoTools({ url: NUO_URL, token: NUO_LOCAL_TOKEN, botId: NUO_BOT_ID, conversationId: NUO_CONVERSATION_ID || undefined, overview: NUO_OVERVIEW === "1", relay: NUO_RELAY === "1", muscu: NUO_MUSCU === "1" });
   await createNuoServer(tools).connect(new StdioServerTransport());
 }

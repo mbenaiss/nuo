@@ -7,6 +7,8 @@ struct ChatTarget: Hashable {
     var useDraft = false
     /// Sent once the chat opens (message typed in the home dock).
     var initialPrompt: String?
+    /// Put in the composer once the chat opens, for the user to finish (the Muscu screen's « Ask the Coach »).
+    var initialDraft: String?
     /// Distinguishes two "new conversation" pushes of the same bot.
     var token = UUID()
 }

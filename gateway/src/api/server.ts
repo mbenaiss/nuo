@@ -34,7 +34,7 @@ import { secretsRoutes } from "../secrets/routes";
 import type { SecretStore } from "../secrets/store";
 import { scanLocalRoutes, scanRoutes } from "../scan/routes";
 import type { ScanServices } from "../scan/service";
-import { muscuRoutes } from "../muscu/routes";
+import { muscuLocalRoutes, muscuRoutes } from "../muscu/routes";
 import type { Muscu } from "../muscu/service";
 import { SECRETS_PATH } from "../auth/policy";
 import type { ProfileTranscriptions } from "../transcription/service";
@@ -527,13 +527,14 @@ function profileApi(d: ProfileDeps) {
   const scanApi = d.scan ? scanRoutes(d.scan) : undefined;
   const scanLocalApi = d.scan ? scanLocalRoutes(d.scan) : undefined;
   const muscuApi = d.muscu ? muscuRoutes(d.muscu) : undefined;
+  const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;
   const overviewLocalApi = overviewLocalRoutes(d);
   /** Sent right after authentication: a reconnecting client rebuilds the running turns without missing a delta. */
   const sendSnapshot = (ws: ServerWebSocket<SocketData>) => {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
   };
-  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -567,6 +568,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const GOOGLE_PATH = /^\/api\/google\//;
   const DEVICE_PATH = /^\/api\/device\//;
   const SCAN_TOOLS_PATH = /^\/api\/scan\/tools\//;
+  const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
   const viewers = new WeakMap<ServerWebSocket<SocketData>, BrowserViewer>();
 
@@ -681,6 +683,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (a.googleLocalApi && GOOGLE_PATH.test(path)) return { res: (await dispatch(a.googleLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.deviceLocalApi && DEVICE_PATH.test(path)) return { res: (await dispatch(a.deviceLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.scanLocalApi && SCAN_TOOLS_PATH.test(path)) return { res: (await dispatch(a.scanLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (a.muscuLocalApi && MUSCU_TOOLS_PATH.test(path)) return { res: (await dispatch(a.muscuLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (OVERVIEW_PATH.test(path) && overviewCaller(a.d.store, req)) return { res: (await dispatch(a.overviewLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       return { res: fail(401, "unauthorized") };
     }

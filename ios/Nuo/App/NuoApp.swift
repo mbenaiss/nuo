@@ -180,7 +180,7 @@ struct MainView: View {
                                 if let bot = bots.bot(id: target.botId) {
                                     ChatView(
                                         store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, session: session, bots: bots),
-                                        initialPrompt: target.initialPrompt)
+                                        initialPrompt: target.initialPrompt, initialDraft: target.initialDraft)
                                         .id(target)
                                         .toolbarVisibility(.hidden, for: .tabBar)
                                 }
@@ -235,10 +235,12 @@ struct MainView: View {
                 DeviceToolsCenter.shared.permissionsChanged()
                 EventNotifications.scheduleRefresh()
                 MuscuStore.shared.scenePhaseChanged(active: true)
+                MuscuWodStore.shared.scenePhaseChanged(active: true)
             } else if phase == .background {
                 CalendarBridge.shared.scheduleBackgroundRefresh()
                 // The rest goes on with the screen closed: its end comes as a notification.
                 MuscuStore.shared.scenePhaseChanged(active: false)
+                MuscuWodStore.shared.scenePhaseChanged(active: false)
             }
         }
         .sheet(item: $router.editor) { target in

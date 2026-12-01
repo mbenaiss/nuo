@@ -37,10 +37,50 @@ struct MuscuLastLoad: Codable, Hashable, Sendable {
 }
 
 struct MuscuCatalog: Codable, Hashable, Sendable {
+    enum Feature: String, Sendable {
+        /// `GET /api/muscu/exercises`.
+        case search
+        /// Sets of exercises added during the session (`block: null`).
+        case extras
+        /// `GET /api/muscu/workouts` and `into`: completing a workout the Coach already logged.
+        case merge
+        /// `wods` and `POST /api/muscu/wods/results`: the timed workouts of the WOD tab.
+        case wods
+    }
+
     var sessions: [MuscuSession]
     /// Gateway path of the machine photo of each exercise and replacement.
     var photos: [String: String]
     var loads: [String: MuscuLastLoad]
+    /// Absent from an older gateway, which would file an added exercise under block A.
+    var features: [String]?
+    /// Absent from a gateway without the WOD tab.
+    var wods: [MuscuWod]?
+
+    func has(_ feature: Feature) -> Bool { features?.contains(feature.rawValue) ?? false }
+}
+
+/// `GET /api/muscu/exercises?q=`.
+struct MuscuSearchResult: Codable, Hashable, Sendable {
+    struct Exercise: Codable, Hashable, Sendable, Identifiable {
+        var name: String
+        var photo: String?
+        var load: MuscuLastLoad?
+        var id: String { name }
+    }
+
+    var exercises: [Exercise]
+}
+
+/// `GET /api/muscu/workouts?day=`: the day's workouts the Coach logged itself, which a session can complete.
+struct MuscuDayWorkouts: Codable, Hashable, Sendable {
+    struct Workout: Codable, Hashable, Sendable, Identifiable {
+        var id: Int
+        var title: String
+        var createdAt: String?
+    }
+
+    var workouts: [Workout]
 }
 
 struct MuscuFinishedBody: Codable, Equatable, Sendable {
@@ -52,8 +92,23 @@ struct MuscuFinishedBody: Codable, Equatable, Sendable {
     }
 
     struct DoneSet: Codable, Equatable, Sendable {
-        var block: Int
+        /// nil for an exercise added during the session, outside the planned blocks.
+        var block: Int?
         var exercises: [Exercise]
+
+        init(block: Int?, exercises: [Exercise]) {
+            self.block = block
+            self.exercises = exercises
+        }
+
+        private enum CodingKeys: String, CodingKey { case block, exercises }
+
+        // The gateway reads a missing block as block A: an added exercise must say `null`.
+        func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(block, forKey: .block)
+            try c.encode(exercises, forKey: .exercises)
+        }
     }
 
     var runId: String
@@ -61,6 +116,8 @@ struct MuscuFinishedBody: Codable, Equatable, Sendable {
     var day: String
     var seconds: Int
     var sets: [DoneSet]
+    /// A workout of the same day to complete instead of logging a second one.
+    var into: Int?
 }
 
 struct MuscuLogged: Codable, Sendable {
@@ -114,6 +171,11 @@ struct MuscuRun: Codable, Equatable, Sendable {
     var rest: Rest?
     /// The gateway logged it for the Coach.
     var uploaded = false
+    /// Exercises added during the session, outside the session's blocks: block `blockCount + i` is `added[i]` alone.
+    /// Optional, like the fields below, so a run saved by an earlier version still resumes.
+    var added: [MuscuExercise]?
+    /// Photos of exercises picked from the catalog search, which the session's own photos don't have.
+    var photos: [String: String]?
 
     static func exerciseKey(_ block: Int, _ exercise: Int) -> String { "\(block).\(exercise)" }
 
@@ -147,8 +209,17 @@ struct MuscuRun: Codable, Equatable, Sendable {
         var swapped: Bool { name != base.name }
     }
 
+    /// The session's blocks, then one block per exercise added during the run.
+    func blocks(in session: MuscuSession) -> [MuscuBlock] {
+        session.blocks + (added ?? []).map { MuscuBlock(exercises: [$0]) }
+    }
+
+    func isAdded(_ block: Int) -> Bool { block >= blockCount }
+
     func exercises(of block: Int, in session: MuscuSession) -> [LiveExercise] {
-        session.blocks[block].exercises.enumerated().map { ei, base in
+        let all = blocks(in: session)
+        guard all.indices.contains(block) else { return [] }
+        return all[block].exercises.enumerated().map { ei, base in
             let key = Self.exerciseKey(block, ei)
             let name = swaps[key] ?? base.name
             let value = values[key] ?? Value(reps: base.reps, kg: nil)
@@ -157,15 +228,26 @@ struct MuscuRun: Codable, Equatable, Sendable {
         }
     }
 
-    func setsLeft(_ block: Int, in session: MuscuSession) -> Int { session.sets - done[block] - skipped[block] }
+    func setsLeft(_ block: Int, in session: MuscuSession) -> Int {
+        guard done.indices.contains(block) else { return 0 }
+        return session.sets - done[block] - skipped[block]
+    }
+
     func isFinished(block: Int, in session: MuscuSession) -> Bool { setsLeft(block, in: session) <= 0 }
     /// 1-based number of the set on screen in its block.
     func setNumber(_ block: Int) -> Int { done[block] + skipped[block] + 1 }
     var setsDone: Int { done.reduce(0, +) }
+    /// Planned sets, the added exercises' included.
+    func setsTotal(in session: MuscuSession) -> Int { session.sets * blocks(in: session).count }
 
-    /// Blocks still to do besides the one on screen, in the planned order.
+    /// Blocks still to do besides the one on screen, in the planned order, added ones last.
     func remainingBlocks(in session: MuscuSession) -> [Int] {
-        (0..<session.blocks.count).filter { $0 != current && !isFinished(block: $0, in: session) }
+        blocks(in: session).indices.filter { $0 != current && !isFinished(block: $0, in: session) }
+    }
+
+    /// Every set is done or skipped: the run waits for « Finish », so an exercise can still be added.
+    func allDone(in session: MuscuSession) -> Bool {
+        isFinished(block: current, in: session) && remainingBlocks(in: session).isEmpty
     }
 
     /// Blocks in the order they were really done (first set logged).
@@ -180,11 +262,24 @@ struct MuscuRun: Codable, Equatable, Sendable {
         return max(0, rest.until.timeIntervalSince(now))
     }
 
+    /// The sets logged for a block, in order.
+    func loggedSets(of block: Int) -> [LoggedSet] { log.filter { $0.block == block } }
+
+    /// Exercises lifted without a load (forgotten on the spot), in the order first done.
+    var exercisesWithoutLoad: [String] {
+        var names: [String] = []
+        for set in log {
+            for exercise in set.exercises where exercise.kg == nil && !names.contains(exercise.name) { names.append(exercise.name) }
+        }
+        return names
+    }
+
     // MARK: Actions
 
     /// Logs the set on screen with its reps and loads, remembers the loads for next time, starts the rest.
     mutating func completeSet(in session: MuscuSession, loads: inout MuscuLoads, now: Date) {
         let block = current
+        guard !isFinished(block: block, in: session) else { return }
         let lifted = exercises(of: block, in: session).map {
             MuscuFinishedBody.Exercise(name: $0.name, base: $0.base.name, reps: $0.reps, kg: $0.kg)
         }
@@ -198,6 +293,7 @@ struct MuscuRun: Codable, Equatable, Sendable {
 
     /// "Skip": the set on screen is dropped, not logged, and the next one starts without rest.
     mutating func skipSet(in session: MuscuSession, now: Date) {
+        guard !isFinished(block: current, in: session) else { return }
         skipped[current] += 1
         rest = nil
         advance(in: session, now: now, rest: false)
@@ -205,19 +301,47 @@ struct MuscuRun: Codable, Equatable, Sendable {
 
     /// Another block now; the one left keeps its sets and stays in the remaining blocks.
     mutating func switchBlock(to block: Int) {
-        guard block >= 0, block < blockCount else { return }
+        guard done.indices.contains(block) else { return }
         current = block
         rest = nil
     }
 
     /// Replaces one exercise of a block for the rest of the session; its own last load is prefilled.
-    mutating func replaceExercise(block: Int, exercise: Int, with name: String, in session: MuscuSession, loads: MuscuLoads) {
+    mutating func replaceExercise(block: Int, exercise: Int, with name: String, in session: MuscuSession, loads: MuscuLoads, photo: String? = nil) {
+        let all = blocks(in: session)
+        guard all.indices.contains(block), all[block].exercises.indices.contains(exercise) else { return }
         let key = Self.exerciseKey(block, exercise)
-        let base = session.blocks[block].exercises[exercise]
-        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = all[block].exercises[exercise]
+        let clean = Self.cleanName(name)
         guard !clean.isEmpty else { return }
         if clean == base.name { swaps[key] = nil } else { swaps[key] = clean }
         values[key] = Value(reps: values[key]?.reps ?? base.reps, kg: loads.kg(for: clean))
+        if let photo { photos = (photos ?? [:]).merging([clean: photo]) { _, new in new } }
+    }
+
+    /// An exercise outside the session, done for the session's number of sets; it becomes the one on screen.
+    mutating func addExercise(_ name: String, in session: MuscuSession, loads: MuscuLoads, photo: String? = nil) {
+        let clean = Self.cleanName(name)
+        guard !clean.isEmpty else { return }
+        let reps = session.blocks.first?.exercises.first?.reps ?? 10
+        added = (added ?? []) + [MuscuExercise(name: clean, reps: reps, alts: [])]
+        done.append(0)
+        skipped.append(0)
+        let block = done.count - 1
+        values[Self.exerciseKey(block, 0)] = Value(reps: reps, kg: loads.kg(for: clean))
+        if let photo { photos = (photos ?? [:]).merging([clean: photo]) { _, new in new } }
+        current = block
+    }
+
+    /// A load forgotten during the session, given on the recap: every set of that exercise lifted without one.
+    mutating func fillMissingKg(_ kg: Double, for name: String) {
+        let value = min(500, max(0, (kg * 100).rounded() / 100))
+        for si in log.indices {
+            for ei in log[si].exercises.indices where log[si].exercises[ei].name == name && log[si].exercises[ei].kg == nil {
+                log[si].exercises[ei].kg = value
+            }
+        }
+        uploaded = false
     }
 
     mutating func setReps(_ reps: Int, key: String) {
@@ -242,33 +366,43 @@ struct MuscuRun: Codable, Equatable, Sendable {
         rest = nil
     }
 
-    /// After a set: rest before the next set of the block, or move on to the next block (longer rest).
+    /// After a set: rest before the next set of the block, or move on to the next block (longer rest). After the last
+    /// one the run stays open: « Finish » ends it, or an added exercise goes on.
     private mutating func advance(in session: MuscuSession, now: Date, rest withRest: Bool) {
         if !isFinished(block: current, in: session) {
             if withRest { rest = Rest(until: now.addingTimeInterval(TimeInterval(session.rest)), total: session.rest, kind: .set) }
             return
         }
         guard let next = remainingBlocks(in: session).first else {
-            finish(now: now)
+            rest = nil
             return
         }
         current = next
         if withRest { rest = Rest(until: now.addingTimeInterval(TimeInterval(session.restBlock)), total: session.restBlock, kind: .block) }
     }
 
+    static func cleanName(_ name: String) -> String {
+        String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+    }
+
     // MARK: Restore and send
 
-    /// The saved run if it still belongs to a known session and is not a forgotten one.
+    /// The saved run if it still belongs to a known session. One left open too long was forgotten: with sets logged it
+    /// ends at its last set, for its recap to be saved; without any, it is dropped.
     static func restore(_ data: Data?, sessions: [MuscuSession], now: Date) -> MuscuRun? {
         guard let data, var run = try? JSONDecoder().decode(MuscuRun.self, from: data), run.v == version else { return nil }
         guard let session = sessions.first(where: { $0.id == run.sessionId }), session.blocks.count == run.blockCount else { return nil }
-        if run.endedAt == nil, now.timeIntervalSince(run.startedAt) > maxAge { return nil }
+        guard run.done.count == run.blockCount + (run.added?.count ?? 0), run.skipped.count == run.done.count else { return nil }
+        if run.endedAt == nil, now.timeIntervalSince(run.startedAt) > maxAge {
+            guard let last = run.log.last else { return nil }
+            run.finish(now: last.at)
+        }
         // A rest that ran out while the app was closed is over.
         if let rest = run.rest, rest.until <= now { run.rest = nil }
         return run
     }
 
-    func finishedBody(calendar: Calendar = .current) -> MuscuFinishedBody {
+    func finishedBody(calendar: Calendar = .current, into workout: Int? = nil) -> MuscuFinishedBody {
         let day = calendar.dateComponents([.year, .month, .day], from: startedAt)
         let end = endedAt ?? startedAt
         return MuscuFinishedBody(
@@ -276,12 +410,137 @@ struct MuscuRun: Codable, Equatable, Sendable {
             sessionId: sessionId,
             day: String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0),
             seconds: max(0, Int(end.timeIntervalSince(startedAt).rounded())),
-            sets: log.map { MuscuFinishedBody.DoneSet(block: $0.block, exercises: $0.exercises) })
+            sets: log.map { MuscuFinishedBody.DoneSet(block: isAdded($0.block) ? nil : $0.block, exercises: $0.exercises) },
+            into: workout)
     }
 
-    /// "Block B · set 2/3".
+    /// "Block B · set 2/3", or the exercise's name when the block has only that one.
     func stepLabel(in session: MuscuSession) -> String {
-        String(localized: "Block \(MuscuFormat.letter(current)) · set \(min(setNumber(current), session.sets))/\(session.sets)")
+        let set = min(setNumber(current), session.sets)
+        let live = exercises(of: current, in: session)
+        if live.count == 1, let name = live.first?.name {
+            return String(localized: "\(name) · set \(set)/\(session.sets)")
+        }
+        return String(localized: "Block \(MuscuFormat.letter(current)) · set \(set)/\(session.sets)")
+    }
+
+    /// Name of what is on screen: the exercise of a one-exercise block, else the block's letter.
+    func title(of block: Int, in session: MuscuSession) -> String {
+        let live = exercises(of: block, in: session)
+        if live.count == 1, let only = live.first { return only.name }
+        return String(localized: "Block \(MuscuFormat.letter(block))")
+    }
+}
+
+// MARK: - Updating the session type
+
+/// What this run did differently from its session, each change the user can keep for next time.
+struct MuscuTypeChange: Equatable, Hashable, Identifiable, Sendable {
+    enum Kind: Equatable, Hashable, Sendable {
+        /// The exercise of a block was replaced and the replacement lifted.
+        case swap(block: Int, exercise: Int, from: String, to: String)
+        /// The blocks were done in another order than planned (planned block indexes, in the new order).
+        case order([Int])
+        /// An exercise added during the session, with its reps.
+        case added(name: String, reps: Int)
+    }
+
+    var kind: Kind
+    var id: String {
+        switch kind {
+        case let .swap(block, exercise, _, _): "swap.\(block).\(exercise)"
+        case .order: "order"
+        case let .added(name, _): "added.\(name)"
+        }
+    }
+
+    static func changes(of run: MuscuRun, in session: MuscuSession) -> [MuscuTypeChange] {
+        var out: [MuscuTypeChange] = []
+        let lifted = Set(run.log.flatMap { $0.exercises.map(\.name) })
+        for (bi, block) in session.blocks.enumerated() {
+            for ei in block.exercises.indices {
+                guard let name = run.swaps[MuscuRun.exerciseKey(bi, ei)], lifted.contains(name) else { continue }
+                out.append(MuscuTypeChange(kind: .swap(block: bi, exercise: ei, from: block.exercises[ei].name, to: name)))
+            }
+        }
+        let planned = run.realOrder.filter { !run.isAdded($0) }
+        if planned != planned.sorted() {
+            let rest = session.blocks.indices.filter { !planned.contains($0) }
+            out.append(MuscuTypeChange(kind: .order(planned + rest)))
+        }
+        for (i, exercise) in (run.added ?? []).enumerated() {
+            let block = run.blockCount + i
+            guard !run.loggedSets(of: block).isEmpty else { continue }
+            let reps = run.exercises(of: block, in: session).first?.reps ?? exercise.reps
+            out.append(MuscuTypeChange(kind: .added(name: exercise.name, reps: reps)))
+        }
+        return out
+    }
+
+    /// The session's blocks with the kept changes: a replacement takes the exercise's place and the original becomes
+    /// its first alternative; notes, reps and other alternatives stay.
+    static func blocks(of session: MuscuSession, keeping kept: [MuscuTypeChange]) -> [MuscuBlock] {
+        var blocks = session.blocks
+        for change in kept {
+            guard case let .swap(bi, ei, from, to) = change.kind,
+                  blocks.indices.contains(bi), blocks[bi].exercises.indices.contains(ei) else { continue }
+            var exercise = blocks[bi].exercises[ei]
+            exercise.name = to
+            exercise.alts = [from] + exercise.alts.filter { $0 != to && $0 != from }
+            blocks[bi].exercises[ei] = exercise
+        }
+        for change in kept {
+            guard case let .order(order) = change.kind, Set(order) == Set(blocks.indices), order.count == blocks.count else { continue }
+            blocks = order.map { blocks[$0] }
+        }
+        for change in kept {
+            guard case let .added(name, reps) = change.kind else { continue }
+            blocks.append(MuscuBlock(exercises: [MuscuExercise(name: name, reps: reps, alts: [])]))
+        }
+        return blocks
+    }
+
+    /// The session as the Coach stores it, with the kept changes: what it is asked to save.
+    static func target(of session: MuscuSession, keeping kept: [MuscuTypeChange]) -> String {
+        struct Target: Encodable {
+            var id: Int
+            var name: String
+            var blocks: [MuscuBlock]
+            var sets: Int
+            var rest: Int
+            var restBlock: Int
+            var rir: Int?
+            var days: [Int]
+        }
+        let target = Target(id: session.id, name: session.name, blocks: blocks(of: session, keeping: kept), sets: session.sets,
+                            rest: session.rest, restBlock: session.restBlock, rir: session.rir, days: session.days)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return (try? encoder.encode(target)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+
+    /// One line per change, as the screen and the message to the Coach say it.
+    func label(in session: MuscuSession) -> String {
+        switch kind {
+        case let .swap(_, _, from, to):
+            return String(localized: "\(to) instead of \(from)")
+        case let .order(order):
+            let names = order.map { bi in
+                let exercises = session.blocks[bi].exercises
+                return exercises.count == 1 ? exercises[0].name : String(localized: "Block \(MuscuFormat.letter(bi))")
+            }
+            return String(localized: "New order: \(names.joined(separator: ", "))")
+        case let .added(name, reps):
+            return String(localized: "Add \(name) (\(reps) reps)")
+        }
+    }
+
+    /// The message sent to the Coach: the changes, then the whole session as it should be saved.
+    static func message(for session: MuscuSession, keeping kept: [MuscuTypeChange]) -> String {
+        let lines = kept.map { "- \($0.label(in: session))" }.joined(separator: "\n")
+        let intro = String(localized: "Update the session type « \(session.name) » (id \(session.id)) with these changes:")
+        let outro = String(localized: "The whole session as it should be saved (reps, alternatives and notes kept):")
+        return "\(intro)\n\(lines)\n\n\(outro)\n```json\n\(target(of: session, keeping: kept))\n```"
     }
 }
 

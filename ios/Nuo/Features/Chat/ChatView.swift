@@ -25,10 +25,12 @@ struct ChatView: View {
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
 
     @State private var initialPrompt: String?
+    @State private var initialDraft: String?
 
-    init(store: ConversationStore, initialPrompt: String? = nil) {
+    init(store: ConversationStore, initialPrompt: String? = nil, initialDraft: String? = nil) {
         _store = State(initialValue: store)
         _initialPrompt = State(initialValue: initialPrompt)
+        _initialDraft = State(initialValue: initialDraft)
     }
 
     var body: some View {
@@ -113,6 +115,11 @@ struct ChatView: View {
             .onAppear {
                 store.start()
                 DemoDirector.autoPrompt(store)
+                if let draft = initialDraft {
+                    initialDraft = nil
+                    if store.draft.isEmpty { store.draft = draft }
+                    composerFocused = true
+                }
                 if let prompt = initialPrompt {
                     initialPrompt = nil
                     // Load the history first, or the first reload would replace the message being sent.

@@ -6,6 +6,9 @@ import UserNotifications
 protocol NuoMuscuAPI: Sendable {
     func muscu() async throws -> MuscuCatalog
     func finishMuscu(_ body: MuscuFinishedBody) async throws -> MuscuLogged
+    func searchMuscu(_ query: String) async throws -> MuscuSearchResult
+    func muscuWorkouts(day: String) async throws -> MuscuDayWorkouts
+    func finishWod(_ body: MuscuWodResultBody) async throws -> MuscuLogged
 }
 
 extension NuoClient: NuoMuscuAPI {
@@ -13,6 +16,20 @@ extension NuoClient: NuoMuscuAPI {
 
     func finishMuscu(_ body: MuscuFinishedBody) async throws -> MuscuLogged {
         try await request("POST", "/api/muscu/sessions", body: body)
+    }
+
+    func searchMuscu(_ query: String) async throws -> MuscuSearchResult {
+        var items = URLComponents()
+        items.queryItems = [URLQueryItem(name: "q", value: query)]
+        return try await request("GET", "/api/muscu/exercises?\(items.percentEncodedQuery ?? "")")
+    }
+
+    func muscuWorkouts(day: String) async throws -> MuscuDayWorkouts {
+        try await request("GET", "/api/muscu/workouts?day=\(day)")
+    }
+
+    func finishWod(_ body: MuscuWodResultBody) async throws -> MuscuLogged {
+        try await request("POST", "/api/muscu/wods/results", body: body)
     }
 }
 
@@ -35,6 +52,8 @@ final class MuscuStore {
     private(set) var run: MuscuRun?
     private(set) var upload: Upload = .idle
     private(set) var loads = MuscuLoads()
+    /// The exercise « Machine taken » or « Ask the Coach » was opened from: what a Coach's `nuo://muscu/use/…` replaces.
+    private(set) var replaceTarget: (block: Int, exercise: Int)?
 
     @ObservationIgnored private var api: (any NuoMuscuAPI)?
     @ObservationIgnored private var restAlarm: Task<Void, Never>?
@@ -70,7 +89,9 @@ final class MuscuStore {
         return sessions.first { $0.id == id } ?? MuscuPlan.pick(sessions, date: .now, lastId: defaults.object(forKey: Keys.last) as? Int)
     }
 
-    func photo(for name: String) -> String? { catalog?.photos[name] }
+    func photo(for name: String) -> String? { catalog?.photos[name] ?? run?.photos?[name] }
+
+    func has(_ feature: MuscuCatalog.Feature) -> Bool { catalog?.has(feature) ?? false }
 
     func attach(_ api: any NuoAPI) {
         self.api = api as? any NuoMuscuAPI
@@ -91,7 +112,7 @@ final class MuscuStore {
             let local = defaults.data(forKey: Keys.loads).flatMap { try? JSONDecoder().decode(MuscuLoads.self, from: $0) }
             loads = MuscuLoads(gateway: fresh.loads, local: local)
             if run == nil { restoreRun() }
-            if let run, run.isFinished, !run.uploaded { await send() }
+            MuscuWodStore.shared.catalogChanged()
             await sendPending()
         } catch {
             loadError = catalog == nil ? error.localizedDescription : nil
@@ -102,6 +123,12 @@ final class MuscuStore {
         guard run == nil else { return }
         Haptics.selection()
         selectedId = id
+    }
+
+    /// `nuo://muscu/session/<id>` from the Coach: that session on the start screen, unless one is under way.
+    func show(sessionId: Int) {
+        guard run == nil else { return }
+        selectedId = sessionId
     }
 
     // MARK: - Run
@@ -118,7 +145,7 @@ final class MuscuStore {
     func completeSet() {
         mutate { run, session in run.completeSet(in: session, loads: &loads, now: .now) }
         if let data = try? JSONEncoder().encode(loads) { defaults.set(data, forKey: Keys.loads) }
-        if run?.isFinished == true { Haptics.success() } else { Haptics.send() }
+        if let run, let session, run.allDone(in: session) { Haptics.success() } else { Haptics.send() }
     }
 
     func skipSet() { mutate { run, session in run.skipSet(in: session, now: .now) } }
@@ -128,9 +155,51 @@ final class MuscuStore {
     func setReps(_ reps: Int, key: String) { mutate(haptic: false) { run, _ in run.setReps(reps, key: key) } }
     func setKg(_ kg: Double?, key: String) { mutate(haptic: false) { run, _ in run.setKg(kg, key: key) } }
 
-    func replace(block: Int, exercise: Int, with name: String) {
+    func replace(block: Int, exercise: Int, with name: String, photo: String? = nil) {
         let loads = self.loads
-        mutate { run, session in run.replaceExercise(block: block, exercise: exercise, with: name, in: session, loads: loads) }
+        mutate { run, session in run.replaceExercise(block: block, exercise: exercise, with: name, in: session, loads: loads, photo: photo) }
+    }
+
+    func addExercise(_ name: String, photo: String? = nil) {
+        let loads = self.loads
+        mutate { run, session in run.addExercise(name, in: session, loads: loads, photo: photo) }
+    }
+
+    func target(block: Int, exercise: Int) { replaceTarget = (block, exercise) }
+
+    /// `nuo://muscu/use/<name>`: the Coach's replacement for the exercise it was asked about.
+    func useFromCoach(_ name: String) {
+        guard let run, !run.isFinished, let session else { return }
+        let target = replaceTarget ?? (run.current, 0)
+        replaceTarget = nil
+        replace(block: target.block, exercise: target.exercise, with: name)
+        if !run.isFinished(block: target.block, in: session) { switchBlock(to: target.block) }
+    }
+
+    /// `nuo://muscu/add/<name>`: an exercise the Coach adds to the session under way.
+    func addFromCoach(_ name: String) {
+        guard let run, !run.isFinished, has(.extras) else { return }
+        addExercise(name)
+    }
+
+    func fillMissingKg(_ kg: Double, for name: String) {
+        guard var run, run.isFinished else { return }
+        run.fillMissingKg(kg, for: name)
+        self.run = run
+        upload = .idle
+        changed()
+    }
+
+    func search(_ query: String) async -> [MuscuSearchResult.Exercise] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let api, has(.search), !q.isEmpty else { return [] }
+        return (try? await api.searchMuscu(String(q.prefix(60))).exercises) ?? []
+    }
+
+    /// The workouts the Coach already logged on the session's day, which it can complete instead of adding one.
+    func dayWorkouts() async -> [MuscuDayWorkouts.Workout] {
+        guard let api, has(.merge), let run else { return [] }
+        return (try? await api.muscuWorkouts(day: run.finishedBody().day).workouts) ?? []
     }
 
     /// "Finish" before the last set: what was done is logged.
@@ -143,6 +212,7 @@ final class MuscuStore {
     func abandon() {
         run = nil
         upload = .idle
+        replaceTarget = nil
         changed()
     }
 
@@ -162,7 +232,8 @@ final class MuscuStore {
         if (try? await api.finishMuscu(body)) != nil { defaults.removeObject(forKey: Keys.pending) }
     }
 
-    func send() async {
+    /// « Save » on the recap: the session goes to the Coach's log, into a workout of that day when one is picked.
+    func send(into workout: Int? = nil) async {
         guard let api, var run, run.isFinished, !run.uploaded, upload != .sending else { return }
         guard !run.log.isEmpty else {
             run.uploaded = true
@@ -172,7 +243,7 @@ final class MuscuStore {
         }
         upload = .sending
         do {
-            _ = try await api.finishMuscu(run.finishedBody())
+            _ = try await api.finishMuscu(run.finishedBody(into: workout))
             run.uploaded = true
             // The user may have closed the recap meanwhile.
             if self.run?.id == run.id { self.run = run }
@@ -209,7 +280,6 @@ final class MuscuStore {
         self.run = run
         if haptic && !run.isFinished { Haptics.tap() }
         changed()
-        if run.isFinished, !run.uploaded { Task { await send() } }
     }
 
     private func restoreRun() {
@@ -225,10 +295,12 @@ final class MuscuStore {
             if let run, let data = try? JSONEncoder().encode(run) { defaults.set(data, forKey: Keys.run) } else { defaults.removeObject(forKey: Keys.run) }
         }
         let running = run.map { !$0.isFinished } ?? false
-        // Only on a change: voice mode keeps the screen on too.
-        if running != keepsAwake {
-            keepsAwake = running
-            UIApplication.shared.isIdleTimerDisabled = running
+        // Once every set is done the screen may sleep: only « Finish » is left. Only on a change: voice mode keeps the
+        // screen on too.
+        let awake = running && !(run.flatMap { run in session.map { run.allDone(in: $0) } } ?? false)
+        if awake != keepsAwake {
+            keepsAwake = awake
+            UIApplication.shared.isIdleTimerDisabled = awake
         }
         armRestAlarm()
         guard let run, let session = sessions.first(where: { $0.id == run.sessionId }), running else {

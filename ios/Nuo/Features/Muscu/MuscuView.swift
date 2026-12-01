@@ -6,28 +6,39 @@ struct MuscuScreen: View {
     let onClose: () -> Void
     @Environment(SessionStore.self) private var session
     @State private var store = MuscuStore.shared
+    @State private var wods = MuscuWodStore.shared
     @State private var confirmsAbandon = false
     @State private var confirmsFinish = false
 
+    /// The WOD tab is offered when the gateway has WODs and nothing is under way.
+    private var offersTabs: Bool { wods.available && !wods.wods.isEmpty && store.run == nil && wods.run == nil }
+    private var showsWods: Bool { wods.run != nil || (offersTabs && wods.showsWods) || (store.session == nil && wods.wod != nil && store.run == nil) }
+
     var body: some View {
         NavigationStack {
-            content
-                .background(Color.canvas)
-                .navigationTitle(store.session?.name ?? String(localized: "Gym"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
+            Group {
+                if showsWods { wodContent } else { content }
+            }
+            .safeAreaInset(edge: .top) {
+                if offersTabs { tabs }
+            }
+            .background(Color.canvas)
+            .navigationTitle(showsWods ? String(localized: "WOD") : store.session?.name ?? String(localized: "Gym"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
         }
         .task {
             store.attach(session.api)
+            wods.attach(session.api)
             await store.load()
         }
         .confirmationDialog("Abandon this session?", isPresented: $confirmsAbandon, titleVisibility: .visible) {
             Button("Abandon without saving", role: .destructive) { store.abandon() }
         }
         .confirmationDialog("Finish now?", isPresented: $confirmsFinish, titleVisibility: .visible) {
-            Button("Finish and save") { store.finishNow() }
+            Button("Finish session") { store.finishNow() }
         } message: {
-            Text("The sets you did are sent to the Coach.")
+            Text("You check the sets you did before they are saved for the Coach.")
         }
     }
 
@@ -59,13 +70,48 @@ struct MuscuScreen: View {
         }
     }
 
+    private var tabs: some View {
+        Picker("Kind of workout", selection: Binding(get: { wods.showsWods }, set: { wods.showsWods = $0 })) {
+            Text("Sessions").tag(false)
+            Text("WOD and HIIT").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, Spacing.gutter)
+        .padding(.vertical, Spacing.xs)
+        .background(Color.canvas)
+    }
+
+    @ViewBuilder
+    private var wodContent: some View {
+        if let wod = wods.wod {
+            if let run = wods.run, run.wodId == wod.id {
+                if run.isFinished {
+                    MuscuWodRecap(store: wods, wod: wod, run: run, onClose: {
+                        wods.close()
+                        onClose()
+                    })
+                } else {
+                    MuscuWodRunView(store: wods, wod: wod, run: run)
+                }
+            } else {
+                MuscuWodStart(store: wods, wod: wod)
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No WOD", systemImage: "timer")
+            } description: {
+                Text("Ask the Coach for an AMRAP, an EMOM, a Tabata or a For Time.")
+            }
+        }
+    }
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) { Image(systemName: "xmark") }
                 .accessibilityLabel("Close")
         }
-        if let run = store.run, !run.isFinished {
+        if !showsWods, let run = store.run, !run.isFinished {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { confirmsFinish = true } label: { Label("Finish session", systemImage: "flag.checkered") }
@@ -152,10 +198,20 @@ private struct MuscuStart: View {
 
 // MARK: - During the session
 
+/// What a sheet of the run screen is about: replacing one exercise, or adding one.
+struct MuscuSheetTarget: Identifiable {
+    let mode: MuscuExerciseSheet.Mode
+    let id = UUID()
+}
+
 private struct MuscuRunView: View {
     let store: MuscuStore
     let session: MuscuSession
     let run: MuscuRun
+    @Environment(BotsStore.self) private var bots
+    @Environment(SessionStore.self) private var sessionStore
+    @Environment(AppRouter.self) private var router
+    @State private var sheet: MuscuSheetTarget?
 
     var body: some View {
         ScrollView {
@@ -163,7 +219,7 @@ private struct MuscuRunView: View {
                 HStack {
                     Label { Text(run.startedAt, style: .timer).monospacedDigit() } icon: { Image(systemName: "stopwatch") }
                     Spacer()
-                    Text("\(run.setsDone)/\(session.sets * session.blocks.count) sets")
+                    Text("\(run.setsDone)/\(run.setsTotal(in: session)) sets")
                 }
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.text2)
@@ -172,48 +228,125 @@ private struct MuscuRunView: View {
                     MuscuRestCard(rest: rest, next: run.stepLabel(in: session), onAdd: { store.addRest(15) }, onSkip: { store.endRest() })
                 }
 
-                MuscuBlockCard(store: store, session: session, run: run)
+                if run.allDone(in: session) {
+                    MuscuAllDoneCard(canAdd: store.has(.extras), onAdd: { sheet = MuscuSheetTarget(mode: .add) }, onFinish: { store.finishNow() })
+                } else {
+                    MuscuBlockCard(store: store, session: session, run: run, canAsk: MuscuCoach.bot(in: bots) != nil,
+                                   onReplace: { exercise in
+                                       store.target(block: run.current, exercise: exercise.index)
+                                       sheet = MuscuSheetTarget(mode: .replace(block: run.current, exercise: exercise.index, name: exercise.name, alts: exercise.alts))
+                                   },
+                                   onAsk: askCoach)
+                }
 
                 let remaining = run.remainingBlocks(in: session)
-                if !remaining.isEmpty {
-                    Text("Switch block").font(.headline).foregroundStyle(Color.ink).padding(.top, Spacing.xs)
-                    Text("Machine taken? Do another block, this one will wait.").font(.caption).foregroundStyle(Color.text2)
-                    ForEach(remaining, id: \.self) { bi in
-                        Button { store.switchBlock(to: bi) } label: {
-                            HStack(spacing: Spacing.sm) {
-                                Text(MuscuFormat.letter(bi)).font(.headline).frame(width: 32, height: 32)
-                                    .background(Color.chip, in: Circle()).foregroundStyle(Color.ink)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(run.exercises(of: bi, in: session).map(\.name).joined(separator: " + "))
-                                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
-                                    Text("\(run.done[bi])/\(session.sets) sets").font(.caption).foregroundStyle(Color.text2)
-                                }
-                                Spacer()
-                            }
-                            .padding(CardMetrics.compactPadding)
-                            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                if !remaining.isEmpty || store.has(.extras) {
+                    Text("Next, in any order").font(.headline).foregroundStyle(Color.ink).padding(.top, Spacing.xs)
+                    VStack(spacing: 0) {
+                        ForEach(remaining, id: \.self) { bi in
+                            Button { store.switchBlock(to: bi) } label: { remainingRow(bi) }
+                                .buttonStyle(PressableStyle())
+                            Divider().padding(.leading, CardMetrics.rowInset)
                         }
-                        .buttonStyle(PressableStyle())
+                        if store.has(.extras) {
+                            Button { sheet = MuscuSheetTarget(mode: .add) } label: {
+                                Label("Add an exercise outside the session", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Color.accentInk)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .padding(.horizontal, CardMetrics.rowInset)
+                            }
+                            .buttonStyle(PressableStyle())
+                        }
                     }
+                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                }
+
+                let finished = run.realOrder.filter { run.isFinished(block: $0, in: session) && $0 != run.current }
+                if !finished.isEmpty {
+                    Text("Done: \(finished.map { run.title(of: $0, in: session) }.joined(separator: ", "))")
+                        .font(.caption).foregroundStyle(Color.text2)
                 }
             }
             .padding(Spacing.gutter)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            HStack(spacing: Spacing.sm) {
-                Button("Skip") { store.skipSet() }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.text2)
-                    .frame(height: 54)
-                    .padding(.horizontal, Spacing.md)
-                    .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.md))
-                    .accessibilityHint("Skips this set without saving it")
-                MuscuPrimaryButton(title: String(localized: "Set done"), symbol: "checkmark") { store.completeSet() }
+            if !run.allDone(in: session) {
+                HStack(spacing: Spacing.sm) {
+                    Button("Skip") { store.skipSet() }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.text2)
+                        .frame(height: 54)
+                        .padding(.horizontal, Spacing.md)
+                        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.md))
+                        .accessibilityHint("Skips this set without saving it")
+                    MuscuPrimaryButton(title: String(localized: "Set done"), symbol: "checkmark") { store.completeSet() }
+                }
+                .padding(Spacing.gutter)
+                .background(Color.canvas)
             }
-            .padding(Spacing.gutter)
-            .background(Color.canvas)
         }
+        .sheet(item: $sheet) { target in
+            MuscuExerciseSheet(store: store, session: session, mode: target.mode)
+                .presentationDetents([.large])
+        }
+    }
+
+    private func remainingRow(_ bi: Int) -> some View {
+        let exercises = run.exercises(of: bi, in: session)
+        return HStack(spacing: Spacing.sm) {
+            MuscuPhoto(path: exercises.first.flatMap { store.photo(for: $0.name) }, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercises.map(\.name).joined(separator: " + "))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                Text(remainingDetail(bi, exercises)).font(.caption).foregroundStyle(Color.text2)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.text3)
+        }
+        .padding(.horizontal, CardMetrics.rowInset)
+        .padding(.vertical, CardMetrics.compactPadding)
+        .contentShape(Rectangle())
+    }
+
+    private func remainingDetail(_ bi: Int, _ exercises: [MuscuRun.LiveExercise]) -> String {
+        var parts: [String] = []
+        if run.done[bi] > 0 { parts.append(String(localized: "\(run.done[bi])/\(session.sets) sets")) }
+        if exercises.count == 1, let kg = exercises[0].kg { parts.append(String(localized: "\(MuscuFormat.kg(kg)) kg last time")) }
+        if run.isAdded(bi) { parts.append(String(localized: "added")) }
+        return parts.isEmpty ? String(localized: "\(session.sets) sets") : parts.joined(separator: " · ")
+    }
+
+    private func askCoach() {
+        let exercise = run.exercises(of: run.current, in: session).first
+        store.target(block: run.current, exercise: exercise?.index ?? 0)
+        let text = exercise.map { String(localized: "Session « \(session.name) », \($0.name): ") }
+            ?? String(localized: "Session « \(session.name) »: ")
+        Task { await MuscuCoach.open(text, send: false, bots: bots, api: sessionStore.api, router: router) }
+    }
+}
+
+private struct MuscuAllDoneCard: View {
+    let canAdd: Bool
+    let onAdd: () -> Void
+    let onFinish: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Kicker(text: String(localized: "Every set is done"), symbol: "checkmark.seal.fill", tint: Color.good)
+            Text("Finish to check the session before it is saved.").font(.subheadline).foregroundStyle(Color.text2)
+            MuscuPrimaryButton(title: String(localized: "Finish session"), symbol: "flag.checkered", action: onFinish)
+            if canAdd {
+                Button(action: onAdd) {
+                    Label("Add an exercise", systemImage: "plus").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .tint(Color.accentInk)
+            }
+        }
+        .padding(CardMetrics.padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
     }
 }
 
@@ -254,67 +387,113 @@ private struct MuscuBlockCard: View {
     let store: MuscuStore
     let session: MuscuSession
     let run: MuscuRun
+    let canAsk: Bool
+    let onReplace: (MuscuRun.LiveExercise) -> Void
+    let onAsk: () -> Void
 
     var body: some View {
+        let block = run.blocks(in: session)[run.current]
+        let exercises = run.exercises(of: run.current, in: session)
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack {
-                Text(run.stepLabel(in: session)).font(.title3.weight(.bold)).foregroundStyle(Color.ink)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if exercises.count > 1 {
+                        Text("Block \(MuscuFormat.letter(run.current))").font(.title3.weight(.bold)).foregroundStyle(Color.ink)
+                    }
+                    Text(setLine).font(.subheadline).foregroundStyle(Color.text2)
+                }
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(0..<session.sets, id: \.self) { i in
-                        Circle()
-                            .fill(i < run.done[run.current] ? Color.good : i < run.done[run.current] + run.skipped[run.current] ? Color.text3 : Color.line)
-                            .frame(width: 9, height: 9)
+                        Capsule()
+                            .fill(i < run.done[run.current] ? Color.good : i < run.done[run.current] + run.skipped[run.current] ? Color.text3 : i == run.done[run.current] + run.skipped[run.current] ? Color.accent : Color.line)
+                            .frame(width: 18, height: 6)
                     }
                 }
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(run.done[run.current]) of \(session.sets) sets done")
             }
-            if let note = session.blocks[run.current].note {
-                Text(note).font(.footnote).foregroundStyle(Color.text2)
+            if let note = block.note {
+                HStack(alignment: .top, spacing: Spacing.xs) {
+                    Image(systemName: "text.bubble").foregroundStyle(Color.accentInk)
+                    (Text("Coach's cue. ").bold() + Text(note))
+                        .font(.footnote).foregroundStyle(Color.ink)
+                }
+                .padding(CardMetrics.compactPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.sm))
             }
-            ForEach(run.exercises(of: run.current, in: session)) { exercise in
-                MuscuExerciseRow(store: store, block: run.current, exercise: exercise)
-                if exercise.index < session.blocks[run.current].exercises.count - 1 {
+            let logged = run.loggedSets(of: run.current)
+            if !logged.isEmpty {
+                Label {
+                    Text(logged.enumerated().map { i, set in
+                        String(localized: "Set \(i + 1): \(Self.summary(set))")
+                    }.joined(separator: " · "))
+                } icon: {
+                    Image(systemName: "checkmark").foregroundStyle(Color.good)
+                }
+                .font(.caption).foregroundStyle(Color.text2)
+            }
+            ForEach(exercises) { exercise in
+                MuscuExerciseRow(store: store, exercise: exercise, onReplace: { onReplace(exercise) })
+                if exercise.index < exercises.count - 1 {
                     Divider()
                 }
             }
-            if let rir = session.rir {
-                Text("Keep \(rir) reps in reserve.").font(.caption).foregroundStyle(Color.text3)
+            if canAsk {
+                Button(action: onAsk) {
+                    Label("Ask the Coach", systemImage: "bubble.left.and.text.bubble.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentInk)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.sm))
+                }
+                .buttonStyle(PressableStyle())
             }
         }
         .padding(CardMetrics.padding)
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
     }
+
+    /// "Set 3 of 3 · 10 reps · 2 reps in reserve".
+    private var setLine: String {
+        var parts = [String(localized: "Set \(min(run.setNumber(run.current), session.sets)) of \(session.sets)")]
+        if let reps = run.exercises(of: run.current, in: session).first?.reps { parts.append(String(localized: "\(reps) reps")) }
+        if let rir = session.rir { parts.append(String(localized: "\(rir) reps in reserve")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "36 kg × 10", or "36 kg × 10 + 14 kg × 15" for a superset.
+    static func summary(_ set: MuscuRun.LoggedSet) -> String {
+        set.exercises.map { exercise in
+            exercise.kg.map { "\(MuscuFormat.kg($0)) kg × \(exercise.reps)" } ?? "× \(exercise.reps)"
+        }.joined(separator: " + ")
+    }
 }
 
 private struct MuscuExerciseRow: View {
     let store: MuscuStore
-    let block: Int
     let exercise: MuscuRun.LiveExercise
+    let onReplace: () -> Void
     @State private var kgText = ""
     @FocusState private var kgFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .top, spacing: Spacing.sm) {
-                MuscuPhoto(path: store.photo(for: exercise.name), size: 84)
+                MuscuPhoto(path: store.photo(for: exercise.name), size: 76)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(exercise.swapped ? "⇄ \(exercise.name)" : exercise.name)
                         .font(.headline).foregroundStyle(Color.ink)
                     if exercise.swapped {
                         Text("instead of \(exercise.base.name)").font(.caption).foregroundStyle(Color.text2)
                     }
-                    if !exercise.alts.isEmpty {
-                        Menu {
-                            ForEach(exercise.alts, id: \.self) { alt in
-                                Button(alt) { store.replace(block: block, exercise: exercise.index, with: alt) }
-                            }
-                        } label: {
-                            Label(exercise.swapped ? String(localized: "Swap") : String(localized: "Machine taken"), systemImage: "arrow.triangle.swap")
-                                .font(.caption.weight(.semibold))
-                        }
-                        .tint(Color.accentInk)
+                    Button(action: onReplace) {
+                        Label(exercise.swapped ? String(localized: "Swap") : String(localized: "Machine taken"), systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.semibold))
+                            .frame(minHeight: 32)
                     }
+                    .tint(Color.accentInk)
                 }
                 Spacer(minLength: 0)
             }
@@ -381,88 +560,9 @@ private struct MuscuStepper: View {
     }
 }
 
-// MARK: - Recap
-
-private struct MuscuRecap: View {
-    let store: MuscuStore
-    let session: MuscuSession
-    let run: MuscuRun
-    let onClose: () -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Kicker(text: String(localized: "Session finished"), symbol: "flag.checkered", tint: Color.good)
-                    Text(session.name).font(.title2.weight(.bold)).foregroundStyle(Color.ink)
-                    let sent = run.finishedBody()
-                    Text("\(MuscuFormat.clock(sent.seconds)) · \(run.setsDone)/\(session.sets * session.blocks.count) sets")
-                        .font(.subheadline).foregroundStyle(Color.text2)
-                }
-                ForEach(run.realOrder, id: \.self) { bi in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Block \(MuscuFormat.letter(bi))").font(.headline).foregroundStyle(Color.ink)
-                        ForEach(lines(block: bi), id: \.self) { line in
-                            Text(line).font(.subheadline).foregroundStyle(Color.ink)
-                        }
-                    }
-                    .padding(CardMetrics.padding)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-                }
-                uploadStatus
-            }
-            .padding(Spacing.gutter)
-        }
-        .safeAreaInset(edge: .bottom) {
-            MuscuPrimaryButton(title: String(localized: "Close"), symbol: "checkmark", action: onClose)
-                .padding(Spacing.gutter)
-                .background(Color.canvas)
-        }
-    }
-
-    @ViewBuilder
-    private var uploadStatus: some View {
-        if run.uploaded {
-            Label("Saved for the Coach", systemImage: "checkmark.circle.fill").foregroundStyle(Color.good)
-        } else if case let .failed(message) = store.upload {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Label("Not sent to the Coach yet", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.bad)
-                Text(message).font(.caption).foregroundStyle(Color.text2)
-                Button("Retry") { Task { await store.send() } }.buttonStyle(.bordered)
-            }
-        } else {
-            Label("Sending to the Coach…", systemImage: "arrow.up.circle").foregroundStyle(Color.text2)
-        }
-    }
-
-    /// "Pec Fly · 3 × 12 · 40 → 42.5 kg" per exercise of the block, in the order of the superset.
-    private func lines(block: Int) -> [String] {
-        var rows: [(index: Int, name: String, base: String, reps: [Int], kgs: [Double])] = []
-        for set in run.log where set.block == block {
-            for (index, exercise) in set.exercises.enumerated() {
-                if let i = rows.firstIndex(where: { $0.index == index && $0.name == exercise.name }) {
-                    rows[i].reps.append(exercise.reps)
-                    if let kg = exercise.kg { rows[i].kgs.append(kg) }
-                } else {
-                    rows.append((index, exercise.name, exercise.base, [exercise.reps], exercise.kg.map { [$0] } ?? []))
-                }
-            }
-        }
-        return rows.sorted { $0.index < $1.index }.map { row in
-            let reps = Set(row.reps).count == 1 ? "\(row.reps.count) × \(row.reps[0])" : row.reps.map(String.init).joined(separator: ", ")
-            var line = (row.name != row.base ? "⇄ " : "") + "\(row.name) · \(reps)"
-            if let first = row.kgs.first, let last = row.kgs.last {
-                line += first == last ? " · \(MuscuFormat.kg(last)) kg" : " · \(MuscuFormat.kg(first)) → \(MuscuFormat.kg(last)) kg"
-            }
-            return line
-        }
-    }
-}
-
 // MARK: - Pieces
 
-private struct MuscuPhoto: View {
+struct MuscuPhoto: View {
     let path: String?
     let size: CGFloat
 
@@ -482,7 +582,7 @@ private struct MuscuPhoto: View {
     }
 }
 
-private struct MuscuPrimaryButton: View {
+struct MuscuPrimaryButton: View {
     let title: String
     let symbol: String
     let action: () -> Void
