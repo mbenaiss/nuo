@@ -5,6 +5,7 @@ import { zonedToUtc } from "../scheduler/cron";
 import { SERVICE_LABELS, type GoogleAccounts } from "./accounts";
 import { t } from "../i18n/language";
 import type { GoogleService } from "./oauth";
+import type { GogDrafts } from "./gog";
 
 const TZ = "Europe/Paris";
 const MAX_TEXT = 40_000;
@@ -125,7 +126,7 @@ const splitAddresses = (v: string | undefined) =>
         .filter(Boolean)
     : [];
 
-interface GmailPart {
+export interface GmailPart {
   mimeType?: string;
   filename?: string;
   headers?: { name: string; value: string }[];
@@ -134,6 +135,28 @@ interface GmailPart {
 }
 
 const header = (p: { headers?: { name: string; value: string }[] } | undefined, name: string) => p?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value;
+
+/** Gmail's draft ids are `r` and digits; a leading dash would read as an option once passed to gog. */
+export function draftIdArg(id: string): string {
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_-]{0,199}$/.test(id)) throw bad("invalid draft id");
+  return id;
+}
+
+/** The card's fields from a draft's MIME tree, whichever way it was fetched. */
+export function draftFromPayload(email: string, id: string, p: GmailPart | undefined): EmailDraft {
+  const out = { plain: [] as string[], html: [] as string[], files: [] as string[] };
+  if (p) walk(p, out);
+  const text = out.plain.length ? out.plain.join("\n\n") : htmlToText(out.html.join("\n"));
+  return {
+    account: email,
+    draftId: id,
+    to: splitAddresses(header(p, "to")),
+    cc: splitAddresses(header(p, "cc")),
+    bcc: splitAddresses(header(p, "bcc")),
+    subject: decodeWords(header(p, "subject") ?? ""),
+    body: text.replace(/\r\n/g, "\n").replace(/\n$/, ""),
+  };
+}
 
 function decodePart(p: GmailPart): string {
   const data = Buffer.from(p.body?.data ?? "", "base64url");
@@ -183,7 +206,17 @@ const driveQuote = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\
 
 /** The Google tools of one profile, run by the gateway with that profile's tokens; each returns the text the agent reads. */
 export class GoogleTools {
-  constructor(private accounts: GoogleAccounts) {}
+  constructor(
+    private accounts: GoogleAccounts,
+    private gog?: GogDrafts,
+  ) {}
+
+  /** The address gog reaches for this profile: only an account Nuo does not know, so a service left unchecked here stays refused. */
+  viaGog(email: string | undefined): string | undefined {
+    const e = email?.trim().toLowerCase();
+    if (!this.gog || !e || !isEmail(e)) return undefined;
+    return this.accounts.list().some((x) => x.email === e) ? undefined : e;
+  }
 
   private get endpoints() {
     return this.accounts.oauth.endpoints;
@@ -230,6 +263,8 @@ export class GoogleTools {
         return this.gmailRead(a);
       case "gmail_draft":
         return this.gmailDraft(a);
+      case "gmail_drafts":
+        return this.gmailDrafts(a);
       case "gmail_send":
         return this.gmailSend(a);
       case "drive_search":
@@ -272,7 +307,7 @@ export class GoogleTools {
       ids.map((id) => this.google(email, "gmail", `${this.gmail}/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`)),
     );
     const lines = metas.map((m) => {
-      const unread = (m.labelIds ?? []).includes("UNREAD") ? " · unread" : "";
+      const unread = (m.labelIds ?? []).includes("UNREAD") ? " · unread" : (m.labelIds ?? []).includes("DRAFT") ? " · draft (open it with gmail_drafts)" : "";
       const at = Number(m.internalDate) ? dateTime(Number(m.internalDate)) : (header(m.payload, "date") ?? "");
       return `- [${m.id}] ${at} · ${clip(header(m.payload, "from") ?? "?", 80)} · ${clip(header(m.payload, "subject") ?? "(no subject)", 120)}${unread}\n  ${clip(String(m.snippet ?? ""), 200)}`;
     });
@@ -333,6 +368,55 @@ export class GoogleTools {
     ].join("\n");
   }
 
+  /** Drafts already in the mailbox, whoever wrote them: a list to pick from, or the card of the one meant. */
+  private async gmailDrafts(a: Args): Promise<string> {
+    const id = str(a, "draft_id");
+    const gogEmail = this.viaGog(str(a, "account"));
+    if (gogEmail) {
+      if (!id) return `${gogEmail} is reached through gog on the gateway host, not through Nuo's Google connection: list its drafts with \`gog gmail drafts list --account=${gogEmail}\`, then call gmail_drafts again with this account and the draft_id.`;
+      return this.draftText(gogEmail, await this.gog!.readDraft(gogEmail, id), false);
+    }
+    const email = this.accounts.resolve("gmail", str(a, "account"));
+    if (id) return this.draftCard(email, id);
+    const query = str(a, "query");
+    const q = new URLSearchParams({ maxResults: String(count(a, "max", 10, 25)) });
+    if (query) q.set("q", query);
+    const list = await this.google(email, "gmail", `${this.gmail}/drafts?${q}`);
+    const ids: string[] = (list?.drafts ?? []).map((d: { id: string }) => d.id);
+    const scope = query ? ` for "${query}"` : "";
+    if (!ids.length) return `No draft${scope} (${email}).`;
+    if (ids.length === 1) return this.draftCard(email, ids[0]!);
+    const drafts = await Promise.all(ids.map((d) => this.google(email, "gmail", `${this.gmail}/drafts/${encodeURIComponent(d)}?format=metadata`)));
+    const lines = drafts.map((d) => {
+      const m = d?.message ?? {};
+      const at = Number(m.internalDate) ? `${dateTime(Number(m.internalDate))} · ` : "";
+      const to = decodeWords(header(m.payload, "to") ?? "") || "(no recipient)";
+      const subject = decodeWords(header(m.payload, "subject") ?? "") || "(no subject)";
+      return `- [${d.id}] ${at}to ${clip(to, 80)} · ${clip(subject, 120)}${m.snippet ? `\n  ${clip(String(m.snippet), 200)}` : ""}`;
+    });
+    return [
+      `${ids.length} draft(s)${scope} (${email}):`,
+      untrusted(lines.join("\n")),
+      "Call gmail_drafts again with the draft_id of the one the user means, then copy its ::email card.",
+    ].join("\n");
+  }
+
+  private async draftCard(email: string, id: string): Promise<string> {
+    return this.draftText(email, await this.readDraft(email, id), true);
+  }
+
+  private draftText(email: string, d: EmailDraft, sendable: boolean): string {
+    const head = [`To: ${d.to.join(", ") || "(none)"}`, d.cc.length ? `Cc: ${d.cc.join(", ")}` : "", d.bcc.length ? `Bcc: ${d.bcc.join(", ")}` : "", `Subject: ${d.subject || "(no subject)"}`];
+    return [
+      `Draft ${d.draftId} in ${email}: it is NOT sent.`,
+      untrusted([...head.filter(Boolean), "", clip(d.body, MAX_TEXT)].join("\n")),
+      "",
+      emailCard(d),
+      "Copy the ::email line above as it is, alone on its line, into your answer: the app shows the draft there, which the user can edit and send themselves. Do not copy the text of the message around it.",
+      sendable ? "Call gmail_send only after the user's explicit confirmation." : "gmail_send does not reach this account: the user sends it from the card.",
+    ].join("\n");
+  }
+
   /** The draft's current recipients, subject and plain text, for the app's card. */
   async readDraft(email: string, id: string): Promise<EmailDraft> {
     return (await this.fullDraft(email, id)).draft;
@@ -363,18 +447,7 @@ export class GoogleTools {
   private async fullDraft(email: string, id: string) {
     const d = await this.onDraft(() => this.google(email, "gmail", `${this.gmail}/drafts/${encodeURIComponent(id)}?format=full`));
     const p = d?.message?.payload as GmailPart | undefined;
-    const out = { plain: [] as string[], html: [] as string[], files: [] as string[] };
-    if (p) walk(p, out);
-    const text = out.plain.length ? out.plain.join("\n\n") : htmlToText(out.html.join("\n"));
-    const draft: EmailDraft = {
-      account: email,
-      draftId: String(d?.id ?? id),
-      to: splitAddresses(header(p, "to")),
-      cc: splitAddresses(header(p, "cc")),
-      bcc: splitAddresses(header(p, "bcc")),
-      subject: decodeWords(header(p, "subject") ?? ""),
-      body: text.replace(/\r\n/g, "\n").replace(/\n$/, ""),
-    };
+    const draft = draftFromPayload(email, String(d?.id ?? id), p);
     const inReplyTo = header(p, "in-reply-to");
     const references = header(p, "references");
     if (/[\r\n]/.test(`${inReplyTo ?? ""}${references ?? ""}`)) throw bad("invalid reply headers in the draft");

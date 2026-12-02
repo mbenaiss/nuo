@@ -2,7 +2,8 @@ import { HttpError } from "../bots/service";
 import { isEmail } from "../calendar/validate";
 import type { Device } from "../store/store";
 import type { GoogleAccounts } from "./accounts";
-import { GoogleTools } from "./api";
+import { draftIdArg, GoogleTools } from "./api";
+import type { GogDrafts } from "./gog";
 import { APP_RETURN_URL, idTokenClaims, parseServices, servicesOf, type GoogleOAuth } from "./oauth";
 import { GOOGLE_TOOL_NAMES } from "./tools";
 import { APP_NAME, appLink, appNameFor, type AppNaming } from "../compat/app-names";
@@ -23,8 +24,6 @@ async function body(req: Request): Promise<Record<string, unknown>> {
   throw new HttpError(400, "invalid JSON body");
 }
 
-const DRAFT_ID = /^[A-Za-z0-9_-]{1,200}$/;
-
 /** The account named by `?account=`; a missing or unauthorised one is a 400, never a 404 or 403 the app would misread. */
 function draftAccount(g: GoogleAccounts, url: URL): string {
   try {
@@ -35,27 +34,42 @@ function draftAccount(g: GoogleAccounts, url: URL): string {
   }
 }
 
-function draftId(raw: string): string {
-  const id = decodeURIComponent(raw);
-  if (!DRAFT_ID.test(id)) throw new HttpError(400, "invalid draft id");
-  return id;
-}
+const draftId = (raw: string) => draftIdArg(decodeURIComponent(raw));
 
 /** Paired app only: the gate refuses extension tokens on these paths. */
-export function googleRoutes(g: GoogleAccounts): GoogleRoute[] {
-  const tools = new GoogleTools(g);
+export function googleRoutes(g: GoogleAccounts, gog?: GogDrafts): GoogleRoute[] {
+  const tools = new GoogleTools(g, gog);
+  /** Nuo's own connection, else gog for an account only the gateway host's gog holds (owner profile). */
+  const drafts = (url: URL) => {
+    const viaGog = tools.viaGog(url.searchParams.get("account") ?? undefined);
+    return viaGog && gog ? { email: viaGog, store: gog, via: " (gog)" } : { email: draftAccount(g, url), store: tools, via: "" };
+  };
   return [
     // The `::email` card: the user reads, edits and sends the bot's draft himself, so no goal confirmation applies.
-    ["GET", /^\/api\/google\/drafts\/([^/]+)$/, ({ params, url }) => tools.readDraft(draftAccount(g, url), draftId(params[0]!))],
-    ["PUT", /^\/api\/google\/drafts\/([^/]+)$/, async ({ req, params, url }) => tools.updateDraft(draftAccount(g, url), draftId(params[0]!), await body(req))],
+    [
+      "GET",
+      /^\/api\/google\/drafts\/([^/]+)$/,
+      ({ params, url }) => {
+        const d = drafts(url);
+        return d.store.readDraft(d.email, draftId(params[0]!));
+      },
+    ],
+    [
+      "PUT",
+      /^\/api\/google\/drafts\/([^/]+)$/,
+      async ({ req, params, url }) => {
+        const d = drafts(url);
+        return d.store.updateDraft(d.email, draftId(params[0]!), await body(req));
+      },
+    ],
     [
       "POST",
       /^\/api\/google\/drafts\/([^/]+)\/send$/,
       async ({ params, url, device }) => {
-        const email = draftAccount(g, url);
+        const d = drafts(url);
         const id = draftId(params[0]!);
-        const sent = await tools.sendDraft(email, id);
-        g.audit("google_send", true, { deviceId: device.id, deviceName: device.name, detail: `${email}: draft ${id}` });
+        const sent = await d.store.sendDraft(d.email, id);
+        g.audit("google_send", true, { deviceId: device.id, deviceName: device.name, detail: `${d.email}: draft ${id}${d.via}` });
         return { sent: true, ...sent };
       },
     ],
@@ -83,8 +97,8 @@ export function googleRoutes(g: GoogleAccounts): GoogleRoute[] {
 }
 
 /** For the profile's `nuo` MCP server (local token): the tools run here, with tokens the agent never sees. */
-export function googleLocalRoutes(g: GoogleAccounts, guard?: GoalGuard): GoogleLocalRoute[] {
-  const tools = new GoogleTools(g);
+export function googleLocalRoutes(g: GoogleAccounts, guard?: GoalGuard, gog?: GogDrafts): GoogleLocalRoute[] {
+  const tools = new GoogleTools(g, gog);
   return [
     ["GET", /^\/api\/google\/accounts$/, () => ({ accounts: g.list() })],
     [

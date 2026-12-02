@@ -129,6 +129,7 @@ export const en = {
   "google.accessRevoked": "Access revoked or expired: connect this account again.",
   "google.draftGone": "Draft not found: it was already sent or deleted.",
   "google.draftNoRecipient": "Add at least one recipient.",
+  "google.gogUnavailable": "gog could not run on the gateway host, so this draft cannot be opened",
   "google.draftAccountUnavailable": "This Google account is not connected with Gmail any more: connect it again in Settings › Google Accounts.",
   "google.pageLang": "en",
   "google.backToNuo": "Back to Nuo",

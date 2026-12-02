@@ -15,6 +15,8 @@ import { createCalendarServices, type CalendarOptions, type CalendarServices } f
 import { createDataServices, type DataOptions, type DataServices } from "../data/service";
 import { DeviceBridge, type BridgeOptions } from "../device/bridge";
 import { GoogleAccounts } from "../google/accounts";
+import { GogDrafts } from "../google/gog";
+import { spawnRunner } from "../calendar/google";
 import type { GoogleOAuth } from "../google/oauth";
 import type { MachineToolSource } from "../machine/discovery";
 import type { Layout } from "../paths";
@@ -103,6 +105,7 @@ export class ProfileStack {
   readonly calendar: CalendarServices;
   readonly browser?: BrowserManager;
   readonly google?: GoogleAccounts;
+  readonly gogDrafts?: GogDrafts;
   readonly device: DeviceBridge;
   readonly secrets?: SecretStore;
   readonly scan: ScanServices;
@@ -198,6 +201,7 @@ export class ProfileStack {
         sharedElsewhere: (email) => g.sharedElsewhere?.(email, this.id) ?? false,
       });
     }
+    if (this.owner && o.calendar?.gogRunner !== null) this.gogDrafts = new GogDrafts(o.calendar?.gogRunner ?? spawnRunner(o.calendar?.gogBin ?? "gog"));
     this.wake = new WakeService(
       { profileId: this.id, owner: this.owner, store: this.store, runner: this.runner, pusher: this.pusher, google: this.google, audit: (type, ok, info) => this.auth.event(type, ok, info) },
       o.wake ?? {},

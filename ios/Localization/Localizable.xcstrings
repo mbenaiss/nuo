@@ -30351,6 +30351,22 @@
         }
       }
     },
+    "Open a draft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a draft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un brouillon"
+          }
+        }
+      }
+    },
     "Open a web page" : {
       "localizations" : {
         "en" : {

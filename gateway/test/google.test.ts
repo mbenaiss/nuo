@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import type { Server } from "bun";
 import { STATE_TTL_MS } from "../src/google/oauth";
-import { mimeMessage, recipients } from "../src/google/api";
+import type { CommandRunner } from "../src/calendar/google";
+import { GogDrafts, parseMime } from "../src/google/gog";
+import { decodeWords, mimeMessage, recipients, UNTRUSTED_CLOSE, UNTRUSTED_OPEN } from "../src/google/api";
 import { pairDevice, startTestApp, stepUp, type TestApp } from "./helpers";
 
 const LOCAL = "local-google-test-token";
@@ -22,6 +24,8 @@ class FakeGoogle {
   updates: { id: string; message: { raw: string; threadId?: string } }[] = [];
   sent: string[] = [];
   events: Record<string, any>[] = [];
+  /** Labels of the one message the mailbox holds: a draft carries DRAFT. */
+  messageLabels = ["UNREAD", "INBOX"];
   /** Scope the user leaves checked on the consent screen; undefined = everything asked. */
   grant?: string;
   private n = 0;
@@ -98,7 +102,7 @@ class FakeGoogle {
       return Response.json({
         id: "m1",
         threadId: "t1",
-        labelIds: ["UNREAD", "INBOX"],
+        labelIds: this.messageLabels,
         snippet: "Bonjour, votre relevé est disponible",
         internalDate: String(Date.parse("2026-10-19T08:00:00Z")),
         payload: { mimeType: "multipart/mixed", headers, parts: [{ mimeType: "text/plain", body: { data: body } }, { mimeType: "application/pdf", filename: "releve.pdf", body: { size: 20480, attachmentId: "a1" } }] },
@@ -108,6 +112,15 @@ class FakeGoogle {
       const b = (await req.json()) as { message: { raw: string; threadId?: string } };
       this.drafts.push(b.message);
       return Response.json({ id: `d${this.drafts.length}`, message: { id: "x" } });
+    }
+    if (path === "/gmail/v1/users/me/drafts" && req.method === "GET") {
+      const terms = (url.searchParams.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean).map((w) => w.replace(/^\w+:/, ""));
+      const drafts = this.drafts
+        .map((d, i) => ({ id: `d${i + 1}`, d }))
+        .filter(({ id }) => this.draft(id))
+        .filter(({ d }) => terms.every((w) => draftText(d.raw).toLowerCase().includes(w)))
+        .slice(0, Number(url.searchParams.get("maxResults") ?? 100));
+      return Response.json(drafts.length ? { drafts: drafts.map(({ id, d }) => ({ id, message: { id: `msg-${id}`, threadId: d.threadId } })) } : {});
     }
     if (path === "/gmail/v1/users/me/drafts/send") {
       const id = ((await req.json()) as { id: string }).id;
@@ -126,7 +139,8 @@ class FakeGoogle {
         this.updates.push(b);
         return Response.json({ id, message: { id: "x" } });
       }
-      return Response.json({ id, message: { id: `msg-${id}`, threadId: d.threadId, payload: gmailPayload(d.raw) } });
+      const snippet = draftText(d.raw).split("\n\n").slice(1).join(" ").slice(0, 100);
+      return Response.json({ id, message: { id: `msg-${id}`, threadId: d.threadId, labelIds: ["DRAFT"], snippet, internalDate: String(Date.parse("2026-11-30T18:20:00Z")), payload: gmailPayload(d.raw) } });
     }
     if (path === "/drive/v3/files") return Response.json({ files: [{ id: "f1", name: "Budget 2026", mimeType: "application/vnd.google-apps.spreadsheet", modifiedTime: "2026-10-01T10:00:00Z", webViewLink: "https://docs.google.com/x" }] });
     if (path === "/drive/v3/files/f1") return Response.json({ id: "f1", name: "Budget 2026", mimeType: "application/vnd.google-apps.spreadsheet" });
@@ -162,6 +176,12 @@ function gmailPayload(raw: string) {
   return { mimeType: "text/plain", headers, body: { data: text.toString("base64url"), size: text.length } };
 }
 
+/** Headers decoded, then the text: what Gmail's search matches a draft against. */
+function draftText(raw: string) {
+  const p = gmailPayload(raw);
+  return `${p.headers.map((h) => decodeWords(h.value)).join("\n")}\n\n${Buffer.from(p.body.data, "base64url").toString("utf8")}`;
+}
+
 let t: TestApp | undefined;
 let g: FakeGoogle | undefined;
 let clock = Date.now();
@@ -173,10 +193,10 @@ afterEach(async () => {
   g = undefined;
 });
 
-async function start(configured = true) {
+async function start(configured = true, gogRunner?: CommandRunner) {
   g = new FakeGoogle();
   clock = Date.now();
-  t = await startTestApp({ localToken: LOCAL, google: configured ? { ...CLIENT, endpoints: g.endpoints, now: () => clock } : { endpoints: g.endpoints } });
+  t = await startTestApp({ localToken: LOCAL, google: configured ? { ...CLIENT, endpoints: g.endpoints, now: () => clock } : { endpoints: g.endpoints }, ...(gogRunner ? { calendar: { gogRunner } } : {}) });
   return { t, g };
 }
 
@@ -430,6 +450,61 @@ describe("email draft card", () => {
     expect(g.sent).toEqual([]);
   });
 
+  const tenants = ["Julie Martin <julie.martin@lumen.example>", "karim.benali@lumen.example", "Sophie Durand <sophie.durand@lumen.example>"];
+  const rivpBody =
+    "Bonjour à tous,\n\nNous rencontrons, le 21 décembre prochain, les instances de la RIVP, notre bailleur, pour faire un point de fin d'année.\n\nPourriez-vous nous faire part de vos remarques avant le mercredi 16 décembre ?\n\nNous restons à votre entière disposition.\nLe bureau de l'association";
+  /** A draft the user wrote in Gmail itself, not through gmail_draft. */
+  const writtenInGmail = (g: FakeGoogle, m: { to: string[]; bcc?: string[]; subject: string; body: string }) =>
+    g.drafts.push({ raw: mimeMessage({ cc: [], bcc: [], ...m }) });
+
+  test("gmail_drafts opens a draft written in Gmail as the ::email card, its text marked as external", async () => {
+    const { t, g } = await start();
+    await connect(t, g, "assoloc@lumen.example", ["gmail"]);
+    writtenInGmail(g, { to: ["assoloc@lumen.example"], bcc: tenants, subject: "Réunion avec la RIVP du 21 décembre", body: rivpBody });
+
+    const r = await local(t, "gmail_drafts");
+    expect(r.status).toBe(200);
+    const card = { account: "assoloc@lumen.example", draftId: "d1", to: ["assoloc@lumen.example"], cc: [], bcc: tenants, subject: "Réunion avec la RIVP du 21 décembre", body: rivpBody };
+    expect(cardOf(r.data.text)).toEqual(card);
+    const text: string = r.data.text;
+    expect(text).toContain("it is NOT sent");
+    expect(text).toContain("Copy the ::email line above as it is");
+    expect(text.indexOf(UNTRUSTED_OPEN)).toBeLessThan(text.indexOf("Nous rencontrons"));
+    expect(text.indexOf("Nous rencontrons")).toBeLessThan(text.indexOf(UNTRUSTED_CLOSE));
+    expect(text.indexOf(UNTRUSTED_CLOSE)).toBeLessThan(text.indexOf("::email "));
+
+    expect((await t.api("GET", "/api/google/drafts/d1?account=assoloc%40lumen.example")).data).toEqual(card);
+    expect(g.sent).toEqual([]);
+  });
+
+  test("several drafts are listed with their draft id, then the one meant is opened by query or id", async () => {
+    const { t, g } = await start();
+    await connect(t, g, "assoloc@lumen.example", ["gmail"]);
+    writtenInGmail(g, { to: ["assoloc@lumen.example"], bcc: tenants, subject: "Réunion avec la RIVP du 21 décembre", body: rivpBody });
+    writtenInGmail(g, { to: ["Julie Martin <julie.martin@lumen.example>"], subject: "Compte rendu de l'assemblée générale", body: "Bonjour Julie,\nvoici le compte rendu de l'assemblée du 12 novembre." });
+
+    const list = await local(t, "gmail_drafts");
+    expect(list.data.text).toContain("2 draft(s) (assoloc@lumen.example)");
+    expect(list.data.text).toContain("[d1]");
+    expect(list.data.text).toContain("to assoloc@lumen.example · Réunion avec la RIVP du 21 décembre");
+    expect(list.data.text).toContain("[d2]");
+    expect(list.data.text).toContain("to Julie Martin <julie.martin@lumen.example> · Compte rendu de l'assemblée générale");
+    expect(list.data.text).toContain(UNTRUSTED_OPEN);
+    expect(cardOf(list.data.text)).toBeUndefined();
+
+    expect(cardOf((await local(t, "gmail_drafts", { query: "subject:RIVP" })).data.text)).toMatchObject({ draftId: "d1", bcc: tenants });
+    expect(cardOf((await local(t, "gmail_drafts", { draft_id: "d2" })).data.text)).toMatchObject({ draftId: "d2", subject: "Compte rendu de l'assemblée générale" });
+    expect((await local(t, "gmail_drafts", { query: "subject:loyer" })).data.text).toBe('No draft for "subject:loyer" (assoloc@lumen.example).');
+
+    const gone = await local(t, "gmail_drafts", { draft_id: "d9" });
+    expect(gone.status).toBe(404);
+    expect(gone.data.error).toBe("Draft not found: it was already sent or deleted.");
+
+    g.messageLabels = ["DRAFT"];
+    expect((await local(t, "gmail_search", { query: "in:drafts" })).data.text).toContain("· draft (open it with gmail_drafts)");
+    expect(g.sent).toEqual([]);
+  });
+
   test("the app reads the current draft, edits it without losing the reply headers, then sends it", async () => {
     const { t, g } = await start();
     await connect(t, g, "alex@lumen.example", ["gmail"]);
@@ -526,6 +601,170 @@ describe("email draft card", () => {
     const bot = await fetch(`${t.base}/api/google/drafts/d1/send`, { method: "POST", headers: { authorization: `Bearer ${LOCAL}`, "content-type": "application/json" }, body: "{}" });
     expect(bot.status).toBe(404);
     expect(g.sent).toEqual([]);
+  });
+});
+
+/** A draft as Gmail on the web writes it: both alternatives, quoted-printable, a long Bcc folded over lines. */
+const RIVP_RAW = [
+  "MIME-Version: 1.0",
+  "Date: Mon, 30 Nov 2026 19:20:00 +0100",
+  "Message-ID: <CAFrivp21dec@mail.gmail.com>",
+  "Subject: =?UTF-8?Q?R=C3=A9union_avec_la_RIVP_du_21_d=C3=A9cembre?=",
+  "From: Association des locataires <locataires.association@lumen.example>",
+  "To: locataires.association@lumen.example",
+  "Bcc: =?UTF-8?Q?Julie_Martin?= <julie.martin@lumen.example>, karim.benali@lumen.example, ",
+  "\t=?UTF-8?B?U29waGllIER1cmFuZA==?= <sophie.durand@lumen.example>, ",
+  "\t=?UTF-8?Q?H=C3=A9l=C3=A8ne_Roux?= <helene.roux@lumen.example>",
+  'Content-Type: multipart/alternative; boundary="000000000000a1b2c3"',
+  "",
+  "--000000000000a1b2c3",
+  'Content-Type: text/plain; charset="UTF-8"',
+  "Content-Transfer-Encoding: quoted-printable",
+  "",
+  "Bonjour =C3=A0 tous,",
+  "",
+  "Nous rencontrons, le 21 d=C3=A9cembre prochain, les instances de la RIVP, n=",
+  "otre bailleur.",
+  "",
+  "Nous restons =C3=A0 votre enti=C3=A8re disposition.",
+  "",
+  "--000000000000a1b2c3",
+  'Content-Type: text/html; charset="UTF-8"',
+  "Content-Transfer-Encoding: quoted-printable",
+  "",
+  '<div dir=3D"ltr">Bonjour =C3=A0 tous,</div>',
+  "",
+  "--000000000000a1b2c3--",
+  "",
+].join("\r\n");
+const RIVP_BODY = "Bonjour à tous,\n\nNous rencontrons, le 21 décembre prochain, les instances de la RIVP, notre bailleur.\n\nNous restons à votre entière disposition.";
+const RIVP_TENANTS = ["Julie Martin <julie.martin@lumen.example>", "karim.benali@lumen.example", "Sophie Durand <sophie.durand@lumen.example>", "Hélène Roux <helene.roux@lumen.example>"];
+const ASSO = "locataires.association@lumen.example";
+
+/** gog on the gateway host, for an account Nuo does not hold: `gmail drafts get|update|send`, args recorded. */
+class FakeGog {
+  calls: string[][] = [];
+  drafts = new Map<string, string>([["r-7781", RIVP_RAW]]);
+  sent: string[] = [];
+  failure?: { code: number; stderr: string };
+  missing = false;
+
+  run: CommandRunner = async (args) => {
+    this.calls.push(args);
+    if (this.missing) throw new Error("spawn gog ENOENT");
+    if (this.failure) return { ...this.failure, stdout: "" };
+    const ok = (o: unknown) => ({ code: 0, stdout: JSON.stringify(o), stderr: "" });
+    const [, , command, id] = args as [string, string, string, string];
+    const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+    const raw = this.drafts.get(id);
+    if (!raw) return { code: 1, stdout: "", stderr: "Google API error (404 notFound): Requested entity was not found." };
+    if (command === "get") return ok({ draft: { id, message: { id: `msg-${id}`, threadId: "t-rivp", raw: Buffer.from(raw, "latin1").toString("base64url") } } });
+    if (command === "update") {
+      const list = (v: string | undefined) => (v ? v.split(", ") : []);
+      const rebuilt = mimeMessage({ to: list(flag("to")), cc: list(flag("cc")), bcc: list(flag("bcc")), subject: flag("subject") ?? "", body: flag("body") ?? "" });
+      this.drafts.set(id, Buffer.from(rebuilt, "base64url").toString("latin1"));
+      return ok({ draftId: id, threadId: "t-rivp" });
+    }
+    if (command === "send") {
+      this.sent.push(id);
+      this.drafts.delete(id);
+      return ok({ message: { id: "sent-rivp", threadId: "t-rivp" } });
+    }
+    return { code: 2, stdout: "", stderr: `unknown command ${command}` };
+  };
+}
+
+describe("drafts of an account only gog holds", () => {
+  test("a Gmail web draft is read from its raw message: folded Bcc, encoded names, quoted-printable text", () => {
+    const p = parseMime(RIVP_RAW);
+    expect(p.mimeType).toBe("multipart/alternative");
+    expect(p.parts?.map((x) => x.mimeType)).toEqual(["text/plain", "text/html"]);
+  });
+
+  test("the card reads, edits and sends it through gog, on the owner's profile", async () => {
+    const gog = new FakeGog();
+    const { t } = await start(true, gog.run);
+    const q = `?account=${encodeURIComponent(ASSO)}`;
+    const card = { account: ASSO, draftId: "r-7781", to: [ASSO], cc: [], bcc: RIVP_TENANTS, subject: "Réunion avec la RIVP du 21 décembre", body: RIVP_BODY };
+
+    const read = await t.api("GET", `/api/google/drafts/r-7781${q}`);
+    expect(read.status).toBe(200);
+    expect(read.data).toEqual(card);
+    expect(gog.calls[0]).toEqual(["gmail", "drafts", "get", "r-7781", "--format=raw", `--account=${ASSO}`, "--json", "--no-input"]);
+
+    const body = `${RIVP_BODY}\n\nMerci de répondre avant le mercredi 16 décembre.`;
+    const edited = await t.api("PUT", `/api/google/drafts/r-7781${q}`, { to: [ASSO], cc: [], bcc: RIVP_TENANTS.slice(0, 2), subject: "Réunion avec la RIVP du 21 décembre", body });
+    expect(edited.status).toBe(200);
+    expect(edited.data).toEqual({ ...card, bcc: RIVP_TENANTS.slice(0, 2), body });
+    const update = gog.calls.find((c) => c[2] === "update")!;
+    expect(update).toContain(`--to=${ASSO}`);
+    expect(update).toContain("--cc=");
+    expect(update).toContain(`--bcc=${RIVP_TENANTS.slice(0, 2).join(", ")}`);
+    expect(update).toContain("--subject=Réunion avec la RIVP du 21 décembre");
+    expect(update).toContain(`--body=${body}`);
+
+    const sent = await t.api("POST", `/api/google/drafts/r-7781/send${q}`, {});
+    expect(sent.data).toEqual({ sent: true, account: ASSO, messageId: "sent-rivp" });
+    expect(gog.sent).toEqual(["r-7781"]);
+    expect((await t.api("GET", "/api/auth/activity")).data.events[0]).toMatchObject({ type: "google_send", ok: true, detail: `${ASSO}: draft r-7781 (gog)` });
+
+    const gone = await t.api("GET", `/api/google/drafts/r-7781${q}`);
+    expect(gone.status).toBe(404);
+    expect(gone.data.error).toBe("Draft not found: it was already sent or deleted.");
+  });
+
+  test("gmail_drafts gives the bot the card of a gog draft, and says how to find its id", async () => {
+    const gog = new FakeGog();
+    const { t } = await start(true, gog.run);
+    const r = await local(t, "gmail_drafts", { account: ASSO, draft_id: "r-7781" });
+    expect(r.status).toBe(200);
+    expect(cardOf(r.data.text)).toEqual({ account: ASSO, draftId: "r-7781", to: [ASSO], cc: [], bcc: RIVP_TENANTS, subject: "Réunion avec la RIVP du 21 décembre", body: RIVP_BODY });
+    expect(r.data.text).toContain("gmail_send does not reach this account: the user sends it from the card.");
+    expect(r.data.text.indexOf(UNTRUSTED_OPEN)).toBeLessThan(r.data.text.indexOf("Nous rencontrons"));
+
+    const hint = await local(t, "gmail_drafts", { account: ASSO });
+    expect(hint.data.text).toContain(`gog gmail drafts list --account=${ASSO}`);
+    expect(gog.calls).toHaveLength(1);
+  });
+
+  test("gog's failures reach the card as a 400 with its own words, and odd ids never reach it", async () => {
+    const gog = new FakeGog();
+    const { t } = await start(true, gog.run);
+    const q = `?account=${encodeURIComponent(ASSO)}`;
+
+    gog.failure = { code: 1, stderr: "missing --account: no token for locataires.association@lumen.example" };
+    const refused = await t.api("GET", `/api/google/drafts/r-7781${q}`);
+    expect(refused.status).toBe(400);
+    expect(refused.data.error).toContain("gog gmail drafts get: missing --account: no token");
+
+    gog.failure = undefined;
+    gog.missing = true;
+    const absent = await t.api("GET", `/api/google/drafts/r-7781${q}`);
+    expect(absent.status).toBe(400);
+    expect(absent.data.error).toContain("gog could not run on the gateway host");
+
+    const before = gog.calls.length;
+    expect((await t.api("GET", `/api/google/drafts/--download${q}`)).status).toBe(400);
+    expect((await t.api("GET", "/api/google/drafts/r-7781?account=auto")).status).toBe(400);
+    expect((await local(t, "gmail_drafts", { account: ASSO, draft_id: "-x" })).status).toBe(400);
+    expect((await t.api("PUT", `/api/google/drafts/r-7781${q}`, { subject: "Réunion\r\nBcc: fuite@evil.example" })).status).toBe(400);
+    expect(gog.calls.length).toBe(before + 1);
+  });
+
+  test("an account Nuo knows never goes through gog, even without Gmail, and other profiles never reach gog", async () => {
+    const gog = new FakeGog();
+    const { t, g } = await start(true, gog.run);
+    await connect(t, g, ASSO, ["drive"]);
+    const refused = await t.api("GET", `/api/google/drafts/r-7781?account=${encodeURIComponent(ASSO)}`);
+    expect(refused.status).toBe(400);
+    expect(refused.data.error).toContain("not connected with Gmail");
+    expect((await t.api("GET", "/api/google/drafts/r-7781")).status).toBe(400);
+    expect(gog.calls).toEqual([]);
+
+    t.app.profiles.registry.create("alice", "Alice");
+    await t.app.profiles.sync();
+    expect(t.app.profiles.stack("alice")!.gogDrafts).toBeUndefined();
+    expect(t.app.profiles.stack("owner")!.gogDrafts).toBeInstanceOf(GogDrafts);
   });
 });
 

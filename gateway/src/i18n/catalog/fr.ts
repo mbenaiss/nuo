@@ -127,6 +127,7 @@ export const fr: Record<MessageKey, string> = {
   "google.accessRevoked": "Accès révoqué ou expiré : reconnecte ce compte.",
   "google.draftGone": "Brouillon introuvable : il a déjà été envoyé ou supprimé.",
   "google.draftNoRecipient": "Ajoute au moins un destinataire.",
+  "google.gogUnavailable": "gog n'a pas pu se lancer sur l'hôte du gateway : ce brouillon ne peut pas être ouvert",
   "google.draftAccountUnavailable": "Ce compte Google n'est plus connecté avec Gmail : reconnecte-le dans Réglages › Comptes Google.",
   "google.pageLang": "fr",
   "google.backToNuo": "Revenir dans Nuo",

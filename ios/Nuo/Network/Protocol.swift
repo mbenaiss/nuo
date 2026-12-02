@@ -170,6 +170,7 @@ enum ToolRuleLabel {
         "gmail_search": (String(localized: "Search emails"), "Gmail"),
         "gmail_read": (String(localized: "Read an email"), "Gmail"),
         "gmail_draft": (String(localized: "Prepare a draft"), "Gmail"),
+        "gmail_drafts": (String(localized: "Open a draft"), "Gmail"),
         "gmail_send": (String(localized: "Send an email"), "Gmail"),
         "calendar_list": (String(localized: "View calendars"), String(localized: "Google Calendar")),
         "calendar_events": (String(localized: "Read events"), String(localized: "Google Calendar")),

@@ -42,6 +42,7 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   gmail_search: "refused",
   gmail_read: "refused",
   gmail_draft: "refused",
+  gmail_drafts: "refused",
   gmail_send: "refused",
   drive_search: "refused",
   drive_read: "refused",
