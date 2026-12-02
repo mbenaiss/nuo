@@ -2,7 +2,7 @@
 
 Your personal assistant, on your own server, in your pocket.
 
-Nuo is a self-hosted personal assistant: a gateway that runs agents (Claude Code, Codex, Grok, Gemini, OpenCode, Ollama) on a machine
+Nuo is a self-hosted personal assistant: a gateway that runs agents (Claude Code, Codex, Grok, Gemini, OpenCode, Ollama, OpenRouter) on a machine
 you own, with native iPhone, Mac and Apple Watch apps to talk to them. Each agent becomes a bot with its own instructions, memory
 and tools; around them, Nuo keeps your calendar, reminders, documents and data in one place that your bots can read
 and update.
@@ -24,7 +24,7 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
 
 ## Features
 
-- **Bots on real agents.** Chat with Claude Code, Codex, Grok, Gemini, OpenCode or local Ollama models running on your server, with streaming
+- **Bots on real agents.** Chat with Claude Code, Codex, Grok, Gemini, OpenCode, OpenRouter or local Ollama models running on your server, with streaming
   answers, tool calls you approve from the phone, slash commands, attachments and rich cards.
 - **Native apps.** SwiftUI apps for iPhone, Mac and Apple Watch, with widgets, a share extension, dictation and
   meeting transcription, Face ID lock.
@@ -45,7 +45,7 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
 
 ```
  iPhone / Mac / Watch apps ──HTTPS + WebSocket──▶ gateway (Bun, TypeScript) ──ACP──▶ agent CLIs
-                                                    │                              (Claude Code, Codex, Grok, Gemini, OpenCode, Ollama)
+                                                    │                              (Claude Code, Codex, Grok, Gemini, OpenCode, Ollama, OpenRouter)
                                                     ├── SQLite: conversations, devices, data, calendar mirror
                                                     ├── git: Markdown documents
                                                     └── MCP server: lets bots use reminders, calendar, data, devices
@@ -89,7 +89,7 @@ on a server over ssh, and reports what it did.
 ### Sign in to an agent
 
 Nuo drives the agent CLIs you already use, with your own account: log in to at least one on the gateway machine
-(`claude` then `/login`, `codex login`, `agy`, `grok` or `opencode auth login`), or run local models with Ollama,
+(`claude` then `/login`, `codex login`, `agy`, `grok`, `opencode auth login` or `ori login` for OpenRouter), or run local models with Ollama,
 which needs no account. The installer lists the ones it found and how to install
 the missing ones.
 

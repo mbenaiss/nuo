@@ -16,7 +16,7 @@ Checks, style and pull requests: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | For | You need |
 |---|---|
 | the apps | macOS with Xcode 26 or newer (the apps target iOS, watchOS and macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) |
-| the gateway | [Bun](https://bun.sh) 1.4.2 or newer, `git`; at least one agent CLI logged in (Claude Code, Codex, Gemini, Grok or OpenCode, or Ollama with a model pulled, see [install.md](install.md#requirements)) |
+| the gateway | [Bun](https://bun.sh) 1.4.2 or newer, `git`; at least one agent CLI logged in (Claude Code, Codex, Gemini, Grok, OpenCode or OpenRouter, or Ollama with a model pulled, see [install.md](install.md#requirements)) |
 | a real iPhone, Mac app or Apple Watch | a paid Apple Developer Program membership: the iPhone and Mac apps use push notifications and WeatherKit, which a free account cannot sign ([details](#what-a-free-apple-account-can-do)) |
 
 ## Try the apps in demo mode

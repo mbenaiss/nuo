@@ -46,7 +46,7 @@ A profile tree (`profiles/owner`, or `/srv/nuo/<slug>` for the others):
     Xauthority            cookie of its private Xvfb display
   config/                 other profiles only, chmod 700 (no tool servers by default)
   home/                   other profiles only: HOME of nuo-<slug> (2770 nuo-<slug>:<owner group>), the person's CLI
-                          logins (~/.claude, ~/.codex, ~/.gemini, ~/.grok, OpenCode's ~/.local/share/opencode) and .config/nuo/agents.env (API keys)
+                          logins (~/.claude, ~/.codex, ~/.gemini, ~/.grok, OpenCode's ~/.local/share/opencode, ~/.ori) and .config/nuo/agents.env (API keys)
   inbox/<slug>/           other profiles only: files the gateway writes for the agent (outside the folders it can write)
 ```
 

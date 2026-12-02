@@ -581,6 +581,7 @@ if ((healthy)); then
       grok: "npm i -g @xai-official/grok; log in: grok",
       opencode: "curl -fsSL https://opencode.ai/install | bash; log in to a provider: opencode auth login",
       ollama: "OpenCode (see above), then a running Ollama with a model: ollama pull qwen3:8b",
+      openrouter: "OpenCode (see above), then curl -fsSL https://openrouter.ai/labs/ori/install.sh | bash; log in: ori login",
     };
     const h = JSON.parse(await Bun.stdin.text());
     let ready = 0;
@@ -594,7 +595,7 @@ if ((healthy)); then
   ' || echo "  could not read the agents from the gateway"
 else
   echo "  binaries the gateway looks for (in ~/.local/bin, ~/.bun/bin, ~/.npm-global/bin, ~/.opencode/bin, linuxbrew, /opt/homebrew/bin, /usr/local/bin):"
-  for bin in node claude claude-agent-acp codex codex-acp grok agy opencode ollama gog; do
+  for bin in node claude claude-agent-acp codex codex-acp grok agy opencode ollama ori gog; do
     if p="$(command -v "$bin")"; then printf '  %-18s %s\n' "$bin" "$p"; else printf '  %-18s missing\n' "$bin"; fi
   done
   echo "  install and log in to at least one agent: docs/install.md, Requirements"
