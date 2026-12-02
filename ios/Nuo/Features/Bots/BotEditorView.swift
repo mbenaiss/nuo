@@ -182,18 +182,12 @@ private struct BotEditorForm: View {
             }
             .buttonStyle(.plain)
             Divider().overlay(Color.line)
-            Menu {
-                ForEach(store.agentInfo?.models ?? []) { model in
-                    Button {
-                        store.selectModel(model)
-                    } label: {
-                        if model.id == store.config.model { Label(model.name, systemImage: "checkmark") } else { Text(model.name) }
-                    }
-                }
-            } label: {
-                EditorRow(title: "Model", value: shortModelName(store.agentInfo?.models.first { $0.id == store.config.model }?.name ?? store.config.model), chevron: "chevron.up.chevron.down")
+            ModelPickerRow(
+                models: store.agentInfo?.models ?? [], current: store.config.model,
+                value: shortModelName(store.agentInfo?.models.first { $0.id == store.config.model }?.name ?? store.config.model)
+            ) { model in
+                if let model { store.selectModel(model) }
             }
-            .buttonStyle(.plain)
             if let efforts = store.agentInfo?.models.first(where: { $0.id == store.config.model })?.efforts, !efforts.isEmpty {
                 Divider().overlay(Color.line)
                 Menu {

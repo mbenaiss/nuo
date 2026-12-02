@@ -10617,6 +10617,22 @@
         }
       }
     },
+    "Choose a model…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a model…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un modèle…"
+          }
+        }
+      }
+    },
     "Choose a row to see its detail and history." : {
       "localizations" : {
         "en" : {
@@ -25379,6 +25395,22 @@
         }
       }
     },
+    "Name or ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name or ID"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom ou identifiant"
+          }
+        }
+      }
+    },
     "Name: %@ %@" : {
       "localizations" : {
         "en" : {
@@ -27609,6 +27641,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun micro disponible."
+          }
+        }
+      }
+    },
+    "No model matches “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No model matches “%@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun modèle ne correspond à « %@ »."
           }
         }
       }

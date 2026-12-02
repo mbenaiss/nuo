@@ -415,22 +415,10 @@ struct CommandEditorSheet: View {
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
             Divider().overlay(Color.line)
-            Menu {
-                Button { model = nil; effort = nil } label: {
-                    if model == nil { Label("Bot model", systemImage: "checkmark") } else { Text("Bot model") }
-                }
-                ForEach(store.agentInfo?.models ?? []) { item in
-                    Button {
-                        model = item.id
-                        if let effort, item.efforts?.contains(effort) != true { self.effort = nil }
-                    } label: {
-                        if item.id == model { Label(item.name, systemImage: "checkmark") } else { Text(item.name) }
-                    }
-                }
-            } label: {
-                EditorRow(title: "Model", value: modelLabel, chevron: "chevron.up.chevron.down")
+            ModelPickerRow(models: store.agentInfo?.models ?? [], current: model, value: modelLabel, offersBotModel: true) { item in
+                model = item?.id
+                if let effort, item?.efforts?.contains(effort) != true { self.effort = nil }
             }
-            .buttonStyle(.plain)
             if !efforts.isEmpty {
                 Divider().overlay(Color.line)
                 Menu {

@@ -19,6 +19,7 @@ struct ChatView: View {
     @State private var productSheet: ProductSheetTarget?
     @State private var showsContext = false
     @State private var showsSubagents = false
+    @State private var showsModels = false
     /// Code blocks and pasted texts the reader asked to see in full, by `TranscriptRows` key.
     @State private var expansions: Set<String> = []
     @State private var codeOffsets = CodeScrollOffsets()
@@ -39,7 +40,7 @@ struct ChatView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatBottomBar(
                     store: store, tags: tags, composerFocused: $composerFocused, scroll: scroll,
-                    onScrollToBottom: jumpToBottom, onVoice: openVoice)
+                    onScrollToBottom: jumpToBottom, onVoice: openVoice, onSearchModels: { showsModels = true })
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -91,6 +92,7 @@ struct ChatView: View {
                 SubagentsView(store: store)
                     .presentationDetents([.medium, .large])
             }
+            .sheet(isPresented: $showsModels) { ChatModelPickerSheet(store: store) }
             .sheet(isPresented: $showsContext) {
                 ContextSheet(context: store.context, modelLabel: store.modelLabel, isRunning: store.isRunning) {
                     showsContext = false
@@ -316,14 +318,15 @@ struct ChatView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows context usage")
-                ModelMenu(store: store) {
+                ModelMenu(store: store, onSearchModels: { showsModels = true }) {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 6) {
                             Text(store.config?.name ?? "Bot").font(.headline).foregroundStyle(Color.ink)
                             if store.useDraft { Badge(text: String(localized: "Draft"), tint: Color.accentInk, fill: Color.accentSoft) }
                         }
                         HStack(spacing: 3) {
-                            Text(headerSubtitle).lineLimit(1)
+                            // The bar also drops the item for a long model name ("OpenRouter / …") instead of truncating it.
+                            Text(headerSubtitle).lineLimit(1).frame(maxWidth: 150, alignment: .leading).fixedSize()
                             Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
                         }
                         .font(.caption)
@@ -641,6 +644,7 @@ private struct ChatBottomBar: View {
     let scroll: TranscriptScroll
     let onScrollToBottom: () -> Void
     let onVoice: () -> Void
+    let onSearchModels: () -> Void
     @Environment(BotsStore.self) private var bots
     @State private var turnFinishedAt: Date?
 
@@ -697,7 +701,7 @@ private struct ChatBottomBar: View {
                 botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,
                 toolDetail: store.currentToolDetail, steps: store.stepCount, startedAt: store.turnStartedAt, finished: turnFinishedAt != nil,
                 hidden: paletteVisible || tagQuery != nil)
-            Composer(store: store, focused: $composerFocused, onVoice: onVoice, tags: tags)
+            Composer(store: store, focused: $composerFocused, onVoice: onVoice, onSearchModels: onSearchModels, tags: tags)
         }
         .padding(.horizontal, Spacing.gutter)
         .padding(.bottom, 6)
