@@ -316,6 +316,12 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/google/drafts/:id?account=` | | `{account, draftId, to, cc, bcc, subject, body}`: a Gmail draft as the `::email` card shows it (plain text body); `404` once it was sent or deleted |
 | `PUT /api/google/drafts/:id?account=` | `{to?, cc?, bcc?, subject?, body?}` (recipients as arrays or comma lists) | same: replaces the fields given, keeps the thread and the reply headers (`In-Reply-To`, `References`) |
 | `POST /api/google/drafts/:id/send?account=` | | `{sent: true, account, messageId}`: sends the draft (the user's own act from the card, logged `google_send`) |
+
+On the owner profile, an `account` that Nuo does not know (none of the profile's Google accounts) goes through the
+gateway host's `gog` (`gog gmail drafts get --format=raw | update | send`): the same three routes then serve a draft
+of an account only gog holds, `PUT` passes only the fields given so gog keeps the thread, and the send is logged
+`google_send` with `(gog)`. A gog failure is a `400` carrying gog's own message; a missing draft stays a `404`. A Nuo
+account that did not authorize Gmail stays refused (`400`), and other profiles never reach gog.
 | `GET /api/secrets` | | `{configured, root, sources: [{id, path, modifiedAt, mode, insecure, link?, usedBy?, entries: [{key, exported}]}]}` — owner only: the env files of `NUO_SECRETS_DIR` (default `~/.secrets`) and one level of subfolders, names only |
 | `POST /api/secrets/reveal` | `{source, key}` | `{value}` (step-up) |
 | `POST /api/secrets/entries` | `{source, key, value, createSource?}` | `201` source — appends `KEY=value`; `createSource` starts a new `.env` file in the folder or an existing subfolder (step-up) |
@@ -359,7 +365,7 @@ from `NUO_AUTH_KEY` in the profile's `nuo.db` (`google_accounts`), logs `google_
 A refresh refused with `invalid_grant` marks the account `error` (`google_error`); disconnecting logs `google_disconnect`.
 
 Agents never see a Google token: the profile's `nuo` MCP server lists the Google tools (`google_accounts`,
-`gmail_search`, `gmail_read`, `gmail_draft`, `gmail_send`, `drive_search`, `drive_read`, `calendar_list`,
+`gmail_search`, `gmail_read`, `gmail_draft`, `gmail_drafts`, `gmail_send`, `drive_search`, `drive_read`, `calendar_list`,
 `calendar_events`, `calendar_create`, `calendar_delete`) and forwards each call to `POST /api/google/tools/:name`
 (local token), which runs it with that profile's accounts and returns `{text}`.
 
@@ -957,8 +963,8 @@ value, sub?, tone?}], caption?}` shows big figures, `tone` good, warn or bad col
 `::product {barcode, portion_g?}` is a food (the app reads Open Food Facts), `::cosmetic {barcode, name, brand?,
 image?, score?, verdict, counts, flagged: [{name, risk}]}` a cosmetic (tap: `GET /api/scan/:code?kind=cosmetic`),
 `::parcel {id, number, label?, carrier?, status, statusLabel, lastEvent?, lastEventAt?, eta?, url, events}` a parcel.
-`::email {account, draftId, to, cc, bcc, subject, body}` a Gmail draft: `gmail_draft` returns the line for the bot to
-copy. The card loads the current version (`GET /api/google/drafts/:id`), saves edits (`PUT`) and sends after a native
+`::email {account, draftId, to, cc, bcc, subject, body}` a Gmail draft: `gmail_draft` (a new one) and `gmail_drafts` (one
+already in the mailbox) return the line for the bot to copy. The card loads the current version (`GET /api/google/drafts/:id`), saves edits (`PUT`) and sends after a native
 confirmation (`POST …/send`); without the gateway it shows the line's fields, read only.
 
 Three cards cover a workout, a meal and the house. Every field is optional except the ones named first; texts are

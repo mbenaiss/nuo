@@ -140,7 +140,10 @@ turn; the gateway never carries a goal over to a prompt that does not ask for it
 `apple_event_delete`, `apple_calendar_delete` and `workout_cancel` wait on `/api/google/tools/*` and
 `/api/device/tools/*` for a confirmation that names the recipients, the subject or the event (`src/runner/goal.ts`).
 Known limit: an `auto` bot can reach Gmail or a calendar by other means (the `gog` CLI on the host) that this check
-does not see; its instructions still ask it to use the Nuo tools.
+does not see; its instructions still ask it to use the Nuo tools. The owner's `::email` card also opens, edits and
+sends drafts of an account only gog holds (`gog gmail drafts`), for an address Nuo does not know only: a Nuo account
+that did not authorize Gmail stays refused, the send is the user's own act from the card (logged `google_send` with
+`(gog)`), and the bots' `gmail_send` never reaches such an account.
 
 ## Tool rules
 

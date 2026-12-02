@@ -26,6 +26,7 @@ import type { ProfileSet } from "../profiles/set";
 import { browserLocalRoutes, browserRoutes } from "../browser/routes";
 import { BrowserViewer } from "../browser/viewer";
 import type { GoogleAccounts } from "../google/accounts";
+import type { GogDrafts } from "../google/gog";
 import { CALLBACK_PATH, type GoogleOAuth } from "../google/oauth";
 import { googleCallback, googleLocalRoutes, googleRoutes } from "../google/routes";
 import type { DeviceBridge } from "../device/bridge";
@@ -73,6 +74,8 @@ export interface ProfileDeps {
   calendar?: CalendarServices;
   browser?: BrowserManager;
   google?: GoogleAccounts;
+  /** Owner only: drafts of the Google accounts only the host's gog holds, for the `::email` card. */
+  gogDrafts?: GogDrafts;
   device?: DeviceBridge;
   secrets?: SecretStore;
   scan?: ScanServices;
@@ -514,13 +517,13 @@ function profileApi(d: ProfileDeps) {
   const calendarApi = d.calendar ? calendarRoutes(d.calendar) : undefined;
   const browserApi = d.browser ? browserRoutes(d.browser) : undefined;
   const browserLocalApi = d.browser ? browserLocalRoutes(d.browser) : undefined;
-  const googleApi = d.google ? googleRoutes(d.google) : undefined;
+  const googleApi = d.google ? googleRoutes(d.google, d.gogDrafts) : undefined;
   /** A goal turn holds the call until the user confirms what acts on other people or loses data (src/runner/goal.ts). */
   const goalGuard: GoalGuard = async (req, name, input, draft) => {
     const caller = req.headers.get(CALLER_HEADER);
     if (caller && !(await d.runner.confirmGoalAction(caller, name, input, draft))) throw new HttpError(403, GOAL_REFUSAL);
   };
-  const googleLocalApi = d.google ? googleLocalRoutes(d.google, goalGuard) : undefined;
+  const googleLocalApi = d.google ? googleLocalRoutes(d.google, goalGuard, d.gogDrafts) : undefined;
   const deviceApi = d.device ? deviceRoutes(d.device) : undefined;
   const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard) : undefined;
   const secretsApi = d.secrets ? secretsRoutes(d.secrets, d.auth) : undefined;
