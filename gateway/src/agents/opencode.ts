@@ -20,6 +20,26 @@ const READ_ONLY_PERMISSIONS: Record<string, unknown> = {
   skill: "allow",
 };
 
+/**
+ * OpenCode 2 tools that change something without ever asking, so `ask` has no effect on them; only a deny does, by
+ * taking them out of what `execute` can call. `session.rename` never asks either but only changes a title.
+ */
+const UNASKED_WRITES = [
+  "opencode_worktree_create",
+  "opencode_session_move",
+  "opencode_session_interrupt",
+  "opencode_artifact_create",
+  "opencode_artifact_update",
+  "opencode_artifact_delete",
+  "automation_create",
+  "automation_pause",
+  "automation_resume",
+  "automation_delete",
+  "console_watch_watch",
+  "console_watch_unwatch",
+  "machine_unforward",
+];
+
 /** OpenCode's permission name for every tool of an MCP server: `<server>_<tool>`, other characters as `_`. */
 export function mcpPermission(server: string): string {
   return `${server.replace(/[^A-Za-z0-9_-]/g, "_")}_*`;
@@ -29,12 +49,14 @@ export function mcpPermission(server: string): string {
  * OpenCode allows almost everything by default, so without this the gateway would never be asked and `ask` and
  * `readonly` could not apply. Under `readonly` the bot's own MCP tools still run, as with the
  * other agents: the gateway cannot tell them apart in a request, OpenCode not naming them `mcp__server__tool`.
- * The V1 `permission` shape, which V2 still reads.
+ * The V1 `permission` shape, which V2 still reads. The last matching rule wins: the denies stay at the end, where an
+ * MCP server named `opencode` or `automation` cannot lift them.
  */
 export function openCodePermission(policy: PermissionPolicy, mcpServers: string[] = []): Record<string, unknown> | undefined {
   if (policy === "auto") return undefined;
   const own = policy === "readonly" ? Object.fromEntries(mcpServers.map((s) => [mcpPermission(s), "allow"])) : {};
-  return { "*": "ask", ...READ_ONLY_PERMISSIONS, ...own };
+  const denied = Object.fromEntries(UNASKED_WRITES.map((tool) => [tool, "deny"]));
+  return { "*": "ask", ...READ_ONLY_PERMISSIONS, ...own, ...denied };
 }
 
 /** OPENCODE_CONFIG_CONTENT, laid over the user's own config for this process only; nothing is written to disk. */

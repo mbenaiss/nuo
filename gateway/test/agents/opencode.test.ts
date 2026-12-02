@@ -76,6 +76,33 @@ describe("opencode", () => {
     expect(openCodePermission("ask", ["nuo"])!["nuo_*"]).toBeUndefined();
   });
 
+  test("the tools OpenCode never asks about are denied under ask and readonly, after every rule that could allow them", () => {
+    const unasked = [
+      "opencode_worktree_create",
+      "opencode_session_move",
+      "opencode_session_interrupt",
+      "opencode_artifact_create",
+      "opencode_artifact_update",
+      "opencode_artifact_delete",
+      "automation_create",
+      "automation_pause",
+      "automation_resume",
+      "automation_delete",
+      "console_watch_watch",
+      "console_watch_unwatch",
+      "machine_unforward",
+    ];
+    for (const policy of ["ask", "readonly"] as const) {
+      const p = openCodePermission(policy, ["nuo", "opencode", "automation"])!;
+      const keys = Object.keys(p);
+      expect(keys[0]).toBe("*");
+      expect(keys.slice(-unasked.length).sort()).toEqual([...unasked].sort());
+      for (const tool of unasked) expect(p[tool]).toBe("deny");
+      // Denied, `execute` would take the bot's MCP tools with it; the others ask by themselves, as `edit` for worktree_remove.
+      for (const asking of ["execute", "edit", "external_directory", "generate_image", "browser"]) expect(p[asking]).toBeUndefined();
+    }
+  });
+
   test("runs `opencode acp` with the session's permissions in its own config only", async () => {
     const rt = new InspectedOpenCode(host(["opencode"]));
     const auto = await rt.spec(options("auto"));

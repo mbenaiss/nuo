@@ -166,6 +166,16 @@ From a permission card the user can keep, for one bot, « Toujours pour cet outi
   started with OpenCode set to ask for every tool but the reading ones (and, under `readonly`, the bot's own MCP
   tools), so the gateway decides; a `block` still never matches their calls, which OpenCode does not name
   `mcp__server__tool`.
+- OpenCode 2 has tools that change something without ever asking, whatever its settings: creating a git worktree, moving
+  a session to another folder, creating, pausing, resuming or deleting an automation, and, when the user turned these
+  experiments on, publishing artifacts, interrupting a session, Console watches and ending a port forward. Nuo cannot
+  put them on a card, so under `ask` as under `readonly` they are denied and the model does not see them; only `auto`
+  has them. Removing a worktree and generating an image do ask, and are refused under `readonly`. So does driving the
+  browser of OpenCode's desktop app, according to its code: those tools are absent without that app.
+- Known limit: that list (`UNASKED_WRITES` in `gateway/src/agents/opencode.ts`) was drawn up from OpenCode 2.4.3. A later
+  version can add a tool that never asks, and it would run under `ask` and `readonly` until it is added there. Two
+  are left allowed: renaming a session, which only changes a title, and the experimental `cd`, which only changes the
+  session's own folder and asks to leave the project.
 
 ## What an attacker needs
 
