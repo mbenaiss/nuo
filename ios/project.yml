@@ -375,6 +375,7 @@ targets:
       - path: Nuo/Features/Files/DocLink.swift
       - path: Nuo/Features/Files/DocShare.swift
       - path: Nuo/Features/Search/ConversationSearchText.swift
+      - path: Nuo/Features/Bots/ModelSearch.swift
       - path: Nuo/Stores/BotPins.swift
       - path: Nuo/Stores/QueuedPrompt.swift
       - path: Nuo/Stores/UserNamePreference.swift

@@ -6,6 +6,7 @@ struct Composer: View {
     @Bindable var store: ConversationStore
     @Binding var focused: Bool
     let onVoice: () -> Void
+    let onSearchModels: () -> Void
     let tags: ToolTagPalette
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showsPhotos = false
@@ -235,7 +236,7 @@ struct Composer: View {
     /// Narrow phones drop the effort label, then the effort chip: the model menu still holds the effort picker.
     private func modelControls(effort chip: EffortChip) -> some View {
         HStack(spacing: 8) {
-            ModelMenu(store: store) {
+            ModelMenu(store: store, onSearchModels: onSearchModels) {
                 PillLabel(symbol: "asterisk", text: shortModelName(store.modelLabel))
             }
             if chip != .hidden, let efforts = store.modelInfo?.efforts, !efforts.isEmpty {
@@ -343,6 +344,7 @@ struct PillLabel: View {
 /// Model switcher for the open conversation (from the bot agent's model list).
 struct ModelMenu<Label: View>: View {
     let store: ConversationStore
+    let onSearchModels: () -> Void
     @ViewBuilder let label: () -> Label
 
     var body: some View {
@@ -357,9 +359,13 @@ struct ModelMenu<Label: View>: View {
                 .pickerStyle(.menu)
             }
             if let models = store.agent?.models, !models.isEmpty {
-                Picker("Model", selection: Binding(get: { store.model ?? "" }, set: { store.selectModel($0) })) {
-                    ForEach(models) { model in
-                        Text(model.name).tag(model.id)
+                if ModelSearch.isLong(models) {
+                    ChatModelSearchButton(store: store, action: onSearchModels)
+                } else {
+                    Picker("Model", selection: Binding(get: { store.model ?? "" }, set: { store.selectModel($0) })) {
+                        ForEach(models) { model in
+                            Text(model.name).tag(model.id)
+                        }
                     }
                 }
                 if let efforts = store.modelInfo?.efforts, !efforts.isEmpty {

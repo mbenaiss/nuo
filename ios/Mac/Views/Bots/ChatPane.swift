@@ -20,6 +20,7 @@ struct ChatPane: View {
     @State private var codeOffsets = CodeScrollOffsets()
     @State private var showsContext = false
     @State private var showsSubagents = false
+    @State private var showsModels = false
     @State private var dropTargeted = false
     /// The composer is an AppKit text view, outside the SwiftUI focus system: it reports and takes focus through this.
     @State private var composerFocused = false
@@ -365,7 +366,8 @@ struct ChatPane: View {
                 }
                 .frame(width: 380, height: 420)
             }
-            MacModelMenu(store: store)
+            MacModelMenu(store: store) { showsModels = true }
+                .sheet(isPresented: $showsModels) { ChatModelPickerSheet(store: store) }
             Button { showsSubagents = true } label: { Label("Subagents", systemImage: "person.2.wave.2") }
                 .help("Subagents in this conversation")
                 .sheet(isPresented: $showsSubagents) {
@@ -524,6 +526,7 @@ private extension TranscriptJoint {
 
 struct MacModelMenu: View {
     let store: ConversationStore
+    let onSearchModels: () -> Void
 
     var body: some View {
         Menu {
@@ -534,10 +537,14 @@ struct MacModelMenu: View {
                 .pickerStyle(.inline)
             }
             if let models = store.agent?.models, !models.isEmpty {
-                Picker("Model", selection: Binding(get: { store.model ?? "" }, set: { store.selectModel($0) })) {
-                    ForEach(models) { Text($0.name).tag($0.id) }
+                if ModelSearch.isLong(models) {
+                    ChatModelSearchButton(store: store, action: onSearchModels)
+                } else {
+                    Picker("Model", selection: Binding(get: { store.model ?? "" }, set: { store.selectModel($0) })) {
+                        ForEach(models) { Text($0.name).tag($0.id) }
+                    }
+                    .pickerStyle(.inline)
                 }
-                .pickerStyle(.inline)
                 if let efforts = store.modelInfo?.efforts, !efforts.isEmpty {
                     Picker("Effort", selection: Binding(get: { store.effort ?? "" }, set: { store.selectEffort($0) })) {
                         ForEach(efforts, id: \.self) { Text(Effort.label($0)).tag($0) }

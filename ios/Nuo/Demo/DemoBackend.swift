@@ -9,7 +9,7 @@ actor DemoBackend: NuoAPI {
     private var versionsByBot: [String: [BotVersion]]
     private var conversationList: [Conversation]
     private var messagesByConversation: [String: [Message]]
-    private let agentList: [AgentInfo]
+    private var agentList: [AgentInfo]
     private let toolList: [ToolServer]
     private var scheduleList: [ScheduledTask]
     private var runsByTask: [String: [TaskRun]]
@@ -30,6 +30,13 @@ actor DemoBackend: NuoAPI {
         memories = DemoSeed.memories()
         conversationList += schedules.conversations
         messagesByConversation.merge(schedules.messages) { current, _ in current }
+        #if DEBUG
+        if let count = DemoBulkModels.count {
+            let agent = DemoBulkModels.agent(count)
+            agentList.append(agent)
+            DemoBulkModels.assign(agent, to: &botList)
+        }
+        #endif
         if DemoLongChat.enabled {
             conversationList.append(DemoLongChat.conversation())
             messagesByConversation[DemoLongChat.conversationId] = DemoLongChat.messages()
