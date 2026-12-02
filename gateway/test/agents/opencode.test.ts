@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LOCAL_HOST, launcherArgs, type AgentHost } from "../../src/agents/host";
-import { OllamaRuntime, ollamaBaseUrl, ollamaProviderConfig, parseOllamaTags } from "../../src/agents/ollama";
+import { OllamaRuntime, loadedContextLength, ollamaBaseUrl, ollamaLimit, ollamaProviderConfig, parseOllamaTags, type OllamaApi } from "../../src/agents/ollama";
 import { OpenCodeRuntime, mcpPermission, openCodePermission } from "../../src/agents/opencode";
 import { allRuntimes, getRuntime } from "../../src/agents/registry";
 import type { AgentSession, SessionOptions } from "../../src/agents/types";
@@ -18,6 +18,15 @@ const OLLAMA_TAGS = {
     { name: "gpt-oss:20b", model: "gpt-oss:20b", size: 13_780_173_839 },
   ],
 };
+
+/** `GET /api/ps` once qwen3:8b is loaded: the server gave it 32k of the 40k it was trained on. */
+const OLLAMA_PS = {
+  models: [{ name: "qwen3:8b", model: "qwen3:8b", size_vram: 7_636_118_404, context_length: 32_768, runner: "llamacpp" }],
+};
+
+function ollamaApi(tags: () => Promise<unknown>, load: OllamaApi["load"] = async () => OLLAMA_PS): OllamaApi {
+  return { tags, load };
+}
 
 const dirs: string[] = [];
 const sessions: AgentSession[] = [];
@@ -129,43 +138,55 @@ describe("ollama", () => {
   });
 
   test("its status tells a stopped server from one without models", async () => {
-    const down = new OllamaRuntime(host(["opencode"]), async () => {
-      throw new Error("connect ECONNREFUSED 127.0.0.1:11434");
-    });
+    const down = new OllamaRuntime(
+      host(["opencode"]),
+      ollamaApi(async () => {
+        throw new Error("connect ECONNREFUSED 127.0.0.1:11434");
+      }),
+    );
     expect(await down.status()).toEqual({ available: true, authenticated: false, note: "Ollama is not reachable at http://127.0.0.1:11434: run `ollama serve`" });
     expect(await down.models()).toEqual([]);
 
-    const empty = new OllamaRuntime(host(["opencode"]), async () => ({ models: [] }));
+    const empty = new OllamaRuntime(host(["opencode"]), ollamaApi(async () => ({ models: [] })));
     expect(await empty.status()).toEqual({ available: true, authenticated: false, note: "no model yet: run `ollama pull <model>`" });
 
-    const ready = new OllamaRuntime(host(["opencode"]), async () => OLLAMA_TAGS);
+    const ready = new OllamaRuntime(host(["opencode"]), ollamaApi(async () => OLLAMA_TAGS));
     expect(await ready.status()).toEqual({ available: true, authenticated: true });
     expect((await ready.models()).map((m) => m.id)).toEqual(["ollama/qwen3:8b", "ollama/gpt-oss:20b"]);
 
-    const misspelt = new OllamaRuntime(host(["opencode"], { OLLAMA_HOST: "gpu box:abc" }), async () => OLLAMA_TAGS);
+    const misspelt = new OllamaRuntime(host(["opencode"], { OLLAMA_HOST: "gpu box:abc" }), ollamaApi(async () => OLLAMA_TAGS));
     expect(await misspelt.status()).toEqual({ available: true, authenticated: false, note: "OLLAMA_HOST is not an address: gpu box:abc" });
 
-    const noOpenCode = new OllamaRuntime(host([]), async () => OLLAMA_TAGS);
+    const noOpenCode = new OllamaRuntime(host([]), ollamaApi(async () => OLLAMA_TAGS));
     expect((await noOpenCode.status()).available).toBe(false);
   });
 
-  test("OpenCode gets the Ollama provider only, on OLLAMA_HOST, starting on the chosen model", async () => {
+  test("OpenCode gets the Ollama provider only, on OLLAMA_HOST, starting on the chosen model with the context it was given", async () => {
     const asked: string[] = [];
-    const rt = new InspectedOllama(host(["opencode"], { OLLAMA_HOST: "gpu-box.lan" }), async (url) => {
-      asked.push(url);
-      return OLLAMA_TAGS;
-    });
+    const loaded: string[] = [];
+    const rt = new InspectedOllama(
+      host(["opencode"], { OLLAMA_HOST: "gpu-box.lan" }),
+      ollamaApi(
+        async () => OLLAMA_TAGS,
+        async (url, tag) => {
+          asked.push(url);
+          loaded.push(tag);
+          return { models: [{ name: "gpt-oss:20b", model: "gpt-oss:20b", context_length: 16_384 }] };
+        },
+      ),
+    );
     const spec = await rt.spec(options("readonly"), "ollama/gpt-oss:20b");
     expect(spec.command).toBe(`${BIN}/opencode`);
     expect(spec.args).toEqual(["acp"]);
     expect(asked).toEqual(["http://gpu-box.lan:11434"]);
+    expect(loaded).toEqual(["gpt-oss:20b"]);
     expect(configOf(spec.env)).toEqual({
       provider: {
         ollama: {
           npm: "@ai-sdk/openai-compatible",
           name: "Ollama",
           options: { baseURL: "http://gpu-box.lan:11434/v1" },
-          models: { "qwen3:8b": { name: "qwen3:8b" }, "gpt-oss:20b": { name: "gpt-oss:20b" } },
+          models: { "qwen3:8b": { name: "qwen3:8b" }, "gpt-oss:20b": { name: "gpt-oss:20b", limit: { context: 16_384, input: 16_384, output: 4_096 } } },
         },
       },
       enabled_providers: ["ollama"],
@@ -177,6 +198,31 @@ describe("ollama", () => {
     const unknown = configOf((await rt.spec(options("auto"), "ollama/llama3.3:70b")).env)!;
     expect(unknown.model).toBe("ollama/qwen3:8b");
     expect(unknown.permission).toBeUndefined();
+    expect(loaded).toEqual(["gpt-oss:20b", "qwen3:8b"]);
+  });
+
+  test("a model the server cannot load keeps OpenCode's own idea of its context", async () => {
+    const rt = new InspectedOllama(
+      host(["opencode"]),
+      ollamaApi(
+        async () => OLLAMA_TAGS,
+        async () => {
+          throw new Error("HTTP 500");
+        },
+      ),
+    );
+    const config = configOf((await rt.spec(options("ask"), "ollama/qwen3:8b")).env)!;
+    expect(config.model).toBe("ollama/qwen3:8b");
+    expect((config.provider as { ollama: { models: Record<string, unknown> } }).ollama.models["qwen3:8b"]).toEqual({ name: "qwen3:8b" });
+  });
+
+  test("the context is the one the server allocated, the output a quarter of it up to 8k", () => {
+    expect(loadedContextLength(OLLAMA_PS, "qwen3:8b")).toBe(32_768);
+    expect(loadedContextLength(OLLAMA_PS, "gpt-oss:20b")).toBeUndefined();
+    expect(loadedContextLength({ models: [{ name: "qwen3:8b", context_length: 0 }] }, "qwen3:8b")).toBeUndefined();
+    expect(loadedContextLength(null, "qwen3:8b")).toBeUndefined();
+    expect(ollamaLimit(32_768)).toEqual({ context: 32_768, input: 32_768, output: 8_192 });
+    expect(ollamaLimit(4_096)).toEqual({ context: 4_096, input: 4_096, output: 1_024 });
   });
 
   test("the provider entry lists every pulled model", () => {

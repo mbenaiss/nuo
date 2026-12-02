@@ -113,7 +113,7 @@ them in `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `~/.opencode/bin`, `/
 | Gemini (Antigravity) | `agy` (one `agy --print` per prompt, no MCP tools yet) | Antigravity CLI in `~/.local/bin/agy` | `agy`, Google sign-in (or `GEMINI_API_KEY` with `"modelProvider": "gemini"` in `~/.gemini/antigravity-cli/settings.json`) |
 | Grok | `grok` | `npm i -g @xai-official/grok` | `grok`, sign in when asked |
 | OpenCode | `opencode acp` | `curl -fsSL https://opencode.ai/install \| bash` (or `npm i -g opencode-ai`) | `opencode auth login` for each provider it should use |
-| Ollama | `opencode acp`, given only the Ollama provider; the models come from Ollama's `/api/tags` | OpenCode as above, and [Ollama](https://ollama.com/download) running (`OLLAMA_HOST` for another machine) | none: `ollama pull <model>` (64k context or more) |
+| Ollama | `opencode acp`, given only the Ollama provider; the models come from Ollama's `/api/tags` | OpenCode as above, and [Ollama](https://ollama.com/download) running (`OLLAMA_HOST` for another machine) | none: `ollama pull <model>`, and 64k context or more (`OLLAMA_CONTEXT_LENGTH` on the server): the session tells OpenCode the context the server gave the model |
 | Google tools (optional) | `gog` (calendar, booking, mail tools) | gogcli 0.45 in `/usr/local/bin/gog` | `gog auth add <account>`; `GOG_KEYRING_PASSWORD` in the env file |
 
 The npm packages need Node.js 20 or newer. An agent that is missing or logged out shows as unavailable in the app;

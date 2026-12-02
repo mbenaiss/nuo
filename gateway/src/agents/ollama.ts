@@ -5,8 +5,25 @@ import { OPENCODE_INSTALL, OpenCodeRuntime } from "./opencode";
 
 const DEFAULT_PORT = 11434;
 const TAGS_TIMEOUT_MS = 3_000;
+const LOAD_TIMEOUT_MS = 120_000;
+const PS_TIMEOUT_MS = 5_000;
+const MAX_OUTPUT_TOKENS = 8_192;
 /** The provider id OpenCode knows Ollama by: its models are `ollama/<tag>`. */
 const PROVIDER = "ollama";
+
+/** The Ollama server's HTTP API, as this runtime uses it. */
+export interface OllamaApi {
+  /** `GET /api/tags`: the pulled models. */
+  tags(baseUrl: string): Promise<unknown>;
+  /** Loads the model, then `GET /api/ps`: the running models with the context each was given. */
+  load(baseUrl: string, tag: string): Promise<unknown>;
+}
+
+export interface OllamaLimit {
+  context: number;
+  input: number;
+  output: number;
+}
 
 /** OLLAMA_HOST as the ollama CLI reads it ("0.0.0.0", "host:port", "https://host"), as a base URL. */
 export function ollamaBaseUrl(raw?: string): string {
@@ -36,13 +53,28 @@ export function parseOllamaTags(body: unknown): ModelInfo[] {
   return out;
 }
 
+/**
+ * The context a running model was given (`GET /api/ps`), which the server's memory or OLLAMA_CONTEXT_LENGTH may hold
+ * well below the model's own maximum, the one OpenCode would otherwise assume.
+ */
+export function loadedContextLength(ps: unknown, tag: string): number | undefined {
+  const running = (ps as { models?: { name?: unknown; model?: unknown; context_length?: unknown }[] } | null)?.models ?? [];
+  const m = running.find((r) => r.name === tag || r.model === tag);
+  return typeof m?.context_length === "number" && m.context_length > 0 ? m.context_length : undefined;
+}
+
+/** The limits `ollama launch opencode` sets: the whole context as input, a quarter of it for output, at most 8k. */
+export function ollamaLimit(context: number): OllamaLimit {
+  return { context, input: context, output: Math.min(MAX_OUTPUT_TOKENS, Math.floor(context / 4)) };
+}
+
 /** OpenCode's provider entry for the Ollama server: the V1 shape `ollama launch opencode` passes, which V2 still reads. */
-export function ollamaProviderConfig(baseUrl: string, models: ModelInfo[]): Record<string, unknown> {
+export function ollamaProviderConfig(baseUrl: string, models: ModelInfo[], limits: Record<string, OllamaLimit> = {}): Record<string, unknown> {
   return {
     npm: "@ai-sdk/openai-compatible",
     name: "Ollama",
     options: { baseURL: `${baseUrl}/v1` },
-    models: Object.fromEntries(models.map((m) => [m.name, { name: m.name }])),
+    models: Object.fromEntries(models.map((m) => [m.name, { name: m.name, ...(limits[m.name] ? { limit: limits[m.name] } : {}) }])),
   };
 }
 
@@ -58,7 +90,7 @@ export class OllamaRuntime extends OpenCodeRuntime {
 
   constructor(
     host?: AgentHost,
-    private readonly fetchTags: (baseUrl: string) => Promise<unknown> = defaultFetchTags,
+    private readonly api: OllamaApi = DEFAULT_API,
   ) {
     super(host);
   }
@@ -69,20 +101,35 @@ export class OllamaRuntime extends OpenCodeRuntime {
 
   private async tags(): Promise<Tags> {
     try {
-      return { ok: true, models: parseOllamaTags(await this.fetchTags(this.baseUrl())) };
+      return { ok: true, models: parseOllamaTags(await this.api.tags(this.baseUrl())) };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
 
+  /** Unknown when the model cannot be loaded: OpenCode then keeps its own idea of the context, and its request fails visibly. */
+  private async loadedContext(baseUrl: string, tag: string): Promise<number | undefined> {
+    try {
+      return loadedContextLength(await this.api.load(baseUrl, tag), tag);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Only the starting model gets the context the server gave it, as with `ollama launch opencode`: loading every model
+   * would take their memory, and one switched to later keeps the maximum OpenCode assumes.
+   */
   protected async extraConfig(model?: string): Promise<Record<string, unknown>> {
     const tags = await this.tags();
     const models = tags.ok ? tags.models : [];
-    const chosen = model && models.some((m) => m.id === model) ? model : models.find((m) => m.isDefault)?.id;
+    const chosen = models.find((m) => m.id === model) ?? models.find((m) => m.isDefault);
+    const base = this.baseUrl();
+    const context = chosen ? await this.loadedContext(base, chosen.name) : undefined;
     return {
-      provider: { [PROVIDER]: ollamaProviderConfig(this.baseUrl(), models) },
+      provider: { [PROVIDER]: ollamaProviderConfig(base, models, chosen && context ? { [chosen.name]: ollamaLimit(context) } : {}) },
       enabled_providers: [PROVIDER],
-      ...(chosen ? { model: chosen, small_model: chosen } : {}),
+      ...(chosen ? { model: chosen.id, small_model: chosen.id } : {}),
     };
   }
 
@@ -111,8 +158,17 @@ export class OllamaRuntime extends OpenCodeRuntime {
   }
 }
 
-async function defaultFetchTags(baseUrl: string): Promise<unknown> {
-  const r = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(TAGS_TIMEOUT_MS) });
+async function getJson(url: string, timeoutMs: number, init: RequestInit = {}): Promise<unknown> {
+  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
+
+const DEFAULT_API: OllamaApi = {
+  tags: (baseUrl) => getJson(`${baseUrl}/api/tags`, TAGS_TIMEOUT_MS),
+  async load(baseUrl, tag) {
+    // A prompt-less generate only loads the model, with the context the server gives it for the /v1 calls that follow.
+    await getJson(`${baseUrl}/api/generate`, LOAD_TIMEOUT_MS, { method: "POST", body: JSON.stringify({ model: tag }) });
+    return getJson(`${baseUrl}/api/ps`, PS_TIMEOUT_MS);
+  },
+};
