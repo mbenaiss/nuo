@@ -1,6 +1,6 @@
 import type { PushDestination } from "./push/apns";
 
-export type AgentId = "claude" | "codex" | "grok" | "gemini" | "opencode" | "ollama";
+export type AgentId = "claude" | "codex" | "grok" | "gemini" | "opencode" | "ollama" | "openrouter";
 
 export interface ModelInfo {
   id: string;

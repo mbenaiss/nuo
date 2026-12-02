@@ -65,7 +65,7 @@ export function openCodeEnv(config: Record<string, unknown>): Record<string, str
 }
 
 export class OpenCodeRuntime extends AcpRuntime {
-  readonly id: "opencode" | "ollama" = "opencode";
+  readonly id: "opencode" | "ollama" | "openrouter" = "opencode";
   readonly name: string = "OpenCode";
 
   /** Settings this runtime adds to the process's config, besides the permissions. */

@@ -259,10 +259,11 @@ describe("ollama", () => {
 });
 
 describe("registry", () => {
-  test("OpenCode and Ollama are offered next to the other agents", () => {
-    expect(allRuntimes().map((r) => r.id)).toEqual(["claude", "codex", "grok", "gemini", "opencode", "ollama"]);
+  test("OpenCode, Ollama and OpenRouter are offered next to the other agents", () => {
+    expect(allRuntimes().map((r) => r.id)).toEqual(["claude", "codex", "grok", "gemini", "opencode", "ollama", "openrouter"]);
     expect(getRuntime("opencode").name).toBe("OpenCode");
     expect(getRuntime("ollama").name).toBe("Ollama");
+    expect(getRuntime("openrouter").name).toBe("OpenRouter");
   });
 
   test("a profile's OpenCode config goes through the launcher", () => {

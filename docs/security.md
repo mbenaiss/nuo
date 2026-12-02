@@ -162,7 +162,7 @@ From a permission card the user can keep, for one bot, « Toujours pour cet outi
 - The relay ignores the rules: its sessions keep the whitelist and their « once » confirmations, and a rule cannot be
   set from a relay session or from any token but the paired app's.
 - Known limit: rules are enforced where the agent asks the gateway. An agent that runs a tool without asking (Codex,
-  Grok, OpenCode or Ollama in `auto`) is not stopped by a `block`. Under `ask` and `readonly`, OpenCode and Ollama are
+  Grok, OpenCode, Ollama or OpenRouter in `auto`) is not stopped by a `block`. Under `ask` and `readonly`, OpenCode, Ollama and OpenRouter are
   started with OpenCode set to ask for every tool but the reading ones (and, under `readonly`, the bot's own MCP
   tools), so the gateway decides; a `block` still never matches their calls, which OpenCode does not name
   `mcp__server__tool`.

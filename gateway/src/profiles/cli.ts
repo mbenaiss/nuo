@@ -24,7 +24,7 @@ export const PROFILE_USAGE = `  bun run src/cli.ts profile-create <slug> --name 
     Disables the profile and moves its whole tree to ~/nuo/archive/profiles/<slug>-<date> (nothing is erased).
   bun run src/cli.ts pair-code [<slug>]
     One-time pairing code for that profile (default: owner), valid 10 minutes.
-  bun run src/cli.ts profile-login <slug> claude|codex|gemini|grok|opencode
+  bun run src/cli.ts profile-login <slug> claude|codex|gemini|grok|opencode|openrouter
     Runs the agent CLI's login as nuo-<slug> in this terminal: the person signs in with their own account.
   bun run src/cli.ts profile-env <slug> <VARIABLE>
     Reads a value on stdin (not echoed) and stores it in the profile's agents.env (e.g. ANTHROPIC_API_KEY).
@@ -153,9 +153,10 @@ function login(argv: string[]) {
     gemini: ["agy"],
     grok: ["grok", "login"],
     opencode: ["opencode", "auth", "login"],
+    openrouter: ["ori", "login", "--no-browser"],
   };
   const cmd = commands[agent];
-  if (!cmd) die(`unknown agent "${agent}" (claude, codex, gemini, grok or opencode; ollama needs no login)`);
+  if (!cmd) die(`unknown agent "${agent}" (claude, codex, gemini, grok, opencode or openrouter; ollama needs no login)`);
   if (!osUserReady(slug)) die(`nuo-${slug} does not exist: run sudo bash ~/nuo/os/profile-os-setup.sh ${slug} first`);
   if (agent === "claude") console.log("In Claude Code, type /login and follow the link with that person's account, then /exit.");
   if (agent === "gemini") console.log("Choose the Google sign-in, open the link with that person's account and paste the code back, then /quit.");

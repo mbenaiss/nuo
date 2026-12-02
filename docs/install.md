@@ -114,6 +114,7 @@ them in `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `~/.opencode/bin`, `/
 | Grok | `grok` | `npm i -g @xai-official/grok` | `grok`, sign in when asked |
 | OpenCode | `opencode acp` | `curl -fsSL https://opencode.ai/install \| bash` (or `npm i -g opencode-ai`) | `opencode auth login` for each provider it should use |
 | Ollama | `opencode acp`, given only the Ollama provider; the models come from Ollama's `/api/tags` | OpenCode as above, and [Ollama](https://ollama.com/download) running (`OLLAMA_HOST` for another machine) | none: `ollama pull <model>`, and 64k context or more (`OLLAMA_CONTEXT_LENGTH` on the server): the session tells OpenCode the context the server gave the model |
+| OpenRouter | `ori opencode acp`: OpenCode, started by [Ori](https://openrouter.ai/ori) with its OpenRouter login and given only that provider | OpenCode as above, and `curl -fsSL https://openrouter.ai/labs/ori/install.sh \| bash` | `ori login` (or `OPENROUTER_API_KEY`); a bot without a model runs on `openrouter/auto`, and every turn is billed to the OpenRouter account |
 | Google tools (optional) | `gog` (calendar, booking, mail tools) | gogcli 0.45 in `/usr/local/bin/gog` | `gog auth add <account>`; `GOG_KEYRING_PASSWORD` in the env file |
 
 The npm packages need Node.js 20 or newer. An agent that is missing or logged out shows as unavailable in the app;

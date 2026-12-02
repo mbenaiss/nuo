@@ -38,7 +38,7 @@ fi
 
 path="$home/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/srv/nuo/runtime/bin"
 # The CLIs are shared, root-owned installs: a profile user cannot update them, the owner does.
-vars=("HOME=$home" "USER=$me" "LOGNAME=$me" "SHELL=/bin/bash" "PATH=$path" "TMPDIR=$home/.tmp" "XDG_CONFIG_HOME=$home/.config" "XDG_CACHE_HOME=$home/.cache" "DISABLE_AUTOUPDATER=1")
+vars=("HOME=$home" "USER=$me" "LOGNAME=$me" "SHELL=/bin/bash" "PATH=$path" "TMPDIR=$home/.tmp" "XDG_CONFIG_HOME=$home/.config" "XDG_CACHE_HOME=$home/.cache" "DISABLE_AUTOUPDATER=1" "ORI_DISABLE_AUTOUPDATER=1")
 mkdir -p "$home/.tmp"
 
 identity() { [[ "$1" =~ ^(HOME|USER|LOGNAME|SHELL|SUDO_.*|LD_.*)$ ]]; }
