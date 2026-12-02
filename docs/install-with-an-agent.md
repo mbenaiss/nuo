@@ -16,7 +16,8 @@ Three things stay with you, on purpose:
 - **2FA and pairing.** The 2FA enrolment prints a secret (QR code and recovery codes). An agent's tool output goes
   to its model provider, so the prompts tell the agent to install with `--no-2fa` and leave the enrolment and the
   pairing code to you, in a terminal of your own.
-- **Agent logins.** Claude Code, Codex, Gemini and Grok are logged in interactively, with your accounts.
+- **Agent logins.** Claude Code, Codex, Gemini, Grok and OpenCode are logged in interactively, with your accounts.
+  Ollama needs no login, only a model pulled.
 - **The apps.** You download them from the App Store and the Mac App Store
   ([getting-started.md](getting-started.md#1-get-the-apps)).
 
@@ -42,7 +43,7 @@ ASK ME FIRST, in one message, each with its default:
 2. port (default 8790) and who reaches the gateway: "all" (my phone on the local network, default) or "local"
    (this machine only);
 3. service, or I start the gateway myself (default: service);
-4. which agents I want: Claude Code, Codex, Gemini, Grok (at least one is needed);
+4. which agents I want: Claude Code, Codex, Gemini, Grok, OpenCode, Ollama (at least one is needed);
 5. whether I want to reach the gateway away from home (VPN, tunnel, reverse proxy). You only explain the options
    from docs/install.md "Network"; you set nothing up.
 
@@ -143,7 +144,7 @@ ASK ME FIRST, in one message, each with its default:
    (scripts/install.sh --host <dest> --from-local, docs/private-overlay.md);
 3. port (default 8790) and who reaches the gateway: "all" (the local network, default) or "local" (the host only,
    behind a reverse proxy or tunnel on the host);
-4. which agents I want: Claude Code, Codex, Gemini, Grok (at least one is needed);
+4. which agents I want: Claude Code, Codex, Gemini, Grok, OpenCode, Ollama (at least one is needed);
 5. how I will reach it away from home (VPN, tunnel, reverse proxy). You only explain docs/install.md "Network"; you
    set nothing up.
 

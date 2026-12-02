@@ -2,7 +2,7 @@
 
 One gateway host serves a few people (the owner and 2–3 friends), each in their own **profile**: their own
 bots, conversations, data, documents, calendars, devices and 2FA, and their own agent logins. Nobody uses the
-owner's Claude/Codex/Gemini/Grok subscriptions but the owner. The app is not on the App Store: see
+owner's Claude/Codex/Gemini/Grok/OpenCode subscriptions but the owner. The app is not on the App Store: see
 [distribution.md](distribution.md) for installing it on a friend's iPhone or Mac.
 
 ## Model
@@ -14,7 +14,7 @@ owner's Claude/Codex/Gemini/Grok subscriptions but the owner. The app is not on 
   dashboards,bots,instructions,memory,browser}` to `~/nuo/profiles/owner/` and leaves a link at each old path
   (`src/profiles/migrate.ts`, idempotent). The owner's devices, bots, conversations and data are unchanged; the
   owner's agents keep running as the gateway user with the existing logins. Claude Code sessions move with the bot
-  folders; a codex/gemini/grok session that cannot be resumed from the new folder silently starts a fresh one (the
+  folders; a codex/gemini/grok/opencode session that cannot be resumed from the new folder silently starts a fresh one (the
   conversation's messages stay).
 - **Separate databases per profile**, not a `profile_id` column: each profile has its own `nuo.db` (bots,
   conversations, messages, tasks, devices, push tokens, auth tokens, TOTP secret, recovery codes, audit log) and
@@ -109,6 +109,7 @@ On the gateway host (`ssh` into it); `cd ~/nuo/app` for the `bun run` lines.
    bun run src/cli.ts profile-login alice codex     # device code flow
    bun run src/cli.ts profile-login alice gemini
    bun run src/cli.ts profile-login alice grok
+   bun run src/cli.ts profile-login alice opencode  # one provider per run
    ```
    Or an API key instead (read on stdin, never shown, stored in `/srv/nuo/alice/home/.config/nuo/agents.env`):
    ```sh

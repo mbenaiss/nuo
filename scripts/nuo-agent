@@ -63,7 +63,7 @@ stdin_env=0
 while (($#)) && [[ "$1" != -- ]]; do
   case "$1" in
     --env-stdin) stdin_env=1 ;;
-    LANG=* | LC_ALL=* | TZ=* | TERM=* | NO_BROWSER=* | CODEX_PATH=*) vars+=("$1") ;;
+    LANG=* | LC_ALL=* | TZ=* | TERM=* | NO_BROWSER=* | CODEX_PATH=* | OPENCODE_CONFIG_CONTENT=*) vars+=("$1") ;;
     *) echo "nuo-agent: refused argument ${1%%=*}" >&2; exit 2 ;;
   esac
   shift

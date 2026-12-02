@@ -14,6 +14,9 @@ enum DemoSeed {
             ModelInfo(id: "gemini-3.1-pro", name: "Gemini 3.1 Pro", isDefault: true, efforts: ["low", "high"]),
         ]),
         AgentInfo(id: .grok, name: "Grok", available: false, authenticated: false, models: [], note: String(localized: "CLI not installed")),
+        AgentInfo(id: .ollama, name: "Ollama", available: true, authenticated: true, models: [
+            ModelInfo(id: "ollama/qwen3:8b", name: "qwen3:8b", isDefault: true),
+        ]),
     ]
 
     static let tools: [ToolServer] = [

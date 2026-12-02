@@ -12,6 +12,8 @@ export function extraPathDirs(): string[] {
     join(home, ".local/bin"),
     join(home, ".bun/bin"),
     join(home, ".npm-global/bin"),
+    // Where OpenCode's own installer puts it.
+    join(home, ".opencode/bin"),
     "/home/linuxbrew/.linuxbrew/bin",
     "/opt/homebrew/bin",
     "/usr/local/bin",
@@ -84,7 +86,7 @@ export const LAUNCHER = "/usr/local/lib/nuo/nuo-agent";
 /** Copies of bun and the nuo MCP server that profile users can run (the gateway's live in its private home). */
 export const PROFILE_RUNTIME_DIR = "/srv/nuo/runtime";
 /** Variables the launcher accepts from the gateway; everything else comes from the profile's own env file. */
-export const LAUNCHER_VARS = ["LANG", "LC_ALL", "TZ", "TERM", "NO_BROWSER", "CODEX_PATH"] as const;
+export const LAUNCHER_VARS = ["LANG", "LC_ALL", "TZ", "TERM", "NO_BROWSER", "CODEX_PATH", "OPENCODE_CONFIG_CONTENT"] as const;
 
 export function profilePath(home: string): string {
   return [join(home, ".local/bin"), "/home/linuxbrew/.linuxbrew/bin", "/usr/local/bin", "/usr/bin", "/bin", join(PROFILE_RUNTIME_DIR, "bin")].join(":");

@@ -17,6 +17,8 @@ struct AgentID: RawRepresentable, Codable, Hashable, Sendable {
     static let codex = AgentID(rawValue: "codex")
     static let grok = AgentID(rawValue: "grok")
     static let gemini = AgentID(rawValue: "gemini")
+    static let opencode = AgentID(rawValue: "opencode")
+    static let ollama = AgentID(rawValue: "ollama")
 }
 
 struct ModelInfo: Codable, Hashable, Sendable, Identifiable {
