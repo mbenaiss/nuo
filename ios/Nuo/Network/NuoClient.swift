@@ -30,7 +30,7 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     /// Out of the list, still found by the search. An older gateway ignores the filter: the caller checks `archivedAt`.
     func archivedConversations() async throws -> [Conversation]
     /// Across every bot, or this one only.
-    func searchConversations(_ text: String, botId: String?) async throws -> [ConversationSearchHit]
+    func searchConversations(_ text: String, botId: String?, projectId: String?) async throws -> [ConversationSearchHit]
     /// With the running turn in full (`turn`); older gateways answer 404/405.
     func conversation(id: String) async throws -> Conversation
     func createConversation(botId: String, useDraft: Bool) async throws -> Conversation
@@ -170,9 +170,10 @@ struct NuoClient: NuoAPI {
 
     func conversation(id: String) async throws -> Conversation { try await request("GET", "/api/conversations/\(id)") }
 
-    func searchConversations(_ text: String, botId: String?) async throws -> [ConversationSearchHit] {
+    func searchConversations(_ text: String, botId: String?, projectId: String?) async throws -> [ConversationSearchHit] {
         var items = URLComponents()
-        items.queryItems = [URLQueryItem(name: "q", value: text)] + (botId.map { [URLQueryItem(name: "botId", value: $0)] } ?? [])
+        items.queryItems = [URLQueryItem(name: "q", value: text)]
+            + [("botId", botId), ("projectId", projectId)].compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
         return try await request("GET", "/api/conversations/search?\(items.percentEncodedQuery ?? "")")
     }
 

@@ -21,7 +21,7 @@ final class CodeStore {
         } catch NuoError.notFound {
             // A gateway not yet updated.
             projects = []
-            error = String(localized: "Update the gateway to follow your projects here.")
+            error = String(localized: "Update the gateway to follow your repositories here.")
         } catch is CancellationError {
             return
         } catch {

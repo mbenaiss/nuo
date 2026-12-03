@@ -21,7 +21,7 @@ struct WorktreePicker: View {
                 }
                 if code.loaded, code.projects.isEmpty, code.error == nil {
                     Section {
-                        Text("No project yet. Add one in the Code screen.").foregroundStyle(Color.text2)
+                        Text("No repository yet. Add one in the Code screen.").foregroundStyle(Color.text2)
                     }
                     .listRowBackground(Color.card)
                 }
@@ -60,7 +60,7 @@ struct WorktreePicker: View {
             .disabled(saving)
             .overlay { if !code.loaded { ProgressView() } }
             .codeBackground()
-            .navigationTitle("Work in a Project")
+            .navigationTitle("Work in a Repository")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
         #if os(macOS)

@@ -73,12 +73,14 @@ emit_tar() {
       [[ "$(sqlite3 "$stage/nuo/$t/data/$db" 'PRAGMA integrity_check')" == ok ]] || die "integrity check failed on the copy of $t/data/$db"
       dbs+=("$t/data/$db")
     done
-    for p in data/files data/media docs bots instructions memory dashboards config inbox; do
+    for p in data/files data/media data/projects docs bots instructions memory dashboards config inbox; do
       [[ -e "$src/$p" && ! -L "$src/$p" ]] || continue
       [[ "$t" == . && "$p" == config ]] && continue
       mkdir -p "$stage/nuo/$t/$(dirname "$p")"
       # Files a profile's agent made private (0600) cannot be read by the gateway user: they are skipped, loudly.
       cp -a "$src/$p" "$stage/nuo/$t/$p" || echo "backup: some files of $t/$p could not be read and are missing" >&2
+      # Each bot's copies of the files of data/projects, up to 1 GB each: the gateway makes them again.
+      rm -rf "$stage/nuo/$t/$p"/*/.nuo/projects
     done
   done
   local parts=(config)

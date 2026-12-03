@@ -15,7 +15,7 @@ enum ThreadSort: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum ThreadGrouping: String, CaseIterable, Identifiable, Sendable {
-    case none, date, bot, folder, status
+    case none, date, bot, project, folder, status
     var id: Self { self }
 
     var title: String {
@@ -23,6 +23,7 @@ enum ThreadGrouping: String, CaseIterable, Identifiable, Sendable {
         case .none: String(localized: "thread.group.none", defaultValue: "None")
         case .date: String(localized: "thread.group.date", defaultValue: "Date")
         case .bot: String(localized: "thread.group.bot", defaultValue: "Bot")
+        case .project: String(localized: "Project")
         case .folder: String(localized: "thread.group.folder", defaultValue: "Folder")
         case .status: String(localized: "thread.group.status", defaultValue: "Status")
         }
@@ -68,12 +69,18 @@ struct ThreadFolder: Hashable, Sendable {
     }
 }
 
+struct ThreadProject: Hashable, Sendable {
+    let id: String
+    let name: String
+}
+
 /// A conversation with all a list needs to place it.
 struct ThreadItem: Identifiable, Hashable, Sendable {
     let conversation: Conversation
     let status: ThreadStatus
     let folder: ThreadFolder?
     let botName: String
+    var project: ThreadProject?
 
     var id: String { conversation.id }
 
@@ -90,11 +97,16 @@ struct ThreadSection: Identifiable, Hashable, Sendable {
 struct ThreadFilter: Hashable, Sendable {
     var bots: Set<String> = []
     var kinds: Set<ThreadStatus.Kind> = []
+    var projects: Set<String> = []
 
-    var isEmpty: Bool { bots.isEmpty && kinds.isEmpty }
+    /// Stands in `projects` for the conversations in none.
+    static let noProject = ""
+
+    var isEmpty: Bool { bots.isEmpty && kinds.isEmpty && projects.isEmpty }
 
     func keeps(_ item: ThreadItem) -> Bool {
         (bots.isEmpty || bots.contains(item.conversation.botId)) && (kinds.isEmpty || kinds.contains(item.status.kind))
+            && (projects.isEmpty || projects.contains(item.project?.id ?? Self.noProject))
     }
 }
 
@@ -126,6 +138,11 @@ struct ThreadArrangement: Hashable, Sendable {
             }
         case .bot:
             sections += inOrder(others) { ("bot-\($0.conversation.botId)", $0.botName) }
+        case .project:
+            let grouped = inOrder(others) { item in
+                item.project.map { ("project-\($0.id)", $0.name) } ?? (Self.noProject, String(localized: "No project"))
+            }
+            sections += grouped.filter { $0.id != Self.noProject } + grouped.filter { $0.id == Self.noProject }
         case .folder:
             let titles = ThreadFolder.titles(Set(others.compactMap(\.folder)))
             let grouped = inOrder(others) { item in
@@ -138,6 +155,7 @@ struct ThreadArrangement: Hashable, Sendable {
     }
 
     private static let noFolder = "folder"
+    private static let noProject = "project"
 
     private func date(_ item: ThreadItem) -> Date {
         sort == .created ? item.conversation.createdAt : item.conversation.updatedAt

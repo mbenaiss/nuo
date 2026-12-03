@@ -10,6 +10,7 @@ actor DemoCode {
         CodeProject(
             id: "p-recipes", name: "recipes", path: folder, target: TerminalInfo.gateway, targetName: "nuo-server", online: true,
             preview: .init(command: "bun run dev", url: "http://localhost:5173/")),
+        CodeProject(id: "lumen-shop", name: "lumen-shop", path: "/Users/alex/Projects/lumen-shop", target: "mac-julie", targetName: "MacBook Pro", online: true),
         CodeProject(id: "p-garden", name: "garden-planner", path: "/Users/alex/Projects/garden-planner", target: "mac-studio", targetName: "Mac Studio", online: false),
     ]
     private var worktrees = [

@@ -54,6 +54,8 @@ final class MacAppController {
         bots.follow(session.transport)
         ThreadsStore.shared.attach(session, bots: bots)
         Task { await ThreadsStore.shared.load() }
+        ProjectsStore.shared.attach(session)
+        Task { await ProjectsStore.shared.load() }
         AlertsStore.shared.attach(api: session.api, transport: session.transport)
         Task { await AlertsStore.shared.load() }
         PushManager.shared.api = session.api

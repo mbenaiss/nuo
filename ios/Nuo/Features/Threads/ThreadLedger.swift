@@ -73,6 +73,7 @@ extension Conversation {
             }
         }
         if let unread = change.unread { next.unread = unread }
+        if let projectId = change.projectId { next.projectId = projectId }
         return next
     }
 }

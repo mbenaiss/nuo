@@ -62,10 +62,11 @@ struct MainSplitView: View {
             NewBotSheet().frame(minWidth: 460, minHeight: 420)
         }
         .sheet(isPresented: $navigator.showsNewThread) {
-            NewThreadSheet(botId: navigator.newThreadBot) { conversation in
+            NewThreadSheet(botId: navigator.newThreadBot, projectId: navigator.newThreadProject) { conversation in
                 navigator.openChat(ChatSelection(botId: conversation.botId, conversationId: conversation.id, useDraft: conversation.useDraft))
             }
         }
+        .modifier(ProjectsHost())
         .sheet(item: $navigator.editor) { target in
             BotEditorView(botId: target.botId).frame(minWidth: 620, idealWidth: 680, minHeight: 640, idealHeight: 760)
         }
@@ -104,7 +105,7 @@ struct MainSplitView: View {
             } content: {
                 contentColumn
                     .navigationTitle(contentTitle)
-                    .navigationSplitViewColumnWidth(min: navigator.sidebar == .threads ? 290 : 240, ideal: navigator.sidebar == .threads ? 320 : 280, max: 420)
+                    .navigationSplitViewColumnWidth(min: navigator.startsThreads ? 290 : 240, ideal: navigator.startsThreads ? 320 : 280, max: 420)
             } detail: {
                 detailColumn
                     .navigationSplitViewColumnWidth(min: 420, ideal: 760)
@@ -115,6 +116,7 @@ struct MainSplitView: View {
     private var contentTitle: String {
         switch navigator.sidebar {
         case .threads?: String(localized: "Conversations")
+        case let .project(id)?: ProjectsStore.shared.project(id)?.name ?? String(localized: "Project")
         case let .bot(id)?: bots.bot(id: id)?.config?.name ?? String(localized: "Bot")
         case .calendar?: String(localized: "Calendar")
         case .booking?: String(localized: "Bookings")
@@ -149,8 +151,8 @@ struct MainSplitView: View {
     @ViewBuilder
     private var contentColumn: some View {
         switch navigator.sidebar {
-        case .threads?, .bot?:
-            ConversationList(botId: navigator.sidebar == .threads ? nil : navigator.currentBotId)
+        case .threads?, .project?, .bot?:
+            ConversationList(botId: navigator.startsThreads ? nil : navigator.currentBotId, projectId: navigator.currentProjectId)
         case .calendar?, .booking?:
             EmptyView()
         case .dashboards?:
@@ -177,7 +179,9 @@ struct MainSplitView: View {
     @ViewBuilder
     private var detailColumn: some View {
         switch navigator.sidebar {
-        case .threads?, .bot?:
+        case let .project(id)? where navigator.chat == nil:
+            ProjectInfoView(id: id).id(id).readableColumn()
+        case .threads?, .project?, .bot?:
             ChatDetail()
         case .calendar?, .booking?:
             EmptyView()
@@ -276,7 +280,7 @@ private struct ChatDetail: View {
     var body: some View {
         if let selection = navigator.chat, let bot = bots.bot(id: selection.botId), navigator.currentBotId == selection.botId {
             ChatPane(selection: selection, bot: bot, session: session, bots: bots) {
-                navigator.newConversation(botId: selection.botId)
+                if navigator.currentProjectId == nil { navigator.newConversation(botId: selection.botId) } else { navigator.newThread() }
             }
             .onConversationCreated { id in navigator.chat?.conversationId = id }
             .id(selection.token)

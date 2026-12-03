@@ -375,7 +375,7 @@ struct ChatView: View {
                 Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
                 if session.ownsComputers {
                     Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
-                    Button { showsWorktrees = true } label: { Label("Work in a Project", systemImage: "arrow.triangle.branch") }
+                    Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
                     Button { WorkspaceRouter.shared.showCode(nil) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
                 }
             } label: {
@@ -393,7 +393,9 @@ struct ChatView: View {
             safariURL = url
         case .newConversation:
             Haptics.send()
-            let target = Route.chat(ChatTarget(botId: store.bot.id, useDraft: store.useDraft))
+            // Opened from a project, the next one stays in it.
+            let project = router.path.lazy.compactMap { if case let .project(id) = $0 { id } else { nil } }.last
+            let target = Route.chat(ChatTarget(botId: store.bot.id, useDraft: store.useDraft, projectId: project))
             if router.path.isEmpty { router.path = [target] } else { router.path[router.path.count - 1] = target }
         case .voice:
             openVoice()

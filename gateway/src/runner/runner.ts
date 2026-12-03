@@ -79,6 +79,8 @@ export interface RunnerOptions {
   browserMcp?: McpServerSpec;
   /** What the agent is told of the git worktree its conversation works in (src/code/). */
   worktreeNote?: (at: ConversationWorktree | undefined) => string;
+  /** What the agent is told of the project its conversation is in; `root` is where the gateway leaves this bot files, unset for a bot without tools. */
+  projectNote?: (conversationId: string, root: string | undefined) => Promise<string>;
   /** Where the MCP servers' secrets go (src/runner/agent-env.ts); a private temporary folder when unset. */
   agentEnv?: { dir: string; shared?: boolean };
 }
@@ -124,6 +126,8 @@ interface Live {
    * unprompted is not the owner's request.
    */
   untrusted?: boolean;
+  /** What it was last told of the conversation's project; undefined once its context was compacted. */
+  project?: string;
 }
 
 /** Where a relay turn comes from: the device whose relay key passed it on, and the conversation the relay opened. */
@@ -1378,13 +1382,15 @@ export class Runner {
       this.active.set(conversationId, turn);
       const live = work ? this.lives.get(conversationId) : await this.ensureSession(conv, bot.id, config, override);
       if (!live) throw new Error("the agent session is gone");
+      relaySession = !!live.relay;
+      const project = work || relaySession ? undefined : await this.projectNote(conv, config);
       if (turn.cancelled) throw new Error("cancelled");
       turn.session = live.session;
       model = live.model;
       live.lastUsed = Date.now();
-      relaySession = !!live.relay;
       // A relay session gets no transcript of the conversation's other turns: they may be the app's, with full access.
       if (!work && !relaySession) sent = this.handoffFor(conversationId, agent!, live.session.agentSessionId, conv.agentId, userMessageId) + text;
+      if (project && project !== live.project) sent += project;
       this.setPhase(conversationId, messageId, "thinking");
       if (!work) {
         turn.untrusted = this.untrustedTurns.has(conversationId);
@@ -1393,6 +1399,8 @@ export class Runner {
       const ask = (q: PermissionAsk) => this.askPermission(conversationId, q);
       const result = work ? await work.run(onEvent, ask) : await live.session.prompt(sent, attachments, onEvent, ask);
       live.lastUsed = Date.now();
+      if (compacted) live.project = undefined;
+      else if (project && result.stopReason !== "error") live.project = project;
       // Agents without a session protocol (agy) only learn their conversation id from the first prompt.
       const agentSessionId = live.session.agentSessionId;
       if (!relaySession && agentSessionId && agentSessionId !== this.store.conversation(conversationId)?.agentSessionId) {
@@ -1667,6 +1675,7 @@ export class Runner {
       async (ask) => rejectOption(ask.options),
     );
     live.lastUsed = Date.now();
+    live.project = undefined;
     if (result.stopReason !== "end_turn") throw new Error(result.error ?? "compaction interrompue");
     // Grok reports nothing after /compact: the next turn's usage corrects the estimate.
     return { before: reported?.beforeTokens, after: reported?.afterTokens ?? usage?.usedTokens, maxTokens: usage?.maxTokens };
@@ -1867,6 +1876,16 @@ export class Runner {
     session.onUnprompted = (work) => this.unprompted(conv.id, live, work);
     this.lives.set(conv.id, live);
     return live;
+  }
+
+  /** A project that cannot be read does not cost the conversation its answer. */
+  private async projectNote(conv: StoredConversation, config: BotConfig): Promise<string | undefined> {
+    try {
+      return await this.opts.projectNote?.(conv.id, config.noTools ? undefined : this.bots.attachmentsRoot(conv.botId));
+    } catch (e) {
+      console.warn(`[runner] project of ${conv.id}: ${(e as Error)?.message ?? e}`);
+      return undefined;
+    }
   }
 
   /**

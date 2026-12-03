@@ -26,9 +26,14 @@ struct CodeScreen: View {
         }
         .onAppear(perform: openAsked)
         .onChange(of: workspace.codeWorktree) { _, _ in openAsked() }
+        .onChange(of: workspace.codeRepository) { _, _ in openAsked() }
     }
 
     private func openAsked() {
+        if let repository = workspace.codeRepository {
+            workspace.codeRepository = nil
+            path = [.project(repository)]
+        }
         guard let worktree = workspace.codeWorktree else { return }
         workspace.codeWorktree = nil
         path = [.project(worktree.projectId), .worktree(worktree)]
@@ -50,7 +55,7 @@ private struct CodeProjectsView: View {
                     NavigationLink(value: CodeRoute.project(project.id)) { ProjectRow(project: project) }
                 }
                 Button { adding = true } label: {
-                    Label("Add a Project", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                    Label("Add a Repository", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
                 }
                 .buttonStyle(.plain)
             } footer: {
@@ -118,7 +123,7 @@ private struct AddProjectSheet: View {
                 }
             }
             .codeBackground()
-            .navigationTitle("Add a Project")
+            .navigationTitle("Add a Repository")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

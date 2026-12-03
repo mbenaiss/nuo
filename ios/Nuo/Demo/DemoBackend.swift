@@ -187,6 +187,10 @@ actor DemoBackend: NuoAPI {
         return decorated(conversationList[index])
     }
 
+    func leaveProject(_ id: String) {
+        for index in conversationList.indices where conversationList[index].projectId == id { conversationList[index].projectId = nil }
+    }
+
     /// A message leaves for the bot: what came before is read, and the conversation is back in the list.
     func prompted(conversationId: String, text: String, folder: PromptFolder?) -> Conversation? {
         guard let index = conversationList.firstIndex(where: { $0.id == conversationId }) else { return nil }
@@ -218,10 +222,11 @@ actor DemoBackend: NuoAPI {
         return decorated(conversationList[index])
     }
 
-    func searchConversations(_ text: String, botId: String?) async throws -> [ConversationSearchHit] {
+    func searchConversations(_ text: String, botId: String?, projectId: String?) async throws -> [ConversationSearchHit] {
         let terms = ConversationSearchText.terms(text)
         guard !terms.isEmpty else { return [] }
-        let searched = try await conversations(botId: botId) + archivedConversations().filter { botId == nil || $0.botId == botId }
+        let searched = try await (conversations(botId: botId) + archivedConversations().filter { botId == nil || $0.botId == botId })
+            .filter { projectId == nil || $0.projectId == projectId }
         return searched.compactMap { conversation in
             if ConversationSearchText.matches(conversation.title, terms) { return ConversationSearchHit(conversation: conversation) }
             guard let message = messagesByConversation[conversation.id]?.first(where: { ConversationSearchText.matches($0.text, terms) }) else { return nil }

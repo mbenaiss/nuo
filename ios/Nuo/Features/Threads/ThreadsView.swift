@@ -79,7 +79,7 @@ struct ThreadSections: View {
             Haptics.tap()
             router.openChat(botId: conversation.botId, conversationId: conversation.id, useDraft: conversation.useDraft)
         } label: {
-            ThreadRow(item: item, showsBot: botId == nil, showsFolder: !(item.folder?.kind == .bot && botId != nil), snippet: state.snippet(item.id))
+            ThreadRow(item: item, showsBot: botId == nil, showsFolder: !(item.folder?.kind == .bot && botId != nil), showsProject: state.showsProject(item), snippet: state.snippet(item.id))
         }
         .buttonStyle(.plain)
         .listRowBackground(botId == nil ? Color.canvas : Color.card)
@@ -116,6 +116,20 @@ struct ThreadSections: View {
     }
 }
 
+struct AttentionBadge: View {
+    let count: Int
+
+    var body: some View {
+        if count > 0 {
+            Text(count, format: .number)
+                .font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(.white)
+                .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
+                .background(Color.accent, in: Capsule())
+                .accessibilityLabel("\(count) to look at")
+        }
+    }
+}
+
 /// The way to the list, on the home screen: how many work, how many wait.
 struct ThreadsHomeCard: View {
     @Environment(AppRouter.self) private var router
@@ -134,16 +148,10 @@ struct ThreadsHomeCard: View {
                     .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Conversations").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                    Text(ThreadsSummary.text).font(.subheadline).foregroundStyle(Color.text2).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(ThreadsSummary.text()).font(.subheadline).foregroundStyle(Color.text2).lineLimit(2).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
-                if attention > 0 {
-                    Text(attention, format: .number)
-                        .font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(.white)
-                        .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
-                        .background(Color.accent, in: Capsule())
-                        .accessibilityLabel("\(attention) to look at")
-                }
+                AttentionBadge(count: attention)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
             }
             .padding(12)

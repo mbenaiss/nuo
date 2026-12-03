@@ -1,15 +1,22 @@
 import SwiftUI
 
-/// The conversations of one bot, or of all of them when `botId` is nil.
+/// The conversations of one bot, or of all of them when `botId` is nil: those of one project with `projectId`.
 struct ConversationList: View {
     let botId: String?
+    var projectId: String?
     @Environment(SessionStore.self) private var session
     @Environment(BotsStore.self) private var bots
     @Environment(MacNavigator.self) private var navigator
     @FocusState private var searchFocused: Bool
     @Environment(\.openWindow) private var openWindow
-    @State private var state = ThreadListState()
+    @State private var state: ThreadListState
     @State private var showsSchedules = false
+
+    init(botId: String?, projectId: String? = nil) {
+        self.botId = botId
+        self.projectId = projectId
+        _state = State(initialValue: ThreadListState(projectId: projectId))
+    }
 
     private var store: ThreadsStore { .shared }
     private var bot: Bot? { botId.flatMap(bots.bot) }
@@ -22,7 +29,7 @@ struct ConversationList: View {
             List(selection: selectionBinding) {
                 Section {
                     Group {
-                        if botId == nil { summary } else { header }
+                        if let projectId { ProjectListHeader(projectId: projectId, showsArchive: state.showsArchive) } else if botId == nil { summary } else { header }
                     }
                     .listRowSeparator(.hidden).id(Self.top)
                 }
@@ -43,7 +50,7 @@ struct ConversationList: View {
             .searchFocused($searchFocused)
             .toolbar {
                 ToolbarItemGroup {
-                    ThreadArrangeMenu(arrangement: $store.arrangement, filter: $state.filter, showsArchive: $state.showsArchive, acrossBots: botId == nil)
+                    ThreadArrangeMenu(arrangement: projectId == nil ? $store.arrangement : $state.projectArrangement, filter: $state.filter, showsArchive: $state.showsArchive, acrossBots: botId == nil, acrossProjects: projectId == nil)
                     if botId == nil {
                         Button { navigator.newThread() } label: { Label("New Conversation", systemImage: "square.and.pencil") }
                             .help("New conversation (⌘N)")
@@ -59,12 +66,15 @@ struct ConversationList: View {
             }
             // The list stays from one bot to the next: recreating it with its search field made AppKit lay the whole
             // window toolbar out again, chat items included, on every bot opened.
-            .onChange(of: botId) {
-                state = ThreadListState()
+            .onChange(of: [botId, projectId]) {
+                state = ThreadListState(projectId: projectId)
                 showsSchedules = false
                 proxy.scrollTo(Self.top, anchor: .top)
             }
-            .onChange(of: navigator.refreshTick) { Task { await store.load() } }
+            .onChange(of: navigator.refreshTick) {
+                Task { await store.load() }
+                Task { await ProjectsStore.shared.load() }
+            }
             .task(id: state.showsArchive) { if state.showsArchive { await store.loadArchive() } }
             .task(id: store.loaded) {
                 if botId == nil, DemoDirector.screen == "threadsdetails" { state.dialogs.details = store.conversation(id: navigator.chat?.conversationId) }
@@ -77,7 +87,7 @@ struct ConversationList: View {
 
     private func row(_ item: ThreadItem) -> some View {
         let conversation = item.conversation
-        return ThreadRow(item: item, showsBot: botId == nil, showsFolder: showsFolder(item), snippet: state.snippet(item.id))
+        return ThreadRow(item: item, showsBot: botId == nil, showsFolder: showsFolder(item), showsProject: state.showsProject(item), snippet: state.snippet(item.id))
             .padding(.vertical, 3)
             .tag(item.id)
             .contextMenu {
@@ -97,7 +107,7 @@ struct ConversationList: View {
     /// The folder its bot always works in says nothing new in the list of that bot.
     private func showsFolder(_ item: ThreadItem) -> Bool {
         if item.folder?.kind == .bot, botId != nil { return false }
-        return store.arrangement.grouping != .folder || state.searches || item.conversation.pinnedAt != nil
+        return state.arrangement.grouping != .folder || state.searches || item.conversation.pinnedAt != nil
     }
 
     private func selection(_ conversation: Conversation) -> ChatSelection {

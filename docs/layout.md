@@ -32,11 +32,13 @@ A profile tree (`profiles/owner`, or `/srv/nuo/<slug>` for the others):
                           audit log (auth_events, auth_requests); the owner's computers (public key, what is turned on)
     media/                images produced by tools and attachments, served at /api/media/<file>
     data.db (+ -wal, -shm) collections, reminders and their history (docs/data.md), created and migrated at start
+    projects/<id>/<file>  files of the projects that group conversations (docs/protocol.md « Projects »), named by id; `.part` while one arrives
     files/                attachments of data rows (`file` columns hold paths relative to this folder)
   docs/                   git repository of Markdown documents; initialised with a first commit at start
   dashboards/<slug>.json  dashboard definitions; app/config/dashboards/*.json are copied on the owner's very first run
   bots/<slug>/            agent cwd of each bot (cobot, voyages, coach…)
     .nuo/attachments/  files sent from the app (other profiles: inbox/<slug>/.nuo/attachments, see below)
+    .nuo/projects/<id>/ its copy of the files of a project, made again when they change (other profiles: in their inbox too)
     CLAUDE.md, AGENTS.md, GEMINI.md -> ../../instructions/<slug>.md
   instructions/<slug>.md  effective instructions the agent reads, regenerated at every session start
                           (bot instructions + memory + card guide + voice rule)

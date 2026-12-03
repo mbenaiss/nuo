@@ -383,8 +383,8 @@ struct ChatPane: View {
                     Button { WorkspaceRouter.shared.showCode(worktree) } label: { Label("Changes", systemImage: "plus.forwardslash.minus") }
                         .help("Changes in \(worktree.folder)")
                 }
-                Button { showsWorktrees = true } label: { Label("Work in a Project", systemImage: "arrow.triangle.branch") }
-                    .help("Choose the project and the worktree this bot works in")
+                Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
+                    .help("Choose the repository and the worktree this bot works in")
                     .sheet(isPresented: $showsWorktrees) { WorktreePicker(store: store) }
             }
             if let conversation = store.conversation { ChatDetailsButton(conversation: conversation) }

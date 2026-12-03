@@ -58,11 +58,11 @@ function limitParam(url: URL, fallback: number, max: number): number {
 }
 
 /** Only the conversations the user's lists show: a background task's conversation is reached from its runs. */
-export function searchConversations(store: Store, url: URL, view: (c: StoredConversation) => Conversation = publicConversation): ConversationSearchHit[] {
+export function searchConversations(store: Store, url: URL, view: (c: StoredConversation) => Conversation = publicConversation, projectId?: string): ConversationSearchHit[] {
   const limit = limitParam(url, SEARCH_DEFAULT, SEARCH_MAX);
   const background = store.backgroundConversationIds();
   return store
-    .searchConversations(url.searchParams.get("q") ?? "", { botId: url.searchParams.get("botId") || undefined, limit: limit + background.size })
+    .searchConversations(url.searchParams.get("q") ?? "", { botId: url.searchParams.get("botId") || undefined, projectId, limit: limit + background.size })
     .filter((h) => !background.has(h.conversation.id))
     .slice(0, limit)
     .map((h) => ({ ...h, conversation: view(h.conversation) }));

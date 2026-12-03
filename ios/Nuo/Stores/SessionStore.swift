@@ -226,6 +226,7 @@ final class SessionStore {
             api = NuoClient(baseURL: gatewayURL, auth: nil)
             transport = DemoTransport.idle
         } else if !isDemo {
+            ProjectsStore.shared.forget()
             AuthSession.forget()
             authSession = nil
             api = NuoClient(baseURL: gatewayURL, auth: nil)

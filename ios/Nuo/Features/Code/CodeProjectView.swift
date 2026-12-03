@@ -32,7 +32,7 @@ struct CodeProjectView: View {
             } header: {
                 Text("Worktrees")
             } footer: {
-                Text("Each one is a folder with its own branch: several bots can work on the project at once without stepping on each other.")
+                Text("Each one is a folder with its own branch: several bots can work on the repository at once without stepping on each other.")
             }
             .listRowBackground(Color.card)
 
@@ -70,7 +70,7 @@ struct CodeProjectView: View {
         .sheet(isPresented: $editsPreview) {
             if let project = store.project(id) { PreviewSheet(project: project) }
         }
-        .confirmationDialog("Remove this project from Nuo?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+        .confirmationDialog("Remove this repository from Nuo?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { await remove() } }
         } message: {
             Text("Nothing is deleted on its machine. Its conversations stay, and their bots go back to their own folder.")

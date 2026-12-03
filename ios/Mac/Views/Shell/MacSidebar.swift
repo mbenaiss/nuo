@@ -18,6 +18,7 @@ struct MacSidebar: View {
         @Bindable var navigator = navigator
         List(selection: $navigator.sidebar) {
             ThreadsSidebarRow().tag(SidebarItem.threads)
+            ProjectsSidebarSection()
 
             Section {
                 ForEach(bots.pinnedFirst) { bot in
@@ -106,10 +107,10 @@ struct MacSidebar: View {
                 }
             } header: {
                 HStack {
-                    Text("Projects")
+                    Text("Reminder Projects")
                     Spacer()
                     Menu {
-                        Button("New Project") { navigator.newProject() }
+                        Button("New Reminder Project") { navigator.newProject() }
                         Button("New Area") { navigator.newArea() }
                     } label: {
                         Image(systemName: "plus")
@@ -118,8 +119,8 @@ struct MacSidebar: View {
                     .menuIndicator(.hidden)
                     .fixedSize()
                     .foregroundStyle(.secondary)
-                    .help("New project (⌥⌘N) or area (⇧⌥⌘N)")
-                    .accessibilityLabel("New project or area")
+                    .help("New reminder project (⌥⌘N) or area (⇧⌥⌘N)")
+                    .accessibilityLabel("New reminder project or area")
                 }
             }
 
@@ -145,7 +146,7 @@ struct MacSidebar: View {
                         Label("Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     .buttonStyle(.plain)
-                    .help("Your git projects: worktrees, changes, pull requests")
+                    .help("Your git repositories: worktrees, changes, pull requests")
                     Button {
                         openWindow(id: MacWindow.terminal)
                     } label: {

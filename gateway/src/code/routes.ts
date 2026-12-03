@@ -18,17 +18,25 @@ const created = (v: unknown) => Response.json(v, { status: 201 });
 const scope = (url: URL): Scope => (url.searchParams.get("scope") === "uncommitted" ? "uncommitted" : "branch");
 
 /** The paired app of the owner only (src/api/server.ts). */
-export function codeRoutes(c: CodeProjects, conversation: (id: string) => Conversation | undefined): CodeRoute[] {
+export function codeRoutes(
+  c: CodeProjects,
+  conversation: (id: string) => Conversation | undefined,
+  /** Another part of the gateway shows this repository: it is told once `change` is made. */
+  announced: <T>(id: string, change: () => T) => T = (_, change) => change(),
+): CodeRoute[] {
   const path = (url: URL) => url.searchParams.get("path");
   return [
     ["GET", /^\/api\/code\/projects$/, () => c.list()],
     ["POST", /^\/api\/code\/projects$/, async ({ req }) => created(await c.add(await body(req)))],
-    ["PATCH", /^\/api\/code\/projects\/([^/]+)$/, async ({ req, params }) => c.update(params[0]!, await body(req))],
+    ["PATCH", /^\/api\/code\/projects\/([^/]+)$/, async ({ req, params }) => {
+      const change = await body(req);
+      return announced(params[0]!, () => c.update(params[0]!, change));
+    }],
     [
       "DELETE",
       /^\/api\/code\/projects\/([^/]+)$/,
       ({ params }) => {
-        c.remove(params[0]!);
+        announced(params[0]!, () => c.remove(params[0]!));
         return noContent();
       },
     ],

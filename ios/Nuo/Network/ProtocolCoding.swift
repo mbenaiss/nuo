@@ -93,7 +93,7 @@ extension ServerEvent: Decodable {
     private enum Keys: String, CodingKey {
         case type, conversationId, messageId, at, text, toolCallId, title, kind, detail, status, durationMs, steps
         case stopReason, requestId, options, message, body, botId, context, beforeTokens, afterTokens, phase, turns, agent, model, scheduled
-        case tool, args, subagent, alert, rules, conversation
+        case tool, args, subagent, alert, rules, conversation, project, projectId
     }
 
     struct UnknownType: Error { let type: String }
@@ -180,6 +180,10 @@ extension ServerEvent: Decodable {
             self = .conversationChanged(try c.decode(Conversation.self, forKey: .conversation))
         case "conversation.deleted":
             self = .conversationDeleted(conversationId: try conv())
+        case "project":
+            self = .projectChanged(try c.decode(NuoProject.self, forKey: .project))
+        case "project.deleted":
+            self = .projectDeleted(projectId: try c.decode(String.self, forKey: .projectId))
         case "device.request":
             self = .deviceRequest(
                 requestId: try c.decode(String.self, forKey: .requestId),
@@ -201,7 +205,7 @@ extension ServerEvent: Decodable {
         case let .error(id, _), let .notification(_, _, _, id):
             id
         // About a conversation, not of it: an open chat, the notifier and the turns only follow what happens inside one.
-        case .pong, .turnsSnapshot, .deviceRequest, .alert, .conversationChanged, .conversationDeleted:
+        case .pong, .turnsSnapshot, .deviceRequest, .alert, .conversationChanged, .conversationDeleted, .projectChanged, .projectDeleted:
             nil
         }
     }

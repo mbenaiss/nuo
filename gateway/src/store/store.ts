@@ -357,12 +357,15 @@ export class Store {
    * Conversations whose title holds every word of the query, most recent first, then those where a message does, best
    * match first, each with that message cut around the words found.
    */
-  searchConversations(query: string, opts: { botId?: string; limit?: number } = {}): StoredSearchHit[] {
+  searchConversations(query: string, opts: { botId?: string; projectId?: string; limit?: number } = {}): StoredSearchHit[] {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     const limit = Math.max(1, Math.min(opts.limit ?? 30, 100));
     const hits = new Map<string, StoredSearchHit>();
+    const inProject = "SELECT conversation_id FROM project_conversations WHERE project_id = ?";
+    const only = opts.projectId ? new Set((this.db.query(inProject).all(opts.projectId) as { conversation_id: string }[]).map((r) => r.conversation_id)) : undefined;
     for (const c of this.conversations(opts.botId)) {
+      if (only && !only.has(c.id)) continue;
       const title = foldText(c.title);
       if (terms.every((t) => title.includes(t))) hits.set(c.id, { conversation: c });
       if (hits.size >= limit) return [...hits.values()];
@@ -372,10 +375,10 @@ export class Store {
       .query(
         `SELECT m.id AS message_id, m.role, snippet(message_search, 0, '', '', '…', 18) AS snippet, c.*
          FROM message_search JOIN messages m ON m.rowid = message_search.rowid JOIN conversations c ON c.id = m.conversation_id
-         WHERE message_search MATCH ? ${opts.botId ? "AND c.bot_id = ?" : ""}
+         WHERE message_search MATCH ? ${opts.botId ? "AND c.bot_id = ?" : ""} ${opts.projectId ? `AND c.id IN (${inProject})` : ""}
          ORDER BY bm25(message_search) LIMIT ${SEARCH_SCAN}`,
       )
-      .all(...(opts.botId ? [match, opts.botId] : [match])) as Row[];
+      .all(match, ...[opts.botId, opts.projectId].filter((v) => v !== undefined)) as Row[];
     for (const r of rows) {
       if (hits.size >= limit) break;
       const hit = hits.get(r.id);

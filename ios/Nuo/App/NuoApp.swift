@@ -100,6 +100,8 @@ struct RootView: View {
             WorkspaceCache.shared.namespace = session.isDemo ? "demo" : session.gatewayDisplay
             ThreadsStore.shared.attach(session, bots: bots)
             Task { await ThreadsStore.shared.load() }
+            ProjectsStore.shared.attach(session)
+            Task { await ProjectsStore.shared.load() }
             AlertsStore.shared.attach(api: session.api, transport: session.transport)
             Task { await AlertsStore.shared.load() }
             PushManager.shared.api = session.api
@@ -183,7 +185,7 @@ struct MainView: View {
                             case let .chat(target):
                                 if let bot = bots.bot(id: target.botId) {
                                     ChatView(
-                                        store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, session: session, bots: bots),
+                                        store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, projectId: target.projectId, session: session, bots: bots),
                                         initialPrompt: target.initialPrompt, initialDraft: target.initialDraft)
                                         .id(target)
                                         .toolbarVisibility(.hidden, for: .tabBar)
@@ -192,6 +194,10 @@ struct MainView: View {
                                 BotConversationsView(botId: botId)
                             case .threads:
                                 ThreadsView()
+                            case .projects:
+                                ProjectsView()
+                            case let .project(id):
+                                ProjectDetailView(id: id)
                             case let .schedule(taskId):
                                 SchedulesView(focusTaskId: taskId)
                             case .settings:
@@ -358,6 +364,8 @@ enum DemoDirector {
         case "wakehook": router.path = [.chat(ChatTarget(botId: "cobot", conversationId: "c-cobot-hook"))]
         case "newchat": router.path = [.chat(ChatTarget(botId: "voyages"))]
         case "threads", "threadsnew", "threadsdetails": router.path = [.threads]
+        case "projects": router.path = [.projects]
+        case "projectdetail", "projectinfo": router.path = [.projects, .project(DemoProjects.shop)]
         case "conversations": router.path = [.conversations(botId: "voyages")]
         case "product": router.path = [.chat(ChatTarget(botId: "coach", conversationId: "c-coach-2"))]
         case "coachnew": router.path = [.chat(ChatTarget(botId: "coach"))]
