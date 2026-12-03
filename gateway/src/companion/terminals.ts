@@ -75,6 +75,8 @@ export class Terminals {
     if (this.sessions.size >= MAX_TERMINALS) throw new HttpError(409, `${MAX_TERMINALS} terminals at most: close one first`);
     const target = typeof b.target === "string" && b.target ? b.target : GATEWAY_TARGET;
     const cwd = typeof b.cwd === "string" && b.cwd ? b.cwd.slice(0, 1024) : undefined;
+    const run = typeof b.run === "string" ? b.run.trim() : "";
+    if (run.length > 2000 || /[\x00-\x1f\x7f]/.test(run)) throw new HttpError(400, "run must be one line of 2000 characters at most");
     const { cols, rows } = terminalSize(b.cols, b.rows);
     const id = newId();
     const onData = (d: Uint8Array) => this.output(id, d);
@@ -93,6 +95,8 @@ export class Terminals {
     }
     const s: Session = { id, target, targetName, cols, rows, createdAt: isoNow(), deviceId, io, replay: [], replayBytes: 0, viewers: new Map(), detachedAt: this.now() };
     this.sessions.set(id, s);
+    // Typed, not executed instead of the shell: stopping it leaves the user at a prompt of that folder.
+    if (run) io.write(new TextEncoder().encode(`${run}\r`));
     return publicInfo(s);
   }
 

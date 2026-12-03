@@ -56,7 +56,8 @@ protocol NuoComputersAPI: Sendable {
     /// The next three need a fresh Face ID, which the client asks for when the gateway answers 403 `stepUp`.
     func createComputerCode() async throws -> ComputerCode
     func updateComputer(id: String, _ change: ComputerChange) async throws -> Computer
-    func openTerminal(target: String) async throws -> TerminalInfo
+    /// `run` is typed in the shell once it is open in `folder`.
+    func openTerminal(target: String, folder: String?, run: String?) async throws -> TerminalInfo
     func removeComputer(id: String) async throws
     func terminals() async throws -> [TerminalInfo]
     func closeTerminal(id: String) async throws
@@ -69,9 +70,9 @@ extension NuoClient: NuoComputersAPI {
         try await request("PATCH", "/api/companions/\(id)", body: change)
     }
 
-    func openTerminal(target: String) async throws -> TerminalInfo {
-        struct Body: Encodable { let target: String }
-        return try await request("POST", "/api/terminals", body: Body(target: target))
+    func openTerminal(target: String, folder: String?, run: String?) async throws -> TerminalInfo {
+        struct Body: Encodable { let target: String, cwd: String?, run: String? }
+        return try await request("POST", "/api/terminals", body: Body(target: target, cwd: folder, run: run))
     }
 
     func removeComputer(id: String) async throws { try await send("DELETE", "/api/companions/\(id)") }

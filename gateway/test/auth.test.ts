@@ -303,6 +303,9 @@ describe("step-up", () => {
     expect(stepUpRequired("POST", "/api/schedules", { action: { type: "prompt" } }, l)).toBeUndefined();
     expect(stepUpRequired("PATCH", "/api/schedules/cmd", { enabled: false }, l)).toBe("commands");
     expect(stepUpRequired("PATCH", "/api/schedules/p1", { action: { type: "command" } }, l)).toBe("commands");
+    expect(stepUpRequired("PATCH", "/api/code/projects/p1", { preview: { command: "bun run dev", url: "http://localhost:5173" } }, l)).toBe("commands");
+    expect(stepUpRequired("PATCH", "/api/code/projects/p1", { name: "Boutique", preview: { url: "http://localhost:5173" } }, l)).toBeUndefined();
+    expect(stepUpRequired("PATCH", "/api/code/projects/p1", { preview: null }, l)).toBeUndefined();
     expect(stepUpRequired("PATCH", "/api/schedules/p1", { title: "x" }, l)).toBeUndefined();
     expect(stepUpRequired("POST", "/api/data/collections/factures/rows/r1/archive", undefined, l)).toBe("finance");
     expect(stepUpRequired("PATCH", "/api/data/collections/notes/rows/r1", undefined, l)).toBeUndefined();

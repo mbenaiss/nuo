@@ -198,10 +198,17 @@ export interface Conversation {
   model?: string;
   effort?: string;
   context?: ContextUsage;
+  /** The git worktree the bot works in, chosen in the app (src/code/); its own folder when absent. */
+  worktree?: ConversationWorktree;
   /** GET /api/conversations(/:id) only: the turn running right now, if any. */
   activeTurn?: ActiveTurn;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ConversationWorktree {
+  projectId: string;
+  path: string;
 }
 
 /** GET /api/conversations/search: a conversation found by its title or by what was said in it. */

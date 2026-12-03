@@ -20,6 +20,7 @@ struct ChatView: View {
     @State private var showsContext = false
     @State private var showsSubagents = false
     @State private var showsModels = false
+    @State private var showsWorktrees = false
     /// Code blocks and pasted texts the reader asked to see in full, by `TranscriptRows` key.
     @State private var expansions: Set<String> = []
     @State private var codeOffsets = CodeScrollOffsets()
@@ -93,6 +94,7 @@ struct ChatView: View {
                     .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $showsModels) { ChatModelPickerSheet(store: store) }
+            .sheet(isPresented: $showsWorktrees) { WorktreePicker(store: store) }
             .sheet(isPresented: $showsContext) {
                 ContextSheet(context: store.context, modelLabel: store.modelLabel, isRunning: store.isRunning) {
                     showsContext = false
@@ -368,6 +370,8 @@ struct ChatView: View {
                 Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
                 if session.ownsComputers {
                     Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
+                    Button { showsWorktrees = true } label: { Label("Work in a Project", systemImage: "arrow.triangle.branch") }
+                    Button { WorkspaceRouter.shared.showCode(nil) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
                 }
             } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Color.ink)
@@ -699,6 +703,10 @@ private struct ChatBottomBar: View {
                 CommandArgsHint(command: command)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            // The navigation bar has no room left for it.
+            if let worktree = store.conversation?.worktree, !paletteVisible, tagQuery == nil {
+                WorktreeChip(worktree: worktree).frame(maxWidth: .infinity, alignment: .leading)
             }
             TurnStatusArea(
                 botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,

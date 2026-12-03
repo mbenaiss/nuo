@@ -183,12 +183,19 @@ final class MacAppController {
         })
         observe({ [workspace] in _ = workspace.showsBrowser }, every: { [weak self] in self?.openBrowserIfAsked() })
         observe({ [workspace] in _ = workspace.showsTerminal }, every: { [weak self] in self?.openTerminalIfAsked() })
+        observe({ [workspace] in _ = workspace.showsCode }, every: { [weak self] in self?.openCodeIfAsked() })
     }
 
     private func openBrowserIfAsked() {
         guard workspace.showsBrowser, session.phase == .ready else { return }
         workspace.showsBrowser = false
         MacWindowRequests.shared.showBrowser()
+    }
+
+    private func openCodeIfAsked() {
+        guard workspace.showsCode, session.phase == .ready else { return }
+        workspace.showsCode = false
+        MacWindowRequests.shared.showCode()
     }
 
     private func openTerminalIfAsked() {

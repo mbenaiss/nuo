@@ -12,6 +12,8 @@ import { ToolCatalog } from "../bots/catalog";
 import { BotService } from "../bots/service";
 import { BrowserManager, type BrowserOptions } from "../browser/manager";
 import { PROFILE_BROWSER_DIR, writeAgentGatewayEnv } from "../browser/profile";
+import { runner as codeRunner } from "../code/run";
+import { CodeProjects } from "../code/service";
 import { Companions, type CompanionOptions } from "../companion/service";
 import { Terminals } from "../companion/terminals";
 import { createCalendarServices, type CalendarOptions, type CalendarServices } from "../calendar/service";
@@ -112,6 +114,7 @@ export class ProfileStack {
   readonly companions?: Companions;
   readonly terminals?: Terminals;
   readonly terminalsRemote: boolean;
+  readonly code?: CodeProjects;
   readonly google?: GoogleAccounts;
   readonly gogDrafts?: GogDrafts;
   readonly device: DeviceBridge;
@@ -176,7 +179,9 @@ export class ProfileStack {
         },
         o.companions,
       );
-      this.terminals = new Terminals(this.companions, () => hostname().split(".")[0]!, {
+      const gatewayName = () => hostname().split(".")[0]!;
+      this.code = new CodeProjects(this.store.db, this.companions, gatewayName, codeRunner(this.companions), `bun run ${layout.nuo}/app/src/cli.ts`);
+      this.terminals = new Terminals(this.companions, gatewayName, {
         command: o.companions?.shell,
         deviceExists: (id) => this.store.devices().some((d) => d.id === id),
       });
@@ -195,7 +200,7 @@ export class ProfileStack {
     this.machine = this.owner ? (o.machine ?? NO_MACHINE_TOOLS) : NO_MACHINE_TOOLS;
     const secretFiles = this.owner && o.secrets ? new SecretStore(o.secrets) : undefined;
     const mask = secretFiles ? new SecretMask(() => secretFiles.allValues(), undefined, () => this.store.uiLanguage()) : undefined;
-    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp }, this.machine);
+    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, worktreeNote: (at) => this.code?.note(at) ?? "" }, this.machine);
     this.localToken = o.localToken ?? randomBytes(32).toString("base64url");
     this.auth = new AuthService(this.store, {
       localToken: this.localToken,

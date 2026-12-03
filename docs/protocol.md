@@ -115,7 +115,7 @@ Routes that need an access token minted by a step-up less than 60 s old; otherwi
 |---|---|
 | `devices` | `DELETE /api/devices/:id` |
 | `finance` | writes to finance collections: `POST/PATCH /api/data/collections/:c/rows[/:id]`, `…/archive`, `…/unarchive` where `:c` is listed in `gateway/config/finance-collections.json` (optional) or has a `money` column; and `POST /api/data/history/:id/revert` (any collection) |
-| `commands` | `POST /api/schedules` with `action.type = "command"`, `PATCH /api/schedules/:id` of a command task or setting a command action |
+| `commands` | `POST /api/schedules` with `action.type = "command"`, `PATCH /api/schedules/:id` of a command task or setting a command action; `PATCH /api/code/projects/:id` with a `preview.command` |
 | `docs` | `DELETE /api/docs/file`, `DELETE /api/docs/folder` |
 | `secrets` | `POST /api/auth/action-key` (registering the Face ID key below); single use |
 | `bots` | `PUT /api/bots/:id/permissions` to `auto`, and `POST /api/bots/:id/publish` when the draft turns `auto` on; single use |
@@ -316,6 +316,7 @@ URLSession and fetch send and decode by themselves).
 | `POST /api/browser/done` | | `{completed}` — « Terminé »: answers every pending login request |
 | `GET /api/companions`, `POST /api/companions/codes`, `PATCH`/`DELETE /api/companions/:id` | | the owner's computers ([below](#computers-and-terminals)) |
 | `GET`/`POST /api/terminals`, `DELETE /api/terminals/:id` | | the app's terminals ([below](#computers-and-terminals)) |
+| `/api/code/…` | | the owner's git projects ([below](#code)) |
 | `GET /api/google/accounts` | | `{configured, accounts: [{email, services, status: "ok"\|"error", lastError?, connectedAt, updatedAt, lastUsedAt?}]}` — the profile's Google accounts (below) |
 | `POST /api/google/connect` | `{services: ("gmail"\|"drive"\|"calendar")[], email?}` | `{url, expiresAt}` — Google consent URL to open in `ASWebAuthenticationSession` (callback scheme `nuo`) |
 | `DELETE /api/google/accounts/:email` | | `204` — revokes the grant at Google (unless another profile holds the same account) and forgets it |
@@ -653,7 +654,7 @@ them or on the gateway's machine. Owner profile only (`404` on another), paired 
 | `PATCH /api/companions/:id` | `{name?, browser?, terminal?, commands?}` | `Computer`; turning a feature on takes a step-up `computers`, turning it off takes none and ends at once what uses it |
 | `DELETE /api/companions/:id` | | `204`: its key is refused from then on, and its link closes |
 | `GET /api/terminals` | | `TerminalInfo[]` `{id, target, targetName, cols, rows, createdAt}`: the calling device's |
-| `POST /api/terminals` | `{target?, cols?, rows?, cwd?}` | `201 TerminalInfo` (step-up `terminal`). `target`: `gateway` (default) or a computer's id. 12 at most: `409` |
+| `POST /api/terminals` | `{target?, cols?, rows?, cwd?, run?}` | `201 TerminalInfo` (step-up `terminal`). `target`: `gateway` (default) or a computer's id. `run`: one line typed in the shell once it is open. 12 at most: `409` |
 | `DELETE /api/terminals/:id` | | `204`: ends the shell |
 
 A feature that is off, or that the computer refuses, answers `409`; a computer that is offline `503`.
@@ -698,6 +699,31 @@ computer's Chrome. It never stops by itself.
 opens channels on it: `pty` (feature `terminal`), `cdp` (`browser`: one connection to the DevTools port of the
 companion's own Chrome, never to another port) and `exec` (`commands`). Control messages are JSON text; channel bytes
 are binary, behind a 5-byte header: `u32le` channel, `u8` stream (1 output, 2 errors).
+
+## Code
+
+The owner's git projects, on the gateway's machine or on one of their computers ([code.md](code.md)). Owner profile only
+(`404` on another), paired app token only, from any zone. Code: `gateway/src/code/`, `ios/Nuo/Network/CodeProtocol.swift`
+(the types), `ios/Nuo/Features/Code/`.
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /api/code/projects` | | `CodeProject[]` `{id, name, path, target, targetName, online, preview?: {command?, url}}`. `target`: `gateway` or a computer's id |
+| `POST /api/code/projects` | `{path, target?, name?}` | `201 CodeProject`. `path`: absolute or `~/…`, in a git repository of that machine (`400` otherwise); the project is its main worktree, once per machine (`409`), 50 at most |
+| `PATCH /api/code/projects/:id` | `{name?, preview?}` | `CodeProject`; `preview: null` removes it, and a `preview.command` takes a step-up `commands` |
+| `DELETE /api/code/projects/:id` | | `204`: forgotten, nothing is deleted on its machine |
+| `GET …/:id/worktrees` | | `{base?, worktrees: [{path, main, branch?, head?, upstream?, ahead, behind, changed, commits, locked, missing}]}`, the main one first. `base`: the default branch; `commits`: made since it; `changed`: files not committed |
+| `POST …/:id/worktrees` | `{branch}` | `201`, the worktree. A new branch starts from the default one, fetched first; an existing one is checked out. Up to 6 minutes |
+| `DELETE …/:id/worktrees?path=&force=1` | | `204`; the branch stays. `409` with git's words when files are not committed, unless `force=1` |
+| `GET …/:id/changes?path=&scope=branch\|uncommitted` | | `{base?, files: [{path, oldPath?, kind, added?, removed?, binary?}], added, removed, truncated?}`. `kind`: `added`, `modified`, `deleted`, `renamed`, `untracked` (no counts). `branch` (default) compares to where the branch left the default one, files not committed included |
+| `GET …/:id/diff?path=&scope=&file=` | | `{patch, truncated?}`: one file of `changes`, 512 KB at most |
+| `GET …/:id/preview?wait=1` | | `{answers}`: whether the preview's address answers, seen from the project's machine; `wait=1` gives it a minute |
+| `GET …/:id/pull-request?path=` | | `{pullRequest?, reason?}` for the worktree's branch, read with `gh`: `{number, title, url, state: open\|draft\|merged\|closed, base, head, review?: approved\|changes_requested\|required, conflicts, added, removed, checks: [{name, state: pending\|passed\|failed\|skipped, url?}]}`. `reason`: `gh_missing`, `gh_login`, `not_github`; neither field when the branch has none |
+| `PUT /api/code/conversations/:id` | `{projectId, path}` | `Conversation`, with `worktree: {projectId, path}`: where its bot works from the next prompt. `projectId: null` takes it back to its own folder |
+
+`path` is always one of the project's worktrees as git lists them (`404` otherwise). A computer that is offline answers
+`503`, one whose `commands` are off `409`. In a conversation with a `worktree`, a note that names it follows each prompt
+given to the agent; it is not in the transcript, and a relay turn gets none.
 
 ## Context and compaction
 

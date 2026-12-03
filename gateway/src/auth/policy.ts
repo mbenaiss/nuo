@@ -112,6 +112,7 @@ export interface PolicyLookups {
 }
 
 const COMPANION_PATH = /^\/api\/companions\/[^/]+$/;
+const CODE_PROJECT_PATH = /^\/api\/code\/projects\/[^/]+$/;
 const ROW_WRITE = /^\/api\/data\/collections\/([^/]+)\/rows(?:\/[^/]+(?:\/(?:archive|unarchive))?)?$/;
 
 /** `body` is the parsed JSON body for POST/PATCH /api/schedules, undefined otherwise. */
@@ -141,11 +142,13 @@ export function stepUpRequired(method: string, path: string, body: unknown, l: P
   if (method === "POST" && path === "/api/schedules" && sentAction === "command") return "commands";
   const task = path.match(/^\/api\/schedules\/([^/]+)$/);
   if (task && method === "PATCH" && (sentAction === "command" || l.isCommandTask(decodeURIComponent(task[1]!)))) return "commands";
+  // Typed later in a terminal the owner opens with their face: what it says is theirs too.
+  if (method === "PATCH" && CODE_PROJECT_PATH.test(path) && (body as { preview?: { command?: unknown } | null } | undefined)?.preview?.command) return "commands";
   return undefined;
 }
 
 export const needsBody = (method: string, path: string) =>
   (method === "POST" && path === "/api/schedules") ||
-  (method === "PATCH" && COMPANION_PATH.test(path)) ||
+  (method === "PATCH" && (COMPANION_PATH.test(path) || CODE_PROJECT_PATH.test(path))) ||
   (method === "PATCH" && /^\/api\/schedules\/[^/]+$/.test(path)) ||
   (method === "PUT" && /^\/api\/bots\/[^/]+\/permissions$/.test(path));

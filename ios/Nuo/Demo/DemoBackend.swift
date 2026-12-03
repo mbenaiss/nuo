@@ -189,6 +189,12 @@ actor DemoBackend: NuoAPI {
         return conversation
     }
 
+    func setWorktree(_ worktree: ConversationWorktree?, conversation: String) throws -> Conversation {
+        guard let index = conversationList.firstIndex(where: { $0.id == conversation }) else { throw NuoError.notFound }
+        conversationList[index].worktree = worktree
+        return conversationList[index]
+    }
+
     private static var newConversationTitle: String { String(localized: "New conversation") }
 
     func messages(conversationId: String) async throws -> [Message] {

@@ -4,7 +4,7 @@ import { uniqueSlug } from "./slug";
 import type { PushDestination } from "../push/apns";
 import type { AppNaming } from "../compat/app-names";
 import { splitTags, uiLanguage, type UiLanguage } from "../i18n/language";
-import type { Alert, Attachment, Bot, BotConfig, BotVersion, ContextUsage, Conversation, ConversationSearchHit, Message, MessageTask, MessageWake, ScheduledTask, SubagentInfo, TaskAction, TaskRun, TaskSchedule, ToolStep } from "../protocol";
+import type { Alert, Attachment, Bot, BotConfig, BotVersion, ContextUsage, Conversation, ConversationSearchHit, ConversationWorktree, Message, MessageTask, MessageWake, ScheduledTask, SubagentInfo, TaskAction, TaskRun, TaskSchedule, ToolStep } from "../protocol";
 
 export const now = () => new Date().toISOString();
 export const newId = () => crypto.randomUUID();
@@ -685,6 +685,7 @@ const toConversation = (r: Row): StoredConversation => ({
   model: opt(r.model),
   effort: opt(r.effort),
   context: parse<ContextUsage>(r.context),
+  worktree: parse<ConversationWorktree>(r.worktree),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   agentId: opt(r.agent_id),

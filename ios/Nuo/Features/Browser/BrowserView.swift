@@ -34,6 +34,14 @@ struct BrowserScreen: View {
             }
         }
         .onDisappear { model?.stop() }
+        .onChange(of: model?.phase) { _, _ in goToAddress() }
+        .onChange(of: workspace.browserAddress) { _, _ in goToAddress() }
+    }
+
+    private func goToAddress() {
+        guard let address = workspace.browserAddress, let model, model.phase == .ready, shown == workspace.browserComputer else { return }
+        workspace.browserAddress = nil
+        model.send(.navigate(address))
     }
 }
 

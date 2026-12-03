@@ -48,7 +48,7 @@ extension DemoBackend: NuoComputersAPI {
     func computers() async throws -> [Computer] { await DemoComputers.shared.all() }
     func createComputerCode() async throws -> ComputerCode { ComputerCode(code: "K7MPQ-4TWXR", expiresAt: Date().addingTimeInterval(600)) }
     func updateComputer(id: String, _ change: ComputerChange) async throws -> Computer { try await DemoComputers.shared.update(id: id, change) }
-    func openTerminal(target: String) async throws -> TerminalInfo { try await DemoComputers.shared.open(target: target) }
+    func openTerminal(target: String, folder: String?, run: String?) async throws -> TerminalInfo { try await DemoComputers.shared.open(target: target) }
     func removeComputer(id: String) async throws { await DemoComputers.shared.remove(id: id) }
     func terminals() async throws -> [TerminalInfo] { await DemoComputers.shared.openTerminals() }
     func closeTerminal(id: String) async throws { await DemoComputers.shared.close(id: id) }
