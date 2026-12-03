@@ -33,9 +33,11 @@ enum DemoTurns {
             ])
     }
 
-    static var activeTurn: ActiveTurn {
-        let turn = working
-        return ActiveTurn(
+    /// The turns already running when the demo opens.
+    static var all: [TurnSnapshot] { (enabled ? [working] : []) + DemoThreads.turns }
+
+    static func active(_ turn: TurnSnapshot) -> ActiveTurn {
+        ActiveTurn(
             messageId: turn.messageId, startedAt: turn.startedAt, phase: turn.phase, currentTool: turn.currentTool,
             steps: turn.steps.count, partialText: turn.text)
     }

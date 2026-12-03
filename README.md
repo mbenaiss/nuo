@@ -26,6 +26,9 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
 
 - **Bots on real agents.** Chat with Claude Code, Codex, Grok, Gemini, OpenCode, OpenRouter or local Ollama models running on your server, with streaming
   answers, tool calls you approve from the phone, slash commands, attachments and rich cards.
+- **Conversations side by side.** One list of every conversation with every bot, the same on the Mac and the iPhone: which
+  ones run, wait for you, failed or were not read yet, with a clear title, the folder they work in, pins, archives,
+  sorting and grouping.
 - **Native apps.** SwiftUI apps for iPhone, Mac and Apple Watch, with widgets, a share extension, dictation and
   meeting transcription, Face ID lock.
 - **Calendar and booking.** One merged agenda of every calendar on your devices, event creation, travel time alerts,

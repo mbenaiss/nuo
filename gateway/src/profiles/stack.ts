@@ -40,6 +40,8 @@ import { Muscu, type MuscuOptions } from "../muscu/service";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
 import { WakeService, type WakeConfig } from "../hooks/service";
+import { Threads } from "../threads/service";
+import { TitleWriter } from "../threads/titles";
 import { openDb } from "../store/db";
 import { MediaStore } from "../store/media";
 import { Store } from "../store/store";
@@ -106,6 +108,7 @@ export class ProfileStack {
   readonly latency: LatencyRecorder;
   readonly machine: MachineToolSource;
   readonly runner: Runner;
+  readonly threads: Threads;
   readonly auth: AuthService;
   readonly scheduler: Scheduler;
   readonly data: DataServices;
@@ -201,6 +204,16 @@ export class ProfileStack {
     const secretFiles = this.owner && o.secrets ? new SecretStore(o.secrets) : undefined;
     const mask = secretFiles ? new SecretMask(() => secretFiles.allValues(), undefined, () => this.store.uiLanguage()) : undefined;
     this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, worktreeNote: (at) => this.code?.note(at) ?? "" }, this.machine);
+    const masked = mask && ((text: string) => mask.mask(text));
+    const autoTitle = o.runner?.autoTitle ?? process.env.NUO_AUTO_TITLE !== "0";
+    this.threads = new Threads({
+      store: this.store,
+      hub: this.hub,
+      live: this.runner,
+      mask: masked,
+      titles: autoTitle ? new TitleWriter({ runtimes: o.runtimes, dir: () => this.bots.titlesDir(), mask: masked }) : undefined,
+    });
+    this.runner.threads = this.threads;
     this.localToken = o.localToken ?? randomBytes(32).toString("base64url");
     this.auth = new AuthService(this.store, {
       localToken: this.localToken,
@@ -309,6 +322,7 @@ export class ProfileStack {
     if (!this.owner) await this.browser?.stop();
     await this.scheduler.stop();
     await this.runner.shutdown();
+    await this.threads.stop();
     this.device.close();
     this.hub.closeAll();
     this.scan.stop();

@@ -358,6 +358,7 @@ final class ConversationStore {
     func start() {
         detached = false
         AnswerNotifier.shared.visibleChat = self
+        ThreadsStore.shared.readVisibleChat()
         guard listeners.isEmpty else { return }
         let transport = session.transport
         subscribedTransport = ObjectIdentifier(transport as AnyObject)
@@ -964,7 +965,7 @@ final class ConversationStore {
             }
         case .notification:
             Task { await reload() }
-        case .pong, .deviceRequest, .alert:
+        case .pong, .deviceRequest, .alert, .conversationChanged, .conversationDeleted:
             break
         }
     }

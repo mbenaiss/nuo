@@ -292,10 +292,12 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/bots/:id/memory` | | `BotMemory` `{content, updatedAt?}` (`content` is `""` when empty) |
 | `PUT /api/bots/:id/memory` | `{content}` | `BotMemory` — replaces the whole memory (64 KB max) |
 | `POST /api/bots/:id/memory` | `{fact}` | `BotMemory` — appends `- YYYY-MM-DD <fact>` (one line, 500 chars max) |
-| `GET /api/conversations?botId=` | | `Conversation[]` newest first; `activeTurn` is set on those with a running turn (`partialText` = the last 200 characters) |
+| `GET /api/conversations?botId=&archived=` | | `Conversation[]` newest first, the archived ones left out, or alone with `archived=1` (see Threads); `activeTurn` is set on those with a running turn (`partialText` = the last 200 characters) |
 | `GET /api/conversations/search?q=&botId=&limit=` | | `ConversationSearchHit[]` across every bot (or `botId`): titles holding every word first, newest first, then messages matching every word as a prefix (case and accents ignored), best first, with `snippet`; background task conversations left out |
 | `GET /api/conversations/:id` | | `Conversation` with `activeTurn` (whole `partialText`) and `turn: TurnSnapshot` while a turn runs |
 | `POST /api/conversations` | `{botId, useDraft?}` | `Conversation` |
+| `PATCH /api/conversations/:id` | `{title?, pinned?, archived?, unread?}` | `Conversation`, see Threads |
+| `POST /api/conversations/read` | `{ids?}` | `204`, marks these conversations read, or all of them without `ids` |
 | `GET /api/conversations/:id/messages` | | `Message[]` |
 | `DELETE /api/conversations/:id` | | `204` |
 | `POST /api/conversations/:id/prompt` | `{text, attachments?, agent?, model?, effort?}` | `202 {messageId}` — same as the WebSocket `prompt`, for clients without a socket (share extension, watch); the answer streams to connected sockets and is pushed otherwise |
@@ -566,6 +568,43 @@ It holds exactly what the events of that turn carried so far, and the socket is 
 client that applies the snapshot then the following events rebuilds the message without losing a delta. A turn the
 client was showing that is missing from the snapshot ended while it was away: refetch the messages. `watch`
 sockets get it too; `share` and `widgets` tokens cannot open a socket.
+
+### Threads
+
+The list of every conversation, with the state of each, is the same on all the devices of a profile: the gateway keeps
+it (`gateway/src/threads/`, table `threads`), across restarts. The paired app gets these fields on `GET
+/api/conversations`, `/search`, `/:id` and in the `conversation` event; the narrow tokens (`share`, `widgets`, `watch`,
+`machine`, `relay`) get none of them, nor the routes and events below.
+
+| Field | |
+|---|---|
+| `unread` | `true` from the first answer, failure or alert nobody opened. Always present: an app that does not find it talks to an older gateway, and hides the actions below. Cleared by `POST /api/conversations/read`, or by a message of the user |
+| `lastTurn` | `{messageId, stopReason, endedAt, error?, asks?}`: how the last turn ended. `asks` is `true` when that answer holds a `::question` card: the thread waits for the user until their next message. `stopReason` is the one of `message.end`, or `interrupted` when the gateway stopped in the middle and did not start the turn again. Absent while a turn runs; a compaction leaves it as it was |
+| `waiting` | messages sent during a turn (or a compaction) whose own turn has not begun |
+| `pinnedAt`, `archivedAt` | an archived conversation leaves the list, is still found by search, and comes back when the user writes in it |
+| `folder` | `{name, path}`, the Mac folder of the last message that named one |
+| `stats` | `GET /api/conversations/:id` only: `{messages, workedMs}`, without the gateway's notices |
+
+`PATCH` changes only what it is given; none of it touches `updatedAt`. `title` is 1 to 120 characters. Archiving also
+unpins and marks read. Not unread: a turn the user stopped, a compaction, what a bot answers to another bot
+(`bot_ask`), a scheduled run that found nothing.
+
+```jsonc
+{"type": "conversation", "conversation": Conversation}        // created, or anything its row shows changed, from any device
+{"type": "conversation.deleted", "conversationId": "…"}         // deleted, alone or with its bot; or a scheduled run that found nothing left it empty
+```
+
+Conversations do not wait for each other: each one has its own queue, and any number of them may run at once.
+`NUO_MAX_SESSIONS` is the number of idle agent sessions kept open; a session at work, in the background too, is never
+closed to make room.
+
+**Titles.** A conversation is named after its first message, cut at 60 characters. After the first answer, the cheapest
+model of the conversation's own agent writes a title of a few words, in a session of its own with no tool, no MCP
+server and an empty folder (`gateway/src/threads/titles.ts`); what it reads (that message and the answer, cut) is
+given as data. Without a usable title the cut message stays, and the next two answers try again. Only an agent that can
+run without any tool does it (Claude today): the others keep the cut message, and their text never goes to another
+provider. A title given by hand (`PATCH`) is never replaced; scheduled tasks, webhooks and mails keep their own.
+`NUO_AUTO_TITLE=0` turns it off.
 
 ## Shared browser `GET /api/browser/ws`
 

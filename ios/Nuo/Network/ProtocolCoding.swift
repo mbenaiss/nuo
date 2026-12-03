@@ -71,7 +71,7 @@ extension ServerEvent: Decodable {
     private enum Keys: String, CodingKey {
         case type, conversationId, messageId, at, text, toolCallId, title, kind, detail, status, durationMs, steps
         case stopReason, requestId, options, message, body, botId, context, beforeTokens, afterTokens, phase, turns, agent, model, scheduled
-        case tool, args, subagent, alert, rules
+        case tool, args, subagent, alert, rules, conversation
     }
 
     struct UnknownType: Error { let type: String }
@@ -154,6 +154,10 @@ extension ServerEvent: Decodable {
                 conversationId: try c.decodeIfPresent(String.self, forKey: .conversationId))
         case "alert":
             self = .alert(try c.decode(AlertItem.self, forKey: .alert))
+        case "conversation":
+            self = .conversationChanged(try c.decode(Conversation.self, forKey: .conversation))
+        case "conversation.deleted":
+            self = .conversationDeleted(conversationId: try conv())
         case "device.request":
             self = .deviceRequest(
                 requestId: try c.decode(String.self, forKey: .requestId),
@@ -174,7 +178,8 @@ extension ServerEvent: Decodable {
             id
         case let .error(id, _), let .notification(_, _, _, id):
             id
-        case .pong, .turnsSnapshot, .deviceRequest, .alert:
+        // About a conversation, not of it: an open chat, the notifier and the turns only follow what happens inside one.
+        case .pong, .turnsSnapshot, .deviceRequest, .alert, .conversationChanged, .conversationDeleted:
             nil
         }
     }

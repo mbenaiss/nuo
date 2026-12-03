@@ -2,18 +2,16 @@ import SwiftUI
 
 struct BotConversationsView: View {
     let botId: String
-    @Environment(SessionStore.self) private var session
     @Environment(BotsStore.self) private var bots
     @Environment(AppRouter.self) private var router
-    @State private var conversations: [Conversation] = []
-    @State private var loading = true
-    @State private var error: String?
+    @State private var state = ThreadListState()
     @State private var showsSchedules = false
     @State private var showsMemory = false
 
     private var bot: Bot? { bots.bot(id: botId) }
 
     var body: some View {
+        @Bindable var store = ThreadsStore.shared
         List {
             Section {
                 VStack(spacing: 12) {
@@ -61,85 +59,23 @@ struct BotConversationsView: View {
                 .listRowInsets(EdgeInsets(top: Spacing.xs, leading: 0, bottom: 0, trailing: 0))
             }
 
-            Section {
-                if loading && conversations.isEmpty {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else if conversations.isEmpty {
-                    Text(error ?? String(localized: "No conversations yet.")).font(.subheadline).foregroundStyle(Color.text2)
-                }
-                ForEach(conversations) { conversation in
-                    Button {
-                        router.openChat(botId: botId, conversationId: conversation.id, useDraft: conversation.useDraft)
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(spacing: 6) {
-                                    Text(conversation.title.isEmpty ? String(localized: "Conversation") : conversation.title)
-                                        .font(.body.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
-                                    if conversation.useDraft { Badge(text: String(localized: "Draft"), tint: Color.accentInk, fill: Color.accentSoft) }
-                                }
-                                HStack(spacing: 8) {
-                                    if let turn = session.turns.badge(for: conversation) {
-                                        RunningBadge()
-                                        Text(TurnLabels.short(phase: turn.phase, tool: turn.currentTool, detail: turn.currentToolDetail))
-                                            .font(.caption).foregroundStyle(Color.text2).lineLimit(1)
-                                    } else {
-                                        Text(conversation.updatedAt.relativeLabel).font(.caption).foregroundStyle(Color.text3)
-                                    }
-                                    if conversation.context?.fraction != nil {
-                                        ContextGauge(context: conversation.context, compact: true)
-                                    }
-                                }
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .listRowBackground(Color.card)
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            Task { await delete(conversation) }
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
-                }
-            } header: {
-                SectionHeader(title: "Conversations")
-            }
+            ThreadSections(state: state, botId: botId)
         }
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
-        .refreshable { await load() }
-        .onChange(of: bot?.lastMessageAt) { _, _ in Task { await load() } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ThreadArrangeMenu(arrangement: $store.arrangement, filter: $state.filter, showsArchive: $state.showsArchive, acrossBots: false)
+            }
+        }
+        .threadDialogs($state.dialogs)
+        .task { await store.load() }
+        .refreshable { await store.load() }
+        .task(id: state.showsArchive) { if state.showsArchive { await store.loadArchive() } }
         .navigationDestination(isPresented: $showsSchedules) { SchedulesView(botId: botId) }
         .navigationDestination(isPresented: $showsMemory) { BotMemoryView(botId: botId) }
-    }
-
-    private func load() async {
-        do {
-            conversations = try await session.api.conversations(botId: botId)
-            error = nil
-        } catch {
-            self.error = error.localizedDescription
-        }
-        loading = false
-    }
-
-    private func delete(_ conversation: Conversation) async {
-        withAnimation { conversations.removeAll { $0.id == conversation.id } }
-        do {
-            try await session.api.deleteConversation(id: conversation.id)
-            Haptics.success()
-        } catch {
-            Haptics.error()
-            await load()
-        }
     }
 }
 

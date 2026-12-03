@@ -202,6 +202,22 @@ export interface Conversation {
   worktree?: ConversationWorktree;
   /** GET /api/conversations(/:id) only: the turn running right now, if any. */
   activeTurn?: ActiveTurn;
+  /**
+   * From here to `stats`: for the paired app only, never a narrow token (src/threads/). `unread` is always there, which
+   * is how an app tells a gateway that keeps them. True from the first answer nobody opened.
+   */
+  unread?: boolean;
+  pinnedAt?: string;
+  /** Left out of the list unless asked for (`archived=1`), still found by search. */
+  archivedAt?: string;
+  /** How the last turn ended; absent while one runs and in a conversation from before the gateway kept it. */
+  lastTurn?: ConversationTurn;
+  /** The Mac folder of the last message that named one. */
+  folder?: PromptFolder;
+  /** Messages waiting for the running turn to end. */
+  waiting?: number;
+  /** GET /api/conversations/:id only. */
+  stats?: ConversationStats;
   createdAt: string;
   updatedAt: string;
 }
@@ -209,6 +225,23 @@ export interface Conversation {
 export interface ConversationWorktree {
   projectId: string;
   path: string;
+}
+
+export interface ConversationTurn {
+  messageId: string;
+  /** `interrupted`: the gateway stopped in the middle, and did not start it again. */
+  stopReason: "end_turn" | "cancelled" | "error" | "interrupted";
+  endedAt: string;
+  error?: string;
+  /** The answer ends on a `::question` card the user has not replied to. */
+  asks?: true;
+}
+
+export interface ConversationStats {
+  /** The user's and the bot's, without the gateway's notices. */
+  messages: number;
+  /** Time the bot spent answering. */
+  workedMs: number;
 }
 
 /** GET /api/conversations/search: a conversation found by its title or by what was said in it. */
@@ -452,6 +485,9 @@ export type ServerEvent =
     }
   /** `conversationId`: the conversation that now holds the alert as a message. */
   | { type: "notification"; title: string; body: string; botId?: string; conversationId?: string }
+  /** The paired apps only: something their list shows of this conversation changed (state, title, pin…), on any device. */
+  | { type: "conversation"; conversation: Conversation }
+  | { type: "conversation.deleted"; conversationId: string }
   /** A push alert was just kept in the alert history (GET /api/alerts). */
   | { type: "alert"; alert: Alert }
   /** A bot needs the device (calendar, position, maps…): the app answers with POST /api/device/requests/:id/result. */

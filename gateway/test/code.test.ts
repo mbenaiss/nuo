@@ -348,7 +348,10 @@ describe("a conversation in a worktree", () => {
     const at = { projectId: p.id, path: repo };
     expect((await app.api("PUT", `/api/code/conversations/${conv.id}`, { ...at, path: dir })).status).toBe(404);
     expect((await app.api("PUT", "/api/code/conversations/absente", at)).status).toBe(404);
-    expect((await app.api("PUT", `/api/code/conversations/${conv.id}`, at)).data).toMatchObject({ id: conv.id, worktree: at });
+    const list = await Socket.open(app);
+    expect((await app.api("PUT", `/api/code/conversations/${conv.id}`, at)).data).toMatchObject({ id: conv.id, worktree: at, unread: false });
+    expect((await list.next("conversation")).conversation).toMatchObject({ id: conv.id, worktree: at });
+    list.close();
     expect((await app.api("GET", `/api/conversations/${conv.id}`)).data.worktree).toEqual(at);
 
     const ws = await Socket.open(app);

@@ -85,6 +85,13 @@ export class BotService {
     return dir;
   }
 
+  /** Where the sessions that title the conversations run: empty, like a relay session's folder. */
+  titlesDir(): string {
+    const dir = join(this.layout.instructions, "titles");
+    mkdirSync(dir, { recursive: true });
+    return dir;
+  }
+
   readMemory(botId: string): BotMemory {
     return this.memory.read(this.slug(botId));
   }

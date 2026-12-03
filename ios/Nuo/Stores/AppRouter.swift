@@ -16,6 +16,8 @@ struct ChatTarget: Hashable {
 enum Route: Hashable {
     case chat(ChatTarget)
     case conversations(botId: String)
+    /// Every conversation, with every bot.
+    case threads
     /// A scheduled task's detail, opened from its notification.
     case schedule(taskId: String)
     case settings

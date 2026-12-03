@@ -79,7 +79,7 @@ struct NuoCommands: Commands {
     private var canOpenInWindow: Bool {
         guard let navigator else { return false }
         switch navigator.sidebar {
-        case .bot?: return navigator.chat?.conversationId != nil
+        case .threads?, .bot?: return navigator.chat?.conversationId != nil
         case .docs?: return navigator.doc != nil
         default: return false
         }
@@ -88,7 +88,7 @@ struct NuoCommands: Commands {
     private func openCurrentInWindow() {
         guard let navigator else { return }
         switch navigator.sidebar {
-        case .bot?: if let chat = navigator.chat { openWindow(id: MacWindow.chat, value: chat) }
+        case .threads?, .bot?: if let chat = navigator.chat { openWindow(id: MacWindow.chat, value: chat) }
         case .docs?: if let doc = navigator.doc { openWindow(id: MacWindow.doc, value: doc) }
         default: break
         }
@@ -112,6 +112,9 @@ private struct GoMenu: View {
     }
 
     var body: some View {
+        Button("Conversations") { navigator?.sidebar = .threads }
+            .keyboardShortcut("0")
+            .disabled(navigator == nil)
         ForEach(MacSection.allCases) { section in
             Button(section.title) { navigator?.show(section, bots: bots.bots) }
                 .keyboardShortcut(KeyEquivalent(Character(String(section.rawValue + 1))))

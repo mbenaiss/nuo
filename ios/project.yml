@@ -370,6 +370,9 @@ targets:
       - path: Nuo/Stores/NotificationDestination.swift
       - path: Nuo/Stores/AlertList.swift
       - path: Nuo/Features/Chat/TurnLabels.swift
+      - path: Nuo/Features/Threads/ThreadStatus.swift
+      - path: Nuo/Features/Threads/ThreadArrangement.swift
+      - path: Nuo/Features/Threads/ThreadLedger.swift
       - path: Nuo/Features/Chat/ComposerPlaceholder.swift
       - path: Nuo/Features/Chat/StopGuard.swift
       - path: Nuo/Features/Chat/TranscriptEdge.swift

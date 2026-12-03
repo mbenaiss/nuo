@@ -52,6 +52,8 @@ final class MacAppController {
         WorkspaceCache.shared.namespace = session.isDemo ? "demo" : session.gatewayDisplay
         AnswerNotifier.shared.attach(transport: session.transport, api: session.api, bots: bots)
         bots.follow(session.transport)
+        ThreadsStore.shared.attach(session, bots: bots)
+        Task { await ThreadsStore.shared.load() }
         AlertsStore.shared.attach(api: session.api, transport: session.transport)
         Task { await AlertsStore.shared.load() }
         PushManager.shared.api = session.api
@@ -103,6 +105,7 @@ final class MacAppController {
                 self?.session.handleScenePhase(active: true)
                 if self?.phase == .ready {
                     self?.bots.refreshActivity()
+                    ThreadsStore.shared.readVisibleChat()
                     Task { await AlertsStore.shared.load() }
                 }
                 CalendarBridge.shared.appBecameActive()
