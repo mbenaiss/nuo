@@ -60,7 +60,13 @@ export interface BotCommand {
 
 export interface BotConfig {
   name: string;
+  /** Always set: the fallback of `logo` while it loads, in text, and on apps that do not know `logo`. */
   emoji: string;
+  /**
+   * An image drawn instead of the emoji: the id of a file uploaded with `POST /api/bot-logos`, served by
+   * `GET /api/media/:id`. Absent when the bot has none.
+   */
+  logo?: string;
   color: string; // hex, e.g. "#E0EEFF"
   description: string;
   agent: AgentId;
@@ -343,6 +349,7 @@ export interface BotLatency extends LatencyStats {
   botId: string;
   name: string;
   emoji: string;
+  logo?: string;
   color?: string;
   daily: LatencyDay[]; // days with at least one answer, oldest first
 }

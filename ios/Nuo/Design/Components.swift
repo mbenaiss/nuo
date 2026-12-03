@@ -39,13 +39,15 @@ func shortModelName(_ name: String) -> String {
 struct BotAvatar: View {
     let emoji: String
     let color: String
+    var logo: String?
     var size: CGFloat = 44
 
     var body: some View {
-        Text(emoji.isEmpty ? "✨" : emoji)
-            .font(.system(size: size * 0.5))
-            .frame(width: size, height: size)
-            .background(tile, in: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
+        BotLogoImage(logo: logo, size: size) {
+            Text(emoji.isEmpty ? "✨" : emoji).font(.system(size: size * 0.5))
+        }
+        .frame(width: size, height: size)
+        .background(tile, in: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
     }
 
     private var tile: Color {
@@ -56,7 +58,7 @@ struct BotAvatar: View {
 
 extension BotAvatar {
     init(config: BotConfig?, size: CGFloat = 44) {
-        self.init(emoji: config?.emoji ?? "✨", color: config?.color ?? "#EFECE6", size: size)
+        self.init(emoji: config?.emoji ?? "✨", color: config?.color ?? "#EFECE6", logo: config?.logo, size: size)
     }
 }
 

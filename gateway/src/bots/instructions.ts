@@ -312,7 +312,10 @@ Rules:
   (\`status = 'confirmed'\`). Never change these tables (they mirror the devices).
 - Creating an event: \`bun run ${p.home}/app/src/cli.ts calendar-create --title "…" --start 2026-10-20T09:00:00+02:00
   --end 2026-10-20T10:00:00+02:00 [--attendee a@b.c]… [--meet] [--location "…"] [--notes "…"]\` (Google Calendar,
-  guests get an email: ask for confirmation before inviting someone).${
+  guests get an email: ask for confirmation before inviting someone).
+- A bot's image (shown instead of its emoji): \`bun run ${p.home}/app/src/cli.ts bot-image <bot slug|name|id> <image file>\`
+  (\`--remove\` to take it off): PNG, JPEG or WebP, 1 MB at most, 2048 px on a side; crop it square and scale it to
+  about 512 px first. It becomes a new version of the bot that the user can roll back.${
     schema
       ? `
 

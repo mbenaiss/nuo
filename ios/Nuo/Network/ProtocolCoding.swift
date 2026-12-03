@@ -2,6 +2,28 @@ import Foundation
 
 // Wire coding for the types in Protocol.swift (docs/protocol.md).
 
+/// A draft without `logo` keeps the image on the gateway, so that an app that predates the field cannot drop it by
+/// saving the bot. This app knows the field: a bot without an image says so with a null.
+struct ExplicitLogo: Encodable {
+    let config: BotConfig
+
+    private struct Key: CodingKey {
+        let stringValue = "logo"
+        let intValue: Int? = nil
+        init() {}
+        init?(stringValue: String) { nil }
+        init?(intValue: Int) { nil }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        try config.encode(to: encoder)
+        if config.logo == nil {
+            var container = encoder.container(keyedBy: Key.self)
+            try container.encodeNil(forKey: Key())
+        }
+    }
+}
+
 enum NuoJSON {
     static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()

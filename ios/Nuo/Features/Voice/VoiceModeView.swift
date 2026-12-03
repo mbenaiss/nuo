@@ -92,7 +92,9 @@ struct VoiceModeView: View {
     private var header: some View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
-                if let emoji = bot.config?.emoji, !emoji.isEmpty {
+                if bot.config?.logo != nil {
+                    BotGlyph(config: bot.config, emojiSize: 15, imageSize: 20)
+                } else if let emoji = bot.config?.emoji, !emoji.isEmpty {
                     Text(emoji).font(.system(size: 15))
                 }
                 Text(session.botName)

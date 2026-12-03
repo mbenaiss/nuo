@@ -31,7 +31,7 @@ struct AnswerBannerView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            BotAvatar(emoji: banner.emoji, color: banner.color, size: 40)
+            BotAvatar(emoji: banner.emoji, color: banner.color, logo: banner.logo, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(banner.botName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)

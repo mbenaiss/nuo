@@ -307,10 +307,7 @@ struct RecipientChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Text("to").foregroundStyle(Color.text3)
-            Text(config?.emoji ?? "✨")
-                .font(.system(size: 11))
-                .frame(width: 20, height: 20)
-                .background(Color(hexString: config?.color ?? "") ?? Color.chip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            BotAvatar(emoji: config?.emoji ?? "✨", color: config?.color ?? "", logo: config?.logo, size: 20)
             Text(config?.name ?? "Bot").foregroundStyle(Color.ink).lineLimit(1)
         }
         .font(.footnote.weight(.semibold))

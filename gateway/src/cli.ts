@@ -14,6 +14,7 @@ import { googleEventInput } from "./calendar/routes";
 import { googleFrom } from "./calendar/service";
 import { BROWSER_USAGE, browserCommand } from "./browser/cli";
 import { MAC_USAGE, macCommand } from "./companion/cli";
+import { BOT_IMAGE_USAGE, botImageCommand } from "./bots/image-cli";
 import { PROFILE_USAGE, profileCommand } from "./profiles/cli";
 
 const USAGE = `usage:
@@ -35,6 +36,7 @@ const USAGE = `usage:
   bun run src/cli.ts calendar-create --title <title> --start <ISO|YYYY-MM-DD> --end <ISO|YYYY-MM-DD>
       [--target account[/calendarId]] [--attendee a@b.c]... [--meet] [--location <text>] [--notes <text>] [--all-day]
     Creates a Google Calendar event through gog (Google emails the attendees); --target defaults to NUO_GOOGLE_CALENDAR.
+${BOT_IMAGE_USAGE}
 ${PROFILE_USAGE}
 ${AUTH_USAGE}
 ${BROWSER_USAGE}
@@ -133,15 +135,15 @@ function main() {
     void calendarCreate(rest).catch((e) => die(e instanceof HttpError ? `error: ${e.message}` : String((e as Error)?.message ?? e)));
     return;
   }
+  const resolve = (ref: string) => {
+    const db = openDb(defaultLayout().data);
+    try {
+      return resolveBot(new Store(db), ref)?.id;
+    } finally {
+      db.close();
+    }
+  };
   if (cmd?.startsWith("browser-")) {
-    const resolve = (ref: string) => {
-      const db = openDb(defaultLayout().data);
-      try {
-        return resolveBot(new Store(db), ref)?.id;
-      } finally {
-        db.close();
-      }
-    };
     void browserCommand(cmd, rest, resolve)
       .then((code) => process.exit(code))
       .catch((e) => die(`error: ${(e as Error)?.message ?? e}`));
@@ -149,6 +151,12 @@ function main() {
   }
   if (cmd?.startsWith("mac-")) {
     void macCommand(cmd, rest)
+      .then((code) => process.exit(code))
+      .catch((e) => die(`error: ${(e as Error)?.message ?? e}`));
+    return;
+  }
+  if (cmd === "bot-image") {
+    void botImageCommand(rest, resolve)
       .then((code) => process.exit(code))
       .catch((e) => die(`error: ${(e as Error)?.message ?? e}`));
     return;

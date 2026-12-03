@@ -8,6 +8,7 @@ struct AnswerBanner: Identifiable, Equatable {
     let botId: String
     let botName: String
     let emoji: String
+    var logo: String?
     let color: String
     let text: String
 }
@@ -107,7 +108,7 @@ final class AnswerNotifier {
         let emoji = config?.emoji ?? "✨"
         if active {
             show(AnswerBanner(
-                id: messageId, conversationId: conversationId, botId: bot.id, botName: name, emoji: emoji,
+                id: messageId, conversationId: conversationId, botId: bot.id, botName: name, emoji: emoji, logo: config?.logo,
                 color: config?.color ?? "#EFECE6", text: excerpt))
             return
         }

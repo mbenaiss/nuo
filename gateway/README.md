@@ -27,7 +27,7 @@ variable is listed in `../deploy/nuo.env.example`. Folder layout: `../docs/layou
 | `NUO_DATA_DIR` | `$NUO_HOME/data` | `nuo.db`, `media/` only |
 | `NUO_CONFIG_DIR` | `$NUO_HOME/config` | live `tools.json`, `bots.seed.json`, `machine-tools.json`, copied from `gateway/config` when missing |
 | `NUO_MAX_SESSIONS` | `3` | live agent sessions (LRU eviction, 10 min idle close) |
-| `NUO_LOCAL_TOKEN` | | bearer accepted on `POST /api/notify`, `/api/schedules*` and `/api/bots/:id/memory` only |
+| `NUO_LOCAL_TOKEN` | | bearer accepted on `POST /api/notify`, `/api/schedules*`, `/api/bots/:id/memory` and the bot image routes (`POST /api/bot-logos`, `PUT /api/bots/:id/logo`) only |
 | `APNS_KEY_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | | APNs .p8 key; push is a no-op when unset |
 
 `gateway/config` ships examples only: one bot with its tool server, generic machine tools and a reminders dashboard.

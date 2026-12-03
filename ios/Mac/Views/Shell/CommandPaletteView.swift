@@ -26,7 +26,7 @@ struct CommandPaletteView: View {
 
         enum Icon {
             case symbol(String, Color)
-            case emoji(String, String?)
+            case emoji(String, String?, logo: String? = nil)
         }
     }
 
@@ -37,7 +37,7 @@ struct CommandPaletteView: View {
 
         for bot in bots.bots where matches(bot.config?.name ?? "") {
             result.append(Item(id: "bot.\(bot.id)", section: String(localized: "Bots"), title: bot.config?.name ?? String(localized: "Bot"), subtitle: String(localized: "New conversation"),
-                               icon: .emoji(bot.config?.emoji ?? "✨", bot.config?.color)) {
+                               icon: .emoji(bot.config?.emoji ?? "✨", bot.config?.color, logo: bot.config?.logo)) {
                 navigator.newConversation(botId: bot.id)
             })
         }
@@ -48,7 +48,7 @@ struct CommandPaletteView: View {
             let snippet = hit.snippet.map(ConversationSearchText.oneLine)
             result.append(Item(id: "conv.\(hit.conversation.id)", section: String(localized: "Conversations"), title: hit.conversation.title,
                                subtitle: [bot?.config?.name, snippet].compactMap { $0 }.joined(separator: " · "),
-                               icon: .emoji(bot?.config?.emoji ?? "💬", bot?.config?.color)) {
+                               icon: .emoji(bot?.config?.emoji ?? "💬", bot?.config?.color, logo: bot?.config?.logo)) {
                 navigator.openChat(ChatSelection(botId: hit.conversation.botId, conversationId: hit.conversation.id, useDraft: hit.conversation.useDraft))
             })
         }
@@ -241,10 +241,8 @@ private struct PaletteRow: View {
         switch item.icon {
         case let .symbol(name, tint):
             Image(systemName: name).foregroundStyle(highlighted ? Color.white : tint)
-        case let .emoji(emoji, color):
-            Text(emoji).font(.system(size: 14))
-                .frame(width: 24, height: 24)
-                .background(Color(hexString: color ?? "") ?? Color.chip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        case let .emoji(emoji, color, logo):
+            BotAvatar(emoji: emoji, color: color ?? "", logo: logo, size: 24)
         }
     }
 }

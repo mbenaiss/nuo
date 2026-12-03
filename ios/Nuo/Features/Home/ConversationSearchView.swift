@@ -82,10 +82,7 @@ private struct ConversationHitRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(bot?.config?.emoji ?? "💬")
-                .font(.title3)
-                .frame(width: 38, height: 38)
-                .background(Color(hexString: bot?.config?.color ?? "") ?? Color.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            BotAvatar(emoji: bot?.config?.emoji ?? "💬", color: bot?.config?.color ?? "", logo: bot?.config?.logo, size: 38)
             VStack(alignment: .leading, spacing: 3) {
                 Text(hit.conversation.title).font(.body.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
                 Text(verbatim: "\(bot?.config?.name ?? "Bot") · \(hit.conversation.updatedAt.formatted(.relative(presentation: .named)))")

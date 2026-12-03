@@ -10777,18 +10777,18 @@
         }
       }
     },
-    "Change emoji and color" : {
+    "Change emoji, image and color" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change emoji and color"
+            "value" : "Change emoji, image and color"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changer l'emoji et la couleur"
+            "value" : "Changer l'emoji, l'image et la couleur"
           }
         }
       }
@@ -11253,6 +11253,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis une alerte."
+          }
+        }
+      }
+    },
+    "Choose an image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an image"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une image"
           }
         }
       }
@@ -21387,6 +21403,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image"
+          }
+        }
+      }
+    },
+    "Image: custom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image: custom"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image : personnalisée"
           }
         }
       }
@@ -37327,6 +37359,22 @@
         }
       }
     },
+    "Replace image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace image"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer l'image"
+          }
+        }
+      }
+    },
     "Replaces the command with a prompt and starts the agent." : {
       "localizations" : {
         "en" : {
@@ -46923,6 +46971,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette image ne peut pas être lue."
+          }
+        }
+      }
+    },
+    "This image could not be used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image could not be used."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette image n'a pas pu être utilisée."
           }
         }
       }
