@@ -212,6 +212,21 @@ export const MIGRATIONS: Migration[] = [
   `ALTER TABLE devices ADD COLUMN languages TEXT;`,
   // The push relay the device's app names, for a gateway without the app's APNs key (src/push/relay.ts).
   `ALTER TABLE devices ADD COLUMN push_relay TEXT;`,
+  // The owner's other computers and what each may be used for (src/companion/); `slot` picks its tunnel port.
+  `
+  CREATE TABLE companions (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    public_key TEXT NOT NULL,
+    platform TEXT,
+    slot INTEGER NOT NULL UNIQUE,
+    browser INTEGER NOT NULL DEFAULT 0,
+    terminal INTEGER NOT NULL DEFAULT 0,
+    commands INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT
+  );
+  `,
 ];
 
 export function openDb(dataDir: string): Database {

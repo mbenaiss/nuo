@@ -156,10 +156,19 @@ final class SessionStore {
     /// A demo never shows the gateway the build was configured with: screenshots of it get published.
     var gatewayDisplay: String { isDemo ? "gateway.example.com" : gatewayURL.host() ?? gatewayURL.absoluteString }
 
-    /// The « Navigateur » screen streams the gateway's shared browser; the demo renders a local page.
-    func makeBrowserTransport() -> any BrowserTransport {
-        if !isDemo, let authSession { return LiveBrowserTransport(auth: authSession) }
+    /// Computers and terminals belong to the gateway's owner; other profiles get a 404.
+    var ownsComputers: Bool { isDemo || profile?.id == "owner" }
+
+    /// The « Navigateur » screen streams the gateway's shared browser, or the one of a linked computer; the demo
+    /// renders a local page.
+    func makeBrowserTransport(computer: String? = nil) -> any BrowserTransport {
+        if !isDemo, let authSession { return LiveBrowserTransport(auth: authSession, computer: computer) }
         return DemoBrowserTransport()
+    }
+
+    func makeTerminalTransport(_ info: TerminalInfo) -> any TerminalTransport {
+        if !isDemo, let authSession { return LiveTerminalTransport(id: info.id, auth: authSession) }
+        return DemoTerminalTransport(info: info)
     }
 
     static func normalizedURL(_ text: String) -> URL? {

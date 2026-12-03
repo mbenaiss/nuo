@@ -54,6 +54,9 @@ struct NuoCommands: Commands {
             Divider()
             Button("Browser") { openWindow(id: MacWindow.browser) }
                 .keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Terminal") { openWindow(id: MacWindow.terminal) }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+                .disabled(!bots.session.ownsComputers)
         }
 
         CommandGroup(after: .toolbar) {

@@ -366,6 +366,9 @@ struct ChatView: View {
                     Label(store.activeSubagentCount > 0 ? String(localized: "Subagents (\(store.activeSubagentCount) running)") : String(localized: "Subagents"), systemImage: "person.2.wave.2")
                 }
                 Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
+                if session.ownsComputers {
+                    Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
+                }
             } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Color.ink)
             }

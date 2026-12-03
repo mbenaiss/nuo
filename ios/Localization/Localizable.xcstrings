@@ -97,6 +97,22 @@
         }
       }
     },
+    "%@ (offline)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (offline)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (hors ligne)"
+          }
+        }
+      }
+    },
     "%@ / 64 KB" : {
       "localizations" : {
         "en" : {
@@ -423,6 +439,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ se prépare…"
+          }
+        }
+      }
+    },
+    "%@ is offline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is offline"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est hors ligne"
           }
         }
       }
@@ -4213,6 +4245,22 @@
         }
       }
     },
+    "A shell on the gateway's machine or on one of your computers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shell on the gateway's machine or on one of your computers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un shell sur la machine de la passerelle ou sur un de tes ordinateurs"
+          }
+        }
+      }
+    },
     "A task's bot can't be changed: create another one if needed." : {
       "localizations" : {
         "en" : {
@@ -4283,6 +4331,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AMRAP %lld min"
+          }
+        }
+      }
+    },
+    "Available at home or on the VPN" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available at home or on the VPN"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible à la maison ou par le VPN"
           }
         }
       }
@@ -4837,6 +4901,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter 5 grammes"
+          }
+        }
+      }
+    },
+    "Add a Computer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a Computer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un ordinateur"
           }
         }
       }
@@ -5401,6 +5481,22 @@
         }
       }
     },
+    "Added" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté"
+          }
+        }
+      }
+    },
     "Added phosphates are best limited." : {
       "localizations" : {
         "en" : {
@@ -5429,6 +5525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouté à la dernière conversation avec %@"
+          }
+        }
+      }
+    },
+    "Adding a computer failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding a computer failed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de l'ajout d'un ordinateur"
           }
         }
       }
@@ -9135,6 +9247,22 @@
         }
       }
     },
+    "Bots drive a separate Chrome window on this computer, with Playwright. You sign in to sites there yourself. It never touches your everyday Chrome, but like any browser it can open and upload this computer's files." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots drive a separate Chrome window on this computer, with Playwright. You sign in to sites there yourself. It never touches your everyday Chrome, but like any browser it can open and upload this computer's files."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bots pilotent une fenêtre Chrome à part sur cet ordinateur, avec Playwright. Tu t'y connectes toi-même aux sites. Ton Chrome de tous les jours n'est jamais touché, mais comme tout navigateur, cette fenêtre peut ouvrir et envoyer les fichiers de cet ordinateur."
+          }
+        }
+      }
+    },
     "Bots that can use it" : {
       "localizations" : {
         "en" : {
@@ -9147,6 +9275,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bots qui peuvent l'utiliser"
+          }
+        }
+      }
+    },
+    "Bots with full access run commands on this computer on their own, as you. Bots set to ask show you each command first; read-only bots never can." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots with full access run commands on this computer on their own, as you. Bots set to ask show you each command first; read-only bots never can."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bots en accès complet lancent seuls des commandes sur cet ordinateur, avec ton compte. Ceux qui demandent te montrent d'abord chaque commande ; ceux en lecture seule ne peuvent rien lancer."
           }
         }
       }
@@ -9275,6 +9419,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erreur du navigateur"
+          }
+        }
+      }
+    },
+    "Browser on" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser on"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigateur de"
           }
         }
       }
@@ -10921,6 +11081,22 @@
         }
       }
     },
+    "Close Terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer le terminal"
+          }
+        }
+      }
+    },
     "Close tab" : {
       "localizations" : {
         "en" : {
@@ -10933,6 +11109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer l'onglet"
+          }
+        }
+      }
+    },
+    "Close this terminal?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close this terminal?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer ce terminal ?"
           }
         }
       }
@@ -11257,6 +11449,22 @@
         }
       }
     },
+    "Command run on a computer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command run on a computer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande lancée sur un ordinateur"
+          }
+        }
+      }
+    },
     "Commands" : {
       "localizations" : {
         "en" : {
@@ -11269,6 +11477,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commandes"
+          }
+        }
+      }
+    },
+    "Commands and Files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commands and Files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commandes et fichiers"
           }
         }
       }
@@ -11603,6 +11827,86 @@
         }
       }
     },
+    "Computer access changed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer access changed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès d'un ordinateur modifié"
+          }
+        }
+      }
+    },
+    "Computer added" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer added"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordinateur ajouté"
+          }
+        }
+      }
+    },
+    "Computer connection refused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer connection refused"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion d'un ordinateur refusée"
+          }
+        }
+      }
+    },
+    "Computer removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer removed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordinateur retiré"
+          }
+        }
+      }
+    },
+    "Computers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordinateurs"
+          }
+        }
+      }
+    },
     "Confirm" : {
       "localizations" : {
         "en" : {
@@ -11699,6 +12003,22 @@
         }
       }
     },
+    "Confirm to change what Nuo may do on your computers." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to change what Nuo may do on your computers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirme pour changer ce que Nuo peut faire sur tes ordinateurs."
+          }
+        }
+      }
+    },
     "Confirm to delete a document." : {
       "localizations" : {
         "en" : {
@@ -11727,6 +12047,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirme pour donner tous les droits à ce bot."
+          }
+        }
+      }
+    },
+    "Confirm to open a terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to open a terminal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirme pour ouvrir un terminal."
           }
         }
       }
@@ -11887,6 +12223,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connexion"
+          }
+        }
+      }
+    },
+    "Connection lost, retrying…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection lost, retrying…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion perdue, nouvel essai…"
           }
         }
       }
@@ -16333,6 +16685,22 @@
         }
       }
     },
+    "Ended" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ended"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
+          }
+        }
+      }
+    },
     "Ends" : {
       "localizations" : {
         "en" : {
@@ -18231,6 +18599,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour cette étape"
+          }
+        }
+      }
+    },
+    "For you only: open a shell on this computer from your devices, with Face ID each time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For you only: open a shell on this computer from your devices, with Face ID each time."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour toi seulement : ouvre un shell sur cet ordinateur depuis tes appareils, avec Face ID à chaque fois."
           }
         }
       }
@@ -20799,6 +21183,22 @@
         }
       }
     },
+    "In the Mac's Terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Mac's Terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le Terminal du Mac"
+          }
+        }
+      }
+    },
     "In transit between hubs" : {
       "localizations" : {
         "en" : {
@@ -21465,6 +21865,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il va dans la corbeille de tes documents ; l'historique garde son contenu."
+          }
+        }
+      }
+    },
+    "It is disconnected at once, and its open terminals are closed. To use it again, add it with a new code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is disconnected at once, and its open terminals are closed. To use it again, add it with a new code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est déconnecté aussitôt et ses terminaux ouverts sont fermés. Pour l'utiliser de nouveau, ajoute-le avec un nouveau code."
           }
         }
       }
@@ -22789,6 +23205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QR code du lien"
+          }
+        }
+      }
+    },
+    "Link your Mac so your bots can use its browser, files and commands, and open a terminal on it or on the gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link your Mac so your bots can use its browser, files and commands, and open a terminal on it or on the gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relie ton Mac pour que tes bots utilisent son navigateur, ses fichiers et ses commandes, et ouvre un terminal sur lui ou sur la passerelle."
           }
         }
       }
@@ -25619,6 +26051,22 @@
         }
       }
     },
+    "Never connected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never connected"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais connecté"
+          }
+        }
+      }
+    },
     "Never published · draft" : {
       "localizations" : {
         "en" : {
@@ -26547,6 +26995,22 @@
         }
       }
     },
+    "New terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau terminal"
+          }
+        }
+      }
+    },
     "New value" : {
       "localizations" : {
         "en" : {
@@ -26959,6 +27423,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun fichier de secrets"
+          }
+        }
+      }
+    },
+    "No Terminal Open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Terminal Open"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun terminal ouvert"
           }
         }
       }
@@ -29549,6 +30029,22 @@
         }
       }
     },
+    "Offline, seen %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline, seen %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne, vu %@"
+          }
+        }
+      }
+    },
     "Okay, I'm looking…" : {
       "localizations" : {
         "en" : {
@@ -30411,6 +30907,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir un brouillon"
+          }
+        }
+      }
+    },
+    "Open a shell on the gateway's machine or on one of your computers. Each one asks for Face ID, and keeps running when you leave this screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a shell on the gateway's machine or on one of your computers. Each one asks for Face ID, and keeps running when you leave this screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre un shell sur la machine de la passerelle ou sur un de tes ordinateurs. Chacun demande Face ID et continue de tourner quand tu quittes cet écran."
           }
         }
       }
@@ -35047,6 +35559,22 @@
         }
       }
     },
+    "Refused in this computer's own companion settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused in this computer's own companion settings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refusé par les réglages du compagnon sur cet ordinateur."
+          }
+        }
+      }
+    },
     "Regenerate" : {
       "localizations" : {
         "en" : {
@@ -35447,6 +35975,22 @@
         }
       }
     },
+    "Remove This Computer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove This Computer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer cet ordinateur"
+          }
+        }
+      }
+    },
     "Remove a workout" : {
       "localizations" : {
         "en" : {
@@ -35619,6 +36163,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer la règle de %@"
+          }
+        }
+      }
+    },
+    "Remove this computer?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this computer?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer cet ordinateur ?"
           }
         }
       }
@@ -42247,6 +42807,38 @@
         }
       }
     },
+    "Terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal"
+          }
+        }
+      }
+    },
+    "Terminal closed: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal closed: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal fermé : %@"
+          }
+        }
+      }
+    },
     "Terminal commands" : {
       "localizations" : {
         "en" : {
@@ -42259,6 +42851,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commandes du terminal"
+          }
+        }
+      }
+    },
+    "Terminal opened" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal opened"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal ouvert"
           }
         }
       }
@@ -42397,6 +43005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le Mac est le pont principal, l'iPhone prend le relais quand il est éteint. Les deux peuvent synchroniser : la passerelle ne garde qu'une copie de chaque calendrier."
+          }
+        }
+      }
+    },
+    "The Mac needs Bun (bun.com) and must be at home or on the VPN. The installer asks for the code. Everything stays off until you turn it on here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac needs Bun (bun.com) and must be at home or on the VPN. The installer asks for the code. Everything stays off until you turn it on here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac a besoin de Bun (bun.com) et doit être à la maison ou sur le VPN. L'installateur demande le code. Tout reste désactivé tant que tu ne l'actives pas ici."
           }
         }
       }
@@ -43225,6 +43849,22 @@
         }
       }
     },
+    "The gateway" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gateway"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passerelle"
+          }
+        }
+      }
+    },
     "The gateway address is invalid." : {
       "localizations" : {
         "en" : {
@@ -43541,6 +44181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le navigateur de la passerelle : connecte-toi aux sites (LinkedIn…) que tes agents utilisent. Tu tapes toi-même tes mots de passe."
+          }
+        }
+      }
+    },
+    "The gateway's machine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gateway's machine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La machine de la passerelle"
           }
         }
       }
@@ -44085,6 +44741,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le jour même à %@"
+          }
+        }
+      }
+    },
+    "The shell ended with code %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shell ended with code %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell s'est terminé avec le code %lld."
+          }
+        }
+      }
+    },
+    "The shell ended." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shell ended."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell s'est terminé."
           }
         }
       }
@@ -48009,6 +48697,22 @@
         }
       }
     },
+    "Valid once, until %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valid once, until %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valable une seule fois, jusqu'à %@."
+          }
+        }
+      }
+    },
     "Valid passport" : {
       "localizations" : {
         "en" : {
@@ -48793,6 +49497,22 @@
         }
       }
     },
+    "Waiting for the Mac…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the Mac…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente du Mac…"
+          }
+        }
+      }
+    },
     "Waiting for unlock: request outside the locked scope" : {
       "localizations" : {
         "en" : {
@@ -49285,6 +50005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À quoi sert ce bot ?"
+          }
+        }
+      }
+    },
+    "What runs in it is stopped." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What runs in it is stopped."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui y tourne est arrêté."
           }
         }
       }
@@ -50437,6 +51173,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transcription en cours par ta passerelle, avec les intervenants."
+          }
+        }
+      }
+    },
+    "Your gateway stays on its server. A small program on your Mac connects to it, so your bots and you can use the Mac's browser, files and terminal from any device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your gateway stays on its server. A small program on your Mac connects to it, so your bots and you can use the Mac's browser, files and terminal from any device."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta passerelle reste sur son serveur. Un petit programme sur ton Mac s'y connecte, pour que tes bots et toi utilisiez le navigateur, les fichiers et le terminal du Mac depuis n'importe quel appareil."
           }
         }
       }

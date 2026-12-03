@@ -29,7 +29,7 @@ A profile tree (`profiles/owner`, or `/srv/nuo/<slug>` for the others):
   data/                   chmod 700
     nuo.db (+ -wal, -shm) bots, conversations, messages, tasks, devices (public keys, APNs tokens), hashed access/
                           extension tokens, the sealed TOTP secret, hashed recovery codes and pairing codes, the auth
-                          audit log (auth_events, auth_requests)
+                          audit log (auth_events, auth_requests); the owner's computers (public key, what is turned on)
     media/                images produced by tools and attachments, served at /api/media/<file>
     data.db (+ -wal, -shm) collections, reminders and their history (docs/data.md), created and migrated at start
     files/                attachments of data rows (`file` columns hold paths relative to this folder)
@@ -72,6 +72,8 @@ claude-agent-acp, refreshed at every gateway start.
   `NUO_AUTH_KEY`, the key that seals the TOTP secret in `nuo.db`. `bun run src/cli.ts auth-totp-setup`
   creates it when missing; the gateway reads it at start (`NUO_AUTH_KEY` in the environment wins,
   `NUO_SECRETS_FILE` changes the path). Losing it means running `auth-totp-reset`; paired devices keep working.
+- A Mac linked to the gateway keeps its side in `~/Library/Application Support/Nuo Companion`
+  ([companion.md](companion.md)); nothing of it lives under `~/nuo`.
 - `scripts/nuo-notify` reads `~/nuo/config/env`, then `~/.config/nuo/env` (`NUO_ENV_FILE` overrides).
 - `bun run sync-seed` reads the live `config/bots.seed.json`; to push the repo's seed commands, run it with
   `NUO_CONFIG_DIR=~/nuo/app/config`.

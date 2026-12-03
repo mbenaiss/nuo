@@ -1,0 +1,181 @@
+import type { Zone } from "../auth/network";
+import { HttpError } from "../bots/service";
+import { safeUrl } from "../browser/manager";
+import type { Device } from "../store/store";
+import type { Channel } from "./link";
+import type { CompanionDeps, Companions } from "./service";
+import type { Terminals } from "./terminals";
+import { programName, STDERR } from "./wire";
+
+type Ctx = { req: Request; params: string[]; url: URL; device: Device; ip: string; zone: Zone };
+type LocalCtx = { req: Request; params: string[]; url: URL };
+export type CompanionRoute = [string, RegExp, (ctx: Ctx) => unknown];
+export type CompanionLocalRoute = [string, RegExp, (ctx: LocalCtx) => unknown];
+
+const MAX_COMMAND = 32 * 1024;
+const MAX_STDIN = 8 * 1024 * 1024;
+const STDIN_CHUNK = 64 * 1024;
+/** More than this waiting to leave, and the rest of the input waits too. */
+const HIGH_WATER = 1024 * 1024;
+const DEFAULT_TIMEOUT_SEC = 600;
+const MAX_TIMEOUT_SEC = 24 * 3600;
+
+async function body(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const b = await req.json();
+    if (b && typeof b === "object" && !Array.isArray(b)) return b as Record<string, unknown>;
+  } catch {}
+  throw new HttpError(400, "invalid JSON body");
+}
+
+const noContent = () => new Response(null, { status: 204 });
+const lanOnly = (error: string) => Response.json({ error, lanOnly: true }, { status: 403 });
+
+/**
+ * The paired app only. A shell reads every secret of its machine, so opening one follows the secrets' rule: a fresh
+ * Face ID (src/auth/policy.ts), from home or the VPN unless the owner decided otherwise.
+ */
+export function companionRoutes(c: Companions, t: Terminals, terminalsRemote: boolean, audit: CompanionDeps["audit"]): CompanionRoute[] {
+  const by = (ctx: Ctx) => ({ ip: ctx.ip, deviceId: ctx.device.id, deviceName: ctx.device.name });
+  const away = (ctx: Ctx) => ctx.zone === "internet" && !terminalsRemote;
+  return [
+    ["GET", /^\/api\/companions$/, () => c.list()],
+    [
+      "POST",
+      /^\/api\/companions\/codes$/,
+      (ctx) => (ctx.zone === "internet" ? lanOnly("a computer can only be added from home or the VPN") : Response.json(c.createCode(), { status: 201 })),
+    ],
+    ["PATCH", /^\/api\/companions\/([^/]+)$/, async (ctx) => c.update(ctx.params[0]!, await body(ctx.req), by(ctx))],
+    [
+      "DELETE",
+      /^\/api\/companions\/([^/]+)$/,
+      (ctx) => {
+        c.remove(ctx.params[0]!, by(ctx));
+        return noContent();
+      },
+    ],
+    ["GET", /^\/api\/terminals$/, ({ device }) => t.list(device.id)],
+    ["POST", /^\/api\/terminals$/, async (ctx) => {
+        if (away(ctx)) return lanOnly("a terminal can only be opened from home or the VPN");
+        const opened = t.open(await body(ctx.req), ctx.device.id);
+        audit("terminal_open", true, { ...by(ctx), detail: opened.targetName });
+        return Response.json(opened, { status: 201 });
+      }],
+    [
+      "DELETE",
+      /^\/api\/terminals\/([^/]+)$/,
+      ({ params, device }) => {
+        t.kill(params[0]!, device.id);
+        return noContent();
+      },
+    ],
+  ];
+}
+
+/**
+ * For the bots that have a shell on the gateway (local token, `cli.ts mac-*`), and for them only: no tool of the `nuo`
+ * MCP server leads here, so a read-only bot never reaches a Mac and an `ask` bot shows a card for each command.
+ */
+export function companionLocalRoutes(c: Companions, audit: (detail: string) => void): CompanionLocalRoute[] {
+  return [
+    ["GET", /^\/api\/companions$/, () => c.list()],
+    [
+      "POST",
+      /^\/api\/companions\/browser$/,
+      async ({ req }) => {
+        const b = await body(req);
+        const mac = c.resolve(b.companion);
+        const m = await c.browser(mac.id);
+        await m.ensure();
+        return { endpoint: m.endpoint, name: mac.name };
+      },
+    ],
+    [
+      "POST",
+      /^\/api\/companions\/login-requests$/,
+      async ({ req }) => {
+        const b = await body(req);
+        if (b.url && !safeUrl(String(b.url))) throw new HttpError(400, "url must be an http(s) URL");
+        const mac = c.resolve(b.companion);
+        const m = await c.browser(mac.id);
+        await m.ensure();
+        return Response.json({ ...m.requestLogin(b), companion: mac.id, name: mac.name }, { status: 201 });
+      },
+    ],
+    ["GET", /^\/api\/companions\/([^/]+)\/login-requests\/([^/]+)$/, async ({ params }) => (await c.browser(params[0]!)).login(params[1]!)],
+    [
+      "POST",
+      /^\/api\/companions\/exec$/,
+      async ({ req }) => {
+        const b = await body(req);
+        const command = typeof b.command === "string" ? b.command.trim() : "";
+        if (!command || command.length > MAX_COMMAND) throw new HttpError(400, `command must be 1 to ${MAX_COMMAND} characters`);
+        const timeout = b.timeoutSec === undefined ? DEFAULT_TIMEOUT_SEC : Number(b.timeoutSec);
+        if (!Number.isFinite(timeout) || timeout < 1 || timeout > MAX_TIMEOUT_SEC) throw new HttpError(400, `timeoutSec must be 1 to ${MAX_TIMEOUT_SEC}`);
+        const mac = c.resolve(b.companion);
+        const cwd = typeof b.cwd === "string" && b.cwd ? b.cwd : undefined;
+        const stdin = typeof b.stdin === "string" ? Buffer.from(b.stdin, "base64") : undefined;
+        if (stdin && stdin.byteLength > MAX_STDIN) throw new HttpError(413, `the input of a command is ${MAX_STDIN / 1024 / 1024} MB at most`);
+        const res = exec(c, mac.id, { command, ...(cwd ? { cwd } : {}), timeoutSec: timeout }, stdin);
+        audit(`${mac.name}: ${programName(command)}`);
+        return res;
+      },
+    ],
+  ];
+}
+
+/** One JSON object per line as the command writes: `{out}`, `{err}` in base64, then `{code}` or `{error}`. Hanging up stops it. */
+function exec(c: Companions, id: string, spec: { command: string; cwd?: string; timeoutSec: number }, stdin?: Uint8Array): Response {
+  let channel: Channel | undefined;
+  const encoder = new TextEncoder();
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  let done = false;
+  let paused = false;
+  const line = (o: Record<string, unknown>) => {
+    if (done) return;
+    controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
+    if (paused || (controller.desiredSize ?? 1) > 0) return;
+    paused = true;
+    channel?.pause(true);
+  };
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      start: (k) => void (controller = k),
+      pull: () => {
+        if (!paused) return;
+        paused = false;
+        channel?.pause(false);
+      },
+      cancel: () => {
+        done = true;
+        channel?.close();
+      },
+    },
+    new ByteLengthQueuingStrategy({ highWaterMark: HIGH_WATER }),
+  );
+  channel = c.open(
+    id,
+    { kind: "exec", ...spec, ...(stdin ? { stdin: true } : {}) },
+    {
+      onData: (data, which) => {
+        line({ [which === STDERR ? "err" : "out"]: Buffer.from(data).toString("base64") });
+      },
+      onClose: (end) => {
+        line(end.error ? { error: end.error } : { code: end.code ?? 1 });
+        if (done) return;
+        done = true;
+        controller.close();
+      },
+    },
+  );
+  if (stdin) void feed(channel, stdin, () => done);
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson" } });
+}
+
+async function feed(channel: Channel, input: Uint8Array, ended: () => boolean) {
+  for (let i = 0; i < input.byteLength && !ended(); i += STDIN_CHUNK) {
+    while (channel.buffered > HIGH_WATER && !ended()) await Bun.sleep(20);
+    channel.write(input.subarray(i, i + STDIN_CHUNK));
+  }
+  channel.write(new Uint8Array(0));
+}

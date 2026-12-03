@@ -324,6 +324,50 @@ ${schema}`
   }`;
 }
 
+/** The owner's other computers, as the bots that have a shell here reach them. */
+export interface MacAccess {
+  /** Prefix of the `mac-*` commands. */
+  cli: string;
+  list(): { name: string; access: { browser: boolean; commands: boolean } }[];
+}
+
+/**
+ * For the bots that have a shell: the `mac-*` commands run through it, so an `ask` bot shows its card for each one.
+ * Nothing is said of a computer on which the user turned nothing on for the bots.
+ */
+export function macSection({ cli, list }: MacAccess): string {
+  const macs = list().filter((m) => m.access.browser || m.access.commands);
+  if (!macs.length) return "";
+  const named = macs.map((m) => `- "${m.name}": ${[m.access.commands && "commands and files", m.access.browser && "its browser"].filter(Boolean).join(", ")}`).join("\n");
+  const commands = macs.some((m) => m.access.commands)
+    ? `
+- Run a command there: \`${cli} mac-exec -- '<shell command>'\` (\`--cwd ~/some/folder\`, \`--timeout <seconds>\`, 10 min by
+  default). Its output and its exit code come back as if it ran here; put the whole command line in single quotes.
+- Files there: read with \`mac-exec -- 'cat ~/notes/todo.md'\`, write by piping:
+  \`${cli} mac-exec --stdin -- 'cat > ~/notes/todo.md' < local-file\`. Copy one here the same way (\`> local-file\`).
+  It is macOS: BSD tools, \`open\`, \`osascript\`, Homebrew paths.`
+    : "";
+  const browser = macs.some((m) => m.access.browser)
+    ? `
+- Chrome there: \`${cli} mac-browser\` starts it and prints a DevTools endpoint of this machine. Drive it like the shared
+  browser: \`playwright-cli attach --cdp=<endpoint> -s=mac\`, or Playwright \`chromium.connectOverCDP\` then
+  \`browser.contexts()[0]\`, in your own tab. It is a window of its own on the user's screen, not their everyday Chrome.
+  Same rules as any browser of the user: never type a password or a code (run
+  \`${cli} mac-login-needed --site "<site>" --url "<login page>"\` and wait), never read cookies or tokens, and nothing is
+  sent, published or bought without their explicit yes.`
+    : "";
+  return `## The user's computers
+
+Your shell runs on the gateway's machine. When the user speaks of their Mac, or of a project, an app or a file that lives
+there, work on it with these commands:
+${named}
+
+With several computers, add \`--mac "<name>"\`. \`${cli} mac-status\` says which are online; one that is asleep is offline:
+say so instead of doing the work here.${commands}${browser}
+- It is the user's own machine, in use while you work: never delete or overwrite what they did not ask you to, install
+  nothing and change no setting without their yes.`;
+}
+
 /** Bots with a shell share the user's logged-in browser; the user does every login himself from the app. */
 export function browserSection({ cli, endpoint, profileDir, lightpanda }: BrowserAccess): string {
   return `## Shared browser (sites where the user is logged in)
@@ -354,7 +398,7 @@ app (Browser screen): their sessions (LinkedIn, etc.) stay there. Use it for sit
 }
 
 /** `userLanguage`: the user's preferred language in English ("French"), when an app has said it. */
-export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string): string {
+export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess): string {
   const parts = [config.instructions.trim(), languageRule(config.language, userLanguage), SPEED_RULE];
   if (externalWorkdir) {
     parts.push(`## Working directory\n\nYour working directory is \`${externalWorkdir}\`: read and change the files there, with absolute paths.`);
@@ -362,6 +406,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   parts.push(memorySection(memory));
   if (data) parts.push(dataSection(config.permissionPolicy, data, schema));
   if (browser && config.permissionPolicy === "auto") parts.push(browserSection(browser));
+  if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
   if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
   parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, VOICE_RULE);
@@ -387,6 +432,7 @@ export interface Workspace {
   instructionsPath: string;
   data?: DataPaths;
   browser?: BrowserAccess;
+  macs?: MacAccess;
   /** The agent runs as the profile's Linux user: its folder must be writable by it. */
   shared?: boolean;
 }
@@ -402,7 +448,7 @@ export async function prepareWorkspace(ws: Workspace, config: BotConfig, memory 
   mkdirSync(dirname(ws.instructionsPath), { recursive: true });
   const external = config.workdir && config.workdir !== ws.botDir ? config.workdir : undefined;
   const schema = ws.data && config.permissionPolicy === "auto" ? schemaSummary(ws.data.db) : "";
-  await Bun.write(ws.instructionsPath, effectiveInstructions(config, external, memory, ws.data, ws.browser, schema, userLanguage));
+  await Bun.write(ws.instructionsPath, effectiveInstructions(config, external, memory, ws.data, ws.browser, schema, userLanguage, ws.macs));
   const target = relative(ws.botDir, ws.instructionsPath);
   for (const f of INSTRUCTION_FILES) {
     const link = join(ws.botDir, f);

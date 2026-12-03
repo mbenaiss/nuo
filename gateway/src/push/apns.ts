@@ -12,7 +12,8 @@ export type PushDestination =
   | { kind: "task"; id: string; botId: string; runId?: string }
   | { kind: "reminder"; id: string }
   | { kind: "booking"; id: string }
-  | { kind: "browser" }
+  /** `id`: the computer whose browser it is, the gateway's own without it. */
+  | { kind: "browser"; id?: string }
   | { kind: "settings" }
   | { kind: "link"; url: string }
   | { kind: "home" };

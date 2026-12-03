@@ -35,6 +35,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   history, and dashboards built from SQL.
 - **Scheduled tasks.** Prompts and commands that run on a schedule and report back.
 - **Shared browser.** A persistent Chrome on the server that your agents drive and you watch live from the app.
+- **Your Mac too.** Link a Mac to the gateway and its browser, a terminal and its commands are there for you and your
+  bots, from the iPhone as well; the gateway stays on its server ([how](docs/companion.md)).
 - **Health and workouts.** Bots read Apple Health on the iPhone at the moment of the question and put structured
   sessions on the Apple Watch.
 - **Profiles.** A few friends can share one gateway, each isolated in their own profile and Linux user.
@@ -107,6 +109,7 @@ the code of your authenticator app. Step by step, and how to reach the gateway a
 | [Server install](docs/install.md) | one-line install, network, push, upgrade, backup, move, uninstall |
 | [Install with an agent](docs/install-with-an-agent.md) | a prompt for a coding agent that installs Nuo for you |
 | [Private overlay](docs/private-overlay.md) | keep your own bots, tools and collections out of the repository |
+| [Using your Mac](docs/companion.md) | link a Mac: its browser, a terminal and commands from Nuo |
 | [Security model](docs/security.md) | threat model and the layers that answer it |
 | [Profiles](docs/profiles.md) | sharing a gateway with friends |
 | [Development](docs/development.md) | building the apps, demo mode, a gateway from your checkout |

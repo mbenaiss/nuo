@@ -256,6 +256,10 @@ struct MainView: View {
         .fullScreenCover(isPresented: $workspace.showsBrowser) {
             BrowserScreen { workspace.showsBrowser = false }
         }
+        .fullScreenCover(isPresented: $workspace.showsTerminal) {
+            // The root's lock is drawn under a full-screen cover.
+            TerminalScreen { workspace.showsTerminal = false }.appLock()
+        }
         .fullScreenCover(isPresented: $workspace.showsMuscu) {
             MuscuScreen { workspace.showsMuscu = false }
         }
@@ -356,6 +360,8 @@ enum DemoDirector {
         case "editor": router.editor = EditorTarget(botId: "voyages")
         case "coacheditor": router.editor = EditorTarget(botId: "coach")
         case "settings": router.path = [.settings]
+        case "browser": WorkspaceRouter.shared.showsBrowser = true
+        case "terminal": WorkspaceRouter.shared.showsTerminal = true
         case "newbot": router.showsNewBot = true
         default: break
         }

@@ -37,6 +37,12 @@ struct AlertTests {
         #expect(NotificationDestination(AlertDestination(kind: "conversation")) == .home)
     }
 
+    @Test func aSignInNeededOnAComputerOpensThatComputersBrowser() {
+        #expect(NotificationDestination(AlertDestination(kind: "browser")) == .browser(computer: nil))
+        let push: [AnyHashable: Any] = ["destination": ["kind": "browser", "id": "mac-julie"]]
+        #expect(NotificationDestination(userInfo: push, category: "") == .browser(computer: "mac-julie"))
+    }
+
     @Test func aCommandFailurePushOpensItsRun() {
         let info: [AnyHashable: Any] = [
             "destination": ["kind": "task", "id": "task-gcp-billing", "botId": "bot-infra", "runId": "run-20261113-0745"],

@@ -14,7 +14,9 @@ export interface SocketData {
   zone?: "local" | "lan" | "internet";
   ip?: string;
   /** Set on sockets that are not the event stream (the browser live view): no broadcasts, but revoked like the rest. */
-  channel?: "browser";
+  channel?: "browser" | "terminal" | "companion";
+  /** The computer a `browser` or `companion` socket is about, the session of a `terminal` one. */
+  subject?: string;
   /** Last `presence` the app sent; unknown for older apps, which never silence the other devices. */
   active?: boolean;
   /** The Accept-Language of the upgrade request: what the gateway answers this socket in (src/i18n/language.ts). */

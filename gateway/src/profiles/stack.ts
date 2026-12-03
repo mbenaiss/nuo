@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
+import { hostname } from "node:os";
 import { join } from "node:path";
 import { moveClaudeProject } from "../agents/claude";
 import { forcedLanguages, t } from "../i18n/language";
@@ -11,6 +12,8 @@ import { ToolCatalog } from "../bots/catalog";
 import { BotService } from "../bots/service";
 import { BrowserManager, type BrowserOptions } from "../browser/manager";
 import { PROFILE_BROWSER_DIR, writeAgentGatewayEnv } from "../browser/profile";
+import { Companions, type CompanionOptions } from "../companion/service";
+import { Terminals } from "../companion/terminals";
 import { createCalendarServices, type CalendarOptions, type CalendarServices } from "../calendar/service";
 import { createDataServices, type DataOptions, type DataServices } from "../data/service";
 import { DeviceBridge, type BridgeOptions } from "../device/bridge";
@@ -60,6 +63,8 @@ export interface StackOptions {
   calendar?: CalendarOptions;
   /** The owner's browser always exists; another profile gets its own only with these (run as its Linux user). */
   browser?: BrowserOptions;
+  /** Owner only: their other computers and the terminals of the app. */
+  companions?: CompanionOptions;
   /** Who runs this profile's agent processes and command tasks. */
   host?: AgentHost;
   commandSpawner?: CommandSpawner;
@@ -104,6 +109,9 @@ export class ProfileStack {
   readonly data: DataServices;
   readonly calendar: CalendarServices;
   readonly browser?: BrowserManager;
+  readonly companions?: Companions;
+  readonly terminals?: Terminals;
+  readonly terminalsRemote: boolean;
   readonly google?: GoogleAccounts;
   readonly gogDrafts?: GogDrafts;
   readonly device: DeviceBridge;
@@ -147,7 +155,36 @@ export class ProfileStack {
       : this.owner
         ? { cli: `bun run ${layout.nuo}/app/src/cli.ts`, endpoint: this.browser.endpoint, profileDir: join(layout.browser, "profile"), ...lightpanda }
         : { cli: "nuo-browser", endpoint: this.browser.endpoint, profileDir: join(layout.agentHome, PROFILE_BROWSER_DIR, "profile"), ...lightpanda };
-    this.bots = new BotService(this.store, this.catalog, this.agents, layout, !this.owner, browserAccess);
+    if (this.owner) {
+      this.companions = new Companions(
+        {
+          db: this.store.db,
+          audit: (type, ok, info) => this.auth.event(type, ok, info),
+          paired: (name) => {
+            const lang = this.store.uiLanguage();
+            this.alert(t("companion.pairedTitle", {}, lang), t("companion.paired", { name }, lang));
+          },
+          loginNeeded: (mac) => (r) => {
+            const lang = this.store.uiLanguage();
+            const title = t("browser.loginNeeded", { site: r.site }, lang);
+            const body = t("companion.loginNeededBody", { name: mac.name }, lang);
+            this.hub.broadcast({ type: "notification", title, body, ...(r.botId ? { botId: r.botId } : {}) });
+            const destination = { kind: "browser", id: mac.id } as const;
+            for (const dev of this.store.devices()) void this.pusher.send(dev, { title, body, category: "nuo.browser", url: "nuo://browser", destination }).catch(() => {});
+          },
+          changed: () => void this.bots.refreshInstructions(),
+        },
+        o.companions,
+      );
+      this.terminals = new Terminals(this.companions, () => hostname().split(".")[0]!, {
+        command: o.companions?.shell,
+        deviceExists: (id) => this.store.devices().some((d) => d.id === id),
+      });
+    }
+    this.terminalsRemote = o.companions?.terminalsRemote ?? false;
+    const companions = this.companions;
+    const macs = companions ? { cli: `bun run ${layout.nuo}/app/src/cli.ts`, list: () => companions.list() } : undefined;
+    this.bots = new BotService(this.store, this.catalog, this.agents, layout, !this.owner, browserAccess, macs);
     if (this.owner) {
       this.bots.seed(join(layout.config, "bots.seed.json"));
       this.bots.migrateFolders((from, to) => moveClaudeProject(from, to, o.claudeConfigDir));
@@ -169,6 +206,7 @@ export class ProfileStack {
       profileId: this.id,
       nonces: o.nonces,
       relayRevoked: (deviceId) => void this.runner.cancelRelay(deviceId),
+      deviceRevoked: (deviceId) => this.terminals?.killDevice(deviceId),
     });
     this.runner.onRelayRefused = (origin, tool, conversationId) =>
       this.auth.event("relay_refused", false, {
@@ -249,6 +287,7 @@ export class ProfileStack {
     this.data.start();
     this.scan.start();
     this.browser?.start();
+    this.terminals?.start();
   }
 
   /** See Runner.noteInterrupted: before any profile starts stopping. */
@@ -259,6 +298,8 @@ export class ProfileStack {
   async stop() {
     this.runner.noteInterrupted();
     this.browser?.close();
+    this.terminals?.close();
+    this.companions?.close();
     // The owner's browser is a systemd unit that outlives the gateway; a profile's is a child of the gateway.
     if (!this.owner) await this.browser?.stop();
     await this.scheduler.stop();

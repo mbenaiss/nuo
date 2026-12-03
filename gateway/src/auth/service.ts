@@ -19,7 +19,7 @@ export const RELAY_PROMPTS_PER_HOUR = 30;
 /** Conversations a device's relay may open per hour. */
 export const RELAY_CONVERSATIONS_PER_HOUR = 20;
 /** Step-up reasons a step-up must be taken for, by name: one taken for anything else does not do. */
-export const BOUND_STEP_UP_REASONS: ReadonlySet<string> = new Set(["relay"]);
+export const BOUND_STEP_UP_REASONS: ReadonlySet<string> = new Set(["relay", "computers", "terminal"]);
 const NONCE_TTL_MS = 2 * 60 * 1000;
 const MAX_NONCES = 500;
 export const FAIL_WINDOW_MS = 15 * 60 * 1000;
@@ -57,7 +57,13 @@ export type AuthEventType =
   | "hook_create"
   | "hook_revoke"
   | "hook_call"
-  | "mail_wake";
+  | "mail_wake"
+  | "companion_pair"
+  | "companion_connect"
+  | "companion_access"
+  | "companion_remove"
+  | "companion_exec"
+  | "terminal_open";
 
 export interface AuthDevice {
   id: string;
@@ -154,6 +160,7 @@ export interface AuthOptions {
   now?: () => number;
   /** A device's relay access ended (key revoked or replaced, device revoked): its relay turns stop. */
   relayRevoked?: (deviceId: string) => void;
+  deviceRevoked?: (deviceId: string) => void;
 }
 
 type Row = Record<string, any>;
@@ -436,7 +443,7 @@ export class AuthService {
     return true;
   }
 
-  private takeNonce(nonce: unknown): boolean {
+  takeNonce(nonce: unknown): boolean {
     if (typeof nonce !== "string") return false;
     const exp = this.nonces.get(nonce);
     this.nonces.delete(nonce);
@@ -583,6 +590,7 @@ export class AuthService {
     this.db.query("DELETE FROM devices WHERE id = ?").run(id);
     this.touched.delete(id);
     this.opts.relayRevoked?.(id);
+    this.opts.deviceRevoked?.(id);
     this.event("revoke", true, { ip: by.ip, deviceId: id, deviceName: device.name, detail: by.via ?? (by.ctx ? `by ${by.ctx.deviceName}` : undefined) });
     return true;
   }

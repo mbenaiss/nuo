@@ -6,7 +6,7 @@ import type { AgentDirectory } from "../runner/runtimes";
 import type { Store } from "../store/store";
 import type { ToolCatalog } from "./catalog";
 import { validateCommands } from "./commands";
-import { prepareWorkspace, type BrowserAccess, type Workspace } from "./instructions";
+import { prepareWorkspace, type BrowserAccess, type MacAccess, type Workspace } from "./instructions";
 import { MemoryStore } from "./memory";
 import { languageName, t } from "../i18n/language";
 import { isToolRuleKey, TOOL_RULES_MAX, toolRuleError, validateToolRules } from "./tool-rules";
@@ -35,6 +35,7 @@ export class BotService {
     /** Profiles other than the owner: agents run as another Linux user, without the owner's data paths or folders. */
     private restricted = false,
     private browser?: BrowserAccess,
+    private macs?: MacAccess,
   ) {
     this.memory = new MemoryStore(layout.memory);
   }
@@ -56,6 +57,7 @@ export class BotService {
       instructionsPath: join(this.layout.instructions, `${slug}.md`),
       ...(data ? { data } : {}),
       ...(this.browser ? { browser: this.browser } : {}),
+      ...(this.macs ? { macs: this.macs } : {}),
       ...(this.restricted ? { shared: true } : {}),
     };
   }

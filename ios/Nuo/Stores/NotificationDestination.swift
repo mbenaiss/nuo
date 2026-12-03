@@ -15,7 +15,8 @@ enum NotificationDestination: Equatable, Sendable {
     /// A Mac meeting prompt: the calendar event it is about, or the Réunions screen.
     case meeting(eventId: String?)
     case bookings
-    case browser
+    /// `computer`: whose browser, the gateway's own without it.
+    case browser(computer: String?)
     case settings
     case link(URL)
     case home
@@ -50,7 +51,7 @@ enum NotificationDestination: Equatable, Sendable {
         case "reminder": return id.map { .reminder(id: $0) }
         case "event": return id.map { .event(id: $0) }
         case "booking": return .bookings
-        case "browser": return .browser
+        case "browser": return .browser(computer: id)
         case "settings": return .settings
         case "link": return (d["url"] as? String).flatMap(nuoURL).map { .link($0) }
         case "home": return .home

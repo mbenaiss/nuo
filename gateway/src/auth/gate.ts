@@ -18,6 +18,8 @@ export function bodyLimit(method: string, path: string): number {
   if (path === "/api/transcriptions") return 64 * MB;
   // A file the bot hands to a folder of the Mac travels base64 (see MAX_MAC_FILE_BYTES).
   if (path === "/api/device/tools/mac_file_write") return 48 * MB;
+  // What a bot pipes into a command of a paired computer travels base64 (see MAX_STDIN).
+  if (path === "/api/companions/exec") return 12 * MB;
   if (/^\/api\/data\/collections\/[^/]+\/rows\/[^/]+\/files\/[^/]+$/.test(path)) return 50 * MB;
   if (/^\/api\/bots\/[^/]+\/(memory|draft)$/.test(path)) return 1 * MB;
   if (path.startsWith("/api/data/")) return 2 * MB;

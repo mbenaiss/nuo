@@ -298,6 +298,7 @@ export async function startTestApp(
     networkInfo?: NetworkInfo;
     calendar?: CalendarOptions;
     browser?: BrowserOptions;
+    companions?: AppOptions["companions"];
     profileExecution?: AppOptions["profileExecution"];
     pairMinMs?: number;
     google?: GoogleOAuthOptions;
@@ -354,6 +355,7 @@ export async function startTestApp(
     calendar: opts.calendar ?? { gogRunner: null },
     // Port 1 never answers: no test reaches a real browser or systemd unless it brings a fake one.
     browser: opts.browser ?? { cdpPort: 1, systemctl: async () => {} },
+    companions: opts.companions,
     google: opts.google,
     device: opts.device,
     secrets: opts.secrets,

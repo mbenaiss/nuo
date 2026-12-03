@@ -23,6 +23,7 @@ import { secretsOptionsFromEnv } from "./secrets/store";
 import { trackerFromEnv } from "./scan/tracking";
 import { wakeOptionsFromEnv } from "./hooks/public";
 import { legacyAppPrefix } from "./compat/app-names";
+import { companionOptionsFromEnv } from "./companion/service";
 import { launcherBrowser, PROFILE_BROWSER_DIR, profileCdpPort, userUid } from "./browser/profile";
 
 const browserEnv = browserOptionsFromEnv();
@@ -78,6 +79,7 @@ const app = createApp({
   runner: { maxSessions: Number(process.env.NUO_MAX_SESSIONS) || 3 },
   calendar: calendarOptionsFromEnv(),
   browser: browserEnv,
+  companions: companionOptionsFromEnv(),
   google: googleOAuthOptionsFromEnv(),
   secrets: secretsOptionsFromEnv(process.env, join(layout.config, "env")),
   scan: { tracker: trackerFromEnv(process.env, fetch, () => parcelBrowser.ensure()), products: { inciApiKey: process.env.NUO_INCIAPI_KEY || undefined } },
