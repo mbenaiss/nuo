@@ -260,6 +260,9 @@ struct MainView: View {
             // The root's lock is drawn under a full-screen cover.
             TerminalScreen { workspace.showsTerminal = false }.appLock()
         }
+        .fullScreenCover(isPresented: $workspace.showsCode) {
+            CodeScreen { workspace.showsCode = false }.appLock()
+        }
         .fullScreenCover(isPresented: $workspace.showsMuscu) {
             MuscuScreen { workspace.showsMuscu = false }
         }
@@ -362,6 +365,8 @@ enum DemoDirector {
         case "settings": router.path = [.settings]
         case "browser": WorkspaceRouter.shared.showsBrowser = true
         case "terminal": WorkspaceRouter.shared.showsTerminal = true
+        case "code": WorkspaceRouter.shared.showCode(nil)
+        case "worktree": WorkspaceRouter.shared.showCode(DemoCode.task)
         case "newbot": router.showsNewBot = true
         default: break
         }

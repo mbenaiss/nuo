@@ -22,6 +22,8 @@ import { calendarRoutes } from "../calendar/routes";
 import { requestHost } from "../calendar/public";
 import type { CalendarServices } from "../calendar/service";
 import type { BrowserManager } from "../browser/manager";
+import { codeRoutes } from "../code/routes";
+import type { CodeProjects } from "../code/service";
 import type { CompanionLink } from "../companion/link";
 import { companionLocalRoutes, companionRoutes } from "../companion/routes";
 import type { Companions } from "../companion/service";
@@ -79,6 +81,7 @@ export interface ProfileDeps {
   browser?: BrowserManager;
   /** Owner only: their other computers, and the terminals of the app. */
   companions?: Companions;
+  code?: CodeProjects;
   terminals?: Terminals;
   terminalsRemote?: boolean;
   google?: GoogleAccounts;
@@ -528,6 +531,12 @@ function profileApi(d: ProfileDeps) {
   const audit: AuthService["event"] = (type, ok, info) => d.auth.event(type, ok, info);
   const companionApi = d.companions && d.terminals ? companionRoutes(d.companions, d.terminals, d.terminalsRemote ?? false, audit) : undefined;
   const companionLocalApi = d.companions ? companionLocalRoutes(d.companions, (detail) => audit("companion_exec", true, { detail })) : undefined;
+  const codeApi = d.code
+    ? codeRoutes(d.code, (id) => {
+        const c = d.store.conversation(id);
+        return c && publicConversation(c);
+      })
+    : undefined;
   const googleApi = d.google ? googleRoutes(d.google, d.gogDrafts) : undefined;
   /** A goal turn holds the call until the user confirms what acts on other people or loses data (src/runner/goal.ts). */
   const goalGuard: GoalGuard = async (req, name, input, draft) => {
@@ -548,7 +557,7 @@ function profileApi(d: ProfileDeps) {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
   };
-  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -587,6 +596,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
   const COMPANIONS_PATH = /^\/api\/(companions|terminals)(\/|$)/;
+  const CODE_PATH = /^\/api\/code\//;
   const TERMINAL_SOCKET = /^\/api\/terminals\/([^/]+)\/ws$/;
   const viewers = new WeakMap<ServerWebSocket<SocketData>, BrowserViewer>();
   const links = new WeakMap<ServerWebSocket<SocketData>, CompanionLink>();
@@ -769,6 +779,12 @@ export function startServer(s: ServerDeps): Server<SocketData> {
     if (a.companionApi && COMPANIONS_PATH.test(path)) {
       if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
       return { res: (await dispatch(a.companionApi, path, req.method, { req, url, device, ip: origin.ip, zone: origin.zone })) ?? fail(404, "not found"), ...ids };
+    }
+    if (a.codeApi && CODE_PATH.test(path)) {
+      if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
+      // Creating a worktree fetches and checks out the project first.
+      server.timeout(req, 0);
+      return { res: (await dispatch(a.codeApi, path, req.method, { req, url })) ?? fail(404, "not found"), ...ids };
     }
     const mac = BROWSER_PATH.test(path) ? url.searchParams.get("companion") : null;
     if (mac && a.d.companions) {

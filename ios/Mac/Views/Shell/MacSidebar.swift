@@ -138,6 +138,13 @@ struct MacSidebar: View {
                 .help("The gateway's browser, where you sign in to the sites your agents use")
                 if session.ownsComputers {
                     Button {
+                        openWindow(id: MacWindow.code)
+                    } label: {
+                        Label("Code", systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Your git projects: worktrees, changes, pull requests")
+                    Button {
                         openWindow(id: MacWindow.terminal)
                     } label: {
                         Label("Terminal", systemImage: "terminal")

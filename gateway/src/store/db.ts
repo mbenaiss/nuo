@@ -227,6 +227,19 @@ export const MIGRATIONS: Migration[] = [
     last_seen_at TEXT
   );
   `,
+  // Git projects on the gateway's machine or on a companion, and the worktree a conversation works in (src/code/).
+  `
+  CREATE TABLE code_projects (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    path TEXT NOT NULL,
+    target TEXT NOT NULL,
+    preview TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (path, target)
+  );
+  ALTER TABLE conversations ADD COLUMN worktree TEXT;
+  `,
 ];
 
 export function openDb(dataDir: string): Database {

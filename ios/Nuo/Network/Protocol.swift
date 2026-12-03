@@ -481,12 +481,22 @@ struct Conversation: Codable, Hashable, Sendable, Identifiable {
     var model: String?
     var effort: String?
     var context: ContextUsage?
+    /// The git worktree the bot works in; its own folder when nil.
+    var worktree: ConversationWorktree?
     /// The turn running right now (conversation endpoints only).
     var activeTurn: ActiveTurn?
     /// The running turn in full (`GET /api/conversations/:id` only).
     var turn: TurnSnapshot?
     let createdAt: Date
     var updatedAt: Date
+}
+
+/// The git worktree a conversation works in, among those of a `CodeProject`.
+struct ConversationWorktree: Codable, Hashable, Sendable {
+    var projectId: String
+    var path: String
+
+    var folder: String { URL(filePath: path).lastPathComponent }
 }
 
 /// A conversation found by its title or by what was said in it (`GET /api/conversations/search`).

@@ -21,6 +21,7 @@ struct ChatPane: View {
     @State private var showsContext = false
     @State private var showsSubagents = false
     @State private var showsModels = false
+    @State private var showsWorktrees = false
     @State private var dropTargeted = false
     /// The composer is an AppKit text view, outside the SwiftUI focus system: it reports and takes focus through this.
     @State private var composerFocused = false
@@ -171,6 +172,7 @@ struct ChatPane: View {
         var parts = [store.brainLabel]
         if store.modelInfo?.efforts?.isEmpty == false { parts.append(Effort.label(store.effort)) }
         if store.useDraft { parts.append(String(localized: "Draft")) }
+        if let worktree = store.conversation?.worktree { parts.append(worktree.folder) }
         return parts.joined(separator: " · ")
     }
 
@@ -375,6 +377,15 @@ struct ChatPane: View {
                 }
             Button { openWindow(id: MacWindow.browser) } label: { Label("Browser", systemImage: "safari") }
                 .help("The browser where this bot uses your signed-in sites")
+            if session.ownsComputers {
+                if let worktree = store.conversation?.worktree {
+                    Button { WorkspaceRouter.shared.showCode(worktree) } label: { Label("Changes", systemImage: "plus.forwardslash.minus") }
+                        .help("Changes in \(worktree.folder)")
+                }
+                Button { showsWorktrees = true } label: { Label("Work in a Project", systemImage: "arrow.triangle.branch") }
+                    .help("Choose the project and the worktree this bot works in")
+                    .sheet(isPresented: $showsWorktrees) { WorktreePicker(store: store) }
+            }
             if let onNewConversation {
                 Button(action: onNewConversation) { Label("New Conversation", systemImage: "square.and.pencil") }
                     .help("New conversation (⌘N)")

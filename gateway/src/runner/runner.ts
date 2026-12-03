@@ -31,6 +31,7 @@ import type {
   BotCommandAction,
   BotConfig,
   ContextUsage,
+  ConversationWorktree,
   Message,
   MessageTask,
   MessageWake,
@@ -74,6 +75,8 @@ export interface RunnerOptions {
   mask?: SecretMask;
   /** A real browser every bot gets, whatever its permissions: the lightpanda MCP server. */
   browserMcp?: McpServerSpec;
+  /** What the agent is told of the git worktree its conversation works in (src/code/). */
+  worktreeNote?: (at: ConversationWorktree | undefined) => string;
   /** Where the MCP servers' secrets go (src/runner/agent-env.ts); a private temporary folder when unset. */
   agentEnv?: { dir: string; shared?: boolean };
 }
@@ -486,7 +489,8 @@ export class Runner {
         files.push({ path, mime: a.mime, size: a.bytes.length });
       }
     }
-    const notes = filesNote(files) + folderNote(input.folder);
+    // A relay turn has none of the tools that could work there.
+    const notes = filesNote(files) + folderNote(input.folder) + (popts.relay ? "" : (this.opts.worktreeNote?.(conv.worktree) ?? ""));
     const note = untrusted ? neutralizeMentions(notes) : notes;
     const first = this.store.messageCount(conv.id) === 0;
     await this.applyBrainChoice(conv, input, first);

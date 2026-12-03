@@ -85,7 +85,7 @@ enum StepUpReason {
         switch reason {
         case "devices": String(localized: "Confirm to revoke a device.")
         case "finance": String(localized: "Confirm to change financial data.")
-        case "commands": String(localized: "Confirm to change a command task.")
+        case "commands": String(localized: "Confirm to change a command Nuo runs.")
         case "docs": String(localized: "Confirm to delete a document.")
         case "secrets": String(localized: "Confirm to turn on Face ID for this device's secrets.")
         case "bots": String(localized: "Confirm to give this bot full access.")

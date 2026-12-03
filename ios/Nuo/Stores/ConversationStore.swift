@@ -793,6 +793,13 @@ final class ConversationStore {
         return created.id
     }
 
+    /// From the next message on, the bot works in that worktree; nil gives it its own folder back.
+    func work(in worktree: ConversationWorktree?) async throws {
+        guard let api = session.api as? any NuoCodeAPI else { return }
+        let updated = try await api.attachWorktree(worktree, conversation: try await ensureConversation())
+        conversation?.worktree = updated.worktree
+    }
+
     private func submit(text: String, attachments: [Attachment], goal: Bool = false) {
         Haptics.send()
         dismissError()

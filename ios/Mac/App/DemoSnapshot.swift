@@ -5,7 +5,7 @@ import SwiftUI
 /// `-demo -demoSnapshot <name>` writes the main window to `<sandbox tmp>/<name>.png` after a few seconds.
 /// The window draws itself, so it needs no Screen Recording permission, but glass and vibrant text (sidebar) do not render.
 /// `-demoWindowSize 1280x800` resizes the main window first; an attached sheet is written as `<name>-sheet.png`;
-/// `-demoWindow settings|menubar|sidebar|terminal|meeting|meetingcard` snapshots the Settings window, the menu bar panel, the sidebar,
+/// `-demoWindow settings|menubar|sidebar|code|terminal|meeting|meetingcard` snapshots the Settings window, the menu bar panel, the sidebar,
 /// the meeting window (state from `-demoScreen`) or the meeting card of the « Réunions » list instead.
 enum DemoSnapshot {
     @MainActor private static var extraWindow: NSWindow?
@@ -32,6 +32,7 @@ enum DemoSnapshot {
             case "sidebar": showSidebar()
             case "chat": await showChat()
             case "terminal": showTerminal()
+            case "code": showCode()
             case "meeting": showMeeting()
             case "meetingcard": showMeetingCard()
             default: break
@@ -68,6 +69,17 @@ enum DemoSnapshot {
         let host = NSHostingController(rootView: TerminalScreen {}.environments(session: session, bots: BotsStore(session: session)).frame(width: 900, height: 600))
         let window = NSWindow(contentViewController: host)
         window.styleMask = [.titled]
+        window.makeKeyAndOrderFront(nil)
+        extraWindow = window
+    }
+
+    @MainActor private static func showCode() {
+        let session = SessionStore(demo: true)
+        let bots = BotsStore(session: session)
+        WorkspaceRouter.shared.codeWorktree = DemoCode.task
+        // Outside a scene the phase reads as background, where this screen follows nothing.
+        let host = NSHostingController(rootView: CodeScreen {}.environment(\.scenePhase, .active).environments(session: session, bots: bots).frame(width: 820, height: 760))
+        let window = NSWindow(contentViewController: host)
         window.makeKeyAndOrderFront(nil)
         extraWindow = window
     }
