@@ -114,6 +114,11 @@ interface Live {
   lastUsed: number;
   /** Started for a relay turn: everything it does, its unprompted work included, stays under the relay's limits. */
   relay?: RelayOrigin;
+  /**
+   * Its last prompt was untrusted, or background work an untrusted prompt started is still running: what it does
+   * unprompted is not the owner's request.
+   */
+  untrusted?: boolean;
 }
 
 /** Where a relay turn comes from: the device whose relay key passed it on, and the conversation the relay opened. */
@@ -162,7 +167,7 @@ export interface PromptOptions {
   /**
    * Text the owner did not type in the app (a share, the watch, a machine token, another bot): it cannot attach a
    * file by an `@path` mention nor run one of Claude Code's commands. Kept so in the transcript too, which a later
-   * turn may hand to another agent.
+   * turn may hand to another agent. The bot's `allow` tool rules do not count either: its cards are shown.
    */
   untrusted?: boolean;
   /**
@@ -175,6 +180,8 @@ export interface PromptOptions {
 const INTERRUPTED_KEY = "runner.interrupted";
 /** Relay turns the last shutdown cut, with where they came from: never started again as the app's. */
 const INTERRUPTED_RELAY_KEY = "runner.interruptedRelay";
+/** Those of `INTERRUPTED_KEY` that had untrusted work: started again as such. */
+const INTERRUPTED_UNTRUSTED_KEY = "runner.interruptedUntrusted";
 /** A relay session's native session, kept apart from the app's: neither ever resumes the other's. */
 export const relayNativeKey = (agent: string) => `${agent}:relay`;
 const RESUME_PROMPT =
@@ -198,7 +205,15 @@ interface ModelOverride {
 interface ActiveTurn {
   session?: AgentSession;
   cancelled: boolean;
+  /** Who the running prompt comes from, once sent; undefined for what the agent does unprompted (see `Live.untrusted`). */
+  untrusted?: boolean;
   abort?: () => void;
+}
+
+/** What a stop cuts in a conversation: the relay it came through, or whether it was started by an untrusted prompt. */
+interface CutTurn {
+  relay?: RelayOrigin;
+  untrusted: boolean;
 }
 
 interface CompactResult {
@@ -241,6 +256,8 @@ interface PendingPermission {
   options: PermissionOption[];
   /** Asked in a relay session: the only confirmations the relay may answer. */
   relay: boolean;
+  /** The card left the agent's own "always" out: an answer it did not offer is refused. */
+  onceOnly: boolean;
   /** The tool a relay confirmation is for, as the audit log names it. */
   tool?: string;
   /** What the card may remember for its tool, on which bot. */
@@ -315,6 +332,10 @@ export class Runner {
   private relayEpochs = new Map<string, number>();
   /** Relay prompts queued or running, per conversation: a shutdown notes them apart (`INTERRUPTED_RELAY_KEY`). */
   private relayPending = new Map<string, { origin: RelayOrigin; n: number }>();
+  /** Untrusted prompts queued or running, per conversation. */
+  private untrustedPending = new Map<string, number>();
+  /** Conversations whose current turn started untrusted. */
+  private untrustedTurns = new Set<string>();
   /** Told of each tool refused to a relay session, for the audit log (set by the profile, which owns it). */
   onRelayRefused?: (origin: RelayOrigin, tool: string, conversationId: string) => void;
   private sweeper: ReturnType<typeof setInterval>;
@@ -330,8 +351,8 @@ export class Runner {
   private agentEnv: AgentEnv;
   private idleCompactTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private stopping = false;
-  /** What the coming stop cuts, with the relay origin of each, noted by `noteInterrupted` before anything stops. */
-  private cut?: Map<string, RelayOrigin | undefined>;
+  /** What the coming stop cuts, with the origin of each, noted by `noteInterrupted` before anything stops. */
+  private cut?: Map<string, CutTurn>;
   /** Background compactions running: not a turn of the user's, so never resumed after a restart. */
   private idleCompactions = new Map<string, ActiveTurn>();
   private nuoEnvFile?: string;
@@ -489,6 +510,12 @@ export class Runner {
 
     this.stopIdleCompaction(conv.id);
     const running = input.steer ? this.active.get(conv.id) : undefined;
+    // Before the text goes in: from then on, what this turn does may be what that text asked.
+    if (running && untrusted) {
+      running.untrusted = true;
+      const live = this.lives.get(conv.id);
+      if (live) live.untrusted = true;
+    }
     if (running?.session?.steer && !running.cancelled && (await running.session.steer(text + note, forAgent))) {
       return { messageId, done: Promise.resolve({ text: "", stopReason: "end_turn" }) };
     }
@@ -498,6 +525,7 @@ export class Runner {
     // A new request in this conversation, through the relay or the app: the previous refusal is answered by it.
     this.relayRefused.delete(conv.id);
     if (popts.relay) this.relayPending.set(conv.id, { origin: popts.relay, n: (this.relayPending.get(conv.id)?.n ?? 0) + 1 });
+    if (untrusted) this.untrustedPending.set(conv.id, (this.untrustedPending.get(conv.id) ?? 0) + 1);
     const prev = this.queues.get(conv.id) ?? Promise.resolve();
     let resolveDone!: (o: TurnOutcome) => void;
     const done = new Promise<TurnOutcome>((r) => (resolveDone = r));
@@ -510,6 +538,7 @@ export class Runner {
         }
         if (popts.scheduled) this.scheduled.add(conv.id);
         if (goal) this.goals.add(conv.id);
+        if (untrusted) this.untrustedTurns.add(conv.id);
         if (popts.relay) {
           this.relayTurns.set(conv.id, popts.relay);
           this.relayFacts.set(conv.id, { createdEvents: new Set(), approvals: [] });
@@ -519,6 +548,7 @@ export class Runner {
         } finally {
           this.scheduled.delete(conv.id);
           this.goals.delete(conv.id);
+          this.untrustedTurns.delete(conv.id);
           this.relayTurns.delete(conv.id);
           this.relayFacts.delete(conv.id);
         }
@@ -531,6 +561,11 @@ export class Runner {
         if (popts.relay) {
           const pending = this.relayPending.get(conv.id);
           if (pending && --pending.n <= 0) this.relayPending.delete(conv.id);
+        }
+        if (untrusted) {
+          const left = (this.untrustedPending.get(conv.id) ?? 0) - 1;
+          if (left > 0) this.untrustedPending.set(conv.id, left);
+          else this.untrustedPending.delete(conv.id);
         }
         const outcome = this.outcomes.get(conv.id) ?? { text: "", stopReason: "error" as const, error: t("runner.conversationNotFound", {}, this.store.uiLanguage()) };
         this.outcomes.delete(conv.id);
@@ -661,8 +696,9 @@ export class Runner {
   answerPermission(requestId: string, optionId: string, rule?: ToolRule): boolean {
     const p = this.permissions.get(requestId);
     if (!p) return false;
-    // A relay session was offered "once" answers only: an "always" from the app would leave no yes to count.
-    if (p.relay && !p.options.some((o) => o.id === optionId)) return false;
+    // A relay session was offered "once" answers only: an "always" from the app would leave no yes to count. An
+    // untrusted turn too: the agent would keep it for the next stranger's request in this session.
+    if (p.onceOnly && !p.options.some((o) => o.id === optionId)) return false;
     let chosen = optionId;
     if (rule) {
       if (p.relay || !p.remember?.rules.includes(rule)) return false;
@@ -698,11 +734,12 @@ export class Runner {
     this.cut ??= this.busy();
   }
 
-  private busy(): Map<string, RelayOrigin | undefined> {
+  private busy(): Map<string, CutTurn> {
     const relayOf = (id: string) => this.relayTurns.get(id) ?? this.relayPending.get(id)?.origin ?? this.lives.get(id)?.relay;
+    const untrusted = (id: string) => this.untrustedPending.has(id) || !!this.active.get(id)?.untrusted || !!this.lives.get(id)?.untrusted;
     const background = [...this.lives].filter(([, live]) => live.session.awaitsBackground).map(([id]) => id);
     const ids = [...new Set([...this.active.keys(), ...this.queues.keys(), ...background])].filter((id) => !this.idleCompactions.has(id));
-    return new Map(ids.map((id) => [id, relayOf(id)]));
+    return new Map(ids.map((id) => [id, { relay: relayOf(id), untrusted: untrusted(id) }]));
   }
 
   /**
@@ -717,10 +754,13 @@ export class Runner {
     for (const timer of this.idleCompactTimers.values()) clearTimeout(timer);
     this.idleCompactTimers.clear();
     const cut = new Map(this.cut);
-    for (const [id, origin] of this.busy()) if (!cut.has(id)) cut.set(id, origin);
-    const relayCut = [...cut].flatMap(([conversationId, origin]) => (origin ? [{ conversationId, origin }] : []));
-    const interrupted = [...cut].filter(([, origin]) => !origin).map(([id]) => id);
-    if (interrupted.length) this.store.setMeta(INTERRUPTED_KEY, JSON.stringify(interrupted));
+    for (const [id, turn] of this.busy()) if (!cut.has(id)) cut.set(id, turn);
+    const relayCut = [...cut].flatMap(([conversationId, { relay }]) => (relay ? [{ conversationId, origin: relay }] : []));
+    const interrupted = [...cut].filter(([, turn]) => !turn.relay);
+    if (interrupted.length) {
+      this.store.setMeta(INTERRUPTED_UNTRUSTED_KEY, JSON.stringify(interrupted.filter(([, turn]) => turn.untrusted).map(([id]) => id)));
+      this.store.setMeta(INTERRUPTED_KEY, JSON.stringify(interrupted.map(([id]) => id)));
+    }
     if (relayCut.length) this.store.setMeta(INTERRUPTED_RELAY_KEY, JSON.stringify(relayCut));
     const settled = Promise.allSettled([...this.queues.values()]);
     await Promise.all([...this.lives.keys()].map((id) => this.closeConversation(id)));
@@ -730,26 +770,30 @@ export class Runner {
 
   /**
    * Starts again the turns the last shutdown cut; returns their conversations. A relay turn is not started again: it
-   * would run as the app's, with the bot's own policy and tools. It waits for the unlocked iPhone instead.
+   * would run as the app's, with the bot's own policy and tools. It waits for the unlocked iPhone instead. An untrusted
+   * one stays untrusted.
    */
   resumeInterrupted(): string[] {
     this.closeInterruptedRelay();
-    const raw = this.store.getMeta(INTERRUPTED_KEY);
+    const untrusted = new Set(this.takeInterrupted(INTERRUPTED_UNTRUSTED_KEY));
+    const resumed = this.takeInterrupted(INTERRUPTED_KEY).filter((id) => !!this.store.conversation(id));
+    for (const id of resumed) {
+      this.recordNotice(id, { kind: "resumed", text: t("runner.resumed", {}, this.store.uiLanguage()) });
+      void this.prompt({ conversationId: id, text: this.languageHint(this.configFor(this.store.conversation(id)!)) + RESUME_PROMPT }, { silent: true, untrusted: untrusted.has(id) }).catch((e) => console.warn(`[runner] resume ${id}: ${(e as Error)?.message ?? e}`));
+    }
+    return resumed;
+  }
+
+  private takeInterrupted(key: string): string[] {
+    const raw = this.store.getMeta(key);
     if (!raw) return [];
-    this.store.setMeta(INTERRUPTED_KEY, "[]");
-    let ids: unknown;
+    this.store.setMeta(key, "[]");
     try {
-      ids = JSON.parse(raw);
+      const ids: unknown = JSON.parse(raw);
+      return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
     } catch {
       return [];
     }
-    if (!Array.isArray(ids)) return [];
-    const resumed = ids.filter((id): id is string => typeof id === "string" && !!this.store.conversation(id));
-    for (const id of resumed) {
-      this.recordNotice(id, { kind: "resumed", text: t("runner.resumed", {}, this.store.uiLanguage()) });
-      void this.prompt({ conversationId: id, text: this.languageHint(this.configFor(this.store.conversation(id)!)) + RESUME_PROMPT }, { silent: true }).catch((e) => console.warn(`[runner] resume ${id}: ${(e as Error)?.message ?? e}`));
-    }
-    return resumed;
   }
 
   private closeInterruptedRelay() {
@@ -1287,6 +1331,10 @@ export class Runner {
       // A relay session gets no transcript of the conversation's other turns: they may be the app's, with full access.
       if (!work && !relaySession) sent = this.handoffFor(conversationId, agent!, live.session.agentSessionId, conv.agentId, userMessageId) + text;
       this.setPhase(conversationId, messageId, "thinking");
+      if (!work) {
+        turn.untrusted = this.untrustedTurns.has(conversationId);
+        live.untrusted = turn.untrusted || (!!live.untrusted && !!live.session.awaitsBackground);
+      }
       const ask = (q: PermissionAsk) => this.askPermission(conversationId, q);
       const result = work ? await work.run(onEvent, ask) : await live.session.prompt(sent, attachments, onEvent, ask);
       live.lastUsed = Date.now();
@@ -1832,13 +1880,21 @@ export class Runner {
   }
 
   /**
+   * The running work was not asked by the owner in the app. Unprompted work has no prompt of its own: it is what its
+   * session was last asked.
+   */
+  private untrustedWork(conversationId: string): boolean {
+    return this.active.get(conversationId)?.untrusted ?? this.lives.get(conversationId)?.untrusted ?? false;
+  }
+
+  /**
    * The rule the user kept for this call's tool on the conversation's bot; none in a relay session, which keeps its
-   * whitelist, nor for a tool the agent did not name.
+   * whitelist, nor for a tool the agent did not name. An untrusted turn is held by the `block` ones only.
    */
   private toolRule(conversationId: string, tool: RelayToolCall | undefined): ToolRule | undefined {
     if (!tool || this.relaySession(conversationId)) return undefined;
     const conv = this.store.conversation(conversationId);
-    return ruleFor(conv ? this.configFor(conv)?.toolRules : undefined, tool);
+    return ruleFor(conv ? this.configFor(conv)?.toolRules : undefined, tool, this.untrustedWork(conversationId));
   }
 
   private askPermission(conversationId: string, ask: PermissionAsk): Promise<string> {
@@ -1863,14 +1919,20 @@ export class Runner {
     const tool: RelayToolCall | undefined = relay ? ask.tool : undefined;
     // In a relay session the yes is given for what the call adds, said in words, and counts once: no "always".
     const title = tool ? relayConfirmationTitle(tool, this.store.uiLanguage()) : ask.title;
-    const options = relay ? ask.options.filter((o) => o.kind === "allow_once" || o.kind === "reject_once") : ask.options;
+    const untrusted = this.untrustedWork(conversationId);
+    const options = relay
+      ? ask.options.filter((o) => o.kind === "allow_once" || o.kind === "reject_once")
+      : untrusted
+        ? ask.options.filter((o) => o.kind !== "allow_always")
+        : ask.options;
     if (relay && relay.conversationId !== conversationId) this.pushDelegatedConfirmation(conversationId, relay, title);
     const key = !relay && ask.tool ? toolRuleKey(ask.tool) : undefined;
     const botId = this.store.conversation(conversationId)?.botId;
     return this.waitForAnswer(conversationId, title, options, this.opts.permissionTimeoutMs, {
       relay: !!relay,
+      onceOnly: !!relay || untrusted,
       tool: tool?.name,
-      ...(key && botId && ask.tool ? { remember: { botId, key, rules: offeredRules(ask.tool) } } : {}),
+      ...(key && botId && ask.tool ? { remember: { botId, key, rules: offeredRules(ask.tool, untrusted) } } : {}),
       // The gateway lets that tool's call through once (`takeRelayApproval`).
       onAllowOnce: tool ? () => this.relayFacts.get(conversationId)?.approvals.push(tool.name) : undefined,
     });
@@ -1882,7 +1944,7 @@ export class Runner {
     title: string,
     options: PermissionOption[],
     timeoutMs: number,
-    o: { relay?: boolean; tool?: string; remember?: PendingPermission["remember"]; onAllowOnce?: () => void } = {},
+    o: { relay?: boolean; onceOnly?: boolean; tool?: string; remember?: PendingPermission["remember"]; onAllowOnce?: () => void } = {},
   ): Promise<string> {
     const requestId = newId();
     return new Promise((resolve) => {
@@ -1896,6 +1958,7 @@ export class Runner {
         title,
         options,
         relay: !!o.relay,
+        onceOnly: !!o.onceOnly,
         ...(o.tool ? { tool: o.tool } : {}),
         ...(o.remember ? { remember: o.remember } : {}),
         resolve: (id) => {

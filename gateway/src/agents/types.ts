@@ -61,7 +61,8 @@ export interface SessionOptions {
   onRelayRefusal?: (tool: string) => void;
   /**
    * The rule the user kept for a tool (BotConfig.toolRules), read at each request so a new one applies at once:
-   * `block` refuses whatever the policy, `allow` spares the question under `ask` only. Never given to a relay session.
+   * `block` refuses whatever the policy, `allow` spares the question under `ask` only, and never comes back for an
+   * untrusted turn. Never given to a relay session.
    */
   toolRule?: (tool: RelayToolCall) => ToolRule | undefined;
 }

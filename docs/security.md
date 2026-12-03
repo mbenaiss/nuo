@@ -63,7 +63,8 @@ by the `Host` header before the auth gate (and before the Google OAuth callback)
 - **Untrusted turns.** A webhook body and any mail that is not the owner's verified own run with `untrusted: true`:
   never a goal, no `@` file mention, no Claude Code command, the content wrapped between markers the bot is told to
   read as data, with the sender's own markers defused. The bot's policy still applies: an `ask` bot asks the user
-  before each sensitive action, and these turns cannot answer for him.
+  before each sensitive action, and these turns cannot answer for him. The tools always allowed on that bot get their
+  card here too ([Tool rules](#tool-rules)).
 - **Trust rule for mail.** Trusted (a goal turn) only when the From address is one of the owner's
   (`NUO_OWNER_EMAILS`, or a Google account connected to the profile), **and** Cloudflare's own
   `Authentication-Results` (authserv-id `mx.cloudflare.net`, the one stamped right under Email Routing's own `Received` line and closed by its `X-CF-*` headers, parsed per
@@ -155,6 +156,17 @@ From a permission card the user can keep, for one bot, « Toujours pour cet outi
 - `block` is checked before the policy and the goal mode: it refuses even on an `auto` bot or in a goal turn.
 - `allow` only spares the card under `ask`: it never widens a `readonly` bot, and the session decides again at each
   call, so a removed rule applies at once.
+- `allow` counts for the owner's requests only: the app's turns, scheduled tasks and verified mails. In a turn
+  started with `untrusted: true` (a webhook, an unverified mail, an extension or machine token's prompt, a question from
+  another bot) the card is shown as if no `allow` existed, while `block` still refuses. That card offers to remember a
+  `block` only, and leaves out the agent's own « always », which would hold for the next stranger's request in the same
+  session. The same goes for what such a turn leaves behind: the agent's follow-up once its background work ends, the
+  turn started again after a gateway restart, and the rest of an app turn an untrusted text was passed into (a goal turn
+  aside: it goes on without cards). The next turn the owner asks for gets its rules back.
+- Known limit: the agent's own « always », on a card without rules or with `block` only, is kept by the agent, which
+  then no longer asks the gateway. Given in a turn of the app, it also covers a later untrusted turn of that session.
+- Known limit: what an untrusted turn left running in the background cannot be told apart from the app's turn running
+  at the same time in that conversation: a tool it asks for then is decided by that turn's rules.
 - Sending, inviting and deleting through Nuo's own tools stay confirmed: the gateway never offers nor stores an
   `allow` for them, and ignores one for a `calendar_create` with attendees.
 - A call the agent does not name (a tool from an agent other than Claude whose title is not `mcp__server__name`) is
