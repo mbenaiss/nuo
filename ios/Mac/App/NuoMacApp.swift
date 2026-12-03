@@ -61,6 +61,13 @@ struct NuoMacApp: App {
         }
         .defaultSize(width: 1100, height: 820)
 
+        Window("Terminal", id: MacWindow.terminal) {
+            MacTerminalWindow()
+                .appLock()
+                .environments(session: session, bots: bots)
+        }
+        .defaultSize(width: 900, height: 600)
+
         Settings {
             MacSettingsView()
                 .appLock()
@@ -85,12 +92,14 @@ final class MacWindowRequests {
     private(set) var main = 0
     private(set) var settings = 0
     private(set) var browser = 0
+    private(set) var terminal = 0
 
     private init() {}
 
     func showMain() { main += 1 }
     func showSettings() { settings += 1 }
     func showBrowser() { browser += 1 }
+    func showTerminal() { terminal += 1 }
 }
 
 enum MacWindow {
@@ -98,6 +107,7 @@ enum MacWindow {
     static let chat = "chat"
     static let doc = "doc"
     static let browser = "browser"
+    static let terminal = "terminal"
     static let meeting = "meeting"
 }
 
@@ -108,6 +118,15 @@ struct MacBrowserWindow: View {
     var body: some View {
         BrowserScreen { dismissWindow(id: MacWindow.browser) }
             .frame(minWidth: 720, minHeight: 520)
+    }
+}
+
+struct MacTerminalWindow: View {
+    @Environment(\.dismissWindow) private var dismissWindow
+
+    var body: some View {
+        TerminalScreen { dismissWindow(id: MacWindow.terminal) }
+            .frame(minWidth: 560, minHeight: 320)
     }
 }
 
@@ -138,7 +157,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNU
         DictationModelStore.shared.downloadIfMissing()
         #if DEBUG
         // These snapshots host their view in their own window (settings too), so they need no main window, which macOS may not restore.
-        if ["menubar", "chat", "meeting", "meetingcard", "settings"].contains(DemoDirector.argument("-demoWindow")) { DemoSnapshot.scheduleIfRequested() }
+        if ["menubar", "chat", "terminal", "meeting", "meetingcard", "settings"].contains(DemoDirector.argument("-demoWindow")) { DemoSnapshot.scheduleIfRequested() }
         MeetingBenchmark.runIfRequested()
         DictationBenchmark.runOnce()
         #endif

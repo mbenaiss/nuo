@@ -126,7 +126,8 @@ enum NotificationRouter {
             #endif
         case .bookings:
             workspace.openBookings()
-        case .browser:
+        case let .browser(computer):
+            workspace.browserComputer = computer
             workspace.showsBrowser = true
         case .settings:
             workspace.tab = .bots

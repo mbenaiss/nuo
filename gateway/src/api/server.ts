@@ -22,6 +22,10 @@ import { calendarRoutes } from "../calendar/routes";
 import { requestHost } from "../calendar/public";
 import type { CalendarServices } from "../calendar/service";
 import type { BrowserManager } from "../browser/manager";
+import type { CompanionLink } from "../companion/link";
+import { companionLocalRoutes, companionRoutes } from "../companion/routes";
+import type { Companions } from "../companion/service";
+import type { Terminals, TerminalSink } from "../companion/terminals";
 import type { ProfileSet } from "../profiles/set";
 import { browserLocalRoutes, browserRoutes } from "../browser/routes";
 import { BrowserViewer } from "../browser/viewer";
@@ -73,6 +77,10 @@ export interface ProfileDeps {
   data?: DataServices;
   calendar?: CalendarServices;
   browser?: BrowserManager;
+  /** Owner only: their other computers, and the terminals of the app. */
+  companions?: Companions;
+  terminals?: Terminals;
+  terminalsRemote?: boolean;
   google?: GoogleAccounts;
   /** Owner only: drafts of the Google accounts only the host's gog holds, for the `::email` card. */
   gogDrafts?: GogDrafts;
@@ -517,6 +525,9 @@ function profileApi(d: ProfileDeps) {
   const calendarApi = d.calendar ? calendarRoutes(d.calendar) : undefined;
   const browserApi = d.browser ? browserRoutes(d.browser) : undefined;
   const browserLocalApi = d.browser ? browserLocalRoutes(d.browser) : undefined;
+  const audit: AuthService["event"] = (type, ok, info) => d.auth.event(type, ok, info);
+  const companionApi = d.companions && d.terminals ? companionRoutes(d.companions, d.terminals, d.terminalsRemote ?? false, audit) : undefined;
+  const companionLocalApi = d.companions ? companionLocalRoutes(d.companions, (detail) => audit("companion_exec", true, { detail })) : undefined;
   const googleApi = d.google ? googleRoutes(d.google, d.gogDrafts) : undefined;
   /** A goal turn holds the call until the user confirms what acts on other people or loses data (src/runner/goal.ts). */
   const goalGuard: GoalGuard = async (req, name, input, draft) => {
@@ -537,7 +548,7 @@ function profileApi(d: ProfileDeps) {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
   };
-  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -556,6 +567,8 @@ function pushRelayOf(value: unknown): string | undefined {
   return url.toString().replace(/\/+$/, "");
 }
 
+const MAX_COMPANION_PAIR = 8 * 1024;
+
 export function startServer(s: ServerDeps): Server<SocketData> {
   const apis = new WeakMap<ProfileDeps, ProfileApi>();
   const apiOf = (id: string | undefined): ProfileApi | undefined => {
@@ -573,7 +586,31 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const SCAN_TOOLS_PATH = /^\/api\/scan\/tools\//;
   const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
+  const COMPANIONS_PATH = /^\/api\/(companions|terminals)(\/|$)/;
+  const TERMINAL_SOCKET = /^\/api\/terminals\/([^/]+)\/ws$/;
   const viewers = new WeakMap<ServerWebSocket<SocketData>, BrowserViewer>();
+  const links = new WeakMap<ServerWebSocket<SocketData>, CompanionLink>();
+  const shells = new WeakMap<ServerWebSocket<SocketData>, TerminalSink>();
+
+  /** The two doors of a companion, which has a key of its own and no device token: never from the internet. */
+  const companionDoor = async (req: Request, server: Server<SocketData>, path: string, origin: Origin): Promise<{ res?: Response } | undefined> => {
+    const { companions, auth } = s.profiles.owner;
+    if (!companions || origin.zone === "internet") return undefined;
+    if (path === "/api/companions/pair" && req.method === "POST") {
+      const length = Number(req.headers.get("content-length") ?? "NaN");
+      if (!(length <= MAX_COMPANION_PAIR)) return { res: fail(413, "request body too large") };
+      const b = await req.json().catch(() => undefined);
+      if (!b || typeof b !== "object" || Array.isArray(b)) return { res: fail(400, "invalid JSON body") };
+      return { res: json(companions.pair(b as Record<string, unknown>, origin.ip), 201) };
+    }
+    if (path === "/api/companions/link" && req.method === "GET") {
+      const id = companions.authenticate(req.headers, (nonce) => auth.takeNonce(nonce), origin.ip);
+      if (!id) return { res: fail(401, "unauthorized") };
+      const data: SocketData = { profileId: s.profiles.owner.id, deviceId: "", channel: "companion", subject: id, zone: origin.zone, ip: origin.ip };
+      return server.upgrade(req, { data }) ? {} : { res: fail(400, "expected a WebSocket upgrade") };
+    }
+    return undefined;
+  };
 
   /**
    * The local routes a relay session's `nuo` server may call (src/relay/whitelist.ts): adding, each call let through
@@ -667,6 +704,8 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (origin.zone === "internet") return { res: json({ ok: true }) };
       return { res: json({ ok: true, version: VERSION, agents: await s.profiles.owner.agents.info() }) };
     }
+    const door = await companionDoor(req, server, path, origin);
+    if (door) return door;
     const g = await gate.check(req, path, origin);
     if (g.kind === "response") return { res: g.response, deviceId: g.ctx?.deviceId, profileId: g.ctx?.profileId };
     if (g.kind === "ws-pending") {
@@ -683,6 +722,11 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (/^\/api\/schedules(\/|$)/.test(path)) return { res: (await dispatch(a.scheduleRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
       if (MEMORY_PATH.test(path)) return { res: (await dispatch(a.memoryRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
       if (a.browserLocalApi && BROWSER_PATH.test(path)) return { res: (await dispatch(a.browserLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (a.companionLocalApi && COMPANIONS_PATH.test(path)) {
+        // A command may run for minutes without a word; Bun's 10 s idle default would cut it.
+        if (path === "/api/companions/exec") server.timeout(req, 0);
+        return { res: (await dispatch(a.companionLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      }
       if (a.googleLocalApi && GOOGLE_PATH.test(path)) return { res: (await dispatch(a.googleLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.deviceLocalApi && DEVICE_PATH.test(path)) return { res: (await dispatch(a.deviceLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.scanLocalApi && SCAN_TOOLS_PATH.test(path)) return { res: (await dispatch(a.scanLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
@@ -706,8 +750,30 @@ export function startServer(s: ServerDeps): Server<SocketData> {
     if (path === "/api/browser/ws" && a.d.browser) {
       // The gate already refuses extension tokens here; the check stays local to the socket that streams the browser.
       if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
-      if (server.upgrade(req, { data: { ...data, channel: "browser" } })) return ids;
+      const companion = url.searchParams.get("companion") ?? undefined;
+      if (companion) {
+        if (!a.d.companions) return { res: fail(404, "not found"), ...ids };
+        await a.d.companions.browser(companion);
+      }
+      if (server.upgrade(req, { data: { ...data, channel: "browser", ...(companion ? { subject: companion } : {}) } })) return ids;
       return { res: fail(400, "expected a WebSocket upgrade"), ...ids };
+    }
+    const shell = TERMINAL_SOCKET.exec(path)?.[1];
+    if (shell && a.d.terminals) {
+      if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
+      if (origin.zone === "internet" && !a.d.terminalsRemote) return { res: json({ error: "a terminal can only be used from home or the VPN", lanOnly: true }, 403), ...ids };
+      if (!a.d.terminals.has(shell, device.id)) return { res: fail(404, "terminal not found"), ...ids };
+      if (server.upgrade(req, { data: { ...data, channel: "terminal", subject: shell } })) return ids;
+      return { res: fail(400, "expected a WebSocket upgrade"), ...ids };
+    }
+    if (a.companionApi && COMPANIONS_PATH.test(path)) {
+      if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
+      return { res: (await dispatch(a.companionApi, path, req.method, { req, url, device, ip: origin.ip, zone: origin.zone })) ?? fail(404, "not found"), ...ids };
+    }
+    const mac = BROWSER_PATH.test(path) ? url.searchParams.get("companion") : null;
+    if (mac && a.d.companions) {
+      if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
+      return { res: (await dispatch(browserRoutes(await a.d.companions.browser(mac)), path, req.method, { req, url })) ?? fail(404, "not found"), ...ids };
     }
     if (path === "/api/me" && req.method === "GET") return { res: json({ deviceId: device.id, profile: { id: a.d.profile.id, name: a.d.profile.name } }), ...ids };
     if (path === "/api/notify" && req.method === "POST") return { res: await a.notify(req), ...ids };
@@ -789,6 +855,11 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const onMessage = async (ws: ServerWebSocket<SocketData>, raw: string | Buffer) => {
     const viewer = viewers.get(ws);
     if (viewer) return viewer.handle(typeof raw === "string" ? raw : raw.toString());
+    const link = links.get(ws);
+    if (link) return link.receive(raw);
+    const shell = shells.get(ws);
+    if (shell) return apiOf(ws.data.profileId)?.d.terminals?.receive(ws.data.subject!, raw, shell);
+    if (ws.data.channel) return;
     const send = (e: ServerEvent) => void ws.send(JSON.stringify(e));
     let e: ClientEvent;
     try {
@@ -880,12 +951,28 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       open(ws) {
         const a = apiOf(ws.data.profileId);
         if (ws.data.channel === "browser") {
-          if (!a?.d.browser) return ws.close(4401, "unauthorized");
+          const browser = ws.data.subject ? a?.d.companions?.openedBrowser(ws.data.subject) : a?.d.browser;
+          if (!a || !browser) return ws.close(4401, "unauthorized");
           a.d.hub.add(ws);
           armExpiry(ws);
-          const viewer = new BrowserViewer(a.d.browser, { send: (t) => void ws.send(t), sendBinary: (d) => void ws.send(d), close: (code, reason) => ws.close(code, reason) });
+          const viewer = new BrowserViewer(browser, { send: (t) => void ws.send(t), sendBinary: (d) => void ws.send(d), close: (code, reason) => ws.close(code, reason) });
           viewers.set(ws, viewer);
           void viewer.open();
+          return;
+        }
+        if (ws.data.channel === "companion") {
+          if (!a?.d.companions) return ws.close(4401, "unauthorized");
+          links.set(ws, a.d.companions.connect(ws.data.subject!, ws));
+          return;
+        }
+        if (ws.data.channel === "terminal") {
+          const t = a?.d.terminals;
+          // It may have exited between the upgrade and now.
+          if (!a || !t?.has(ws.data.subject!, ws.data.deviceId)) return ws.close(4404, "terminal not found");
+          a.d.hub.add(ws);
+          armExpiry(ws);
+          shells.set(ws, ws);
+          t.attach(ws.data.subject!, ws.data.deviceId, ws);
           return;
         }
         if (!ws.data.pending) {
@@ -897,8 +984,13 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       },
       close(ws) {
         clearTimeout(timers.get(ws));
-        apiOf(ws.data.profileId)?.d.hub.remove(ws);
+        const a = apiOf(ws.data.profileId);
+        a?.d.hub.remove(ws);
         viewers.get(ws)?.close();
+        const link = links.get(ws);
+        if (link) a?.d.companions?.disconnected(ws.data.subject!, link);
+        const shell = shells.get(ws);
+        if (shell) a?.d.terminals?.detach(ws.data.subject!, shell);
       },
       message(ws, raw) {
         return withLanguage(uiLanguage(ws.data.languages), () => onMessage(ws, raw));

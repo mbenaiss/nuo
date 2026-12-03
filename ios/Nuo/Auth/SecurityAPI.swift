@@ -89,6 +89,8 @@ enum StepUpReason {
         case "docs": String(localized: "Confirm to delete a document.")
         case "secrets": String(localized: "Confirm to turn on Face ID for this device's secrets.")
         case "bots": String(localized: "Confirm to give this bot full access.")
+        case "computers": String(localized: "Confirm to change what Nuo may do on your computers.")
+        case "terminal": String(localized: "Confirm to open a terminal.")
         case "relay": String(localized: "Confirm so the Apple Watch can relay your requests through the locked iPhone.")
         default: String(localized: "Confirm this sensitive action.")
         }
@@ -96,12 +98,12 @@ enum StepUpReason {
 
     /// The gateway takes the step-up back after one call: a second call needs a new Face ID even within 60 s.
     static func isSingleUse(_ reason: String?) -> Bool {
-        reason == "secrets" || reason == "bots" || reason == "relay"
+        ["secrets", "bots", "relay", "computers", "terminal"].contains(reason)
     }
 
     /// The gateway takes only a Face ID given for this very action: the step-up names it.
     static func isBound(_ reason: String?) -> Bool {
-        reason == "relay"
+        ["relay", "computers", "terminal"].contains(reason)
     }
 }
 

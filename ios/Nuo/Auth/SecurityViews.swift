@@ -268,13 +268,20 @@ private struct EventRow: View {
         case ("secret_update", false): String(localized: "Secret change refused")
         case ("secret_delete", true): String(localized: "Secret deleted")
         case ("secret_delete", false): String(localized: "Secret deletion refused")
+        case ("companion_pair", true): String(localized: "Computer added")
+        case ("companion_pair", false): String(localized: "Adding a computer failed")
+        case ("companion_connect", _): String(localized: "Computer connection refused")
+        case ("companion_access", _): String(localized: "Computer access changed")
+        case ("companion_remove", _): String(localized: "Computer removed")
+        case ("companion_exec", _): String(localized: "Command run on a computer")
+        case ("terminal_open", _): String(localized: "Terminal opened")
         default: event.type
         }
     }
 
-    /// File and name of the secret; other events keep their detail to the raw log.
+    /// File and name of the secret, or the computer and what was done on it; other events keep their detail to the raw log.
     private var detail: String? {
-        event.type.hasPrefix("secret_") ? event.detail : nil
+        ["secret_", "companion_", "terminal_"].contains { event.type.hasPrefix($0) } ? event.detail : nil
     }
 
     var body: some View {

@@ -24,6 +24,10 @@ packages:
   argmax-oss-swift:
     url: https://github.com/argmaxinc/argmax-oss-swift
     exactVersion: 1.1.1
+  # Later versions add a Metal shader, then a build plugin that Xcode Cloud would have to trust.
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.10.1
 targets:
   Nuo:
     type: application
@@ -39,6 +43,7 @@ targets:
       - target: NuoShare
       - package: argmax-oss-swift
         product: WhisperKit
+      - package: SwiftTerm
     info:
       path: Nuo/Info.plist
       properties:
@@ -288,6 +293,7 @@ targets:
     dependencies:
       - package: argmax-oss-swift
         product: WhisperKit
+      - package: SwiftTerm
     info:
       path: Mac/Info.plist
       properties:
@@ -359,6 +365,7 @@ targets:
       - path: Nuo/Network/WakeProtocol.swift
       - path: Nuo/Features/Browser/BrowserFrame.swift
       - path: Nuo/Features/Browser/BrowserTouch.swift
+      - path: Nuo/Features/Terminal/TerminalWire.swift
       - path: Nuo/Stores/NotificationDestination.swift
       - path: Nuo/Stores/AlertList.swift
       - path: Nuo/Features/Chat/TurnLabels.swift

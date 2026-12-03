@@ -1,24 +1,37 @@
 import SwiftUI
 
-/// « Navigateur »: live view of the shared browser on the gateway, where the user logs in to sites for his agents.
+/// « Navigateur »: live view of the shared browser on the gateway, or on one of the owner's computers, where the user
+/// logs in to sites for his agents.
 struct BrowserScreen: View {
     @Environment(SessionStore.self) private var session
+    @Environment(WorkspaceRouter.self) private var workspace
     let onClose: () -> Void
     @State private var model: BrowserModel?
+    @State private var shown: String?
+    @State private var computers = ComputersStore.shared
 
     var body: some View {
         Group {
             if let model {
-                BrowserContent(model: model, onClose: onClose)
+                BrowserContent(model: model, onClose: onClose).id(ObjectIdentifier(model))
             } else {
                 Color.canvas
             }
         }
-        .task {
+        .task(id: workspace.browserComputer) {
+            let computer = workspace.browserComputer
             // Reopening the window reuses the model `onDisappear` stopped: start it again.
-            let current = model ?? BrowserModel(transport: session.makeBrowserTransport())
-            model = current
-            current.start()
+            if model == nil || shown != computer {
+                model?.stop()
+                model = BrowserModel(transport: session.makeBrowserTransport(computer: computer))
+                shown = computer
+            }
+            model?.start()
+            await computers.load(session)
+            // Removed, or its browser turned off since: the gateway would refuse it for ever.
+            if let computer, computers.error == nil, computers.loaded, computers.computer(computer)?.access.browser != true {
+                workspace.browserComputer = nil
+            }
         }
         .onDisappear { model?.stop() }
     }
@@ -28,6 +41,9 @@ private struct BrowserContent: View {
     @Bindable var model: BrowserModel
     let onClose: () -> Void
 
+    @Environment(SessionStore.self) private var session
+    @Environment(WorkspaceRouter.self) private var workspace
+    @State private var computers = ComputersStore.shared
     @State private var address = ""
     @FocusState private var addressFocused: Bool
     @State private var typing = ""
@@ -68,6 +84,7 @@ private struct BrowserContent: View {
         }
         .onChange(of: model.phase) { _, phase in
             if phase == .ready { applyLayout() }
+            if case .offline = phase, computer != nil { Task { await computers.load(session) } }
         }
         .onChange(of: mobileLayout) { _, _ in applyLayout() }
         .onChange(of: displayScale) { _, _ in applyLayout() }
@@ -152,14 +169,35 @@ private struct BrowserContent: View {
         case .starting:
             Text("Starting the browser…").font(.caption2).foregroundStyle(Color.text2)
         case .ready:
-            Text(host(model.page.url)).font(.caption2).foregroundStyle(Color.text2).lineLimit(1)
+            Text([computer?.name, host(model.page.url)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.caption2).foregroundStyle(Color.text2).lineLimit(1)
         case let .offline(message):
-            Text(message).font(.caption2).foregroundStyle(Color.bad).lineLimit(1)
+            Text(computer?.online == false ? String(localized: "\(computer?.name ?? "") is offline") : message).font(.caption2).foregroundStyle(Color.bad).lineLimit(1)
+        }
+    }
+
+    private var computer: Computer? { computers.computer(workspace.browserComputer) }
+
+    @ViewBuilder
+    private var computerPicker: some View {
+        let available = computers.list.filter(\.access.browser)
+        if !available.isEmpty {
+            @Bindable var workspace = workspace
+            Picker("Browser on", selection: $workspace.browserComputer) {
+                Label("The gateway", systemImage: "server.rack").tag(String?.none)
+                ForEach(available) { computer in
+                    Label(computer.online ? computer.name : String(localized: "\(computer.name) (offline)"), systemImage: "laptopcomputer")
+                        .tag(String?.some(computer.id))
+                }
+            }
+            .pickerStyle(.inline)
+            Divider()
         }
     }
 
     private var menu: some View {
         Menu {
+            computerPicker
             Button { model.send(.newTab) } label: { Label("New tab", systemImage: "plus.square.on.square") }
             if let tab = model.activeTab {
                 Button(role: .destructive) { model.send(.closeTab(tab.id)) } label: { Label("Close tab", systemImage: "xmark.square") }

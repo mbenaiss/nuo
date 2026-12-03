@@ -12,6 +12,7 @@ import type { CalendarOptions } from "../calendar/service";
 import type { NetworkInfo } from "../auth/service";
 import type { NetworkConfig } from "../auth/network";
 import type { BrowserOptions } from "../browser/manager";
+import type { CompanionOptions } from "../companion/service";
 import type { AgentHost } from "../agents/host";
 import type { McpServerSpec } from "../agents/types";
 import type { CommandSpawner } from "../scheduler/command";
@@ -75,6 +76,8 @@ export interface AppOptions {
   data?: DataOptions;
   calendar?: CalendarOptions;
   browser?: BrowserOptions;
+  /** The owner's other computers (NUO_COMPANION_CDP_PORT) and the app's terminals (NUO_TERMINAL_REMOTE). */
+  companions?: CompanionOptions;
   /** Google OAuth client (GOOGLE_OAUTH_*); without a client id and secret, connecting an account is refused. */
   google?: GoogleOAuthOptions;
   /** Delays of bot requests to the user's iPhone and Mac (tests). */
@@ -129,7 +132,7 @@ export function createApp(o: AppOptions) {
     stack: (p, layout) => {
       const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, transcription: o.transcription, wake };
       if (p.id === OWNER) {
-        return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, secrets: o.secrets, muscu: o.muscu };
+        return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, companions: o.companions, secrets: o.secrets, muscu: o.muscu };
       }
       const exec = o.profileExecution?.(p, layout.agentHome);
       return {

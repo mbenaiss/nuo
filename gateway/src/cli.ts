@@ -13,6 +13,7 @@ import { formatTarget, parseTarget } from "./calendar/google";
 import { googleEventInput } from "./calendar/routes";
 import { googleFrom } from "./calendar/service";
 import { BROWSER_USAGE, browserCommand } from "./browser/cli";
+import { MAC_USAGE, macCommand } from "./companion/cli";
 import { PROFILE_USAGE, profileCommand } from "./profiles/cli";
 
 const USAGE = `usage:
@@ -37,6 +38,7 @@ const USAGE = `usage:
 ${PROFILE_USAGE}
 ${AUTH_USAGE}
 ${BROWSER_USAGE}
+${MAC_USAGE}
 
 Writes straight to the gateway database (NUO_HOME, default ~/nuo); a running gateway picks changes up within 30 s.`;
 
@@ -141,6 +143,12 @@ function main() {
       }
     };
     void browserCommand(cmd, rest, resolve)
+      .then((code) => process.exit(code))
+      .catch((e) => die(`error: ${(e as Error)?.message ?? e}`));
+    return;
+  }
+  if (cmd?.startsWith("mac-")) {
+    void macCommand(cmd, rest)
       .then((code) => process.exit(code))
       .catch((e) => die(`error: ${(e as Error)?.message ?? e}`));
     return;

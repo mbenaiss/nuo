@@ -232,11 +232,13 @@ final class BrowserModel {
 @MainActor
 final class LiveBrowserTransport: BrowserTransport {
     private let auth: AuthSession
+    private let computer: String?
     private let session = URLSession(configuration: .default)
     private var task: URLSessionWebSocketTask?
 
-    init(auth: AuthSession) {
+    init(auth: AuthSession, computer: String?) {
         self.auth = auth
+        self.computer = computer
     }
 
     func connect() -> AsyncStream<BrowserEvent> {
@@ -264,6 +266,7 @@ final class LiveBrowserTransport: BrowserTransport {
         guard let token = try? await auth.token(), var components = URLComponents(url: route.baseURL, resolvingAgainstBaseURL: false) else { return }
         components.scheme = components.scheme == "http" ? "ws" : "wss"
         components.path = "/api/browser/ws"
+        if let computer { components.queryItems = [URLQueryItem(name: "companion", value: computer)] }
         guard let url = components.url else { return }
         var request = URLRequest(url: url)
         for (name, value) in route.headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -278,8 +281,8 @@ final class LiveBrowserTransport: BrowserTransport {
         }
         let received = await Self.pump(task, into: continuation)
         if !received {
-            // Refused upgrade: maybe an expired token, maybe the wrong address for this network.
-            await auth.invalidate(token)
+            // Refused upgrade: maybe an expired token, maybe the wrong address for this network, maybe a computer asleep.
+            if SocketRefusal.doubtsToken(status: (task.response as? HTTPURLResponse)?.statusCode) { await auth.invalidate(token) }
             _ = await auth.router.alternative(to: route)
         }
     }

@@ -191,6 +191,32 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.card)
 
+            if session.ownsComputers {
+                Section {
+                    NavigationLink {
+                        ComputersView()
+                    } label: {
+                        Label {
+                            Text("Computers")
+                        } icon: {
+                            Image(systemName: "laptopcomputer").foregroundStyle(Color.ink)
+                        }
+                    }
+                    Button {
+                        WorkspaceRouter.shared.showsTerminal = true
+                    } label: {
+                        Label {
+                            Text("Terminal").foregroundStyle(Color.ink)
+                        } icon: {
+                            Image(systemName: "terminal").foregroundStyle(Color.ink)
+                        }
+                    }
+                } footer: {
+                    Text("Link your Mac so your bots can use its browser, files and commands, and open a terminal on it or on the gateway.")
+                }
+                .listRowBackground(Color.card)
+            }
+
             Section {
                 NavigationLink {
                     MachineToolsView()

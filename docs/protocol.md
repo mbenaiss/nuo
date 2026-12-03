@@ -99,7 +99,7 @@ POST /api/pair {profile, code, totp, deviceName, platform, publicKey}
   tokens only when they are older than 7 days). `signature` = ECDSA P-256/SHA-256 (DER or raw r‖s, base64) of
   `nuo-auth:v1:refresh:<deviceId>:<nonce>`.
 - `POST /api/auth/step-up {nonce, signature, reason?}` (with the access token; app scope only; `reason` only for the
-  actions that take a step-up given for them: `relay`) → new access token with
+  actions that take a step-up given for them: `relay`, `computers`, `terminal`) → new access token with
   `stepUpUntil`; signature of `nuo-auth:v1:step-up:<deviceId>:<nonce>`. The app calls it right after a
   successful `LAContext` `deviceOwnerAuthentication` (Face ID / Touch ID, passcode fallback).
 - `401 {error, reauth}`: `reauth: false` → refresh and retry; `reauth: true` → the device is unknown, revoked, or
@@ -119,6 +119,8 @@ Routes that need an access token minted by a step-up less than 60 s old; otherwi
 | `docs` | `DELETE /api/docs/file`, `DELETE /api/docs/folder` |
 | `secrets` | `POST /api/auth/action-key` (registering the Face ID key below); single use |
 | `bots` | `PUT /api/bots/:id/permissions` to `auto`, and `POST /api/bots/:id/publish` when the draft turns `auto` on; single use |
+| `computers` | `POST /api/companions/codes`, and `PATCH /api/companions/:id` when it turns a feature on; single use, and only a step-up given for it (`reason: "computers"`) |
+| `terminal` | `POST /api/terminals`; single use, and only a step-up given for it (`reason: "terminal"`) |
 
 The list lives in `gateway/src/auth/policy.ts`.
 
@@ -213,7 +215,8 @@ The watch's spoken requests while the iPhone is locked ([security.md](security.m
 - `GET /api/devices` → `[{id, name, platform, createdAt, lastSeenAt, current, legacy}]` (the profile's devices).
 - `DELETE /api/devices/:id` (step-up) → `204`: deletes the device and all its tokens and closes its sockets.
 - `GET /api/auth/activity` → `{events, internet, recoveryCodesLeft, totp}` for « Activité de sécurité »: the last
-  100 auth events (pair, refresh, step_up, revoke, legacy_token, local_token_rejected, totp_setup, totp_reset;
+  100 auth events (pair, refresh, step_up, revoke, legacy_token, local_token_rejected, totp_setup, totp_reset,
+  companion_pair, companion_connect (refused ones), companion_access, companion_remove, companion_exec, terminal_open;
   with IP and device) and, per IP and device, the requests that came from the internet in the last 7 days.
 - `GET /api/auth/events?limit=` → raw events; `GET /api/auth/network` → `{publicURL?, cfAccess?}`.
 - CLI on the gateway host: `bun run src/cli.ts auth-devices | auth-revoke <id> | auth-events [--limit n]`, with
@@ -227,7 +230,8 @@ schedules, memory, notifications and its own browser. A local token is accepted 
 loopback connection without `X-Forwarded-For`/`Forwarded`/`X-Real-IP` or Cloudflare headers, so never through
 Caddy or the tunnel. It works on `POST /api/notify`, `/api/schedules*`, `/api/bots/:id/memory` and the agent routes
 of the shared browser (`GET /api/browser`, `POST /api/browser/start`, `/api/browser/login-requests*`) and the Google
-tools (`GET /api/google/accounts`, `POST /api/google/tools/:name`) only; a local
+tools (`GET /api/google/accounts`, `POST /api/google/tools/:name`), and for the owner the agent routes of their
+[computers](#computers-and-terminals) only; a local
 token from elsewhere is refused (`401`) and logged as `local_token_rejected`.
 
 ### Machine token
@@ -310,6 +314,8 @@ URLSession and fetch send and decode by themselves).
 | `POST /api/browser/start` | | same, once the browser answers (starts `nuo-browser.service` when needed) |
 | `POST /api/browser/stop` | | `204` |
 | `POST /api/browser/done` | | `{completed}` — « Terminé »: answers every pending login request |
+| `GET /api/companions`, `POST /api/companions/codes`, `PATCH`/`DELETE /api/companions/:id` | | the owner's computers ([below](#computers-and-terminals)) |
+| `GET`/`POST /api/terminals`, `DELETE /api/terminals/:id` | | the app's terminals ([below](#computers-and-terminals)) |
 | `GET /api/google/accounts` | | `{configured, accounts: [{email, services, status: "ok"\|"error", lastError?, connectedAt, updatedAt, lastUsedAt?}]}` — the profile's Google accounts (below) |
 | `POST /api/google/connect` | `{services: ("gmail"\|"drive"\|"calendar")[], email?}` | `{url, expiresAt}` — Google consent URL to open in `ASWebAuthenticationSession` (callback scheme `nuo`) |
 | `DELETE /api/google/accounts/:email` | | `204` — revokes the grant at Google (unless another profile holds the same account) and forgets it |
@@ -343,7 +349,7 @@ Every APNs alert carries a `destination` object, the screen the app opens on tap
 | `task` | `id`, `botId` | a command task (failure, recovery, output) | the task |
 | `reminder` | `id` | a reminder that is due | the reminder |
 | `booking` | `id` | a booking made, moved or cancelled | « Rendez-vous » |
-| `browser` | | « Connexion requise » | the shared browser |
+| `browser` | `id?` | « Connexion requise » | the shared browser, or with `id` the browser of that computer |
 | `settings` | | security alerts (pairing, failed attempts) | settings |
 | `bot` | `id` | `POST /api/notify` with `botId` | the bot's conversations |
 | `link` | `url` | `POST /api/notify` with `url` | that `nuo://` link (doc, dashboard, collection…) |
@@ -633,6 +639,65 @@ Agents raise a login request with the local token (`bun run src/cli.ts browser-l
 status: "pending" | "done", doneAt?}`, then poll `GET /api/browser/login-requests/:id`. The request pushes « Connexion
 requise sur <site> » (category `nuo.browser`, `url: "nuo://browser"`) to every device; the live view opens on a
 tab of that site (or opens the URL) and lists the pending requests until « Terminé ».
+
+## Computers and terminals
+
+The owner's other computers, each running the companion ([companion.md](companion.md)), and the shells the app opens on
+them or on the gateway's machine. Owner profile only (`404` on another), paired app token only. Code:
+`gateway/src/companion/`, `ios/Nuo/Network/ComputersAPI.swift`, `ios/Nuo/Features/Terminal/`.
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /api/companions` | | `Computer[]` `{id, name, platform?, online, createdAt, lastSeenAt?, access: {browser, terminal, commands}, allows?}`. `access`: what the user turned on; `allows`: what the computer itself accepts, while it is online |
+| `POST /api/companions/codes` | | `201 {code: "ABCDE-FGHJK", expiresAt}` (step-up `computers`): 10 minutes, used once, replaces the previous one. From the internet: `403 {lanOnly: true}` |
+| `PATCH /api/companions/:id` | `{name?, browser?, terminal?, commands?}` | `Computer`; turning a feature on takes a step-up `computers`, turning it off takes none and ends at once what uses it |
+| `DELETE /api/companions/:id` | | `204`: its key is refused from then on, and its link closes |
+| `GET /api/terminals` | | `TerminalInfo[]` `{id, target, targetName, cols, rows, createdAt}`: the calling device's |
+| `POST /api/terminals` | `{target?, cols?, rows?, cwd?}` | `201 TerminalInfo` (step-up `terminal`). `target`: `gateway` (default) or a computer's id. 12 at most: `409` |
+| `DELETE /api/terminals/:id` | | `204`: ends the shell |
+
+A feature that is off, or that the computer refuses, answers `409`; a computer that is offline `503`.
+
+**Terminal socket.** `GET /api/terminals/:id/ws` (`Authorization` header required; `404`, or close code `4404`, for a
+terminal that ended or belongs to another device; `4401` like `/api/ws`). Binary messages are the terminal's bytes, both
+ways. Text messages are JSON:
+
+```jsonc
+// server → client
+{"type": "reset", "terminal": TerminalInfo, "replay": 5120}   // clear the screen; the next 5120 bytes were already shown
+{"type": "exit", "code": 0, "error": "…"}                     // both optional; the socket then closes
+{"type": "pong"}
+// client → server
+{"type": "resize", "cols": 80, "rows": 24}
+{"type": "ping"}
+```
+
+A terminal outlives its socket: the gateway keeps its last 512 KB and sends them after `reset`, when the app connects
+and when a viewer too slow to follow has caught up. The app must not answer the questions (cursor position, colours)
+found in those `replay` bytes: a program asked them once already. A terminal nobody looks at for 12 hours ends. From the
+internet, opening one and its socket answer `403 {lanOnly: true}` unless `NUO_TERMINAL_REMOTE=1`.
+
+**Browser of a computer.** `GET /api/browser/ws?companion=<id>` and `GET|POST /api/browser…?companion=<id>` (status,
+`start`, `stop`, `done`) are the [shared browser](#shared-browser-get-apibrowserws) routes and messages, for that
+computer's Chrome. It never stops by itself.
+
+**Agents** (local token, reached through `bun run src/cli.ts mac-status | mac-browser | mac-login-needed | mac-exec`; the
+`nuo` MCP server has no tool for them). `companion` is an id or a name, and may be left out when there is only one:
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /api/companions` | | `Computer[]` |
+| `POST /api/companions/browser` | `{companion?}` | `{endpoint, name}`: starts Chrome there; `endpoint` is a DevTools address on the gateway's loopback (`NUO_COMPANION_CDP_PORT`, 9333 + the computer's slot) |
+| `POST /api/companions/login-requests` | `{companion?, site, url?, botId?}` | `201 LoginRequest` with `companion` and `name`; then poll `GET /api/companions/:id/login-requests/:requestId` |
+| `POST /api/companions/exec` | `{companion?, command, cwd?, timeoutSec?, stdin?}` | NDJSON as the command writes: `{out}` and `{err}` in base64, then `{code}` or `{error}`. `stdin` is base64, 8 MB at most; 600 s by default; hanging up stops the command, and a reader that is behind holds its output back |
+
+**Link** (`gateway/src/companion/wire.ts`). Both doors are closed to the internet zone. `POST /api/companions/pair`
+`{code, name, publicKey}` → `201 {id, name}` (no token; 10 wrong codes void the current one). `GET
+/api/companions/link` is the companion's WebSocket, opened with `x-nuo-companion` (its id), `x-nuo-nonce` (from
+`/api/auth/challenge`) and `x-nuo-signature`, its P-256 key's signature of `nuo-companion:v1:<id>:<nonce>`. The gateway
+opens channels on it: `pty` (feature `terminal`), `cdp` (`browser`: one connection to the DevTools port of the
+companion's own Chrome, never to another port) and `exec` (`commands`). Control messages are JSON text; channel bytes
+are binary, behind a 5-byte header: `u32le` channel, `u8` stream (1 output, 2 errors).
 
 ## Context and compaction
 

@@ -136,6 +136,15 @@ struct MacSidebar: View {
                 }
                 .buttonStyle(.plain)
                 .help("The gateway's browser, where you sign in to the sites your agents use")
+                if session.ownsComputers {
+                    Button {
+                        openWindow(id: MacWindow.terminal)
+                    } label: {
+                        Label("Terminal", systemImage: "terminal")
+                    }
+                    .buttonStyle(.plain)
+                    .help("A shell on the gateway's machine or on one of your computers")
+                }
             }
         }
         .listStyle(.sidebar)

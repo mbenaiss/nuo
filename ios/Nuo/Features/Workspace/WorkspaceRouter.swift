@@ -32,13 +32,17 @@ final class WorkspaceRouter {
     var showsBookings = false
     /// The shared browser should open (`nuo://browser`, « Connexion requise » notification).
     var showsBrowser = false
+    /// The computer whose browser that screen shows, the gateway's own when nil.
+    var browserComputer: String?
+    /// The terminals should open (`nuo://terminal`).
+    var showsTerminal = false
     /// The Muscu screen should open (`nuo://muscu`, the Coach's chat, the end of a rest).
     var showsMuscu = false
     /// The Mac's Réunions screen should open (meeting prompt without a calendar event).
     var showsMeetings = false
 
     /// Handles `nuo://data/<collection>[/<rowId>]`, `nuo://dashboard/<slug>`, `nuo://docs/<path>`,
-    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>|/wod/<id>]`; other links
+    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser`, `nuo://terminal` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>|/wod/<id>]`; other links
     /// are left to `AppRouter`.
     @discardableResult
     func open(url: URL) -> Bool {
@@ -70,6 +74,8 @@ final class WorkspaceRouter {
             openBookings()
         case "browser":
             showsBrowser = true
+        case "terminal":
+            showsTerminal = true
         case "muscu":
             showsMuscu = true
             #if os(iOS)

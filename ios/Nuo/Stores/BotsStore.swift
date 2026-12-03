@@ -11,7 +11,7 @@ final class BotsStore {
     private(set) var isLoading = false
     private(set) var loadError: String?
 
-    private let session: SessionStore
+    let session: SessionStore
     private var api: any NuoAPI { session.api }
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var activityRefresh: Task<Void, Never>?

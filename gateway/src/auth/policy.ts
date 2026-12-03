@@ -1,18 +1,19 @@
 /** Who may call what: the scopes of extension tokens and the routes that need a fresh step-up (docs/protocol.md). */
 
 import { existsSync, readFileSync } from "node:fs";
+import { COMPANION_FEATURES } from "../companion/wire";
 
 export type Scope = "app" | "share" | "widgets" | "watch" | "machine" | "relay";
 export const EXTENSION_SCOPES = ["share", "widgets", "watch"] as const;
 export type ExtensionScope = (typeof EXTENSION_SCOPES)[number];
 
 /** Why a route needs a step-up; the app turns it into the Face ID prompt reason. */
-export type StepUpReason = "devices" | "finance" | "commands" | "docs" | "secrets" | "bots" | "relay";
+export type StepUpReason = "devices" | "finance" | "commands" | "docs" | "secrets" | "bots" | "relay" | "computers" | "terminal";
 
 /** One confirmation per call: a step-up token cannot reveal or change a second secret. */
-export const SINGLE_USE_STEP_UP: ReadonlySet<StepUpReason> = new Set(["secrets", "bots", "relay"]);
+export const SINGLE_USE_STEP_UP: ReadonlySet<StepUpReason> = new Set(["secrets", "bots", "relay", "computers", "terminal"]);
 /** Taken for that action by name (`reason` in the step-up): a Face ID given for another action does not do. */
-export const BOUND_STEP_UP: ReadonlySet<StepUpReason> = new Set(["relay"]);
+export const BOUND_STEP_UP: ReadonlySet<StepUpReason> = new Set(["relay", "computers", "terminal"]);
 export const SECRETS_PATH = /^\/api\/secrets(\/|$)/;
 
 type Rule = [method: string, path: RegExp];
@@ -110,6 +111,7 @@ export interface PolicyLookups {
   publishGrantsAuto?(botId: string): boolean;
 }
 
+const COMPANION_PATH = /^\/api\/companions\/[^/]+$/;
 const ROW_WRITE = /^\/api\/data\/collections\/([^/]+)\/rows(?:\/[^/]+(?:\/(?:archive|unarchive))?)?$/;
 
 /** `body` is the parsed JSON body for POST/PATCH /api/schedules, undefined otherwise. */
@@ -124,6 +126,10 @@ export function stepUpRequired(method: string, path: string, body: unknown, l: P
   if (method === "PUT" && /^\/api\/bots\/[^/]+\/permissions$/.test(path) && (body as { permissionPolicy?: unknown } | undefined)?.permissionPolicy === "auto") return "bots";
   const publish = path.match(/^\/api\/bots\/([^/]+)\/publish$/);
   if (publish && method === "POST" && l.publishGrantsAuto?.(decodeURIComponent(publish[1]!))) return "bots";
+  // A shell or a browser on one of the owner's computers: each one opened, and each new way in, needs their face.
+  if (method === "POST" && path === "/api/terminals") return "terminal";
+  if (method === "POST" && path === "/api/companions/codes") return "computers";
+  if (method === "PATCH" && COMPANION_PATH.test(path) && COMPANION_FEATURES.some((f) => (body as Record<string, unknown> | undefined)?.[f] === true)) return "computers";
   if (method === "DELETE" && (path === "/api/docs/file" || path === "/api/docs/folder")) return "docs";
   if (method !== "GET") {
     const row = path.match(ROW_WRITE);
@@ -139,4 +145,7 @@ export function stepUpRequired(method: string, path: string, body: unknown, l: P
 }
 
 export const needsBody = (method: string, path: string) =>
-  (method === "POST" && path === "/api/schedules") || (method === "PATCH" && /^\/api\/schedules\/[^/]+$/.test(path)) || (method === "PUT" && /^\/api\/bots\/[^/]+\/permissions$/.test(path));
+  (method === "POST" && path === "/api/schedules") ||
+  (method === "PATCH" && COMPANION_PATH.test(path)) ||
+  (method === "PATCH" && /^\/api\/schedules\/[^/]+$/.test(path)) ||
+  (method === "PUT" && /^\/api\/bots\/[^/]+\/permissions$/.test(path));

@@ -182,12 +182,19 @@ final class MacAppController {
             navigator.consumeWorkspace()
         })
         observe({ [workspace] in _ = workspace.showsBrowser }, every: { [weak self] in self?.openBrowserIfAsked() })
+        observe({ [workspace] in _ = workspace.showsTerminal }, every: { [weak self] in self?.openTerminalIfAsked() })
     }
 
     private func openBrowserIfAsked() {
         guard workspace.showsBrowser, session.phase == .ready else { return }
         workspace.showsBrowser = false
         MacWindowRequests.shared.showBrowser()
+    }
+
+    private func openTerminalIfAsked() {
+        guard workspace.showsTerminal, session.phase == .ready else { return }
+        workspace.showsTerminal = false
+        MacWindowRequests.shared.showTerminal()
     }
 
     /// Reads `value` with observation, and calls `changed` on the main actor after the next change, once.
