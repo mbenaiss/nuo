@@ -207,23 +207,24 @@ struct AssistantMessageView: View {
             ForEach(Array(groups.enumerated()), id: \.offset) { groupIndex, group in
                 switch group {
                 case let .text(pieces):
+                    let segments = ProseGrouping.segments(pieces)
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
-                            // Code and tables are cards: they stay flush with the other cards, only prose is inset.
-                            PieceView(piece: piece)
-                                .padding(.horizontal, Self.isProse(piece) ? CardMetrics.textInset : 0)
-                                .environment(\.isStreaming, isLive && isLast && groupIndex == groups.count - 1 && index == pieces.count - 1)
-                        }
-                    }
-                    .foregroundStyle(Color.ink)
-                    .contextMenu {
-                        Button { PlatformPasteboard.copy(ResponseBlockParser.plainText(message.text)) } label: { Label("Copy", systemImage: "doc.on.doc") }
-                        if let linker, !isLive {
-                            ForEach(files, id: \.self) { file in
-                                Button { linker.reveal(file) } label: { Label("Show “\(file.lastPathComponent)” in Finder", systemImage: "folder") }
+                        ForEach(Array(segments.enumerated()), id: \.offset) { segmentIndex, segment in
+                            let streams = isLive && isLast && groupIndex == groups.count - 1 && segmentIndex == segments.count - 1
+                            switch segment {
+                            case let .prose(blocks):
+                                ProseTextView(blocks: blocks, answer: message.id, streaming: streams, menu: textMenu)
+                                    .padding(.horizontal, CardMetrics.textInset)
+                            case let .piece(piece):
+                                // Code and tables are cards: they stay flush with the other cards, only prose is inset.
+                                PieceView(piece: piece)
+                                    .padding(.horizontal, Self.isProse(piece) ? CardMetrics.textInset : 0)
+                                    .environment(\.isStreaming, streams)
+                                    .contextMenu { answerMenu }
                             }
                         }
                     }
+                    .foregroundStyle(Color.ink)
                 case let .card(block):
                     BlockView(block: block)
                         .environment(\.questionContext, QuestionContext(reply: reply, canAnswer: canAnswer && !isLive))
@@ -246,6 +247,30 @@ struct AssistantMessageView: View {
         .task(id: isLive ? nil : FileScan(messageId: message.id, length: message.text.utf8.count, linker: linker)) {
             files = isLive ? [] : linker?.files(message.text) ?? []
         }
+    }
+
+    @ViewBuilder
+    private var answerMenu: some View {
+        Button { PlatformPasteboard.copy(ResponseBlockParser.plainText(message.text)) } label: { Label("Copy", systemImage: "doc.on.doc") }
+        if let linker, !isLive {
+            ForEach(files, id: \.self) { file in
+                Button { linker.reveal(file) } label: { Label("Show “\(file.lastPathComponent)” in Finder", systemImage: "folder") }
+            }
+        }
+    }
+
+    /// The same actions in the text view's own menu, which takes the long press and the right click over the text.
+    private var textMenu: [ProseMenuItem] {
+        let text = message.text
+        var items = [ProseMenuItem(title: String(localized: "Copy Answer"), systemImage: "doc.on.doc") {
+            PlatformPasteboard.copy(ResponseBlockParser.plainText(text))
+        }]
+        if let linker, !isLive {
+            for file in files {
+                items.append(ProseMenuItem(title: String(localized: "Show “\(file.lastPathComponent)” in Finder"), systemImage: "folder") { linker.reveal(file) })
+            }
+        }
+        return items
     }
 
     private struct FileScan: Equatable {
