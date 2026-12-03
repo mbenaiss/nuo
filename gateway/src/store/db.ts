@@ -261,6 +261,33 @@ export const MIGRATIONS: Migration[] = [
       WHERE conversation_id = old.conversation_id AND turn_message = old.id;
   END;
   `,
+  // What groups conversations of any bot (src/projects/). A conversation with a row but no project has left one.
+  `
+  CREATE TABLE projects (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    instructions TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE project_files (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE project_conversations (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+    project_id TEXT REFERENCES projects(id) ON DELETE SET NULL
+  );
+  CREATE INDEX project_conversations_project ON project_conversations (project_id);
+  CREATE TABLE project_repositories (
+    repository_id TEXT PRIMARY KEY REFERENCES code_projects(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE
+  );
+  `,
 ];
 
 export function openDb(dataDir: string): Database {

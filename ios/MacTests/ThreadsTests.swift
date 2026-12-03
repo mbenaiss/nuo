@@ -24,10 +24,10 @@ struct ThreadsTests {
         EndedTurn(messageId: "m-1", outcome: outcome, endedAt: now, error: error, asks: asks)
     }
 
-    private func item(_ conversation: Conversation, live: TurnPhase? = nil, folder: String? = nil) -> ThreadItem {
+    private func item(_ conversation: Conversation, live: TurnPhase? = nil, folder: String? = nil, project: ThreadProject? = nil) -> ThreadItem {
         ThreadItem(
             conversation: conversation, status: ThreadStatus(conversation, live: live.map { ($0, nil, nil) }),
-            folder: folder.map { ThreadFolder(path: $0, kind: .mac) }, botName: conversation.botId.capitalized)
+            folder: folder.map { ThreadFolder(path: $0, kind: .mac) }, botName: conversation.botId.capitalized, project: project)
     }
 
     private func layout(_ arrangement: ThreadArrangement, _ items: [ThreadItem]) -> [[String]] {
@@ -128,6 +128,32 @@ struct ThreadsTests {
         let sections = ThreadArrangement(grouping: .folder).sections(items, now: now, calendar: calendar)
         #expect(sections.map { $0.items.map(\.id) } == [["c-shop"], ["c-bank"], ["c-site"], ["c-none"]])
         #expect(sections.prefix(3).map(\.title) == ["api (lumen-shop)", "api (lumen-bank)", "site"])
+    }
+
+    @Test func groupsByProjectInTheOrderOfTheirFirstConversationThoseInNoneLast() {
+        let shop = ThreadProject(id: "pr-lumen", name: "Boutique Lumen"), trip = ThreadProject(id: "pr-japon", name: "Voyage au Japon")
+        let items = [
+            item(conversation("menu", hoursAgo: 0.5)), item(conversation("flights", hoursAgo: 1), project: trip),
+            item(conversation("refund", hoursAgo: 2), project: shop), item(conversation("hotels", hoursAgo: 3), project: trip),
+        ]
+        let arrangement = ThreadArrangement(sort: .activity, grouping: .project)
+        #expect(layout(arrangement, items) == [["flights", "hotels"], ["refund"], ["menu"]])
+        #expect(arrangement.sections(items, now: now, calendar: calendar).prefix(2).map(\.title) == ["Voyage au Japon", "Boutique Lumen"])
+    }
+
+    @Test func filtersByProjectOrByNone() {
+        let filed = item(conversation("refund"), project: ThreadProject(id: "pr-lumen", name: "Boutique Lumen"))
+        let loose = item(conversation("menu"))
+        #expect([filed, loose].filter(ThreadFilter(projects: ["pr-lumen"]).keeps).map(\.id) == ["refund"])
+        #expect([filed, loose].filter(ThreadFilter(projects: [ThreadFilter.noProject]).keeps).map(\.id) == ["menu"])
+        #expect([filed, loose].filter(ThreadFilter(projects: ["pr-lumen", ThreadFilter.noProject]).keeps).count == 2)
+    }
+
+    @Test func aConversationMovesFromOneProjectToAnotherOrToNone() {
+        let filed = conversation("refund") { $0.projectId = "pr-lumen" }
+        #expect(filed.applying(ConversationChange(projectId: .some("pr-support"))).projectId == "pr-support")
+        #expect(filed.applying(ConversationChange(projectId: .some(nil))).projectId == nil)
+        #expect(filed.applying(ConversationChange(pinned: true)).projectId == "pr-lumen")
     }
 
     @Test func filtersByBotAndStatus() {
@@ -293,5 +319,28 @@ struct ThreadsTests {
     @Test func sendsOnlyWhatChanges() throws {
         let body = try NuoJSON.encoder().encode(ConversationChange(pinned: true))
         #expect(String(decoding: body, as: UTF8.self) == #"{"pinned":true}"#)
+    }
+
+    @Test func leavingAProjectIsSentAsNull() throws {
+        func json(_ change: ConversationChange) throws -> String { String(decoding: try NuoJSON.encoder().encode(change), as: UTF8.self) }
+        #expect(try json(ConversationChange(projectId: .some(nil))) == #"{"projectId":null}"#)
+        #expect(try json(ConversationChange(projectId: .some("pr-lumen"))) == #"{"projectId":"pr-lumen"}"#)
+        #expect(try json(ConversationChange(unread: false)) == #"{"unread":false}"#)
+    }
+
+    @Test func decodesTheEventsOfTheProjects() throws {
+        let changed = """
+        {"type":"project","project":{"id":"pr-lumen","name":"Boutique Lumen","instructions":"Prix TTC.","createdAt":"2026-11-16T10:00:00.000Z","updatedAt":"2026-11-16T11:00:00.000Z",
+        "files":[{"id":"f-1","name":"contacts.csv","mime":"text/csv","size":120,"createdAt":"2026-11-16T10:30:00.000Z"}],
+        "repositories":[{"id":"lumen-shop","name":"lumen-shop","path":"/Users/julie/lumen-shop","targetName":"MacBook Pro"}]}}
+        """
+        guard case let .projectChanged(project) = try NuoJSON.decoder().decode(ServerEvent.self, from: Data(changed.utf8)) else { Issue.record("not a project"); return }
+        #expect(project.name == "Boutique Lumen")
+        #expect(project.files.map(\.name) == ["contacts.csv"])
+        #expect(project.repositories.map(\.targetName) == ["MacBook Pro"])
+        guard case .projectDeleted("pr-lumen") = try NuoJSON.decoder().decode(ServerEvent.self, from: Data(#"{"type":"project.deleted","projectId":"pr-lumen"}"#.utf8)) else {
+            Issue.record("not a deletion")
+            return
+        }
     }
 }

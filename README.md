@@ -29,6 +29,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
 - **Conversations side by side.** One list of every conversation with every bot, the same on the Mac and the iPhone: which
   ones run, wait for you, failed or were not read yet, with a clear title, the folder they work in, pins, archives,
   sorting and grouping.
+- **Projects.** Conversations of any bot brought together around one subject, with the instructions, the files and the
+  git repositories they all get.
 - **Native apps.** SwiftUI apps for iPhone, Mac and Apple Watch, with widgets, a share extension, dictation and
   meeting transcription, Face ID lock.
 - **Calendar and booking.** One merged agenda of every calendar on your devices, event creation, travel time alerts,
@@ -115,7 +117,7 @@ the code of your authenticator app. Step by step, and how to reach the gateway a
 | [Install with an agent](docs/install-with-an-agent.md) | a prompt for a coding agent that installs Nuo for you |
 | [Private overlay](docs/private-overlay.md) | keep your own bots, tools and collections out of the repository |
 | [Using your Mac](docs/companion.md) | link a Mac: its browser, a terminal and commands from Nuo |
-| [Following your code](docs/code.md) | git projects, worktrees, changes, pull requests and previews from Nuo |
+| [Following your code](docs/code.md) | git repositories, worktrees, changes, pull requests and previews from Nuo |
 | [Security model](docs/security.md) | threat model and the layers that answer it |
 | [Profiles](docs/profiles.md) | sharing a gateway with friends |
 | [Development](docs/development.md) | building the apps, demo mode, a gateway from your checkout |

@@ -725,6 +725,22 @@
         }
       }
     },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur %@"
+          }
+        }
+      }
+    },
     "%@ servings" : {
       "localizations" : {
         "en" : {
@@ -4381,6 +4397,22 @@
         }
       }
     },
+    "A conversation that starts to work in one of them joins this project." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conversation that starts to work in one of them joins this project."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une conversation qui se met à travailler dans l’un d’eux rejoint ce projet."
+          }
+        }
+      }
+    },
     "A document already exists at this location." : {
       "localizations" : {
         "en" : {
@@ -4557,6 +4589,22 @@
         }
       }
     },
+    "A personal site, with no tracker and no advertising. Every recipe is for four people." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A personal site, with no tracker and no advertising. Every recipe is for four people."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un site personnel, sans traceur ni publicité. Chaque recette est pour quatre personnes."
+          }
+        }
+      }
+    },
     "A piece couldn't be written to the watch. Recording continues." : {
       "localizations" : {
         "en" : {
@@ -4569,6 +4617,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un morceau n'a pas pu être écrit sur la montre. L'enregistrement continue."
+          }
+        }
+      }
+    },
+    "A project brings conversations together, with instructions and files that every bot gets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A project brings conversations together, with instructions and files that every bot gets."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un projet rassemble des conversations, avec des instructions et des fichiers que chaque bot reçoit."
           }
         }
       }
@@ -4633,6 +4697,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un enregistrement est en cours : arrête-le pour parler à Nuo."
+          }
+        }
+      }
+    },
+    "A repository is in one project at most: choosing it here takes it out of the other." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A repository is in one project at most: choosing it here takes it out of the other."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dépôt est dans un seul projet au plus : le choisir ici le retire de l’autre."
           }
         }
       }
@@ -5281,6 +5361,22 @@
         }
       }
     },
+    "Add Files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des fichiers"
+          }
+        }
+      }
+    },
     "Add a Computer" : {
       "localizations" : {
         "en" : {
@@ -5313,22 +5409,6 @@
         }
       }
     },
-    "Add a Project" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a Project"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un projet"
-          }
-        }
-      }
-    },
     "Add a Reminder" : {
       "localizations" : {
         "en" : {
@@ -5341,6 +5421,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter un rappel"
+          }
+        }
+      }
+    },
+    "Add a Repository" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a Repository"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un dépôt"
           }
         }
       }
@@ -11249,6 +11345,22 @@
         }
       }
     },
+    "Choose Repositories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Repositories"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir des dépôts"
+          }
+        }
+      }
+    },
     "Choose a bot" : {
       "localizations" : {
         "en" : {
@@ -11505,18 +11617,18 @@
         }
       }
     },
-    "Choose the project and the worktree this bot works in" : {
+    "Choose the repository and the worktree this bot works in" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the project and the worktree this bot works in"
+            "value" : "Choose the repository and the worktree this bot works in"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis le projet et le worktree où travaille ce bot"
+            "value" : "Choisis le dépôt et le worktree où travaille ce bot"
           }
         }
       }
@@ -13095,6 +13207,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversations"
+          }
+        }
+      }
+    },
+    "Conversations, instructions and files on one subject" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations, instructions and files on one subject"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations, instructions et fichiers sur un même sujet"
           }
         }
       }
@@ -16635,18 +16763,34 @@
         }
       }
     },
-    "Each one is a folder with its own branch: several bots can work on the project at once without stepping on each other." : {
+    "Each bot reads its own copy of them: what it changes there stays out of the project." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each one is a folder with its own branch: several bots can work on the project at once without stepping on each other."
+            "value" : "Each bot reads its own copy of them: what it changes there stays out of the project."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chacun est un dossier avec sa propre branche : plusieurs bots peuvent travailler sur le projet en même temps sans se gêner."
+            "value" : "Chaque bot en lit sa propre copie : ce qu’il y modifie ne touche pas le projet."
+          }
+        }
+      }
+    },
+    "Each one is a folder with its own branch: several bots can work on the repository at once without stepping on each other." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each one is a folder with its own branch: several bots can work on the repository at once without stepping on each other."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chacun est un dossier avec sa propre branche : plusieurs bots peuvent travailler sur le dépôt en même temps sans se gêner."
           }
         }
       }
@@ -16727,6 +16871,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier la page"
+          }
+        }
+      }
+    },
+    "Edit Project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Project"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le projet"
           }
         }
       }
@@ -17857,6 +18017,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaque réponse d'un bot est chronométrée. Écris à l'un d'eux, puis reviens ici."
+          }
+        }
+      }
+    },
+    "Every bot follows them in the conversations of this project, on top of its own. Say what it is about, the rules to keep, who is involved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every bot follows them in the conversations of this project, on top of its own. Say what it is about, the rules to keep, who is involved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque bot les suit dans les conversations de ce projet, en plus des siennes. Dis de quoi il s’agit, les règles à tenir, qui participe."
           }
         }
       }
@@ -19263,6 +19439,22 @@
         }
       }
     },
+    "Followed by every bot in the conversations of this project, on top of its own." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Followed by every bot in the conversations of this project, on top of its own."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivies par chaque bot dans les conversations de ce projet, en plus des siennes."
+          }
+        }
+      }
+    },
     "Follows Formula 1: give a heads-up before race weekends and qualifying." : {
       "localizations" : {
         "en" : {
@@ -20003,6 +20195,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Préparation…"
+          }
+        }
+      }
+    },
+    "Git Repositories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git Repositories"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôts git"
           }
         }
       }
@@ -22151,6 +22359,22 @@
         }
       }
     },
+    "In “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « %@ »"
+          }
+        }
+      }
+    },
     "Inactive" : {
       "localizations" : {
         "en" : {
@@ -22451,6 +22675,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instructions"
+          }
+        }
+      }
+    },
+    "Instructions and %lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instructions and %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instructions and %lld files"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instructions et %lld fichier"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instructions et %lld fichiers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Instructions and files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions and files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions et fichiers"
           }
         }
       }
@@ -23229,6 +23509,62 @@
         }
       }
     },
+    "Its instructions and %lld files are deleted. Its conversations stay, in no project." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its instructions and its file are deleted. Its conversations stay, in no project."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its instructions and %lld files are deleted. Its conversations stay, in no project."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses instructions et son fichier sont supprimés. Ses conversations restent, sans projet."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses instructions et ses %lld fichiers sont supprimés. Ses conversations restent, sans projet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Its instructions are deleted. Its conversations stay, in no project." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its instructions are deleted. Its conversations stay, in no project."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses instructions sont supprimées. Ses conversations restent, sans projet."
+          }
+        }
+      }
+    },
     "Its messages are deleted on every device. Archive it to keep them out of the way." : {
       "localizations" : {
         "en" : {
@@ -23457,6 +23793,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Keep Nuo open until it ends." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Nuo open until it ends."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde Nuo ouvert jusqu’à la fin."
           }
         }
       }
@@ -25187,6 +25539,22 @@
         }
       }
     },
+    "Lumen shop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen shop"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boutique Lumen"
+          }
+        }
+      }
+    },
     "Lunch" : {
       "localizations" : {
         "en" : {
@@ -26835,6 +27203,22 @@
         }
       }
     },
+    "Move to Project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Project"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers un projet"
+          }
+        }
+      }
+    },
     "Move to Someday" : {
       "localizations" : {
         "en" : {
@@ -27651,6 +28035,22 @@
         }
       }
     },
+    "New Project…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Project…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau projet…"
+          }
+        }
+      }
+    },
     "New Reminder" : {
       "localizations" : {
         "en" : {
@@ -27663,6 +28063,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau rappel"
+          }
+        }
+      }
+    },
+    "New Reminder Project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Reminder Project"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau projet de rappels"
           }
         }
       }
@@ -28131,22 +28547,6 @@
         }
       }
     },
-    "New project (⌥⌘N) or area (⇧⌥⌘N)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New project (⌥⌘N) or area (⇧⌥⌘N)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau projet (⌥⌘N) ou domaine (⇧⌥⌘N)"
-          }
-        }
-      }
-    },
     "New project here" : {
       "localizations" : {
         "en" : {
@@ -28163,18 +28563,18 @@
         }
       }
     },
-    "New project or area" : {
+    "New project: conversations, instructions and files on one subject" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New project or area"
+            "value" : "New project: conversations, instructions and files on one subject"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveau projet ou domaine"
+            "value" : "Nouveau projet : des conversations, des instructions et des fichiers sur un même sujet"
           }
         }
       }
@@ -28223,6 +28623,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau rappel dans « %@ »…"
+          }
+        }
+      }
+    },
+    "New reminder project (⌥⌘N) or area (⇧⌥⌘N)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New reminder project (⌥⌘N) or area (⇧⌥⌘N)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau projet de rappels (⌥⌘N) ou domaine (⇧⌥⌘N)"
+          }
+        }
+      }
+    },
+    "New reminder project or area" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New reminder project or area"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau projet de rappels ou domaine"
           }
         }
       }
@@ -29197,6 +29629,22 @@
         }
       }
     },
+    "No conversations in this project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conversations in this project"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune conversation dans ce projet"
+          }
+        }
+      }
+    },
     "No conversations yet" : {
       "localizations" : {
         "en" : {
@@ -29709,18 +30157,34 @@
         }
       }
     },
-    "No project yet. Add one in the Code screen." : {
+    "No project" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No project yet. Add one in the Code screen."
+            "value" : "No project"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun projet pour l’instant. Ajoute-en un dans l’écran Code."
+            "value" : "Aucun projet"
+          }
+        }
+      }
+    },
+    "No projects yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projects yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun projet pour l’instant"
           }
         }
       }
@@ -29913,6 +30377,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de réponse pour l'instant. Réessaie plus tard."
+          }
+        }
+      }
+    },
+    "No repository yet. Add one in the Code screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No repository yet. Add one in the Code screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun dépôt pour l’instant. Ajoute-en un dans l’écran Code."
           }
         }
       }
@@ -32075,6 +32555,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En ligne"
+          }
+        }
+      }
+    },
+    "Online shop, kitchen works, trip to Japan…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online shop, kitchen works, trip to Japan…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boutique en ligne, travaux de la cuisine, voyage au Japon…"
           }
         }
       }
@@ -36679,6 +37175,22 @@
         }
       }
     },
+    "Recipe site" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe site"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site de recettes"
+          }
+        }
+      }
+    },
     "Recipient: %@" : {
       "localizations" : {
         "en" : {
@@ -37127,6 +37639,22 @@
         }
       }
     },
+    "Refund procedure.md" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refund procedure.md"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procédure de remboursement.md"
+          }
+        }
+      }
+    },
     "Refused" : {
       "localizations" : {
         "en" : {
@@ -37347,6 +37875,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rappel"
+          }
+        }
+      }
+    },
+    "Reminder Projects" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder Projects"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projets de rappels"
           }
         }
       }
@@ -37799,18 +38343,18 @@
         }
       }
     },
-    "Remove this project from Nuo?" : {
+    "Remove this repository from Nuo?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove this project from Nuo?"
+            "value" : "Remove this repository from Nuo?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer ce projet de Nuo ?"
+            "value" : "Retirer ce dépôt de Nuo ?"
           }
         }
       }
@@ -37827,6 +38371,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer « %@ »"
+          }
+        }
+      }
+    },
+    "Remove “%@”?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove “%@”?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « %@ » ?"
+          }
+        }
+      }
+    },
+    "Remove…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer…"
           }
         }
       }
@@ -38917,6 +39493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tour %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Route.md" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Route.md"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itinéraire.md"
           }
         }
       }
@@ -43091,6 +43683,22 @@
         }
       }
     },
+    "Start one here, or move one from the Conversations list." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start one here, or move one from the Conversations list."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lances-en une ici, ou déplaces-en une depuis la liste des conversations."
+          }
+        }
+      }
+    },
     "Start one with any of your bots: several can work at the same time." : {
       "localizations" : {
         "en" : {
@@ -45393,6 +46001,22 @@
         }
       }
     },
+    "The bots of this project no longer have it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bots of this project no longer have it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bots de ce projet ne l’auront plus."
+          }
+        }
+      }
+    },
     "The bots will be able to read, search and write files in this folder." : {
       "localizations" : {
         "en" : {
@@ -47373,6 +47997,22 @@
         }
       }
     },
+    "These instructions are too long: 16,000 characters at most." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These instructions are too long: 16,000 characters at most."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces instructions sont trop longues : 16 000 caractères au plus."
+          }
+        }
+      }
+    },
     "They disappear from lists and dashboards. Nothing is deleted." : {
       "localizations" : {
         "en" : {
@@ -48899,6 +49539,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rendez-vous de demain"
+          }
+        }
+      }
+    },
+    "Tone of the shop.md" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tone of the shop.md"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton de la boutique.md"
           }
         }
       }
@@ -50777,18 +51433,18 @@
         }
       }
     },
-    "Update the gateway to follow your projects here." : {
+    "Update the gateway to follow your repositories here." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update the gateway to follow your projects here."
+            "value" : "Update the gateway to follow your repositories here."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mets à jour la passerelle pour suivre tes projets ici."
+            "value" : "Mets à jour la passerelle pour suivre tes dépôts ici."
           }
         }
       }
@@ -51913,6 +52569,22 @@
         }
       }
     },
+    "We travel with a child of six: short walks, dinner before 8 pm." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We travel with a child of six: short walks, dinner before 8 pm."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous voyageons avec un enfant de six ans : de courtes marches, le dîner avant 20 h."
+          }
+        }
+      }
+    },
     "Weather" : {
       "localizations" : {
         "en" : {
@@ -52585,18 +53257,18 @@
         }
       }
     },
-    "Work in a Project" : {
+    "Work in a Repository" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Work in a Project"
+            "value" : "Work in a Repository"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Travailler dans un projet"
+            "value" : "Travailler dans un dépôt"
           }
         }
       }
@@ -52805,6 +53477,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktrees"
+          }
+        }
+      }
+    },
+    "Write Instructions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write Instructions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire des instructions"
           }
         }
       }
@@ -53577,18 +54265,18 @@
         }
       }
     },
-    "Your git projects: worktrees, changes, pull requests" : {
+    "Your git repositories: worktrees, changes, pull requests" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your git projects: worktrees, changes, pull requests"
+            "value" : "Your git repositories: worktrees, changes, pull requests"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes projets git : worktrees, modifications, pull requests"
+            "value" : "Tes dépôts git : worktrees, modifications, pull requests"
           }
         }
       }
@@ -57083,6 +57771,74 @@
         }
       }
     },
+    "demo.projects.brand" : {
+      "comment" : "Demo project file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# Tone of the shop\n\nShort sentences, no jargon, the customer's first name. Prices always include VAT."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# Ton de la boutique\n\nDes phrases courtes, pas de jargon, le prénom du client. Les prix sont toujours TTC."
+          }
+        }
+      }
+    },
+    "demo.projects.refunds" : {
+      "comment" : "Demo project file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# Refund procedure\n\n1. Check the order number and the date of the delivery.\n2. Give the reason with every refund: the bank refuses the others.\n3. Above 200 €, Julie Martin approves it first.\n4. Write to the customer the same day."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# Procédure de remboursement\n\n1. Vérifier le numéro de commande et la date de livraison.\n2. Donner le motif de chaque remboursement : la banque refuse les autres.\n3. Au-dessus de 200 €, Julie Martin valide d’abord.\n4. Écrire au client le jour même."
+          }
+        }
+      }
+    },
+    "demo.projects.shop" : {
+      "comment" : "Demo project instructions",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The online shop of Lumen, which sells lamps. Amounts are in euros, VAT included.\nFollow the refund procedure. Nothing goes to production without my OK."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La boutique en ligne de Lumen, qui vend des lampes. Les montants sont en euros, TTC.\nSuis la procédure de remboursement. Rien ne part en production sans mon accord."
+          }
+        }
+      }
+    },
+    "demo.projects.trip" : {
+      "comment" : "Demo project file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# Lisbon, from Friday evening to Monday\n\nA flat in Alfama. Two adults, one child of six. Belém on Sunday."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# Lisbonne, du vendredi soir au lundi\n\nUn appartement dans l’Alfama. Deux adultes, un enfant de six ans. Belém le dimanche."
+          }
+        }
+      }
+    },
     "demo.recordings.clientNote" : {
       "comment" : "Demo meeting summary; the %@ are the meeting date, then two due dates. Keep the « Moments clés » heading: the app hides that section.",
       "localizations" : {
@@ -58740,6 +59496,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pour 100 %@"
+          }
+        }
+      }
+    },
+    "project.info" : {
+      "comment" : "The instructions, files and repositories of a project",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Infos"
           }
         }
       }
@@ -60412,6 +61185,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » est un dossier : joins les fichiers qu'il contient."
+          }
+        }
+      }
+    },
+    "“%@” is larger than 1 GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is larger than 1 GB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » dépasse 1 Go."
           }
         }
       }

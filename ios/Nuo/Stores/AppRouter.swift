@@ -5,6 +5,8 @@ struct ChatTarget: Hashable {
     var botId: String
     var conversationId: String?
     var useDraft = false
+    /// The project a new conversation starts in.
+    var projectId: String?
     /// Sent once the chat opens (message typed in the home dock).
     var initialPrompt: String?
     /// Put in the composer once the chat opens, for the user to finish (the Muscu screen's « Ask the Coach »).
@@ -18,6 +20,8 @@ enum Route: Hashable {
     case conversations(botId: String)
     /// Every conversation, with every bot.
     case threads
+    case projects
+    case project(String)
     /// A scheduled task's detail, opened from its notification.
     case schedule(taskId: String)
     case settings

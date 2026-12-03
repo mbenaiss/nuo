@@ -53,6 +53,18 @@ struct ThreadDetailsView: View {
                             Text(bot?.config?.name ?? String(localized: "Bot"))
                         }
                     }
+                    if ProjectsStore.shared.supported, conversation.keepsThreads {
+                        row("Project") {
+                            Menu {
+                                ProjectChoices(selection: Binding { conversation.projectId } set: { id in
+                                    Task { await ThreadsStore.shared.move(conversation, to: id) }
+                                })
+                            } label: {
+                                Text(ProjectsStore.shared.project(conversation.projectId)?.name ?? String(localized: "No project"))
+                            }
+                            .fixedSize()
+                        }
+                    }
                     if let folder {
                         row(folder.kind.title) { Text(folder.name) }
                         Text(folder.path).font(.footnote.monospaced()).foregroundStyle(Color.text2).textSelection(.enabled)

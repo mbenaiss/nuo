@@ -298,7 +298,8 @@ Then point the reverse proxy and the tunnel at the new host, and move the firewa
 working: their keys and tokens are in `nuo.db`.
 
 What the archive holds: `data/nuo.db` and `data/data.db` (integrity checked, SHA-256 in `MANIFEST`), `data/files`,
-`data/media`, `docs` (with its `.git`), `bots`, `instructions`, `memory`, `dashboards`, the live
+`data/media`, `data/projects`, `docs` (with its `.git`), `bots` (without their copies of the files of the projects,
+made again by the gateway), `instructions`, `memory`, `dashboards`, the live
 `config/{tools,machine-tools,bots.seed}.json`; `archive/` only with `--with-archive`. Never: `app/` (reinstalled),
 `node_modules`, the agent CLIs and their logins.
 

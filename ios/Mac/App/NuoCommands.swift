@@ -16,7 +16,7 @@ struct NuoCommands: Commands {
             Button("New Bot…") { navigator?.showsNewBot = true }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(navigator == nil)
-            Button("New Project") { navigator?.newProject() }
+            Button("New Reminder Project") { navigator?.newProject() }
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(navigator == nil)
             Button("New Area…") { navigator?.newArea() }
@@ -79,7 +79,7 @@ struct NuoCommands: Commands {
     private var canOpenInWindow: Bool {
         guard let navigator else { return false }
         switch navigator.sidebar {
-        case .threads?, .bot?: return navigator.chat?.conversationId != nil
+        case .threads?, .project?, .bot?: return navigator.chat?.conversationId != nil
         case .docs?: return navigator.doc != nil
         default: return false
         }
@@ -88,7 +88,7 @@ struct NuoCommands: Commands {
     private func openCurrentInWindow() {
         guard let navigator else { return }
         switch navigator.sidebar {
-        case .threads?, .bot?: if let chat = navigator.chat { openWindow(id: MacWindow.chat, value: chat) }
+        case .threads?, .project?, .bot?: if let chat = navigator.chat { openWindow(id: MacWindow.chat, value: chat) }
         case .docs?: if let doc = navigator.doc { openWindow(id: MacWindow.doc, value: doc) }
         default: break
         }

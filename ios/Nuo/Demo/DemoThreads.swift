@@ -59,6 +59,8 @@ enum DemoThreads {
             }
         }
 
+        defer { for index in conversations.indices { conversations[index].projectId = DemoProjects.filed[conversations[index].id] } }
+
         add(refund, title: String(localized: "Missing reason in refunds"),
             prompt: String(localized: "The refund of ORD-2026-104857 was refused by the bank: it was sent without its reason. Can you fix it?"),
             answer: String(localized: "Fixed: every refund now carries its reason, and the 14 refund tests pass."), at: 62, tokens: 184_000) {

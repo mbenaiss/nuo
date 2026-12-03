@@ -143,6 +143,8 @@ final class ConversationStore {
     private(set) var selectedModel: String?
     private(set) var selectedEffort: String?
     let useDraft: Bool
+    /// The project a new conversation starts in.
+    private let projectId: String?
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let bots: BotsStore
@@ -167,9 +169,10 @@ final class ConversationStore {
     /// The gateway stores the attachments (up to 68 MB) before it persists the user message.
     private static let turnStartGrace: TimeInterval = 30
 
-    init(bot: Bot, conversationId: String?, useDraft: Bool, session: SessionStore, bots: BotsStore) {
+    init(bot: Bot, conversationId: String?, useDraft: Bool, projectId: String? = nil, session: SessionStore, bots: BotsStore) {
         self.bot = bot
         self.useDraft = useDraft
+        self.projectId = projectId
         self.session = session
         self.bots = bots
         if let conversationId {
@@ -789,7 +792,16 @@ final class ConversationStore {
     /// The voice mode needs a conversation id before the first prompt.
     func ensureConversation() async throws -> String {
         if let id = conversation?.id { return id }
-        let created = try await session.api.createConversation(botId: bot.id, useDraft: useDraft)
+        var created = try await session.api.createConversation(botId: bot.id, useDraft: useDraft)
+        // Before its first message, which takes the project's instructions with it.
+        if let projectId {
+            do {
+                created = try await session.api.updateConversation(id: created.id, ConversationChange(projectId: .some(projectId)))
+            } catch {
+                try? await session.api.deleteConversation(id: created.id)
+                throw error
+            }
+        }
         conversation = created
         return created.id
     }
@@ -965,7 +977,7 @@ final class ConversationStore {
             }
         case .notification:
             Task { await reload() }
-        case .pong, .deviceRequest, .alert, .conversationChanged, .conversationDeleted:
+        case .pong, .deviceRequest, .alert, .conversationChanged, .conversationDeleted, .projectChanged, .projectDeleted:
             break
         }
     }

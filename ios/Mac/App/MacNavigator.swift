@@ -71,6 +71,8 @@ enum ReminderSmartList: Hashable {
 enum SidebarItem: Hashable {
     /// Every conversation, with every bot.
     case threads
+    /// The conversations of one project, its instructions and its files. The projects of the reminders are `reminders(.project)`.
+    case project(String)
     case bot(String)
     case calendar, booking
     case dashboards, collections, docs
@@ -82,7 +84,7 @@ enum SidebarItem: Hashable {
 
     var section: MacSection {
         switch self {
-        case .threads, .bot: .bots
+        case .threads, .project, .bot: .bots
         case .calendar, .booking: .calendar
         case .dashboards, .collections, .docs: .files
         case .reminders: .reminders
@@ -129,6 +131,8 @@ final class MacNavigator {
             guard oldValue != sidebar else { return }
             workspace.filesPath = []
             if case let .bot(id)? = sidebar, chat?.botId != id { chat = ChatSelection(botId: id) }
+            // A project opens on what it holds.
+            if case let .project(id)? = sidebar, ThreadsStore.shared.conversation(id: chat?.conversationId)?.projectId != id { chat = nil }
         }
     }
     var chat: ChatSelection?
@@ -156,6 +160,9 @@ final class MacNavigator {
     var showsNewBot = false
     var showsNewThread = false
     @ObservationIgnored private(set) var newThreadBot: String?
+    @ObservationIgnored private(set) var newThreadProject: String?
+    var projectForm: ProjectFormTarget?
+    var deletingProject: NuoProject?
     /// Rename, emoji or new area prompt of the reminders sidebar and menus.
     var namePrompt: NamePrompt?
     /// A project just created: its screen focuses the title field once.
@@ -189,14 +196,16 @@ final class MacNavigator {
     }
 
     func openChat(_ selection: ChatSelection) {
-        // Opened from the list of every conversation, it stays there.
-        if sidebar != .threads { sidebar = .bot(selection.botId) }
+        // Opened from the list of every conversation, or of its project, it stays there.
+        let projectId = ThreadsStore.shared.conversation(id: selection.conversationId)?.projectId
+        if sidebar != .threads, projectId == nil || currentProjectId != projectId { sidebar = .bot(selection.botId) }
         chat = selection
     }
 
-    /// The sheet that starts a conversation with any bot; `chat` proposes the bot on screen.
-    func newThread() {
+    /// The sheet that starts a conversation with any bot; `chat` proposes the bot on screen, and the project on screen gets it.
+    func newThread(projectId: String? = nil) {
         newThreadBot = chat?.botId
+        newThreadProject = projectId ?? currentProjectId
         showsNewThread = true
     }
 
@@ -209,6 +218,14 @@ final class MacNavigator {
         if case let .bot(id) = sidebar { return id }
         return chat?.botId
     }
+
+    var currentProjectId: String? {
+        if case let .project(id)? = sidebar { return id }
+        return nil
+    }
+
+    /// The lists where a conversation starts with any bot.
+    var startsThreads: Bool { sidebar == .threads || currentProjectId != nil }
 
     func refresh() { refreshTick += 1 }
 
@@ -225,7 +242,7 @@ final class MacNavigator {
     /// ⌘N: a conversation with the bot on screen, an event in the calendar, a reminder elsewhere.
     func newItem(bots: [Bot]) {
         switch section {
-        case .bots where sidebar == .threads: newThread()
+        case .bots where startsThreads: newThread()
         case .bots: newConversation(botId: currentBotId ?? bots.first?.id)
         case .calendar:
             if sidebar != .calendar { sidebar = .calendar }
@@ -235,7 +252,7 @@ final class MacNavigator {
         }
     }
 
-    // MARK: Projects
+    // MARK: Projects of the reminders
 
     /// ⌥⌘N: an empty project in the area on screen, opened with its title ready to type.
     func newProject(areaId: String? = nil) {
@@ -276,8 +293,10 @@ final class MacNavigator {
                 openChat(ChatSelection(botId: target.botId, conversationId: target.conversationId, useDraft: target.useDraft))
             case let .conversations(botId):
                 sidebar = .bot(botId)
-            case .threads:
+            case .threads, .projects:
                 sidebar = .threads
+            case let .project(id):
+                sidebar = .project(id)
             case let .schedule(taskId):
                 sidebar = .schedules
                 schedule = taskId
@@ -406,6 +425,13 @@ final class MacNavigator {
             sidebar = .threads
             chat = ChatSelection(botId: "cobot", conversationId: DemoDirector.argument("-demoItem") ?? "c-code-refund")
             if screen == "threadsnew" { newThread() }
+        case "projectinfo":
+            sidebar = .project(DemoDirector.argument("-demoItem") ?? DemoProjects.shop)
+        case "projectdetail", "projectnew", "projectform":
+            sidebar = .project(DemoProjects.shop)
+            chat = ChatSelection(botId: "cobot", conversationId: "c-code-refund")
+            if screen == "projectnew" { newThread() }
+            if screen == "projectform" { projectForm = .new }
         case "bots", "chat":
             openChat(ChatSelection(botId: "voyages", conversationId: "c-voyages-1"))
         case "coach":

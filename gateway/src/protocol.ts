@@ -222,10 +222,39 @@ export interface Conversation {
   folder?: PromptFolder;
   /** Messages waiting for the running turn to end. */
   waiting?: number;
+  /** The project it is in (src/projects/). */
+  projectId?: string;
   /** GET /api/conversations/:id only. */
   stats?: ConversationStats;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Conversations of any bot around one subject, with the instructions and files they all get. For the paired app only. */
+export interface Project {
+  id: string;
+  name: string;
+  instructions: string;
+  files: ProjectFile[];
+  /** Git repositories followed in the app (src/code/), each in one project at most. */
+  repositories: ProjectRepository[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectFile {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface ProjectRepository {
+  id: string;
+  name: string;
+  path: string;
+  targetName: string;
 }
 
 export interface ConversationWorktree {
@@ -495,6 +524,9 @@ export type ServerEvent =
   /** The paired apps only: something their list shows of this conversation changed (state, title, pin…), on any device. */
   | { type: "conversation"; conversation: Conversation }
   | { type: "conversation.deleted"; conversationId: string }
+  /** The paired apps only: a project was created or changed, on any device. */
+  | { type: "project"; project: Project }
+  | { type: "project.deleted"; projectId: string }
   /** A push alert was just kept in the alert history (GET /api/alerts). */
   | { type: "alert"; alert: Alert }
   /** A bot needs the device (calendar, position, maps…): the app answers with POST /api/device/requests/:id/result. */

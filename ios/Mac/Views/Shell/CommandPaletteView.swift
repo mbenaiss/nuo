@@ -194,7 +194,7 @@ struct CommandPaletteView: View {
             guard !Task.isCancelled else { return }
             async let rows = session.api.searchData(text)
             async let docs = session.api.searchDocs(text)
-            async let conversations = session.api.searchConversations(text, botId: nil)
+            async let conversations = session.api.searchConversations(text, botId: nil, projectId: nil)
             rowHits = (try? await rows) ?? []
             docHits = (try? await docs) ?? []
             conversationHits = (try? await conversations) ?? []

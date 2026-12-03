@@ -364,6 +364,8 @@ targets:
       - path: Nuo/Network/ProtocolCoding.swift
       - path: Nuo/Network/WakeProtocol.swift
       - path: Nuo/Network/CodeProtocol.swift
+      - path: Nuo/Network/FilePieces.swift
+      - path: Nuo/Network/NuoError.swift
       - path: Nuo/Features/Browser/BrowserFrame.swift
       - path: Nuo/Features/Browser/BrowserTouch.swift
       - path: Nuo/Features/Terminal/TerminalWire.swift

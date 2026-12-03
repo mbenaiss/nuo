@@ -7,6 +7,8 @@ struct ThreadRow: View {
     var showsBot = true
     /// Off under a section that already names it.
     var showsFolder = true
+    /// Off in the list of one project, and under a section that names it.
+    var showsProject = true
     /// What the search found in it.
     var snippet: String?
     @Environment(BotsStore.self) private var bots
@@ -56,10 +58,11 @@ struct ThreadRow: View {
         .animation(.snappy(duration: 0.2), value: item.status)
     }
 
-    /// The avatar already says which bot: its name leaves the room to the folder.
+    /// The avatar already says which bot: its name leaves the room to the project, or to the folder.
     private var place: String {
+        let project = showsProject ? item.project?.name : nil
         let folder = showsFolder && item.folder?.isHome == false ? item.folder?.name : nil
-        return [folder ?? (showsBot ? item.botName : nil), conversation.updatedAt.relativeLabel].compactMap(\.self).joined(separator: " · ")
+        return [project ?? folder ?? (showsBot ? item.botName : nil), conversation.updatedAt.relativeLabel].compactMap(\.self).joined(separator: " · ")
     }
 }
 
@@ -130,7 +133,11 @@ struct ThreadArrangeMenu: View {
     @Binding var showsArchive: Bool
     /// Off in the list of a single bot, where grouping or filtering by bot means nothing.
     var acrossBots = true
+    /// Off in the list of a single project.
+    var acrossProjects = true
     @Environment(BotsStore.self) private var bots
+
+    private var showsProjects: Bool { acrossProjects && !ProjectsStore.shared.projects.isEmpty }
 
     var body: some View {
         Menu {
@@ -139,7 +146,7 @@ struct ThreadArrangeMenu: View {
             }
             .pickerStyle(.menu)
             Picker("Group By", selection: $arrangement.grouping) {
-                ForEach(ThreadGrouping.allCases.filter { acrossBots || $0 != .bot }) { Text($0.title).tag($0) }
+                ForEach(ThreadGrouping.allCases.filter { (acrossBots || $0 != .bot) && (showsProjects || $0 != .project) }) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
             Section("Show Only") {
@@ -148,6 +155,14 @@ struct ThreadArrangeMenu: View {
                         ForEach(bots.pinnedFirst) { bot in
                             Toggle(isOn: binding(\.bots, bot.id)) { Text(verbatim: "\(bot.config?.emoji ?? "✨") \(bot.config?.name ?? "Bot")") }
                         }
+                    }
+                }
+                if showsProjects {
+                    Menu("Projects") {
+                        ForEach(ProjectsStore.shared.projects) { project in
+                            Toggle(project.name, isOn: binding(\.projects, project.id))
+                        }
+                        Toggle("No project", isOn: binding(\.projects, ThreadFilter.noProject))
                     }
                 }
                 Menu("Status") {
@@ -196,6 +211,7 @@ struct ThreadActions: View {
                 Task { await store.setUnread(conversation, conversation.unread != true) }
             }
         }
+        MoveToProjectMenu(conversation: conversation) { dialogs.filing = conversation }
         Button("Details", systemImage: "info.circle") { dialogs.details = conversation }
         Divider()
         if conversation.keepsThreads {
@@ -211,6 +227,8 @@ struct ThreadActions: View {
 struct ThreadDialogs {
     var details: Conversation?
     var deleting: Conversation?
+    /// Waits for the project being created for it.
+    var filing: Conversation?
     fileprivate(set) var renaming: Conversation?
     fileprivate var title = ""
 
@@ -254,6 +272,9 @@ private struct ThreadDialogsModifier: ViewModifier {
             } message: {
                 Text("Its messages are deleted on every device. Archive it to keep them out of the way.")
             }
+            .sheet(item: $dialogs.filing) { conversation in
+                ProjectFormSheet { project in Task { await store.move(conversation, to: project.id) } }
+            }
             .sheet(item: $dialogs.details) { ThreadDetailsView(conversationId: $0.id, opened: $0) }
             .alert("The change wasn't saved", isPresented: Binding(get: { store.failure != nil }, set: { if !$0 { store.failure = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -272,14 +293,14 @@ struct ThreadsSummary: View {
     var showsArchive = false
 
     var body: some View {
-        Text(showsArchive ? String(localized: "Archived Conversations") : Self.text)
+        Text(showsArchive ? String(localized: "Archived Conversations") : Self.text())
             .font(.subheadline).foregroundStyle(Color.text2)
             .contentTransition(.opacity)
     }
 
-    @MainActor static var text: String {
+    @MainActor static func text(_ conversations: [Conversation]? = nil) -> String {
         let store = ThreadsStore.shared
-        let kinds = store.conversations().map { store.status($0).kind }
+        let kinds = (conversations ?? store.conversations()).map { store.status($0).kind }
         let waiting = kinds.count { $0 == .waiting }, running = kinds.count { $0 == .running }
         let unread = kinds.count { $0 == .unread }, failed = kinds.count { $0 == .failed }
         let parts = [

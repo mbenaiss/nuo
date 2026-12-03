@@ -100,7 +100,7 @@ struct RemindersHomeView: View {
                 Section {
                     ForEach(loose) { ProjectNavigationRow(project: $0) }
                 } header: {
-                    Text("Projects")
+                    Text("Reminder Projects")
                 }
             }
             if store.loaded, store.areas.isEmpty, store.projects.isEmpty {

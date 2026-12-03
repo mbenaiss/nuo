@@ -43,6 +43,8 @@ final class WorkspaceRouter {
     /// The git projects should open (`nuo://code`), on this worktree when there is one.
     var showsCode = false
     var codeWorktree: ConversationWorktree?
+    /// Or on this repository.
+    var codeRepository: String?
     /// The Muscu screen should open (`nuo://muscu`, the Coach's chat, the end of a rest).
     var showsMuscu = false
     /// The Mac's Réunions screen should open (meeting prompt without a calendar event).
@@ -98,6 +100,11 @@ final class WorkspaceRouter {
 
     func showCode(_ worktree: ConversationWorktree?) {
         codeWorktree = worktree
+        showsCode = true
+    }
+
+    func showRepository(_ id: String) {
+        codeRepository = id
         showsCode = true
     }
 

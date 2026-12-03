@@ -248,7 +248,7 @@ like an extension's: a leading `@` becomes `＠` (`npm i ＠scope/pkg`), which t
 ### Hardening
 
 - Bodies: 256 KB by default, 72 MB for `POST /api/conversations/:id/prompt` (attachments), 10 MB for
-  `/api/docs/file`, 2 MB for `/api/data/*`, 1 MB for bot memory/draft (`413`); from the internet a body without
+  `/api/docs/file`, 50 MB for `/api/docs/upload`, 16 MB for a piece of a project's file, 2 MB for `/api/data/*`, 1 MB for bot memory/draft (`413`); from the internet a body without
   `Content-Length` is refused (`411`).
 - Every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
   `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store` unless set; no
@@ -295,10 +295,10 @@ URLSession and fetch send and decode by themselves).
 | `PUT /api/bots/:id/memory` | `{content}` | `BotMemory` — replaces the whole memory (64 KB max) |
 | `POST /api/bots/:id/memory` | `{fact}` | `BotMemory` — appends `- YYYY-MM-DD <fact>` (one line, 500 chars max) |
 | `GET /api/conversations?botId=&archived=` | | `Conversation[]` newest first, the archived ones left out, or alone with `archived=1` (see Threads); `activeTurn` is set on those with a running turn (`partialText` = the last 200 characters) |
-| `GET /api/conversations/search?q=&botId=&limit=` | | `ConversationSearchHit[]` across every bot (or `botId`): titles holding every word first, newest first, then messages matching every word as a prefix (case and accents ignored), best first, with `snippet`; background task conversations left out |
+| `GET /api/conversations/search?q=&botId=&projectId=&limit=` | | `ConversationSearchHit[]` across every bot (or `botId`, or one project: the paired app only): titles holding every word first, newest first, then messages matching every word as a prefix (case and accents ignored), best first, with `snippet`; background task conversations left out |
 | `GET /api/conversations/:id` | | `Conversation` with `activeTurn` (whole `partialText`) and `turn: TurnSnapshot` while a turn runs |
 | `POST /api/conversations` | `{botId, useDraft?}` | `Conversation` |
-| `PATCH /api/conversations/:id` | `{title?, pinned?, archived?, unread?}` | `Conversation`, see Threads |
+| `PATCH /api/conversations/:id` | `{title?, pinned?, archived?, unread?, projectId?}` | `Conversation`, see Threads and Projects |
 | `POST /api/conversations/read` | `{ids?}` | `204`, marks these conversations read, or all of them without `ids` |
 | `GET /api/conversations/:id/messages` | | `Message[]` |
 | `DELETE /api/conversations/:id` | | `204` |
@@ -585,6 +585,7 @@ it (`gateway/src/threads/`, table `threads`), across restarts. The paired app ge
 | `waiting` | messages sent during a turn (or a compaction) whose own turn has not begun |
 | `pinnedAt`, `archivedAt` | an archived conversation leaves the list, is still found by search, and comes back when the user writes in it |
 | `folder` | `{name, path}`, the Mac folder of the last message that named one |
+| `projectId` | the project it is in, see Projects |
 | `stats` | `GET /api/conversations/:id` only: `{messages, workedMs}`, without the gateway's notices |
 
 `PATCH` changes only what it is given; none of it touches `updatedAt`. `title` is 1 to 120 characters. Archiving also
@@ -607,6 +608,48 @@ given as data. Without a usable title the cut message stays, and the next two an
 run without any tool does it (Claude today): the others keep the cut message, and their text never goes to another
 provider. A title given by hand (`PATCH`) is never replaced; scheduled tasks, webhooks and mails keep their own.
 `NUO_AUTO_TITLE=0` turns it off.
+
+### Projects
+
+A project brings conversations of any bot together around one subject, with the instructions and files they all get
+and the git repositories they work in (`gateway/src/projects/`, `ios/Nuo/Network/ProjectsAPI.swift`). The paired app
+only; each profile has its own. Not to be confused with the projects of the reminders, which are `/api/projects`
+([data.md](data.md)), nor with the git repositories of the Code screen, which are `/api/code/projects`.
+
+`Project = {id, name, instructions, files: [{id, name, mime, size, createdAt}], repositories: [{id, name, path,
+targetName}], createdAt, updatedAt}`
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/conversation-projects` · `GET …/:id` | | `Project[]` by name / `Project`. `404` on the list: a gateway too old to have them, the app shows nothing of them |
+| `POST /api/conversation-projects` | `{name, instructions?}` | `201 Project`. `name`: 1 to 80 characters; `instructions`: 16,000 at most; 100 projects at most (`409`) |
+| `PATCH …/:id` | `{name?, instructions?, repositories?}` | `Project`. `repositories`: the ids of all its `CodeProject`s; each is in one project at most, and leaves the other |
+| `DELETE …/:id` | | `204`. Its instructions and files go, its conversations stay, in no project |
+| `POST …/:id/files?name=&upload=&offset=&size=` | a piece of the file | `{received}`, then `201 Project` with the last piece. 1 GB a file (`413`), 50 files (`409`), `507` when the gateway's disk lacks room; a name already taken becomes `name (2).ext` |
+| `GET …/:id/files/:fileId` · `DELETE …/:id/files/:fileId` | | the file, or the part a `Range: bytes=a-b` asks for (`206`) / `Project` |
+| `PATCH /api/conversations/:id` | `{projectId}` | `Conversation`, moved to this project; `null` takes it out. A conversation is in one project at most |
+
+A file goes up in pieces of 16 MB at most (the app sends 8 MB), in order, so that neither side holds it in memory and a
+tunnel that refuses long bodies lets it through. `upload` is a UUID the app chooses, which becomes the id of the file;
+`offset` is where the piece starts, `size` the whole file. A piece sent again changes nothing, the last one included,
+so a lost connection only costs the piece under way; `409` when the one before never came. `DELETE` with the same id
+gives the upload up, and one left for a day goes away by itself. Without these three, the file is whole in the request.
+
+A conversation put to work in a repository of a project (`PUT /api/code/conversations/:id`) joins it, unless it is in
+a project already.
+
+```jsonc
+{"type": "project", "project": Project}             // created or changed, from any device
+{"type": "project.deleted", "projectId": "…"}
+```
+
+**What the bots get.** A note after the user's message, seen by the agent alone: the name, the instructions, the paths
+of the files, the repositories. It is sent once for as long as the agent's session stays open, then again when something in it
+changed, after a compaction, when another agent takes over, and when a closed session is resumed (30 minutes without a
+message, a restart of the gateway); a conversation that left its project is told so in the same way. Nothing is
+restarted, whatever the agent. Each bot reads its own copy of the files, in `<bot workspace>/.nuo/projects/<id>/`,
+brought back in line with the project each time: what a bot writes there never reaches the project. A bot without tools
+gets the name and the instructions only. The turns of a relay device get nothing of it.
 
 ## Shared browser `GET /api/browser/ws`
 
@@ -760,7 +803,7 @@ The owner's git projects, on the gateway's machine or on one of their computers 
 | `GET …/:id/diff?path=&scope=&file=` | | `{patch, truncated?}`: one file of `changes`, 512 KB at most |
 | `GET …/:id/preview?wait=1` | | `{answers}`: whether the preview's address answers, seen from the project's machine; `wait=1` gives it a minute |
 | `GET …/:id/pull-request?path=` | | `{pullRequest?, reason?}` for the worktree's branch, read with `gh`: `{number, title, url, state: open\|draft\|merged\|closed, base, head, review?: approved\|changes_requested\|required, conflicts, added, removed, checks: [{name, state: pending\|passed\|failed\|skipped, url?}]}`. `reason`: `gh_missing`, `gh_login`, `not_github`; neither field when the branch has none |
-| `PUT /api/code/conversations/:id` | `{projectId, path}` | `Conversation`, with `worktree: {projectId, path}`: where its bot works from the next prompt. `projectId: null` takes it back to its own folder |
+| `PUT /api/code/conversations/:id` | `{projectId, path}` | `Conversation`, with `worktree: {projectId, path}`: where its bot works from the next prompt, and the project of that repository if it was in none (see Projects). `projectId: null` takes it back to its own folder |
 
 `path` is always one of the project's worktrees as git lists them (`404` otherwise). A computer that is offline answers
 `503`, one whose `commands` are off `409`. In a conversation with a `worktree`, a note that names it follows each prompt

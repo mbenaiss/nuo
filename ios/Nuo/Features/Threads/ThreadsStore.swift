@@ -44,6 +44,10 @@ final class ThreadsStore {
         ledger.conversations.values.filter { ($0.archivedAt != nil) == archived && (botId == nil || $0.botId == botId) }
     }
 
+    func conversations(projectId: String, archived: Bool = false) -> [Conversation] {
+        conversations(archived: archived).filter { $0.projectId == projectId }
+    }
+
     /// False on a gateway too old to keep pins, archives and what was read: those actions are not offered.
     var keepsThreads: Bool { ledger.conversations.isEmpty || ledger.conversations.values.contains(where: \.keepsThreads) }
 
@@ -59,7 +63,8 @@ final class ThreadsStore {
         let mac = Self.foldersOfThisMac()
         return conversations.map { conversation in
             ThreadItem(conversation: conversation, status: status(conversation), folder: folder(conversation, mac: mac),
-                       botName: bots?.bot(id: conversation.botId)?.config?.name ?? String(localized: "Bot"))
+                       botName: bots?.bot(id: conversation.botId)?.config?.name ?? String(localized: "Bot"),
+                       project: ProjectsStore.shared.project(conversation.projectId).map { ThreadProject(id: $0.id, name: $0.name) })
         }
     }
 
@@ -77,9 +82,9 @@ final class ThreadsStore {
     }
 
     /// What waits for the user: a permission, or something finished they have not seen.
-    var attention: Int {
-        conversations().count { status($0) == .permission || $0.unread == true }
-    }
+    var attention: Int { conversations().count { needsAttention($0) } }
+
+    func needsAttention(_ conversation: Conversation) -> Bool { status(conversation) == .permission || conversation.unread == true }
 
     var running: Int { conversations().count { status($0).kind == .running } }
 
@@ -236,6 +241,12 @@ final class ThreadsStore {
         await apply(ConversationChange(unread: unread), to: conversation.id)
     }
 
+    /// `nil`: in no project.
+    func move(_ conversation: Conversation, to projectId: String?) async {
+        guard projectId != conversation.projectId else { return }
+        await apply(ConversationChange(projectId: .some(projectId)), to: conversation.id)
+    }
+
     func rename(_ conversation: Conversation, to title: String) async {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title != conversation.title else { return }
@@ -291,10 +302,12 @@ final class ThreadsStore {
     // MARK: A new one
 
     /// Starts a conversation and leaves it running. Throws when its first message could not leave; nothing is kept then.
-    func start(with bot: Bot, text: String, folder: PromptFolder? = nil) async throws -> Conversation {
+    func start(with bot: Bot, text: String, folder: PromptFolder? = nil, projectId: String? = nil) async throws -> Conversation {
         guard let session else { throw NuoError.offline }
-        let conversation = try await session.api.createConversation(botId: bot.id, useDraft: bot.published == nil)
+        var conversation = try await session.api.createConversation(botId: bot.id, useDraft: bot.published == nil)
         do {
+            // Before its first message, which takes the project's instructions with it.
+            if let projectId { conversation = try await session.api.updateConversation(id: conversation.id, ConversationChange(projectId: .some(projectId))) }
             AnswerNotifier.shared.remember(conversationId: conversation.id, botId: bot.id)
             AnswerNotifier.shared.requestAuthorizationIfNeeded()
             LiveActivityCenter.shared.begin(bot: bot, conversationId: conversation.id)

@@ -35,7 +35,7 @@ owner's Claude/Codex/Gemini/Grok/OpenCode/OpenRouter accounts but the owner. The
 | Command tasks | yes | refused, unless `profile-commands <slug> on` (then they run as `nuo-<slug>`) |
 | Shared browser (logged-in Chrome) | own (`nuo-browser.service`, `127.0.0.1:9222`) | own: Chrome runs as `nuo-<slug>`, profile in its home, DevTools on `127.0.0.1:<29000 + uid>`; none until set up |
 | Computers (a linked Mac) and terminals ([companion.md](companion.md)) | yes | none |
-| Code: git projects and worktrees ([code.md](code.md)) | yes | none |
+| Code: git repositories and worktrees ([code.md](code.md)) | yes | none |
 | Google calendars (gog), public booking host | yes | no (device calendars and local data only) |
 | Starter dashboards, seeded bots | yes | no |
 | Agents' direct access to the data (`sqlite3 data.db`, docs repo) | `auto` bots | none: the data is managed in the app |

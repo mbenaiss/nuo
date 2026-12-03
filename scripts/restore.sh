@@ -106,7 +106,7 @@ parts=()
 if [[ "$format" == nuo-backup-2 ]]; then
   for p in profiles archive; do [[ -e "$S/$p" ]] && parts+=("$p"); done
 else
-  for p in data/nuo.db data/data.db data/files data/media docs bots instructions memory dashboards archive browser; do
+  for p in data/nuo.db data/data.db data/files data/media data/projects docs bots instructions memory dashboards archive browser; do
     [[ -e "$S/$p" ]] && parts+=("$p")
   done
 fi

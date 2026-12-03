@@ -40,6 +40,7 @@ import { Muscu, type MuscuOptions } from "../muscu/service";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
 import { WakeService, type WakeConfig } from "../hooks/service";
+import { Projects } from "../projects/service";
 import { Threads } from "../threads/service";
 import { TitleWriter } from "../threads/titles";
 import { openDb } from "../store/db";
@@ -111,6 +112,7 @@ export class ProfileStack {
   readonly machine: MachineToolSource;
   readonly runner: Runner;
   readonly threads: Threads;
+  readonly projects: Projects;
   readonly auth: AuthService;
   readonly scheduler: Scheduler;
   readonly data: DataServices;
@@ -206,14 +208,23 @@ export class ProfileStack {
     this.machine = this.owner ? (o.machine ?? NO_MACHINE_TOOLS) : NO_MACHINE_TOOLS;
     const secretFiles = this.owner && o.secrets ? new SecretStore(o.secrets) : undefined;
     const mask = secretFiles ? new SecretMask(() => secretFiles.allValues(), undefined, () => this.store.uiLanguage()) : undefined;
-    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, worktreeNote: (at) => this.code?.note(at) ?? "" }, this.machine);
+    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, worktreeNote: (at) => this.code?.note(at) ?? "", projectNote: (id, root) => this.projects.note(id, root) }, this.machine);
     const masked = mask && ((text: string) => mask.mask(text));
     const autoTitle = o.runner?.autoTitle ?? process.env.NUO_AUTO_TITLE !== "0";
+    this.projects = new Projects({
+      db: this.store.db,
+      hub: this.hub,
+      dir: join(layout.data, "projects"),
+      repositories: this.code && (() => this.code!.list()),
+      botRoots: () => this.store.bots().map((b) => this.bots.attachmentsRoot(b.id)),
+      conversationChanged: (id) => this.threads.changed(id),
+    });
     this.threads = new Threads({
       store: this.store,
       hub: this.hub,
       live: this.runner,
       mask: masked,
+      projects: this.projects,
       titles: autoTitle ? new TitleWriter({ runtimes: o.runtimes, dir: () => this.bots.titlesDir(), mask: masked }) : undefined,
     });
     this.runner.threads = this.threads;

@@ -502,6 +502,8 @@ struct Conversation: Codable, Hashable, Sendable, Identifiable {
     var folder: PromptFolder?
     /// Messages that wait for their turn.
     var waiting: Int?
+    /// The `NuoProject` it is in.
+    var projectId: String?
     /// `GET /api/conversations/:id` only.
     var stats: ConversationStats?
     let createdAt: Date
@@ -566,6 +568,47 @@ struct ConversationChange: Encodable, Hashable, Sendable {
     var pinned: Bool?
     var archived: Bool?
     var unread: Bool?
+    /// `.some(nil)` takes it out of its project.
+    var projectId: String??
+
+    private enum Key: String, CodingKey { case title, pinned, archived, unread, projectId }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: Key.self)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(pinned, forKey: .pinned)
+        try container.encodeIfPresent(archived, forKey: .archived)
+        try container.encodeIfPresent(unread, forKey: .unread)
+        if let projectId { try container.encode(projectId, forKey: .projectId) }
+    }
+}
+
+/// Conversations of any bot around one subject, with the instructions and the files they all get (docs/protocol.md,
+/// "Projects"). Not the projects of the reminders (`ReminderProject`), nor a git repository (`CodeProject`), which one may hold.
+struct NuoProject: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var instructions: String
+    var files: [NuoProjectFile]
+    var repositories: [NuoProjectRepository]
+    var createdAt: Date
+    var updatedAt: Date
+}
+
+struct NuoProjectFile: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var mime: String
+    var size: Int
+    var createdAt: Date
+}
+
+/// A `CodeProject`, as a project names it.
+struct NuoProjectRepository: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var path: String
+    var targetName: String
 }
 
 /// A conversation found by its title or by what was said in it (`GET /api/conversations/search`).
@@ -843,6 +886,9 @@ enum ServerEvent: Sendable {
     /// Its title, state, pin, archive or folder changed, here or on another device.
     case conversationChanged(Conversation)
     case conversationDeleted(conversationId: String)
+    /// Created or changed, here or on another device.
+    case projectChanged(NuoProject)
+    case projectDeleted(projectId: String)
     /// A bot needs this device (calendar, position, maps…): `DeviceToolsCenter` runs it.
     case deviceRequest(requestId: String, tool: String, args: [String: JSONValue])
     case pong

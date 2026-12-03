@@ -49,6 +49,8 @@ import type { ProfileTranscriptions } from "../transcription/service";
 import { latencyReport } from "../metrics/latency";
 import { threadRoutes } from "../threads/routes";
 import type { Threads } from "../threads/service";
+import { projectRoutes } from "../projects/routes";
+import type { Projects } from "../projects/service";
 import { overviewCaller, overviewLocalRoutes, SEARCH_PATH, searchConversations } from "./overview";
 import { relayRoute } from "./relay";
 import { CALLER_HEADER } from "../mcp/overview-tools";
@@ -75,6 +77,7 @@ export interface ProfileDeps {
   agents: AgentDirectory;
   runner: Runner;
   threads: Threads;
+  projects: Projects;
   hub: Hub;
   media: MediaStore;
   logos: LogoStore;
@@ -379,7 +382,8 @@ function profileApi(d: ProfileDeps) {
         return isExtension(scope) ? listed.map(listedConversation) : d.threads.views(listed);
       },
     ],
-    ["GET", SEARCH_PATH, ({ url, scope }) => searchConversations(d.store, url, isExtension(scope) ? undefined : (c) => d.threads.view(c))],
+    ["GET", SEARCH_PATH, ({ url, scope }) => 
+      isExtension(scope) ? searchConversations(d.store, url) : searchConversations(d.store, url, (c) => d.threads.view(c), url.searchParams.get("projectId") || undefined)],
     ...threadRoutes(d.threads, conversation),
     [
       "GET",
@@ -560,10 +564,14 @@ function profileApi(d: ProfileDeps) {
   const codeApi = d.code
     ? codeRoutes(d.code, (id) => {
         const c = d.store.conversation(id);
-        if (c) d.threads.changed(id);
+        if (c) {
+          d.projects.followRepository(id, c.worktree?.projectId);
+          d.threads.changed(id);
+        }
         return c && d.threads.view(c);
-      })
+      }, (id, change) => d.projects.whileRepositoryChanges(id, change))
     : undefined;
+  const projectApi = projectRoutes(d.projects);
   const googleApi = d.google ? googleRoutes(d.google, d.gogDrafts) : undefined;
   /** A goal turn holds the call until the user confirms what acts on other people or loses data (src/runner/goal.ts). */
   const goalGuard: GoalGuard = async (req, name, input, draft) => {
@@ -584,7 +592,7 @@ function profileApi(d: ProfileDeps) {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -625,6 +633,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
   const COMPANIONS_PATH = /^\/api\/(companions|terminals)(\/|$)/;
   const CODE_PATH = /^\/api\/code\//;
+  const PROJECTS_PATH = /^\/api\/conversation-projects(\/|$)/;
   const TERMINAL_SOCKET = /^\/api\/terminals\/([^/]+)\/ws$/;
   const viewers = new WeakMap<ServerWebSocket<SocketData>, BrowserViewer>();
   const links = new WeakMap<ServerWebSocket<SocketData>, CompanionLink>();
@@ -814,6 +823,10 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       // Creating a worktree fetches and checks out the project first.
       server.timeout(req, 0);
       return { res: (await dispatch(a.codeApi, path, req.method, { req, url })) ?? fail(404, "not found"), ...ids };
+    }
+    if (PROJECTS_PATH.test(path)) {
+      if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
+      return { res: (await dispatch(a.projectApi, path, req.method, { req, url })) ?? fail(404, "not found"), ...ids };
     }
     const mac = BROWSER_PATH.test(path) ? url.searchParams.get("companion") : null;
     if (mac && a.d.companions) {

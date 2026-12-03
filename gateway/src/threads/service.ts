@@ -51,9 +51,10 @@ export interface ThreadsDeps {
   live: LiveThreads;
   titles?: TitleWriter;
   mask?: (text: string) => string;
+  projects?: { of(conversationId: string): string | undefined; all(): Map<string, string>; move(conversationId: string, projectId: unknown): void };
 }
 
-const THREAD_FIELDS = new Set(["title", "pinned", "archived", "unread"]);
+const THREAD_FIELDS = new Set(["title", "pinned", "archived", "unread", "projectId"]);
 
 /**
  * What a list of conversations shows beyond their title: how the last turn ended, whether its answer was read, pins,
@@ -84,7 +85,7 @@ export class Threads implements ThreadHooks {
   // Reading
 
   /** The conversation as the paired app gets it, in lists and in the `conversation` event. */
-  view(c: StoredConversation, row = this.row(c.id)): Conversation {
+  view(c: StoredConversation, row = this.row(c.id), projectId = this.d.projects?.of(c.id)): Conversation {
     const { agentId, agentSessionId, agentSessions, ...base } = c;
     const activeTurn = this.d.live.activeTurn(c.id);
     const waiting = this.d.live.waiting(c.id);
@@ -97,12 +98,14 @@ export class Threads implements ThreadHooks {
       ...(row ? this.lastTurn(row) : {}),
       ...(row?.folder ? { folder: JSON.parse(row.folder) as PromptFolder } : {}),
       ...(waiting ? { waiting } : {}),
+      ...(projectId ? { projectId } : {}),
     };
   }
 
   views(list: StoredConversation[]): Conversation[] {
     const rows = this.rows();
-    return list.map((c) => this.view(c, rows.get(c.id)));
+    const projects = this.d.projects?.all();
+    return list.map((c) => this.view(c, rows.get(c.id), projects?.get(c.id)));
   }
 
   archived(): Set<string> {
@@ -133,8 +136,9 @@ export class Threads implements ThreadHooks {
 
   update(c: StoredConversation, body: Record<string, unknown>): Conversation {
     const keys = Object.keys(body).filter((k) => THREAD_FIELDS.has(k));
-    if (!keys.length) throw new HttpError(400, "title, pinned, archived or unread required");
-    for (const k of keys) if (k !== "title" && typeof body[k] !== "boolean") throw new HttpError(400, `${k} must be a boolean`);
+    if (!keys.length) throw new HttpError(400, "title, pinned, archived, unread or projectId required");
+    for (const k of keys) if (k !== "title" && k !== "projectId" && typeof body[k] !== "boolean") throw new HttpError(400, `${k} must be a boolean`);
+    if (body.projectId !== undefined && body.projectId !== null && typeof body.projectId !== "string") throw new HttpError(400, "projectId must be the id of a project, or null");
     const title = keys.includes("title") ? manualTitle(body.title) : undefined;
     const at = now();
     this.db.transaction(() => {
@@ -146,6 +150,7 @@ export class Threads implements ThreadHooks {
       if (body.pinned !== undefined) this.set(c.id, { pinned_at: body.pinned ? (row?.pinned_at ?? at) : null });
       // What is put away is dealt with: it neither stays on top nor waits to be read.
       if (body.archived !== undefined) this.set(c.id, body.archived ? { archived_at: row?.archived_at ?? at, pinned_at: null, unread_message: null } : { archived_at: null });
+      if (body.projectId !== undefined) this.d.projects?.move(c.id, body.projectId);
       if (body.unread !== undefined) this.set(c.id, { unread_message: body.unread ? (row?.unread_message ?? this.lastAnswer(c.id) ?? null) : null });
     })();
     this.changed(c.id);

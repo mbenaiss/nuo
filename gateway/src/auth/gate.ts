@@ -14,6 +14,8 @@ export function bodyLimit(method: string, path: string): number {
   if (/^\/api\/conversations\/[^/]+\/prompt$/.test(path)) return MAX_PROMPT_BODY;
   if (path === "/api/docs/file") return 10 * MB;
   if (path === "/api/docs/upload") return 50 * MB;
+  // One piece of a file that may be far larger (see MAX_PROJECT_FILE_BYTES): held in memory, and a tunnel refuses long bodies.
+  if (/^\/api\/conversation-projects\/[^/]+\/files$/.test(path)) return 16 * MB;
   // A meeting stream in AAC at 48 kbit/s: about 21 MB an hour, voice only.
   if (path === "/api/transcriptions") return 64 * MB;
   // A file the bot hands to a folder of the Mac travels base64 (see MAX_MAC_FILE_BYTES).

@@ -4,12 +4,15 @@ import SwiftUI
 struct NewThreadSheet: View {
     /// The bot proposed first: the one on screen.
     var botId: String?
+    /// The project it starts in, unless another is chosen.
+    var projectId: String?
     let onStarted: (Conversation) -> Void
     @Environment(BotsStore.self) private var bots
     @Environment(\.dismiss) private var dismiss
     @State private var selected: String?
     @State private var text = ""
     @State private var folder: PromptFolder?
+    @State private var project: String?
     @State private var starting = false
     @State private var error: String?
     @FocusState private var focused: Bool
@@ -33,11 +36,14 @@ struct NewThreadSheet: View {
                     .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
                 #if os(macOS)
-                HStack {
+                HStack(spacing: 14) {
+                    ProjectPicker(selection: $project)
                     NewThreadFolderMenu(folder: $folder)
                     Spacer()
                     Text("⌘↩ to start").font(.caption).foregroundStyle(Color.text3)
                 }
+                #else
+                ProjectPicker(selection: $project).font(.subheadline)
                 #endif
                 if let error { Text(error).font(.callout).foregroundStyle(Color.bad) }
                 Spacer(minLength: 0)
@@ -73,6 +79,7 @@ struct NewThreadSheet: View {
         .onAppear {
             let last = UserDefaults.standard.string(forKey: Self.lastBotKey)
             selected = [botId, last].compactMap(\.self).first { bots.bot(id: $0) != nil } ?? bots.pinnedFirst.first?.id
+            project = projectId
             focused = true
         }
     }
@@ -117,7 +124,7 @@ struct NewThreadSheet: View {
         error = nil
         defer { starting = false }
         do {
-            let conversation = try await ThreadsStore.shared.start(with: bot, text: trimmed, folder: folder)
+            let conversation = try await ThreadsStore.shared.start(with: bot, text: trimmed, folder: folder, projectId: project)
             UserDefaults.standard.set(bot.id, forKey: Self.lastBotKey)
             Haptics.success()
             dismiss()

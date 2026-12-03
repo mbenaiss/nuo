@@ -57,7 +57,7 @@ struct ConversationSearchView: View {
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }
         do {
-            let found = try await session.api.searchConversations(text, botId: nil)
+            let found = try await session.api.searchConversations(text, botId: nil, projectId: nil)
             guard !Task.isCancelled else { return }
             hits = found
             failed = false
