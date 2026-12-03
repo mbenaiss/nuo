@@ -105,7 +105,7 @@ export function latencyReport(store: Store, opts: { days?: number; scheduled?: b
     const config = bot?.published?.config ?? bot?.draft;
     if (!bot || !config) continue;
     const daily: LatencyDay[] = [...groupBy(list, (r) => localDay(r.startedAt))].map(([day, l]) => ({ day, ...stats(l) }));
-    bots.push({ botId, name: config.name, emoji: config.emoji, ...(config.color ? { color: config.color } : {}), ...stats(list), daily });
+    bots.push({ botId, name: config.name, emoji: config.emoji, ...(config.logo ? { logo: config.logo } : {}), ...(config.color ? { color: config.color } : {}), ...stats(list), daily });
   }
   bots.sort((a, b) => b.responses - a.responses || a.name.localeCompare(b.name));
   return { days, since, scheduled, bots };

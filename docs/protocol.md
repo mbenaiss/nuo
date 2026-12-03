@@ -228,7 +228,7 @@ The watch's spoken requests while the iPhone is locked ([security.md](security.m
 random local token per gateway start, only given to its agents' `nuo` MCP server, which reaches that profile's
 schedules, memory, notifications and its own browser. A local token is accepted only in the `local` zone: a direct
 loopback connection without `X-Forwarded-For`/`Forwarded`/`X-Real-IP` or Cloudflare headers, so never through
-Caddy or the tunnel. It works on `POST /api/notify`, `/api/schedules*`, `/api/bots/:id/memory` and the agent routes
+Caddy or the tunnel. It works on `POST /api/notify`, `/api/schedules*`, `/api/bots/:id/memory`, `POST /api/bot-logos`, `PUT /api/bots/:id/logo` and the agent routes
 of the shared browser (`GET /api/browser`, `POST /api/browser/start`, `/api/browser/login-requests*`) and the Google
 tools (`GET /api/google/accounts`, `POST /api/google/tools/:name`), and for the owner the agent routes of their
 [computers](#computers-and-terminals) only; a local
@@ -278,9 +278,9 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/tools` | | `ToolServer[]` — MCP servers a bot can enable (owner only; `[]` for other profiles) |
 | `GET /api/machine/tools` | | `MachineTool[]` — CLIs, MCP servers and skills installed on the gateway machine (owner only) |
 | `GET /api/bots` | | `Bot[]`, each with `activeTurns` (conversations with a running turn) and `activeConversationId` (the one started last, when any) |
-| `POST /api/bots` | `{name, fromBotId?}` | `Bot` (new bot with a draft, cloned from `fromBotId` when given) |
+| `POST /api/bots` | `{name, fromBotId?}` | `Bot` (new bot with a draft, cloned from `fromBotId` when given; the clone gets its own copy of the image) |
 | `GET /api/bots/:id` | | `Bot` (with `activeTurns` / `activeConversationId`) |
-| `PUT /api/bots/:id/draft` | `BotConfig` | `Bot` (`noTools` and `toolRules` in the body are ignored: the draft keeps the bot's) |
+| `PUT /api/bots/:id/draft` | `BotConfig` | `Bot` (`noTools` and `toolRules` in the body are ignored: the draft keeps the bot's; a body without `logo` keeps the draft's image, `logo: ""` or `null` removes it) |
 | `DELETE /api/bots/:id/draft` | | `Bot` (draft discarded) |
 | `POST /api/bots/:id/publish` | `{note?}` | `Bot` (draft becomes the new published version) |
 | `GET /api/bots/:id/versions` | | `BotVersion[]` newest first |
@@ -288,7 +288,9 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/bots/:id/tool-rules` | | `{toolRules: {[key]: "allow" \| "block"}}` (see [Tool rules](#tool-rules)) |
 | `DELETE /api/bots/:id/tool-rules/:key` | | `Bot`: forgets the rule kept for `key` (`nuo/gmail_search`, `Bash`: the slash stays as is in the path), on the published version (a new version « Règle d'outil : … retirée ») and the draft in place; `200` when there was none, `400` for a malformed key. App token only |
 | `PUT /api/bots/:id/no-tools` | `{noTools: boolean}` | `Bot` — the only way to change `BotConfig.noTools`: the published version (a new version « Sans outil : oui/non ») and the draft change in place. `400` when the bot has `toolServers`, `overview`, a `tool` command or an agent other than Claude |
-| `DELETE /api/bots/:id` | | `204` (also deletes the bot's folder, instructions and memory) |
+| `POST /api/bot-logos` | the image bytes (PNG, JPEG or WebP; the `Content-Type` is not trusted) | `201 {logo}`: stores a bot's image logo in the profile's media folder as `logo-<uuid>.png\|jpg\|webp` and returns the id for `BotConfig.logo`. The gateway reads the real content: `415` for anything but PNG, JPEG or WebP (SVG and GIF included), `413` over 1 MB or over 2048 px on a side (read from the header), `400` when empty. App token only |
+| `PUT /api/bots/:id/logo` | `{logo: string \| null}` | `Bot`: sets the logo (an id from `POST /api/bot-logos` of this profile, else `400`) or removes it (`null` or `""`), on the published version (a new version « Image logo set/removed », so it can be rolled back) and the draft in place. This is what the gateway host's `bot-image` command calls with the local token |
+| `DELETE /api/bots/:id` | | `204` (also deletes the bot's folder, instructions and memory, and the images only that bot's versions and draft point to) |
 | `GET /api/bots/:id/memory` | | `BotMemory` `{content, updatedAt?}` (`content` is `""` when empty) |
 | `PUT /api/bots/:id/memory` | `{content}` | `BotMemory` — replaces the whole memory (64 KB max) |
 | `POST /api/bots/:id/memory` | `{fact}` | `BotMemory` — appends `- YYYY-MM-DD <fact>` (one line, 500 chars max) |
@@ -1004,6 +1006,21 @@ conversation is running, `resumed` after a gateway restart, else `user`.
 Per bot (`BotLatency`, most answers first): `responses`, `firstTextMedianMs`, `firstTextP90Ms`,
 `firstEventMedianMs`, `durationMedianMs` (answers that ended with `end_turn` only), `toolMedianMs`, `avgSteps`,
 and `daily` with the same figures for each local day that had answers. A figure no answer had is absent.
+
+## Bot logo
+
+`BotConfig.emoji` is always set. `BotConfig.logo` is optional: the id of an image the user chose, which the apps draw
+instead of the emoji wherever they draw the bot's avatar (the emoji shows while the image loads, if it fails, and
+in text such as push titles). The app crops the picture to a centred square, scales it to about 512 px, uploads it
+with `POST /api/bot-logos`, then saves the id in the draft like any other field; the image is read with
+`GET /api/media/:id` and the paired app's token (extension tokens reach neither route, so widgets, the watch and the
+share sheet keep the emoji). A config can only name a logo that this profile uploaded: the id must be `logo-<uuid>`
+plus the extension, the file must exist in the profile's media folder and still be a PNG, JPEG or WebP, so another
+profile's image, a conversation's attachment or a URL are refused (`400`). An older version keeps pointing at its
+own image, so a rollback brings it back; the files stay as long as the bot does, and are deleted with it (except an
+image another bot still uses). On the gateway host, `bun run src/cli.ts bot-image <slug|name|id> <file>` (or `--remove`)
+does what the app does, through the running gateway, for a bot that is asked in chat to change its image.
+`BotLatency` carries `logo` too, for the latency screen.
 
 ## Bot slug and memory
 

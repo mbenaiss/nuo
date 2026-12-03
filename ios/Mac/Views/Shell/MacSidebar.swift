@@ -298,10 +298,7 @@ private struct BotSidebarRow: View {
                 }
             }
         } icon: {
-            Text(bot.config?.emoji ?? "✨")
-                .font(.system(size: 13))
-                .frame(width: 22, height: 22)
-                .background(Color(hexString: bot.config?.color ?? "") ?? Color.chip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            BotAvatar(config: bot.config, size: 22)
         }
     }
 }

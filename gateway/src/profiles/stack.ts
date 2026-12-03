@@ -42,6 +42,7 @@ import { LatencyRecorder } from "../metrics/latency";
 import { WakeService, type WakeConfig } from "../hooks/service";
 import { openDb } from "../store/db";
 import { MediaStore } from "../store/media";
+import { LogoStore } from "../bots/logo";
 import { Store } from "../store/store";
 import { OWNER, type Profile } from "./registry";
 
@@ -102,6 +103,7 @@ export class ProfileStack {
   readonly agents: AgentDirectory;
   readonly bots: BotService;
   readonly media: MediaStore;
+  readonly logos: LogoStore;
   readonly hub = new Hub();
   readonly latency: LatencyRecorder;
   readonly machine: MachineToolSource;
@@ -189,13 +191,14 @@ export class ProfileStack {
     this.terminalsRemote = o.companions?.terminalsRemote ?? false;
     const companions = this.companions;
     const macs = companions ? { cli: `bun run ${layout.nuo}/app/src/cli.ts`, list: () => companions.list() } : undefined;
-    this.bots = new BotService(this.store, this.catalog, this.agents, layout, !this.owner, browserAccess, macs);
+    this.media = new MediaStore(join(layout.data, "media"));
+    this.logos = new LogoStore(this.media);
+    this.bots = new BotService(this.store, this.catalog, this.agents, layout, !this.owner, browserAccess, macs, this.logos);
     if (this.owner) {
       this.bots.seed(join(layout.config, "bots.seed.json"));
       this.bots.migrateFolders((from, to) => moveClaudeProject(from, to, o.claudeConfigDir));
     }
     void this.bots.refreshInstructions();
-    this.media = new MediaStore(join(layout.data, "media"));
     this.device = new DeviceBridge(this.store, this.hub, this.pusher, o.device);
     this.machine = this.owner ? (o.machine ?? NO_MACHINE_TOOLS) : NO_MACHINE_TOOLS;
     const secretFiles = this.owner && o.secrets ? new SecretStore(o.secrets) : undefined;

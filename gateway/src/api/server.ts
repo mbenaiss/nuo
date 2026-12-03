@@ -11,6 +11,7 @@ import type { Runner } from "../runner/runner";
 import { redactForBot, type Scheduler, type TaskInput } from "../scheduler/scheduler";
 import type { AgentDirectory } from "../runner/runtimes";
 import type { MediaStore } from "../store/media";
+import { LogoError, type LogoStore } from "../bots/logo";
 import type { Device, StoredConversation, Store } from "../store/store";
 import { Gate, MAX_PROMPT_BODY, secure, type GateDeps } from "../auth/gate";
 import { DEFAULT_NETWORK, type NetworkConfig, type Origin } from "../auth/network";
@@ -73,6 +74,7 @@ export interface ProfileDeps {
   runner: Runner;
   hub: Hub;
   media: MediaStore;
+  logos: LogoStore;
   pusher: Pusher;
   machine: MachineToolSource;
   scheduler: Scheduler;
@@ -187,6 +189,20 @@ function profileApi(d: ProfileDeps) {
     // It can ask any bot, those with full access included, so a token kept away from them must not reach it either.
     if (config?.overview) throw new HttpError(403, "this bot can reach every bot: open Nuo to talk to it");
   };
+  const uploadLogo = async (req: Request) => {
+    try {
+      return json({ logo: await d.logos.save(new Uint8Array(await req.arrayBuffer())) }, 201);
+    } catch (e) {
+      if (e instanceof LogoError) throw new HttpError(e.status, e.message);
+      throw e;
+    }
+  };
+  const setLogo = async (req: Request, botId: string) => d.bots.setLogo(botId, (await body(req)).logo);
+  /** The same two routes for the host's own CLI (`bot-image`), which holds the local token. */
+  const logoLocalRoutes: Route<ScheduleHandler>[] = [
+    ["POST", /^\/api\/bot-logos$/, ({ req }) => uploadLogo(req)],
+    ["PUT", /^\/api\/bots\/([^/]+)\/logo$/, ({ req, params }) => setLogo(req, params[0]!)],
+  ];
   const listedConversation = (c: StoredConversation) => {
     const activeTurn = d.runner.activeTurn(c.id);
     return { ...publicConversation(c), ...(activeTurn ? { activeTurn } : {}) };
@@ -479,6 +495,8 @@ function profileApi(d: ProfileDeps) {
         return noContent();
       },
     ],
+    ["POST", /^\/api\/bot-logos$/, ({ req }) => uploadLogo(req)],
+    ["PUT", /^\/api\/bots\/([^/]+)\/logo$/, ({ req, params }) => setLogo(req, params[0]!)],
     [
       "GET",
       /^\/api\/media\/([^/]+)$/,
@@ -557,7 +575,7 @@ function profileApi(d: ProfileDeps) {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
   };
-  return { d, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -594,6 +612,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const DEVICE_PATH = /^\/api\/device\//;
   const SCAN_TOOLS_PATH = /^\/api\/scan\/tools\//;
   const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
+  const LOGO_PATH = /^\/api\/(bot-logos|bots\/[^/]+\/logo)$/;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
   const COMPANIONS_PATH = /^\/api\/(companions|terminals)(\/|$)/;
   const CODE_PATH = /^\/api\/code\//;
@@ -741,6 +760,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (a.deviceLocalApi && DEVICE_PATH.test(path)) return { res: (await dispatch(a.deviceLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.scanLocalApi && SCAN_TOOLS_PATH.test(path)) return { res: (await dispatch(a.scanLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.muscuLocalApi && MUSCU_TOOLS_PATH.test(path)) return { res: (await dispatch(a.muscuLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (LOGO_PATH.test(path)) return { res: (await dispatch(a.logoLocalRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
       if (OVERVIEW_PATH.test(path) && overviewCaller(a.d.store, req)) return { res: (await dispatch(a.overviewLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       return { res: fail(401, "unauthorized") };
     }

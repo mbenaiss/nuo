@@ -90,7 +90,7 @@ private struct BotLatencyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
             HStack(spacing: Spacing.sm) {
-                BotAvatar(emoji: bot.emoji, color: bot.color ?? "#EFECE6", size: 36)
+                BotAvatar(emoji: bot.emoji, color: bot.color ?? "#EFECE6", logo: bot.logo, size: 36)
                 Text(bot.name).font(.body.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
                 Spacer(minLength: 0)
                 Text(LatencyFormat.responses(bot.responses)).font(.caption.weight(.medium)).foregroundStyle(Color.text2)

@@ -71,7 +71,11 @@ enum PermissionPolicy: String, Codable, CaseIterable, Sendable {
 
 struct BotConfig: Codable, Hashable, Sendable {
     var name: String
+    /// Always set: what shows while `logo` loads, in text, and wherever no image is drawn.
     var emoji: String
+    /// Id of an image the user chose, uploaded with `POST /api/bot-logos` and read at `/api/media/<id>`. Drawn instead of
+    /// the emoji by the iPhone and Mac apps. None is `nil` (`NuoClient.saveDraft` sends it as an explicit null).
+    var logo: String?
     var color: String
     var description: String
     var agent: AgentID
@@ -354,6 +358,7 @@ struct BotLatency: Codable, Hashable, Sendable, Identifiable {
     var botId: String
     var name: String
     var emoji: String
+    var logo: String?
     var color: String?
     var responses: Int
     /// From the start of the turn to the first visible word.

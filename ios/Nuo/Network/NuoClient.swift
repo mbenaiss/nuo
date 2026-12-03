@@ -16,6 +16,8 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func bot(id: String) async throws -> Bot
     func createBot(name: String, fromBotId: String?) async throws -> Bot
     func saveDraft(botId: String, config: BotConfig) async throws -> Bot
+    /// Stores a bot's image (PNG, JPEG or WebP, already cropped and scaled) and returns the id for `BotConfig.logo`.
+    func uploadBotLogo(_ image: Data) async throws -> String
     func discardDraft(botId: String) async throws -> Bot
     func publish(botId: String, note: String?) async throws -> Bot
     func setPermissions(botId: String, policy: PermissionPolicy) async throws -> Bot
@@ -105,7 +107,23 @@ struct NuoClient: NuoAPI {
     }
 
     func saveDraft(botId: String, config: BotConfig) async throws -> Bot {
-        try await request("PUT", "/api/bots/\(botId)/draft", body: config)
+        try await request("PUT", "/api/bots/\(botId)/draft", body: ExplicitLogo(config: config))
+    }
+
+    func uploadBotLogo(_ image: Data) async throws -> String {
+        guard let url = URL(string: "/api/bot-logos", relativeTo: baseURL)?.absoluteURL else { throw NuoError.invalidURL }
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        request.httpBody = image
+        let (data, _) = try await perform(request)
+        struct Reply: Decodable { let logo: String }
+        do {
+            return try NuoJSON.decoder().decode(Reply.self, from: data).logo
+        } catch {
+            throw NuoError.decoding(String(describing: error).prefix(160).description)
+        }
     }
 
     func discardDraft(botId: String) async throws -> Bot { try await request("DELETE", "/api/bots/\(botId)/draft") }

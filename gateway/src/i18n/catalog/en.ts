@@ -225,6 +225,8 @@ export const en = {
   "bots.toolRuleAllowed": "Tool rule: {tool} always allowed",
   "bots.toolRuleBlocked": "Tool rule: {tool} blocked",
   "bots.toolRuleRemoved": "Tool rule: {tool} removed",
+  "bots.logoSet": "Image logo set",
+  "bots.logoRemoved": "Image logo removed",
   "bots.commandsAdded": "Commands added",
   "agents.onServer": "on the server",
   "agents.onServerProfile": "on the server, with the profile's account (HOME {home})",

@@ -12,7 +12,9 @@ final class BotEditorStore {
     private(set) var versions: [BotVersion] = []
     private(set) var saving = false
     private(set) var publishing = false
+    private(set) var uploadingLogo = false
     var error: String?
+    var logoError: String?
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let bots: BotsStore
@@ -76,6 +78,32 @@ final class BotEditorStore {
         } else {
             config.toolServers.removeAll { $0 == id }
         }
+    }
+
+    /// The picture the user chose, cropped to a square and scaled on this device, then stored on the gateway; the emoji stays.
+    func chooseLogo(_ picture: Data) async {
+        guard let prepared = await Task.detached(operation: { BotLogoProcessor.prepare(picture) }).value else {
+            logoError = String(localized: "This image could not be used.")
+            Haptics.error()
+            return
+        }
+        uploadingLogo = true
+        defer { uploadingLogo = false }
+        do {
+            let id = try await session.api.uploadBotLogo(prepared.data)
+            if let image = PlatformImage.decoded(prepared.data) { BotLogoCache.shared.store(image, for: id) }
+            config.logo = id
+            logoError = nil
+            Haptics.success()
+        } catch {
+            logoError = error.localizedDescription
+            Haptics.error()
+        }
+    }
+
+    func removeLogo() {
+        config.logo = nil
+        logoError = nil
     }
 
     var commands: [BotCommand] { config.commands ?? [] }
@@ -224,6 +252,7 @@ enum ConfigDiff {
             String(localized: "Tools: \(config.toolServers.sorted().formatted(.list(type: .and)))"),
             String(localized: "Permissions: \(config.permissionPolicy.rawValue)"),
         ]
+        if config.logo != nil { lines.append(String(localized: "Image: custom")) }
         if let workdir = config.workdir, !workdir.isEmpty { lines.append(String(localized: "Folder: \(workdir)")) }
         if config.proactive == true { lines.append(String(localized: "Suggestions every morning: yes")) }
         if config.overview == true { lines.append(String(localized: "Access to all bots: yes")) }
@@ -237,7 +266,7 @@ enum ConfigDiff {
 
     static func changedFields(from old: BotConfig, to new: BotConfig) -> [String] {
         var fields: [String] = []
-        if old.name != new.name || old.emoji != new.emoji || old.color != new.color { fields.append("identité") }
+        if old.name != new.name || old.emoji != new.emoji || old.logo != new.logo || old.color != new.color { fields.append("identité") }
         if old.description != new.description { fields.append("description") }
         if old.agent != new.agent || old.model != new.model || old.effort != new.effort { fields.append("cerveau") }
         if old.instructions != new.instructions { fields.append("instructions") }

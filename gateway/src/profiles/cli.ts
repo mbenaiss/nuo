@@ -206,6 +206,8 @@ function importBot(argv: string[]) {
     instructions: c.instructions,
     toolServers: c.toolServers ?? [],
   };
+  // An image belongs to the profile that uploaded it: a file naming one would point at nothing here.
+  delete config.logo;
   const version = withStore(slug!, (store) => store.publish(store.createBot(undefined, name), config, "Import", true));
   console.log(`Bot "${name}" published in ${slug} (v${version})`);
 }

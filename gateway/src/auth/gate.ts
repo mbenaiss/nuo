@@ -22,6 +22,8 @@ export function bodyLimit(method: string, path: string): number {
   if (path === "/api/companions/exec") return 12 * MB;
   if (/^\/api\/data\/collections\/[^/]+\/rows\/[^/]+\/files\/[^/]+$/.test(path)) return 50 * MB;
   if (/^\/api\/bots\/[^/]+\/(memory|draft)$/.test(path)) return 1 * MB;
+  // A bot logo: src/bots/logo.ts refuses more than 1 MB with a message of its own; this only keeps a huge body from being read.
+  if (path === "/api/bot-logos") return 2 * MB;
   if (path.startsWith("/api/data/")) return 2 * MB;
   if (path.startsWith("/api/calendar/")) return 4 * MB;
   return 256 * KB;

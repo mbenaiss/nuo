@@ -43,7 +43,7 @@ struct ScheduleList: View {
                     }
                 } header: {
                     HStack(spacing: 6) {
-                        Text(group.bot?.config?.emoji ?? "✨")
+                        BotGlyph(config: group.bot?.config, emojiSize: 13, imageSize: 16)
                         Text(group.bot?.config?.name ?? String(localized: "Deleted bot"))
                     }
                 }

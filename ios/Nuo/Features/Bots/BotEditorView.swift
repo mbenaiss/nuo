@@ -1,4 +1,6 @@
+import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct BotEditorView: View {
     let botId: String
@@ -139,8 +141,8 @@ private struct BotEditorForm: View {
                 CommandEditorSheet(store: store, original: target.original)
             }
             .sheet(isPresented: $showsEmoji) {
-                AppearancePicker(emoji: $store.config.emoji, color: $store.config.color)
-                    .presentationDetents([.medium])
+                AppearancePicker(store: store)
+                    .presentationDetents([.medium, .large])
             }
             .task { await store.loadVersions() }
         }
@@ -155,7 +157,7 @@ private struct BotEditorForm: View {
                     }
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Change emoji and color")
+            .accessibilityLabel("Change emoji, image and color")
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Name", text: $store.config.name).font(.title2.bold()).foregroundStyle(Color.ink)
                 Text(store.subtitle).font(.footnote).foregroundStyle(Color.text2)
@@ -605,9 +607,10 @@ private struct VersionsView: View {
 }
 
 private struct AppearancePicker: View {
-    @Binding var emoji: String
-    @Binding var color: String
+    @Bindable var store: BotEditorStore
     @Environment(\.dismiss) private var dismiss
+    @State private var photo: PhotosPickerItem?
+    @State private var importing = false
 
     private let emojis = ["🦊", "✈️", "🏃", "🤖", "🧠", "📚", "🍳", "💼", "🏠", "🎵", "📈", "🛠️", "🌍", "🧘", "💬", "✨", "🐙", "🦉", "🌱", "⚡️"]
     private let colors = ["#FFE8D9", "#E0EEFF", "#E3F6E8", "#F1E8FF", "#FFF4CC", "#FFE0E6", "#E0F7F7", "#ECEAE4"]
@@ -616,14 +619,15 @@ private struct AppearancePicker: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 22) {
-                    BotAvatar(emoji: emoji, color: color, size: 84).padding(.top, 8)
+                    BotAvatar(emoji: store.config.emoji, color: store.config.color, logo: store.config.logo, size: 84).padding(.top, 8)
+                    imageControls
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 10) {
                         ForEach(colors, id: \.self) { hex in
                             Circle()
                                 .fill(Color(hexString: hex) ?? .chip)
                                 .frame(width: 34, height: 34)
-                                .overlay(Circle().strokeBorder(hex == color ? Color.ink : Color.line, lineWidth: hex == color ? 2 : 1))
-                                .onTapGesture { Haptics.selection(); color = hex }
+                                .overlay(Circle().strokeBorder(hex == store.config.color ? Color.ink : Color.line, lineWidth: hex == store.config.color ? 2 : 1))
+                                .onTapGesture { Haptics.selection(); store.config.color = hex }
                         }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 10) {
@@ -631,11 +635,11 @@ private struct AppearancePicker: View {
                             Text(item)
                                 .font(.title)
                                 .frame(width: 54, height: 54)
-                                .background(item == emoji ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .onTapGesture { Haptics.selection(); emoji = item }
+                                .background(item == store.config.emoji ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .onTapGesture { Haptics.selection(); store.config.emoji = item }
                         }
                     }
-                    TextField("Other emoji", text: Binding(get: { "" }, set: { if let first = $0.first { emoji = String(first) } }))
+                    TextField("Other emoji", text: Binding(get: { "" }, set: { if let first = $0.first { store.config.emoji = String(first) } }))
                         .multilineTextAlignment(.center)
                         .padding(12)
                         .background(Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -647,5 +651,59 @@ private struct AppearancePicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
         }
+    }
+
+    private var imageControls: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                picker
+                if store.config.logo != nil {
+                    Button(role: .destructive) { Haptics.selection(); store.removeLogo() } label: {
+                        Label("Remove image", systemImage: "trash").font(.subheadline.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+                }
+                if store.uploadingLogo { ProgressView().controlSize(.small) }
+            }
+            .disabled(store.uploadingLogo)
+            if let error = store.logoError {
+                Text(error).font(.footnote).foregroundStyle(Color.bad).multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private var chooseLabel: some View {
+        Label(store.config.logo == nil ? "Choose an image" : "Replace image", systemImage: "photo").font(.subheadline.weight(.medium))
+    }
+
+    @ViewBuilder private var picker: some View {
+        #if os(iOS)
+        PhotosPicker(selection: $photo, matching: .images) { chooseLabel }
+            .buttonStyle(.bordered)
+            .onChange(of: photo) { _, item in
+                guard let item else { return }
+                photo = nil
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        await store.chooseLogo(data)
+                    } else {
+                        store.logoError = String(localized: "This image could not be used.")
+                    }
+                }
+            }
+        #else
+        Button { importing = true } label: { chooseLabel }
+            .buttonStyle(.bordered)
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.image]) { result in
+                guard case let .success(url) = result else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url) else {
+                    store.logoError = String(localized: "This image could not be used.")
+                    return
+                }
+                Task { await store.chooseLogo(data) }
+            }
+        #endif
     }
 }

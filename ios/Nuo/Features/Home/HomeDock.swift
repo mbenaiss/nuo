@@ -135,7 +135,7 @@ struct HomeDock: View {
                 } label: { Label("Remove", systemImage: "xmark") }
             } label: {
                 HStack(spacing: 6) {
-                    Text(bot.config?.emoji ?? "✨").font(.system(size: 18))
+                    BotGlyph(config: bot.config)
                     Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.55)
                 }

@@ -187,7 +187,7 @@ struct ScheduleEditorView: View {
             botId = bot.id
         } label: {
             HStack(spacing: 6) {
-                Text(bot.config?.emoji ?? "✨").font(.system(size: 18))
+                BotGlyph(config: bot.config)
                 Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
                 if isSelected {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))

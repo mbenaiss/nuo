@@ -8,6 +8,7 @@ import type { ToolCatalog } from "./catalog";
 import { validateCommands } from "./commands";
 import { prepareWorkspace, type BrowserAccess, type MacAccess, type Workspace } from "./instructions";
 import { MemoryStore } from "./memory";
+import type { LogoStore } from "./logo";
 import { languageName, t } from "../i18n/language";
 import { isToolRuleKey, TOOL_RULES_MAX, toolRuleError, validateToolRules } from "./tool-rules";
 
@@ -36,6 +37,8 @@ export class BotService {
     private restricted = false,
     private browser?: BrowserAccess,
     private macs?: MacAccess,
+    /** Where the bots' image logos live; without it a config cannot carry one. */
+    private logos?: LogoStore,
   ) {
     this.memory = new MemoryStore(layout.memory);
   }
@@ -157,6 +160,9 @@ export class BotService {
     if (c.noTools !== undefined && typeof c.noTools !== "boolean") errors.push("noTools must be a boolean");
     const language = typeof c.language === "string" ? c.language.trim() : "";
     if (c.language !== undefined && (typeof c.language !== "string" || language.length > 40)) errors.push("language must be a language name of at most 40 characters");
+    const logo = typeof c.logo === "string" ? c.logo : "";
+    if (c.logo != null && typeof c.logo !== "string") errors.push("logo must be a string");
+    else if (logo && !this.logos?.has(logo)) errors.push("logo must be an image uploaded for this profile (POST /api/bot-logos)");
     const commands = validateCommands(c.commands, tools, this.catalog, errors);
     const toolRules = validateToolRules(c.toolRules, errors);
     if (c.noTools === true) {
@@ -170,6 +176,7 @@ export class BotService {
     return {
       name,
       emoji: c.emoji || "🤖",
+      ...(logo ? { logo } : {}),
       color: c.color || "#E0EEFF",
       description: c.description ?? "",
       agent: c.agent!,
@@ -198,6 +205,9 @@ export class BotService {
       const base = src.draft ?? src.published?.config;
       if (!base) throw new HttpError(400, "source bot has no configuration");
       draft = { ...structuredClone(base), name: trimmed };
+      delete draft.logo;
+      const copy = base.logo ? this.logos?.copy(base.logo) : undefined;
+      if (copy) draft.logo = copy;
     } else {
       const agent = this.agents.runtimes.all()[0]?.id ?? "claude";
       draft = {
@@ -218,12 +228,15 @@ export class BotService {
 
   /**
    * An app that does not know `noTools` sends a draft without it: only `setNoTools` changes it. Tool rules too: an
-   * editor opened before a rule was added or removed must not undo it.
+   * editor opened before a rule was added or removed must not undo it. An app that predates `logo` leaves it out:
+   * the image stays, and only `logo: ""` (or null) takes it off.
    */
   saveDraft(id: string, config: unknown): Bot {
     const bot = this.get(id);
-    const kept = config && typeof config === "object" ? { ...config, noTools: hasNoTools(bot), toolRules: currentToolRules(bot) } : config;
+    const known = config && typeof config === "object" && "logo" in config ? {} : { logo: (bot.draft ?? bot.published?.config)?.logo };
+    const kept = config && typeof config === "object" ? { ...known, ...config, noTools: hasNoTools(bot), toolRules: currentToolRules(bot) } : config;
     this.store.setDraft(id, this.validate(kept));
+    this.pruneLogos(bot.draft?.logo);
     return this.get(id);
   }
 
@@ -231,6 +244,7 @@ export class BotService {
     const bot = this.get(id);
     if (!bot.published) throw new HttpError(400, "cannot discard the draft of a bot that was never published");
     this.store.setDraft(id, undefined);
+    this.pruneLogos(bot.draft?.logo);
     return this.get(id);
   }
 
@@ -308,14 +322,54 @@ export class BotService {
     return this.get(id);
   }
 
+  /** In place on the published version (a new version, so that it can be rolled back) and on the draft, like the tool rules. */
+  setLogo(id: string, logo: unknown): Bot {
+    const bot = this.get(id);
+    const next = typeof logo === "string" && logo ? logo : undefined;
+    if (logo != null && typeof logo !== "string") throw new HttpError(400, "logo must be a string");
+    if (next && !this.logos?.has(next)) throw new HttpError(400, "logo must be an image uploaded for this profile (POST /api/bot-logos)");
+    const apply = (c: BotConfig): BotConfig => {
+      const { logo: _old, ...rest } = c;
+      return next ? { ...rest, logo: next } : rest;
+    };
+    if (bot.published && bot.published.config.logo !== next) {
+      this.store.publish(id, apply(bot.published.config), t(next ? "bots.logoSet" : "bots.logoRemoved", {}, this.store.uiLanguage()), false);
+      this.onPublished?.(id);
+    }
+    if (bot.draft) this.store.setDraft(id, apply(bot.draft));
+    this.pruneLogos(bot.draft?.logo);
+    return this.get(id);
+  }
+
+  /** An image the draft dropped is deleted once no version or draft of any bot names it (a published one stays for rollbacks). */
+  private pruneLogos(...ids: (string | undefined)[]) {
+    const candidates = new Set(ids.filter((id): id is string => !!id));
+    if (!candidates.size || !this.logos) return;
+    for (const bot of this.store.bots()) for (const kept of this.logosOf(bot)) candidates.delete(kept);
+    this.logos.remove(candidates);
+  }
+
+  /** Every image a bot's versions and draft point to. */
+  private logosOf(bot: Bot): Set<string> {
+    const ids = new Set<string>();
+    for (const v of this.store.versions(bot.id)) if (v.config.logo) ids.add(v.config.logo);
+    if (bot.draft?.logo) ids.add(bot.draft.logo);
+    return ids;
+  }
+
   /** Memory goes with the bot: a new bot reusing the slug must not inherit it. */
   delete(id: string) {
     const ws = this.workspace(id);
+    const gone = this.logos ? this.logosOf(this.get(id)) : new Set<string>();
     if (!this.store.deleteBot(id)) throw new HttpError(404, "bot not found");
     rmSync(ws.botDir, { recursive: true, force: true });
     if (this.restricted && this.layout.home) rmSync(join(this.layout.home, "inbox", ws.slug), { recursive: true, force: true });
     rmSync(ws.instructionsPath, { force: true });
     rmSync(join(this.layout.memory, ws.slug), { recursive: true, force: true });
+    if (gone.size && this.logos) {
+      for (const other of this.store.bots()) for (const kept of this.logosOf(other)) gone.delete(kept);
+      this.logos.remove(gone);
+    }
   }
 
   /** Seeds bots once, on the very first start; a user deleting every bot must not resurrect them. */

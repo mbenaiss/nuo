@@ -15,6 +15,7 @@ actor DemoBackend: NuoAPI {
     private var runsByTask: [String: [TaskRun]]
     private var memories: [String: BotMemory]
     private var workingTurn: TurnSnapshot?
+    private var logos: [String: Data] = [:]
 
     init() {
         let seed = DemoSeed.make()
@@ -105,6 +106,12 @@ actor DemoBackend: NuoAPI {
 
     func saveDraft(botId: String, config: BotConfig) async throws -> Bot {
         try mutate(botId) { $0.draft = config }
+    }
+
+    func uploadBotLogo(_ image: Data) async throws -> String {
+        let id = "logo-\(UUID().uuidString.lowercased()).jpg"
+        logos[id] = image
+        return id
     }
 
     func discardDraft(botId: String) async throws -> Bot {
@@ -210,6 +217,7 @@ actor DemoBackend: NuoAPI {
     func registerLiveActivity(conversationId: String, pushToken: String, environment: String) async throws {}
 
     func media(path: String) async throws -> Data {
+        if path.hasPrefix("/api/media/"), let image = logos[String(path.dropFirst("/api/media/".count))] { return image }
         if let raw = URLComponents(string: path), raw.path == "/api/docs/raw",
            let file = raw.queryItems?.first(where: { $0.name == "path" })?.value,
            let data = await DemoWorkspace.shared.docFile(file) {
