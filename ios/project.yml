@@ -47,6 +47,7 @@ targets:
     info:
       path: Nuo/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDisplayName: Nuo
         NuoAppIdentifier: "$(NUO_BUNDLE_ID)"
         ITSAppUsesNonExemptEncryption: false
@@ -107,6 +108,7 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDisplayName: Nuo
         NuoAppIdentifier: "$(NUO_BUNDLE_ID)"
         ITSAppUsesNonExemptEncryption: false
@@ -152,6 +154,7 @@ targets:
     info:
       path: Watch/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDisplayName: Nuo
         NuoAppIdentifier: "$(NUO_BUNDLE_ID)"
         ITSAppUsesNonExemptEncryption: false
@@ -192,6 +195,7 @@ targets:
     info:
       path: Watch/Complications/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDisplayName: Nuo
         NuoAppIdentifier: "$(NUO_BUNDLE_ID)"
         ITSAppUsesNonExemptEncryption: false
@@ -225,6 +229,7 @@ targets:
     info:
       path: Share/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDisplayName: Nuo
         NuoAppIdentifier: "$(NUO_BUNDLE_ID)"
         ITSAppUsesNonExemptEncryption: false
@@ -297,6 +302,7 @@ targets:
     info:
       path: Mac/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDisplayName: Nuo
         NuoAppIdentifier: "$(NUO_BUNDLE_ID)"
         ITSAppUsesNonExemptEncryption: false
