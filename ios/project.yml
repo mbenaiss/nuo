@@ -424,6 +424,9 @@ targets:
       - path: Nuo/Features/Dictation/AudioEncoder.swift
       - path: Nuo/Cards/MermaidRenderer.swift
       - path: Nuo/Cards/ResponseBlockParser.swift
+      - path: Nuo/Cards/ProseText.swift
+      - path: Nuo/Cards/InlineMarkdown.swift
+      - path: Nuo/Design/Spacing.swift
       - path: Nuo/Cards/TextExcerpt.swift
       - path: Nuo/Cards/CardPayloads.swift
       - path: Nuo/Cards/WorkoutMealHomePayloads.swift

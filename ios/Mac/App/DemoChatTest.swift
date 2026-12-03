@@ -317,7 +317,77 @@ enum DemoChatTest {
         snap("19-after-switches")
 
         await longTranscripts(window: window, navigator: navigator)
+        await selectionOverRows(window: window, navigator: navigator)
         finish(monitor)
+    }
+
+    /// A drag over a long answer goes on from one row to the next, each a text view of its own, down and up.
+    private static func selectionOverRows(window: NSWindow, navigator: MacNavigator) async {
+        guard let backend = DemoSnapshot.currentSession?.api as? DemoBackend,
+              let conversation = try? await backend.createConversation(botId: "voyages", useDraft: false) else { return }
+        window.setContentSize(NSSize(width: 1280, height: 820))
+        let days = (1...14).map { day in
+            "Jour \(day). L'Alfama se visite à pied, tôt le matin, quand les ruelles sont encore fraîches. Depuis la place du Commerce, "
+                + "compte vingt minutes de montée jusqu'au belvédère de Santa Luzia, avec une pause devant la cathédrale. Le tram 28 passe "
+                + "au même endroit, mais il est souvent complet après neuf heures."
+        }
+        await backend.record(conversationId: conversation.id, messages: [
+            Message(id: "a-alfama", conversationId: conversation.id, role: .assistant, text: days.joined(separator: "\n\n"), createdAt: Date()),
+        ])
+        navigator.openChat(ChatSelection(botId: "voyages", conversationId: conversation.id))
+        try? await Task.sleep(for: .seconds(3))
+        var views: [ProseNSTextView] = []
+        func collect(_ view: NSView) {
+            if let prose = view as? ProseNSTextView { views.append(prose) }
+            view.subviews.forEach(collect)
+        }
+        if let content = window.contentView { collect(content) }
+        let visible = window.contentLayoutRect.insetBy(dx: 0, dy: 100)
+        views = views.filter { visible.contains($0.convert($0.bounds, to: nil)) }
+            .sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
+        guard views.count >= 3, let first = views.first, let last = views.last else { return check("several rows on screen", false, "\(views.count)") }
+        let top = first.convert(NSPoint(x: 60, y: 8), to: nil), bottom = last.convert(NSPoint(x: 200, y: last.bounds.height - 8), to: nil)
+        let whole = views.dropFirst().dropLast().map { ProseText.plainText($0.attributedString(), range: NSRange(location: 0, length: $0.string.utf16.count)) }
+
+        drag(from: top, to: bottom, in: window)
+        let down = first.selectedPlainText
+        check("a drag down selects over \(views.count) rows", whole.allSatisfy(down.contains) && down.hasSuffix(tail(of: last, to: bottom)), "\(down.count) characters")
+        snap("22-selected-down")
+        let copy = NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "")
+        check("a selection over rows can be copied", window.firstResponder === first && first.validateUserInterfaceItem(copy))
+
+        drag(from: bottom, to: top, in: window)
+        let up = last.selectedPlainText
+        check("a drag up selects the same text", up == down, "\(up.count) characters")
+        check("the earlier selection is gone", first.selectedPlainText.isEmpty, "\(first.selectedPlainText.count) characters")
+        snap("23-selected-up")
+
+        drag(from: bottom, to: bottom, in: window)
+        check("a click drops the selection of every row", views.allSatisfy { $0.selectedPlainText.isEmpty })
+        snap("24-unselected")
+    }
+
+    private static func tail(of view: ProseNSTextView, to point: NSPoint) -> String {
+        let index = view.characterIndexForInsertion(at: view.convert(point, from: nil))
+        return ProseText.plainText(view.attributedString(), range: NSRange(location: 0, length: index))
+    }
+
+    /// AppKit follows a drag in a loop of its own, which takes the events already waiting in the queue.
+    private static func drag(from start: NSPoint, to end: NSPoint, in window: NSWindow) {
+        func event(_ type: NSEvent.EventType, _ point: NSPoint) -> NSEvent? {
+            NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        }
+        guard let press = event(.leftMouseDown, start) else { return }
+        if start != end {
+            for step in 1...12 {
+                let part = CGFloat(step) / 12
+                let point = NSPoint(x: start.x + (end.x - start.x) * part, y: start.y + (end.y - start.y) * part)
+                if let move = event(.leftMouseDragged, point) { NSApp.postEvent(move, atStart: false) }
+            }
+        }
+        if let release = event(.leftMouseUp, end) { NSApp.postEvent(release, atStart: false) }
+        window.sendEvent(press)
     }
 
     /// Conversations with messages several screens tall open on their end, keep it when the window changes size, and
