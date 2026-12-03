@@ -19,6 +19,7 @@ struct ChatView: View {
     @State private var productSheet: ProductSheetTarget?
     @State private var showsContext = false
     @State private var showsSubagents = false
+    @State private var details: Conversation?
     @State private var showsModels = false
     @State private var showsWorktrees = false
     /// Code blocks and pasted texts the reader asked to see in full, by `TranscriptRows` key.
@@ -89,6 +90,7 @@ struct ChatView: View {
             }
             .hostsFullPages()
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
+            .sheet(item: $details) { ThreadDetailsView(conversationId: $0.id, opened: $0) }
             .sheet(isPresented: $showsSubagents) {
                 SubagentsView(store: store)
                     .presentationDetents([.medium, .large])
@@ -360,6 +362,9 @@ struct ChatView: View {
                 Button {
                     router.path.append(.conversations(botId: store.bot.id))
                 } label: { Label("Conversations", systemImage: "bubble.left.and.bubble.right") }
+                if let conversation = store.conversation {
+                    Button { details = conversation } label: { Label("Details", systemImage: "info.circle") }
+                }
                 Button {
                     router.editor = EditorTarget(botId: store.bot.id)
                 } label: { Label("Edit bot", systemImage: "slider.horizontal.3") }

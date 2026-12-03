@@ -87,6 +87,12 @@ final class FolderAccess {
         save()
     }
 
+    /// Every conversation that works in a folder still shared, with that folder.
+    var assigned: [String: PromptFolder] {
+        let shared = Dictionary(folders.map { ($0.path, $0.prompt) }, uniquingKeysWith: { first, _ in first })
+        return conversations.compactMapValues { shared[$0] }
+    }
+
     private var conversations: [String: String] { defaults.dictionary(forKey: Self.conversationsKey) as? [String: String] ?? [:] }
 
     /// Resolves a saved bookmark and opens its scope; nil when the folder is gone.

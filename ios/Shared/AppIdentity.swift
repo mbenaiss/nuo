@@ -77,6 +77,9 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case lockDelay = "lock.delay"
     case routeChoices
     case pinnedBots
+    case threadsSort = "threads.sort"
+    case threadsGrouping = "threads.grouping"
+    case threadsLastBot = "threads.lastBot"
     case editorMonospace = "editor.monospace"
     case calendarMode = "calendar.mode"
     case calendarDefault = "calendar.default"

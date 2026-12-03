@@ -576,7 +576,10 @@ export class Scheduler {
       else error = outcome.stopReason === "cancelled" ? t("schedule.cancelled", {}, lang) : outcome.error || text || t("runner.unknownError", {}, lang);
       quiet = status === "ok" && isProactiveTask(task) && isNothingToPropose(text);
       // The agent session keeps the turn; only the transcript the user reads loses it.
-      if (quiet) this.store.deleteMessages(run.conversationId, [messageId, ...(outcome.messageId ? [outcome.messageId] : [])]);
+      if (quiet) {
+        this.store.deleteMessages(run.conversationId, [messageId, ...(outcome.messageId ? [outcome.messageId] : [])]);
+        this.runner.threads?.changed(run.conversationId);
+      }
     } catch (e) {
       error = (e as Error)?.message ?? String(e);
     }

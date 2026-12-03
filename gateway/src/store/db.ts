@@ -240,6 +240,27 @@ export const MIGRATIONS: Migration[] = [
   );
   ALTER TABLE conversations ADD COLUMN worktree TEXT;
   `,
+  // What the list of conversations shows of each (src/threads/): no row means read, idle, neither pinned nor archived.
+  `
+  CREATE TABLE threads (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+    title_source TEXT,
+    pinned_at TEXT,
+    archived_at TEXT,
+    unread_message TEXT,
+    turn_message TEXT,
+    turn_state TEXT,
+    turn_ended TEXT,
+    turn_error TEXT,
+    turn_asks INTEGER NOT NULL DEFAULT 0,
+    folder TEXT
+  );
+  CREATE TRIGGER threads_message_deleted AFTER DELETE ON messages BEGIN
+    UPDATE threads SET unread_message = NULL WHERE conversation_id = old.conversation_id AND unread_message = old.id;
+    UPDATE threads SET turn_message = NULL, turn_state = NULL, turn_ended = NULL, turn_error = NULL, turn_asks = 0
+      WHERE conversation_id = old.conversation_id AND turn_message = old.id;
+  END;
+  `,
 ];
 
 export function openDb(dataDir: string): Database {

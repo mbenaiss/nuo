@@ -71,6 +71,8 @@ export interface RunnerOptions {
   nuoMcp?: { command: string; args: string[]; home?: string };
   /** CODEX_HOME of this profile's agents, for context window sizes. */
   codexHome?: string;
+  /** Short titles written by a cheap model after the first answer (src/threads/titles.ts); defaults to NUO_AUTO_TITLE != "0". */
+  autoTitle?: boolean;
   /** Hides secret values in everything the bots write (answers, thoughts, steps, subagents). */
   mask?: SecretMask;
   /** A real browser every bot gets, whatever its permissions: the lightpanda MCP server. */
@@ -178,6 +180,29 @@ export interface PromptOptions {
    * the session only adds (src/relay/whitelist.ts), with `ask` for each tool whatever the bot's policy.
    */
   relay?: RelayOrigin;
+  /** Another bot asked, and reads the answer itself. */
+  byBot?: boolean;
+  /** A server that holds the machine token wrote it: the user may not have seen this conversation. */
+  byMachine?: boolean;
+}
+
+/** A prompt just stored, for what the list of conversations shows (src/threads/). */
+export interface PromptRecord {
+  conversationId: string;
+  /** Sent by the user, from any of their devices. */
+  byUser: boolean;
+  /** The conversation took its title from this message. */
+  titled: boolean;
+  folder?: unknown;
+}
+
+export interface ThreadHooks {
+  /** The user named this conversation: its first message does not. */
+  keepsTitle(conversationId: string): boolean;
+  prompted(p: PromptRecord): void;
+  /** Whether the turn about to run, or that just ran, is for another bot. */
+  askedByBot(conversationId: string, asked: boolean): void;
+  changed(conversationId: string): void;
 }
 
 const INTERRUPTED_KEY = "runner.interrupted";
@@ -325,6 +350,9 @@ export class Runner {
   private lives = new Map<string, Live>();
   private queues = new Map<string, Promise<void>>();
   private active = new Map<string, ActiveTurn>();
+  /** Prompts whose turn has not begun, per conversation. */
+  private waitingPrompts = new Map<string, number>();
+  threads?: ThreadHooks;
   private permissions = new Map<string, PendingPermission>();
   /** Conversations whose current turn came through the relay (see `PromptOptions.relay`). */
   private relayTurns = new Map<string, RelayOrigin>();
@@ -509,7 +537,10 @@ export class Runner {
       this.store.addMessage(message);
       // The app shows what it typed itself; a message nobody typed in it would only appear on the next reload.
       if (popts.wake) this.emit({ type: "message.user", conversationId: conv.id, botId: conv.botId, message });
-      if (first && text.trim() && !popts.scheduled) this.store.updateConversation(conv.id, { title: truncate(text, TITLE_MAX) });
+      const titled = first && !!text.trim() && !popts.scheduled && !this.threads?.keepsTitle(conv.id);
+      if (titled) this.store.updateConversation(conv.id, { title: truncate(text, TITLE_MAX) });
+      const byUser = !popts.scheduled && !popts.byBot && !popts.byMachine;
+      this.threads?.prompted({ conversationId: conv.id, byUser, titled, ...(untrusted ? {} : { folder: input.folder }) });
     }
 
     this.stopIdleCompaction(conv.id);
@@ -533,8 +564,10 @@ export class Runner {
     const prev = this.queues.get(conv.id) ?? Promise.resolve();
     let resolveDone!: (o: TurnOutcome) => void;
     const done = new Promise<TurnOutcome>((r) => (resolveDone = r));
+    this.countWaiting(conv.id, 1);
     const next = prev
       .then(async () => {
+        this.countWaiting(conv.id, -1);
         this.outcomes.delete(conv.id);
         if (popts.relay && this.relayEpoch(popts.relay.deviceId) !== relayEpoch) {
           this.outcomes.set(conv.id, { text: "", stopReason: "cancelled", error: t("runner.relayRevoked", {}, this.store.uiLanguage()) });
@@ -543,6 +576,7 @@ export class Runner {
         if (popts.scheduled) this.scheduled.add(conv.id);
         if (goal) this.goals.add(conv.id);
         if (untrusted) this.untrustedTurns.add(conv.id);
+        if (popts.byBot) this.threads?.askedByBot(conv.id, true);
         if (popts.relay) {
           this.relayTurns.set(conv.id, popts.relay);
           this.relayFacts.set(conv.id, { createdEvents: new Set(), approvals: [] });
@@ -553,6 +587,7 @@ export class Runner {
           this.scheduled.delete(conv.id);
           this.goals.delete(conv.id);
           this.untrustedTurns.delete(conv.id);
+          this.threads?.askedByBot(conv.id, false);
           this.relayTurns.delete(conv.id);
           this.relayFacts.delete(conv.id);
         }
@@ -582,6 +617,22 @@ export class Runner {
     // Agents that cannot take a message mid-turn (Grok, Antigravity): stop the turn, the new one starts right after.
     if (running && !running.cancelled) await this.cancel(conv.id);
     return { messageId, done };
+  }
+
+  private countWaiting(conversationId: string, change: number) {
+    const n = this.waiting(conversationId) + change;
+    if (n > 0) this.waitingPrompts.set(conversationId, n);
+    else this.waitingPrompts.delete(conversationId);
+    this.threads?.changed(conversationId);
+  }
+
+  waiting(conversationId: string): number {
+    return this.waitingPrompts.get(conversationId) ?? 0;
+  }
+
+  /** The coming stop cuts this conversation's turn. */
+  isCut(conversationId: string): boolean {
+    return !!this.cut?.has(conversationId);
   }
 
   /**
@@ -1841,13 +1892,12 @@ export class Runner {
     return handoffTranscript(unseen, from > 0);
   }
 
+  /** `maxSessions` is how many idle sessions stay open: a busy one is never closed, its work in the background included. */
   private async evictFor(conversationId: string) {
     while (this.lives.size >= this.opts.maxSessions) {
-      const idle = [...this.lives.entries()]
+      const victim = [...this.lives.entries()]
         .filter(([id, live]) => id !== conversationId && !this.active.has(id) && !this.queues.has(id) && !live.session.awaitsBackground)
         .sort((a, b) => a[1].lastUsed - b[1].lastUsed)[0];
-      const victim =
-        idle ?? [...this.lives.entries()].filter(([id]) => !this.active.has(id)).sort((a, b) => a[1].lastUsed - b[1].lastUsed)[0];
       if (!victim) return;
       this.lives.delete(victim[0]);
       await victim[1].session.close().catch(() => {});

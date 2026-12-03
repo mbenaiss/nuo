@@ -155,7 +155,7 @@ extension ServerEvent: Decodable {
             id
         case let .error(id, _), let .notification(_, _, _, id):
             id
-        case .pong, .turnsSnapshot, .deviceRequest, .alert:
+        case .pong, .turnsSnapshot, .deviceRequest, .alert, .conversationChanged, .conversationDeleted:
             nil
         }
     }

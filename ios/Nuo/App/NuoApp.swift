@@ -74,6 +74,7 @@ struct RootView: View {
             LiveActivityCenter.shared.sceneDidChange(active: phase == .active)
             if phase == .active, session.phase == .ready {
                 bots.refreshActivity()
+                ThreadsStore.shared.readVisibleChat()
                 Task { await AlertsStore.shared.load() }
                 if !session.isDemo {
                     RecordingsStore.shared.resumeAll()
@@ -96,6 +97,9 @@ struct RootView: View {
             LiveActivityCenter.shared.attach(transport: session.transport, api: session.api)
             AnswerNotifier.shared.attach(transport: session.transport, api: session.api, bots: bots)
             bots.follow(session.transport)
+            WorkspaceCache.shared.namespace = session.isDemo ? "demo" : session.gatewayDisplay
+            ThreadsStore.shared.attach(session, bots: bots)
+            Task { await ThreadsStore.shared.load() }
             AlertsStore.shared.attach(api: session.api, transport: session.transport)
             Task { await AlertsStore.shared.load() }
             PushManager.shared.api = session.api
@@ -186,6 +190,8 @@ struct MainView: View {
                                 }
                             case let .conversations(botId):
                                 BotConversationsView(botId: botId)
+                            case .threads:
+                                ThreadsView()
                             case let .schedule(taskId):
                                 SchedulesView(focusTaskId: taskId)
                             case .settings:
@@ -351,6 +357,7 @@ enum DemoDirector {
         case "wakemail": router.path = [.chat(ChatTarget(botId: "cobot", conversationId: "c-cobot-mail"))]
         case "wakehook": router.path = [.chat(ChatTarget(botId: "cobot", conversationId: "c-cobot-hook"))]
         case "newchat": router.path = [.chat(ChatTarget(botId: "voyages"))]
+        case "threads", "threadsnew", "threadsdetails": router.path = [.threads]
         case "conversations": router.path = [.conversations(botId: "voyages")]
         case "product": router.path = [.chat(ChatTarget(botId: "coach", conversationId: "c-coach-2"))]
         case "coachnew": router.path = [.chat(ChatTarget(botId: "coach"))]

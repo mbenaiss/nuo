@@ -1,5 +1,5 @@
 import { HttpError, type BotService } from "../bots/service";
-import type { Bot, ConversationSearchHit, Message } from "../protocol";
+import type { Bot, Conversation, ConversationSearchHit, Message } from "../protocol";
 import { RelayRefusedError, type Runner, type TurnOutcome } from "../runner/runner";
 import type { StoredConversation, Store } from "../store/store";
 import { CALLER_HEADER } from "../mcp/overview-tools";
@@ -58,14 +58,14 @@ function limitParam(url: URL, fallback: number, max: number): number {
 }
 
 /** Only the conversations the user's lists show: a background task's conversation is reached from its runs. */
-export function searchConversations(store: Store, url: URL): ConversationSearchHit[] {
+export function searchConversations(store: Store, url: URL, view: (c: StoredConversation) => Conversation = publicConversation): ConversationSearchHit[] {
   const limit = limitParam(url, SEARCH_DEFAULT, SEARCH_MAX);
   const background = store.backgroundConversationIds();
   return store
     .searchConversations(url.searchParams.get("q") ?? "", { botId: url.searchParams.get("botId") || undefined, limit: limit + background.size })
     .filter((h) => !background.has(h.conversation.id))
     .slice(0, limit)
-    .map((h) => ({ ...h, conversation: publicConversation(h.conversation) }));
+    .map((h) => ({ ...h, conversation: view(h.conversation) }));
 }
 
 async function json(req: Request): Promise<Record<string, unknown>> {
@@ -127,7 +127,7 @@ export function overviewLocalRoutes(d: OverviewDeps): OverviewRoute[] {
         const caller = req.headers.get(CALLER_HEADER);
         const relay = caller ? d.runner.relaySession(caller) : undefined;
         try {
-          ({ done } = await d.runner.prompt({ conversationId: conv.id, text: prompt }, { untrusted: true, ...(relay ? { relay } : {}) }));
+          ({ done } = await d.runner.prompt({ conversationId: conv.id, text: prompt }, { untrusted: true, byBot: true, ...(relay ? { relay } : {}) }));
         } catch (e) {
           if (e instanceof RelayRefusedError) {
             // A bot the relay cannot narrow (another agent than Claude): the watch's request waits for the unlock.

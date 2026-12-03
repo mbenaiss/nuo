@@ -14,7 +14,7 @@ actor DemoBackend: NuoAPI {
     private var scheduleList: [ScheduledTask]
     private var runsByTask: [String: [TaskRun]]
     private var memories: [String: BotMemory]
-    private var workingTurn: TurnSnapshot?
+    private var workingTurns = DemoTurns.all
     private var logos: [String: Data] = [:]
 
     init() {
@@ -42,9 +42,9 @@ actor DemoBackend: NuoAPI {
             conversationList.append(DemoLongChat.conversation())
             messagesByConversation[DemoLongChat.conversationId] = DemoLongChat.messages()
         }
+        DemoThreads.seed(&conversationList, &messagesByConversation)
         if DemoTurns.enabled {
             let turn = DemoTurns.working
-            workingTurn = turn
             messagesByConversation[turn.conversationId, default: []].append(DemoTurns.userMessage)
             if let index = conversationList.firstIndex(where: { $0.id == turn.conversationId }) { conversationList[index].updatedAt = turn.startedAt }
             if let index = botList.firstIndex(where: { $0.id == turn.botId }) {
@@ -56,24 +56,28 @@ actor DemoBackend: NuoAPI {
 
     private func decorated(_ bot: Bot) -> Bot {
         var bot = bot
-        let running = workingTurn?.botId == bot.id
-        bot.activeTurns = running ? 1 : 0
-        bot.activeConversationId = running ? workingTurn?.conversationId : nil
+        let running = workingTurns.filter { $0.botId == bot.id }
+        bot.activeTurns = running.count
+        bot.activeConversationId = running.first?.conversationId
         return bot
     }
 
     private func decorated(_ conversation: Conversation, full: Bool = false) -> Conversation {
         var conversation = conversation
-        guard let turn = workingTurn, turn.conversationId == conversation.id else { return conversation }
-        conversation.activeTurn = DemoTurns.activeTurn
+        if full {
+            let messages = messagesByConversation[conversation.id] ?? []
+            conversation.stats = ConversationStats(messages: messages.count, workedMs: messages.reduce(0) { $0 + ($1.durationMs ?? 0) })
+        }
+        guard let turn = workingTurns.first(where: { $0.conversationId == conversation.id }) else { return conversation }
+        conversation.activeTurn = DemoTurns.active(turn)
         if full { conversation.turn = turn }
         return conversation
     }
 
     /// The scripted long turn was stopped: persist what it had written, as the gateway does.
-    func endWorkingTurn(stopReason: StopReason) {
-        guard var turn = workingTurn else { return }
-        workingTurn = nil
+    func endWorkingTurn(_ conversationId: String, stopReason: StopReason) {
+        guard let index = workingTurns.firstIndex(where: { $0.conversationId == conversationId }) else { return }
+        var turn = workingTurns.remove(at: index)
         turn.steps = turn.steps.map { var step = $0; if step.status == .running { step.status = .failed }; return step }
         record(conversationId: turn.conversationId, messages: [
             Message(
@@ -170,13 +174,55 @@ actor DemoBackend: NuoAPI {
     }
 
     func conversations(botId: String?) async throws -> [Conversation] {
-        conversationList.filter { botId == nil || $0.botId == botId }.sorted { $0.updatedAt > $1.updatedAt }.map { decorated($0) }
+        conversationList.filter { $0.archivedAt == nil && (botId == nil || $0.botId == botId) }.sorted { $0.updatedAt > $1.updatedAt }.map { decorated($0) }
+    }
+
+    func archivedConversations() async throws -> [Conversation] {
+        conversationList.filter { $0.archivedAt != nil }.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation {
+        guard let index = conversationList.firstIndex(where: { $0.id == id }) else { throw NuoError.notFound }
+        conversationList[index] = conversationList[index].applying(change)
+        return decorated(conversationList[index])
+    }
+
+    /// A message leaves for the bot: what came before is read, and the conversation is back in the list.
+    func prompted(conversationId: String, text: String, folder: PromptFolder?) -> Conversation? {
+        guard let index = conversationList.firstIndex(where: { $0.id == conversationId }) else { return nil }
+        if conversationList[index].title == Self.newConversationTitle { conversationList[index].title = String(text.prefix(60)) }
+        conversationList[index].unread = false
+        conversationList[index].archivedAt = nil
+        conversationList[index].lastTurn = nil
+        conversationList[index].folder = folder ?? conversationList[index].folder
+        conversationList[index].updatedAt = Date()
+        return decorated(conversationList[index])
+    }
+
+    func ended(conversationId: String, messageId: String, outcome: EndedTurn.Outcome, error: String? = nil) -> Conversation? {
+        guard let index = conversationList.firstIndex(where: { $0.id == conversationId }) else { return nil }
+        let asks = messagesByConversation[conversationId]?.last?.text.contains("::question") == true
+        conversationList[index].lastTurn = EndedTurn(messageId: messageId, outcome: outcome, endedAt: Date(), error: error, asks: asks)
+        conversationList[index].unread = outcome != .cancelled
+        return decorated(conversationList[index])
+    }
+
+    /// The title the gateway writes after a first answer.
+    func titled(conversationId: String) -> Conversation? {
+        guard let index = conversationList.firstIndex(where: { $0.id == conversationId }),
+              let messages = messagesByConversation[conversationId], messages.count { $0.role == .user } == 1,
+              let first = messages.first(where: { $0.role == .user }), conversationList[index].title == String(first.text.prefix(60)),
+              let title = DemoThreads.title(for: first.text)
+        else { return nil }
+        conversationList[index].title = title
+        return decorated(conversationList[index])
     }
 
     func searchConversations(_ text: String, botId: String?) async throws -> [ConversationSearchHit] {
         let terms = ConversationSearchText.terms(text)
         guard !terms.isEmpty else { return [] }
-        return try await conversations(botId: botId).compactMap { conversation in
+        let searched = try await conversations(botId: botId) + archivedConversations().filter { botId == nil || $0.botId == botId }
+        return searched.compactMap { conversation in
             if ConversationSearchText.matches(conversation.title, terms) { return ConversationSearchHit(conversation: conversation) }
             guard let message = messagesByConversation[conversation.id]?.first(where: { ConversationSearchText.matches($0.text, terms) }) else { return nil }
             return ConversationSearchHit(conversation: conversation, messageId: message.id, role: message.role,
@@ -190,7 +236,7 @@ actor DemoBackend: NuoAPI {
     }
 
     func createConversation(botId: String, useDraft: Bool) async throws -> Conversation {
-        let conversation = Conversation(id: "c-\(UUID().uuidString.prefix(8))", botId: botId, title: Self.newConversationTitle, useDraft: useDraft, createdAt: Date(), updatedAt: Date())
+        let conversation = Conversation(id: "c-\(UUID().uuidString.prefix(8))", botId: botId, title: Self.newConversationTitle, useDraft: useDraft, unread: false, createdAt: Date(), updatedAt: Date())
         conversationList.append(conversation)
         messagesByConversation[conversation.id] = []
         return conversation
@@ -474,7 +520,7 @@ actor DemoBackend: NuoAPI {
         guard let index = conversationList.firstIndex(where: { $0.id == conversationId }) else { return }
         conversationList[index].updatedAt = Date()
         if conversationList[index].title == Self.newConversationTitle, let first = messages.first(where: { $0.role == .user }) {
-            conversationList[index].title = String(first.text.prefix(40))
+            conversationList[index].title = String(first.text.prefix(60))
         }
         if let botIndex = botList.firstIndex(where: { $0.id == conversationList[index].botId }), let last = messages.last {
             botList[botIndex].lastMessageAt = Date()

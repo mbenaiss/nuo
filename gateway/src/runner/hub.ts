@@ -58,6 +58,12 @@ export class Hub {
     return sent;
   }
 
+  /** To every paired app, not to the watch nor to the observers. */
+  toApps(e: ServerEvent) {
+    const msg = JSON.stringify(e);
+    for (const ws of this.sockets) if (!ws.data.channel && (ws.data.scope ?? "app") === "app") ws.send(msg);
+  }
+
   broadcast(e: ServerEvent) {
     for (const fn of this.observers) {
       try {
