@@ -42,7 +42,7 @@ final class TerminalsModel {
         opening = true
         defer { opening = false }
         do {
-            let terminal = add(try await api.openTerminal(target: target), session)
+            let terminal = add(try await api.openTerminal(target: target, folder: nil, run: nil), session)
             if visible { terminal.start() }
             selected = terminal.id
             error = nil
@@ -77,6 +77,7 @@ final class TerminalsModel {
 
 struct TerminalScreen: View {
     @Environment(SessionStore.self) private var session
+    @Environment(WorkspaceRouter.self) private var workspace
     @Environment(\.scenePhase) private var scenePhase
     let onClose: () -> Void
     @State private var model = TerminalsModel()
@@ -91,7 +92,12 @@ struct TerminalScreen: View {
             content
         }
         .background(Color.canvas)
-        .task { await model.appear(session) }
+        .task(id: workspace.terminal) {
+            // Opened from a project, while this window may already be there.
+            await model.appear(session)
+            guard let asked = workspace.terminal else { return }
+            model.selected = asked
+        }
         .onDisappear { model.disappear() }
         #if os(iOS)
         .onChange(of: scenePhase) { _, phase in
@@ -235,6 +241,7 @@ struct TerminalScreen: View {
     }
 
     private func open(_ target: String) {
+        workspace.terminal = nil
         Task { await model.open(target: target, session) }
     }
 

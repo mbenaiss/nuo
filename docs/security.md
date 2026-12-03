@@ -168,6 +168,24 @@ Known limits:
 - A shell on the gateway's machine reads what its user can: `nuo.db`, `~/.secrets`. That is why a terminal follows the
   rules of the secrets (Face ID each time, home or VPN).
 
+## Your projects
+
+The Code screen ([code.md](code.md)) runs `git`, `gh` and `curl` on the machine that holds the project, for the owner's
+paired app only: extension, machine and local tokens are refused, so no bot reaches these routes.
+
+- **On a computer**, its `commands` switch must be on, and turning it off cuts the Code screen with the rest.
+- **No folder of the app's choosing.** After a project is added, a request names a worktree git lists for it. Arguments
+  never go through a shell of the gateway; on a computer they are quoted one by one.
+- **Nothing the repository says runs to show a diff**: external diff programs, text converters and the file system
+  monitor are off, and no command waits for a password.
+- **Preview.** The command is typed in a terminal, with the Face ID and the network zone of any terminal. Writing that
+  command takes a Face ID too: a stolen session cannot leave one for the owner to run.
+- A session without Face ID can read the code of the projects that were added, add one, create worktrees and delete them,
+  the files not committed included (the app asks first). It cannot run a command of its own.
+
+A conversation's worktree is an instruction to its bot, not a limit: a bot that has a shell still reaches what its user
+reaches.
+
 ## Goal mode
 
 A prompt sent with `goal: true` from the paired app (never an extension, the watch or the relay) runs without

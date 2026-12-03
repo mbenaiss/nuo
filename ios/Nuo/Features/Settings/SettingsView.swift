@@ -211,6 +211,15 @@ struct SettingsView: View {
                             Image(systemName: "terminal").foregroundStyle(Color.ink)
                         }
                     }
+                    Button {
+                        WorkspaceRouter.shared.showCode(nil)
+                    } label: {
+                        Label {
+                            Text("Code").foregroundStyle(Color.ink)
+                        } icon: {
+                            Image(systemName: "chevron.left.forwardslash.chevron.right").foregroundStyle(Color.ink)
+                        }
+                    }
                 } footer: {
                     Text("Link your Mac so your bots can use its browser, files and commands, and open a terminal on it or on the gateway.")
                 }

@@ -36,6 +36,10 @@ struct MenuBarLabel: View {
             openWindow(id: MacWindow.browser)
             NSApp.activate()
         }
+        .onChange(of: windows.code) { _, _ in
+            openWindow(id: MacWindow.code)
+            NSApp.activate()
+        }
         .onChange(of: windows.terminal) { _, _ in
             openWindow(id: MacWindow.terminal)
             NSApp.activate()
