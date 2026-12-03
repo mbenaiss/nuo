@@ -149,8 +149,8 @@ what the Mac's user can do, so it is a way from the gateway's machine into that 
   picks, and the gateway exposes it on its own loopback; the link carries connections to that port only.
 - **Bots** reach a Mac through the `mac-*` commands of their shell, so each bot's policy holds: `readonly` has no shell
   and is told nothing about the Macs, `ask` shows a card per command, `auto` runs them. Relay turns have no shell.
-  Webhooks and mails from strangers cannot wake an `auto` bot; an `ask` bot they wake shows a card per command, unless
-  the user kept « always » on `Bash` for it (below).
+  Webhooks and mails from strangers cannot wake an `auto` bot; an `ask` bot they wake shows a card per command, even
+  when the user kept « always » on `Bash` for it (below).
 - **Audit.** Pairings, refused links, switches, removals, terminals and bot commands are `auth_events` rows. A command's
   row names the computer and the program only, because the rest of a command line may hold a secret.
 
@@ -161,8 +161,8 @@ Known limits:
 - `browser` alone is not harmless: through DevTools, that Chrome opens `file://` pages, uploads local files to a site and
   saves downloads where it is told, with the rights of the Mac's user.
 - A goal turn, an owner's verified mail (which runs as a goal) and an « always » rule on `Bash` cover the `mac-*`
-  commands like any other: they run on the Mac without a card. The rule holds whoever started the turn, a webhook or a
-  stranger's mail included: do not keep it on a bot that has either.
+  commands like any other: they run on the Mac without a card. The rule does not count in a turn a webhook or a
+  stranger's mail started, within the limits listed under [Tool rules](#tool-rules).
 - Any process of the gateway's user can drive the Mac's browser through the loopback port while it is open, and any
   process of the Mac's user through Chrome's own port.
 - A shell on the gateway's machine reads what its user can: `nuo.db`, `~/.secrets`. That is why a terminal follows the
