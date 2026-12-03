@@ -26,7 +26,8 @@ variable is listed in `../deploy/nuo.env.example`. Folder layout: `../docs/layou
 | `NUO_HOME` | `~/nuo` | root of everything below (`config/`, `data/`, `bots/`, `instructions/`, `memory/`) |
 | `NUO_DATA_DIR` | `$NUO_HOME/data` | `nuo.db`, `media/` only |
 | `NUO_CONFIG_DIR` | `$NUO_HOME/config` | live `tools.json`, `bots.seed.json`, `machine-tools.json`, copied from `gateway/config` when missing |
-| `NUO_MAX_SESSIONS` | `3` | live agent sessions (LRU eviction, 10 min idle close) |
+| `NUO_MAX_SESSIONS` | `3` | agent sessions kept open, the least recently used idle one closed first; conversations at work are never closed nor made to wait, so more may run at once (scheduled tasks do wait) |
+| `NUO_AUTO_TITLE` | on | `0` keeps the cut first message as the title instead of asking a cheap model for a short one (conversations with Claude only) |
 | `NUO_LOCAL_TOKEN` | | bearer accepted on `POST /api/notify`, `/api/schedules*`, `/api/bots/:id/memory` and the bot image routes (`POST /api/bot-logos`, `PUT /api/bots/:id/logo`) only |
 | `APNS_KEY_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | | APNs .p8 key; push is a no-op when unset |
 

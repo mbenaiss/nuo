@@ -104,6 +104,7 @@ final class BotsStore {
     func delete(_ bot: Bot) async throws {
         try await api.deleteBot(id: bot.id)
         bots.removeAll { $0.id == bot.id }
+        ThreadsStore.shared.forget(botId: bot.id)
     }
 
     static let previewLength = 200

@@ -17,6 +17,8 @@ struct MacSidebar: View {
     var body: some View {
         @Bindable var navigator = navigator
         List(selection: $navigator.sidebar) {
+            ThreadsSidebarRow().tag(SidebarItem.threads)
+
             Section {
                 ForEach(bots.pinnedFirst) { bot in
                     BotSidebarRow(bot: bot, running: session.turns.isRunning(bot))

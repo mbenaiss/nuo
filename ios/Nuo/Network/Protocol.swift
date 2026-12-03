@@ -492,8 +492,22 @@ struct Conversation: Codable, Hashable, Sendable, Identifiable {
     var activeTurn: ActiveTurn?
     /// The running turn in full (`GET /api/conversations/:id` only).
     var turn: TurnSnapshot?
+    /// A finished answer nobody opened yet. Nil on a gateway older than the list of conversations (`keepsThreads`).
+    var unread: Bool?
+    var pinnedAt: Date?
+    var archivedAt: Date?
+    /// How the last turn ended; nil while one runs.
+    var lastTurn: EndedTurn?
+    /// The folder of the user's Mac the last prompt worked in.
+    var folder: PromptFolder?
+    /// Messages that wait for their turn.
+    var waiting: Int?
+    /// `GET /api/conversations/:id` only.
+    var stats: ConversationStats?
     let createdAt: Date
     var updatedAt: Date
+
+    var keepsThreads: Bool { unread != nil }
 }
 
 /// The git worktree a conversation works in, among those of a `CodeProject`.
@@ -502,6 +516,56 @@ struct ConversationWorktree: Codable, Hashable, Sendable {
     var path: String
 
     var folder: String { URL(filePath: path).lastPathComponent }
+}
+
+struct EndedTurn: Codable, Hashable, Sendable {
+    let messageId: String
+    let outcome: Outcome
+    let endedAt: Date
+    let error: String?
+    /// The answer ends on a question to the user.
+    let asks: Bool?
+
+    enum Outcome: String, Codable, Sendable {
+        case done = "end_turn"
+        case cancelled, error, interrupted
+    }
+
+    init(messageId: String, outcome: Outcome, endedAt: Date, error: String? = nil, asks: Bool? = nil) {
+        self.messageId = messageId
+        self.outcome = outcome
+        self.endedAt = endedAt
+        self.error = error
+        self.asks = asks
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case messageId, endedAt, error, asks
+        case outcome = "stopReason"
+    }
+
+    /// One outcome a later gateway adds must not take the whole list of conversations away.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        messageId = try c.decode(String.self, forKey: .messageId)
+        outcome = Outcome(rawValue: try c.decode(String.self, forKey: .outcome)) ?? .done
+        endedAt = try c.decode(Date.self, forKey: .endedAt)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        asks = try c.decodeIfPresent(Bool.self, forKey: .asks)
+    }
+}
+
+struct ConversationStats: Codable, Hashable, Sendable {
+    let messages: Int
+    let workedMs: Int
+}
+
+/// What the user changes of a conversation (`PATCH /api/conversations/:id`); nil leaves it as it is.
+struct ConversationChange: Encodable, Hashable, Sendable {
+    var title: String?
+    var pinned: Bool?
+    var archived: Bool?
+    var unread: Bool?
 }
 
 /// A conversation found by its title or by what was said in it (`GET /api/conversations/search`).
@@ -776,6 +840,9 @@ enum ServerEvent: Sendable {
     case notification(title: String, body: String, botId: String?, conversationId: String? = nil)
     /// A notification the gateway just recorded in its history.
     case alert(AlertItem)
+    /// Its title, state, pin, archive or folder changed, here or on another device.
+    case conversationChanged(Conversation)
+    case conversationDeleted(conversationId: String)
     /// A bot needs this device (calendar, position, maps…): `DeviceToolsCenter` runs it.
     case deviceRequest(requestId: String, tool: String, args: [String: JSONValue])
     case pong

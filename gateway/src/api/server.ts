@@ -47,6 +47,8 @@ import type { Muscu } from "../muscu/service";
 import { SECRETS_PATH } from "../auth/policy";
 import type { ProfileTranscriptions } from "../transcription/service";
 import { latencyReport } from "../metrics/latency";
+import { threadRoutes } from "../threads/routes";
+import type { Threads } from "../threads/service";
 import { overviewCaller, overviewLocalRoutes, SEARCH_PATH, searchConversations } from "./overview";
 import { relayRoute } from "./relay";
 import { CALLER_HEADER } from "../mcp/overview-tools";
@@ -72,6 +74,7 @@ export interface ProfileDeps {
   catalog: ToolCatalog;
   agents: AgentDirectory;
   runner: Runner;
+  threads: Threads;
   hub: Hub;
   media: MediaStore;
   logos: LogoStore;
@@ -358,31 +361,35 @@ function profileApi(d: ProfileDeps) {
       async ({ params }) => {
         d.bots.get(params[0]!);
         await d.runner.closeBot(params[0]!);
+        const gone = d.store.conversations(params[0]!);
         d.bots.delete(params[0]!);
+        for (const c of gone) d.threads.deleted(c.id);
         return noContent();
       },
     ],
     [
       "GET",
       /^\/api\/conversations$/,
-      ({ url }) => {
+      ({ url, scope }) => {
+        const archived = d.threads.archived();
+        const wanted = !isExtension(scope) && url.searchParams.get("archived") === "1";
         // A task without notification works out of sight: each "nothing found" would otherwise fill the list.
         const background = d.store.backgroundConversationIds();
-        return d.store
-          .conversations(url.searchParams.get("botId") || undefined)
-          .filter((c) => !background.has(c.id))
-          .map(listedConversation);
+        const listed = d.store.conversations(url.searchParams.get("botId") || undefined).filter((c) => !background.has(c.id) && archived.has(c.id) === wanted);
+        return isExtension(scope) ? listed.map(listedConversation) : d.threads.views(listed);
       },
     ],
-    ["GET", SEARCH_PATH, ({ url }) => searchConversations(d.store, url)],
+    ["GET", SEARCH_PATH, ({ url, scope }) => searchConversations(d.store, url, isExtension(scope) ? undefined : (c) => d.threads.view(c))],
+    ...threadRoutes(d.threads, conversation),
     [
       "GET",
       /^\/api\/conversations\/([^/]+)$/,
-      ({ params }) => {
+      ({ params, scope }) => {
         const c = conversation(params[0]!);
         const activeTurn = d.runner.activeTurn(c.id, true);
         const turn = d.runner.snapshots(c.id)[0];
-        return { ...publicConversation(c), ...(activeTurn ? { activeTurn } : {}), ...(turn ? { turn } : {}) };
+        const base = isExtension(scope) ? publicConversation(c) : { ...d.threads.view(c), stats: d.threads.stats(c.id) };
+        return { ...base, ...(activeTurn ? { activeTurn } : {}), ...(turn ? { turn } : {}) };
       },
     ],
     [
@@ -416,7 +423,7 @@ function profileApi(d: ProfileDeps) {
               effort: str(b.effort),
               goal: b.goal === true,
             },
-            { untrusted: isExtension(scope) },
+            { untrusted: isExtension(scope), byMachine: scope === "machine" },
           );
           return json({ messageId }, 202);
         } catch (e) {
@@ -432,6 +439,7 @@ function profileApi(d: ProfileDeps) {
         conversation(params[0]!);
         await d.runner.closeConversation(params[0]!);
         d.store.deleteConversation(params[0]!);
+        d.threads.deleted(params[0]!);
         return noContent();
       },
     ],
@@ -552,7 +560,8 @@ function profileApi(d: ProfileDeps) {
   const codeApi = d.code
     ? codeRoutes(d.code, (id) => {
         const c = d.store.conversation(id);
-        return c && publicConversation(c);
+        if (c) d.threads.changed(id);
+        return c && d.threads.view(c);
       })
     : undefined;
   const googleApi = d.google ? googleRoutes(d.google, d.gogDrafts) : undefined;
@@ -929,7 +938,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
           return;
         case "prompt":
           a.checkExtensionPrompt(ws.data.scope as Scope | undefined, e.conversationId);
-          await a.d.runner.prompt(e, { untrusted: isExtension(ws.data.scope as Scope | undefined) });
+          await a.d.runner.prompt(e, { untrusted: isExtension(ws.data.scope as Scope | undefined), byMachine: ws.data.scope === "machine" });
           return;
         case "cancel":
           return await a.d.runner.cancel(e.conversationId);

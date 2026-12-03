@@ -69,6 +69,8 @@ enum ReminderSmartList: Hashable {
 }
 
 enum SidebarItem: Hashable {
+    /// Every conversation, with every bot.
+    case threads
     case bot(String)
     case calendar, booking
     case dashboards, collections, docs
@@ -80,7 +82,7 @@ enum SidebarItem: Hashable {
 
     var section: MacSection {
         switch self {
-        case .bot: .bots
+        case .threads, .bot: .bots
         case .calendar, .booking: .calendar
         case .dashboards, .collections, .docs: .files
         case .reminders: .reminders
@@ -152,6 +154,8 @@ final class MacNavigator {
     var showsPalette = false
     var showsQuickEntry = false
     var showsNewBot = false
+    var showsNewThread = false
+    @ObservationIgnored private(set) var newThreadBot: String?
     /// Rename, emoji or new area prompt of the reminders sidebar and menus.
     var namePrompt: NamePrompt?
     /// A project just created: its screen focuses the title field once.
@@ -185,8 +189,15 @@ final class MacNavigator {
     }
 
     func openChat(_ selection: ChatSelection) {
-        sidebar = .bot(selection.botId)
+        // Opened from the list of every conversation, it stays there.
+        if sidebar != .threads { sidebar = .bot(selection.botId) }
         chat = selection
+    }
+
+    /// The sheet that starts a conversation with any bot; `chat` proposes the bot on screen.
+    func newThread() {
+        newThreadBot = chat?.botId
+        showsNewThread = true
     }
 
     func newConversation(botId: String?) {
@@ -214,6 +225,7 @@ final class MacNavigator {
     /// ⌘N: a conversation with the bot on screen, an event in the calendar, a reminder elsewhere.
     func newItem(bots: [Bot]) {
         switch section {
+        case .bots where sidebar == .threads: newThread()
         case .bots: newConversation(botId: currentBotId ?? bots.first?.id)
         case .calendar:
             if sidebar != .calendar { sidebar = .calendar }
@@ -264,6 +276,8 @@ final class MacNavigator {
                 openChat(ChatSelection(botId: target.botId, conversationId: target.conversationId, useDraft: target.useDraft))
             case let .conversations(botId):
                 sidebar = .bot(botId)
+            case .threads:
+                sidebar = .threads
             case let .schedule(taskId):
                 sidebar = .schedules
                 schedule = taskId
@@ -383,11 +397,15 @@ final class MacNavigator {
 
     // MARK: Demo
 
-    /// `-demoScreen bots|calendar|calendarquick|calendarmonth|calendarday|calendarevent|booking|dashboard|collection|reminders|docs|schedules|memory`
+    /// `-demoScreen threads|bots|calendar|calendarquick|calendarmonth|calendarday|calendarevent|booking|dashboard|collection|reminders|docs|schedules|memory`
     /// (`inbox|anytime|someday|logbook`, `project -demoItem prj-japon`, `area -demoItem area-maison`) for scripted screenshots.
     func applyDemo(bots: [Bot]) {
         guard let screen = DemoDirector.screen else { return }
         switch screen {
+        case "threads", "threadsnew", "threadsdetails":
+            sidebar = .threads
+            chat = ChatSelection(botId: "cobot", conversationId: DemoDirector.argument("-demoItem") ?? "c-code-refund")
+            if screen == "threadsnew" { newThread() }
         case "bots", "chat":
             openChat(ChatSelection(botId: "voyages", conversationId: "c-voyages-1"))
         case "coach":

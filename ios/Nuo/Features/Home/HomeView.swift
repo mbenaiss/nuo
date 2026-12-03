@@ -27,6 +27,7 @@ struct HomeView: View {
                         WorkspaceEmptyState(symbol: "sparkles", title: String(localized: "No bots yet"),
                                             message: String(localized: "Create your first bot to get started."), mascot: .idle)
                     }
+                    if !bots.bots.isEmpty { ThreadsHomeCard().padding(.top, -8) }
                     lists
                 }
             }

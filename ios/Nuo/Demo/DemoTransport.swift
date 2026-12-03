@@ -17,7 +17,7 @@ final class DemoTransport: LiveTransport {
 
     init(backend: DemoBackend?) {
         self.backend = backend
-        if backend != nil, DemoTurns.enabled { ledger.apply(.turnsSnapshot([DemoTurns.working])) }
+        if backend != nil { ledger.apply(.turnsSnapshot(DemoTurns.all)) }
     }
 
     func start() {
@@ -47,28 +47,47 @@ final class DemoTransport: LiveTransport {
     func send(_ event: ClientEvent) async throws {
         guard backend != nil else { throw NuoError.offline }
         switch event {
-        case let .prompt(conversationId, text, attachments, _, _, _, voice, _, _, _):
+        case let .prompt(conversationId, text, attachments, _, _, _, voice, _, folder, _):
             cancelled.remove(conversationId)
+            changed(await backend?.prompted(conversationId: conversationId, text: text, folder: folder))
             Task { await run(conversationId: conversationId, text: text, attachments: attachments, voice: voice) }
         case let .cancel(conversationId):
             cancelled.insert(conversationId)
-            if let turn = ledger.turn(conversationId), turn.messageId == DemoTurns.messageId {
+            if let turn = ledger.turn(conversationId), DemoTurns.all.contains(where: { $0.messageId == turn.messageId }) {
                 for step in turn.steps where step.status == .running {
                     publish(.toolEnd(conversationId: conversationId, messageId: turn.messageId, toolCallId: step.toolCallId, status: .failed, durationMs: 0))
                 }
                 let duration = Int(Date().timeIntervalSince(turn.startedAt) * 1000)
                 publish(.messageEnd(conversationId: conversationId, messageId: turn.messageId, durationMs: duration, steps: turn.steps.count, stopReason: .cancelled))
-                await backend?.endWorkingTurn(stopReason: .cancelled)
+                await backend?.endWorkingTurn(conversationId, stopReason: .cancelled)
+                changed(await backend?.ended(conversationId: conversationId, messageId: turn.messageId, outcome: .cancelled))
             }
         case .turnsSync:
             publishSnapshot()
         case let .permission(requestId, optionId, _):
+            if let turn = DemoThreads.turns.first(where: { $0.permission?.requestId == requestId }) {
+                Task { await resume(turn) }
+            }
             permissionWaiters.removeValue(forKey: requestId)?.resume(returning: optionId)
         case .ping:
             eventBus.yield(.pong)
         case .presence:
             break
         }
+    }
+
+    private func changed(_ conversation: Conversation?) {
+        if let conversation { publish(.conversationChanged(conversation)) }
+    }
+
+    /// A turn that waited for a permission when the demo opened ends once it has its answer.
+    private func resume(_ turn: TurnSnapshot) async {
+        publish(.turnPhase(conversationId: turn.conversationId, messageId: turn.messageId, phase: .working))
+        try? await Task.sleep(for: .seconds(2))
+        guard ledger.turn(turn.conversationId) != nil else { return }
+        publish(.messageEnd(conversationId: turn.conversationId, messageId: turn.messageId, durationMs: Int(Date().timeIntervalSince(turn.startedAt) * 1000), steps: turn.steps.count, stopReason: .endTurn))
+        await backend?.endWorkingTurn(turn.conversationId, stopReason: .endTurn)
+        changed(await backend?.ended(conversationId: turn.conversationId, messageId: turn.messageId, outcome: .done))
     }
 
     // MARK: - Scripts
@@ -272,6 +291,10 @@ final class DemoTransport: LiveTransport {
             emit(.messageEnd(conversationId: conversationId, messageId: messageId, durationMs: duration, steps: steps.count, stopReason: reason))
             let reply = Message(id: messageId, conversationId: conversationId, role: .assistant, text: output, steps: steps, durationMs: duration, stopReason: reason, createdAt: started)
             await backend.record(conversationId: conversationId, messages: [userMessage, reply])
+            changed(await backend.ended(conversationId: conversationId, messageId: messageId, outcome: reason == .cancelled ? .cancelled : .done))
+            guard reason == .endTurn else { return }
+            try? await Task.sleep(for: .seconds(1))
+            changed(await backend.titled(conversationId: conversationId))
         }
 
         if SlashLine.parse(text)?.name == BotCommand.compactName {
@@ -294,6 +317,8 @@ final class DemoTransport: LiveTransport {
             try? await Task.sleep(for: .milliseconds(900))
             emit(.error(conversationId: conversationId, message: String(localized: "The agent stopped responding (timed out).")))
             emit(.messageEnd(conversationId: conversationId, messageId: messageId, durationMs: Int(Date().timeIntervalSince(started) * 1000), steps: 0, stopReason: .error))
+            await backend.record(conversationId: conversationId, messages: [userMessage])
+            changed(await backend.ended(conversationId: conversationId, messageId: messageId, outcome: .error, error: String(localized: "The agent stopped responding (timed out).")))
             return
         }
 

@@ -51,6 +51,8 @@ export class FakeRuntime implements AgentRuntime {
   reportedUsage?: number;
   /** Delay before a session is ready, like a slow ACP spawn. */
   startDelayMs = 0;
+  /** What a title session answers; a promise to make it wait. */
+  title: () => string | Promise<string> = () => "Voyage à Rome en octobre";
   /** /compact runs until cancelled, like a native compaction of a big context. */
   holdCompact = false;
   /** The next normal prompt throws, like an agent process that dies mid-turn. */
@@ -102,6 +104,10 @@ export class FakeRuntime implements AgentRuntime {
           }
           on({ type: "compacted", beforeTokens: 90000, afterTokens: 5000 });
           on({ type: "usage", usedTokens: 5000, maxTokens: 200000 });
+          return { stopReason: "end_turn" };
+        }
+        if (text.startsWith("Write the title a list of conversations")) {
+          on({ type: "text", text: await rt.title() });
           return { stopReason: "end_turn" };
         }
         if (text.startsWith("[Nuo] The conversation is about to be compacted")) {
@@ -300,6 +306,8 @@ export async function startTestApp(
     machine?: MachineToolSource;
     autoCompact?: boolean;
     idleCompact?: RunnerOptions["idleCompact"];
+    /** Off by default: the title's own session would show in `runtime.starts`. */
+    autoTitle?: boolean;
     scheduler?: SchedulerOptions;
     data?: DataOptions;
     authNow?: () => number;
@@ -352,7 +360,7 @@ export async function startTestApp(
     localToken: opts.localToken,
     machineToken: opts.machineToken,
     machine: opts.machine ?? { list: async () => [] },
-    runner: { maxSessions: opts.maxSessions ?? 3, permissionTimeoutMs: 2000, autoCompact: opts.autoCompact ?? true, idleCompact: opts.idleCompact, browserMcp: opts.browserMcp },
+    runner: { maxSessions: opts.maxSessions ?? 3, permissionTimeoutMs: 2000, autoCompact: opts.autoCompact ?? true, idleCompact: opts.idleCompact, autoTitle: opts.autoTitle ?? false, browserMcp: opts.browserMcp },
     scheduler: opts.scheduler,
     data: { schemaDirs: TEST_SCHEMA_DIRS, ...opts.data },
     claudeConfigDir: join(home, "claude"),
@@ -419,8 +427,8 @@ export const botConfig = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** Turn-state events; kept out of `Socket.events` so the per-turn event sequences stay readable. */
-const TURN_STATE_EVENTS = new Set(["turns.snapshot", "turn.phase"]);
+/** Turn-state and list events; kept out of `Socket.events` so the per-turn event sequences stay readable. */
+const TURN_STATE_EVENTS = new Set(["turns.snapshot", "turn.phase", "conversation", "conversation.deleted"]);
 
 export class Socket {
   events: ServerEvent[] = [];

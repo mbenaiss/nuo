@@ -93,7 +93,7 @@ struct ChatPane: View {
             }
             .background(Color.canvas)
             .navigationTitle(store.config?.name ?? String(localized: "Bot"))
-            .navigationSubtitle(subtitle)
+            .modifier(ChatTitles(conversationId: store.conversation?.id, subtitle: subtitle))
             .toolbar { toolbar }
             .hostsFullPages()
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
@@ -127,6 +127,7 @@ struct ChatPane: View {
 
     private var lifecycle: some View {
         interactive
+            .modifier(ReadsWhenActive(store: store))
             .onAppear {
                 restoreStash()
                 // What a left conversation still gives back (a send that failed, the dictation's final text) goes to
@@ -386,6 +387,7 @@ struct ChatPane: View {
                     .help("Choose the project and the worktree this bot works in")
                     .sheet(isPresented: $showsWorktrees) { WorktreePicker(store: store) }
             }
+            if let conversation = store.conversation { ChatDetailsButton(conversation: conversation) }
             if let onNewConversation {
                 Button(action: onNewConversation) { Label("New Conversation", systemImage: "square.and.pencil") }
                     .help("New conversation (⌘N)")

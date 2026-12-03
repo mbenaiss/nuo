@@ -27,6 +27,8 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func rollback(botId: String, version: Int) async throws -> Bot
     func deleteBot(id: String) async throws
     func conversations(botId: String?) async throws -> [Conversation]
+    /// Out of the list, still found by the search. An older gateway ignores the filter: the caller checks `archivedAt`.
+    func archivedConversations() async throws -> [Conversation]
     /// Across every bot, or this one only.
     func searchConversations(_ text: String, botId: String?) async throws -> [ConversationSearchHit]
     /// With the running turn in full (`turn`); older gateways answer 404/405.
@@ -34,6 +36,7 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func createConversation(botId: String, useDraft: Bool) async throws -> Conversation
     func messages(conversationId: String) async throws -> [Message]
     func deleteConversation(id: String) async throws
+    func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation
     func registerDevice(apnsToken: String, environment: String) async throws
     func registerLiveActivity(conversationId: String, pushToken: String, environment: String) async throws
     func media(path: String) async throws -> Data
@@ -157,6 +160,12 @@ struct NuoClient: NuoAPI {
             path += "?botId=\(encoded)"
         }
         return try await request("GET", path)
+    }
+
+    func archivedConversations() async throws -> [Conversation] { try await request("GET", "/api/conversations?archived=1") }
+
+    func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation {
+        try await request("PATCH", "/api/conversations/\(id)", body: change)
     }
 
     func conversation(id: String) async throws -> Conversation { try await request("GET", "/api/conversations/\(id)") }

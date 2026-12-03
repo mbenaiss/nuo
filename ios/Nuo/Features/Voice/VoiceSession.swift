@@ -447,7 +447,7 @@ final class VoiceSession {
         case let .error(cid, message):
             guard cid == nil || cid == conversationId, awaitingResponse || activeMessageId != nil else { return }
             serverFailed(message)
-        case .messageUser, .thoughtDelta, .notification, .pong, .context, .notice, .turnPhase, .turnsSnapshot, .deviceRequest, .subagent, .toolDetail, .alert:
+        case .messageUser, .thoughtDelta, .notification, .pong, .context, .notice, .turnPhase, .turnsSnapshot, .deviceRequest, .subagent, .toolDetail, .alert, .conversationChanged, .conversationDeleted:
             break
         }
     }

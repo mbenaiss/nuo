@@ -14,7 +14,8 @@ struct AppIdentityTests {
     /// Frozen: a device keeps what it stored only while these stay the same, so a renamed identifier fails here.
     static let defaultLocalIdentifiers = [
         "nuo.gatewayURL", "nuo.demo.chosen", "nuo.pushEnabled", "nuo.deviceId", "nuo.userName", "nuo.appearance",
-        "nuo.lock.enabled", "nuo.lock.delay", "nuo.routeChoices", "nuo.pinnedBots", "nuo.editor.monospace",
+        "nuo.lock.enabled", "nuo.lock.delay", "nuo.routeChoices", "nuo.pinnedBots",
+        "nuo.threads.sort", "nuo.threads.grouping", "nuo.threads.lastBot", "nuo.editor.monospace",
         "nuo.calendar.mode", "nuo.calendar.default", "nuo.calendar.hidden", "nuo.calendar.showsReminders",
         "nuo.calendar.accessDismissed", "nuo.eventAlerts.events", "nuo.eventAlerts.leave",
         "nuo.eventAlerts.defaultAlert", "nuo.eventAlerts.origin", "nuo.eventAlerts.mode",
