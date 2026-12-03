@@ -22,6 +22,24 @@ import type { GoogleOAuthOptions } from "../src/google/oauth";
 import type { BridgeOptions } from "../src/device/bridge";
 import type { SecretsOptions } from "../src/secrets/store";
 
+/** `call:nuo/gmail_search{…}` or `call:Bash{…}` in a text: each tool asks first, like Claude Code in its default mode. */
+async function callTools(text: string, on: (e: RunEvent) => void, ask: (a: PermissionAsk) => Promise<string>): Promise<boolean> {
+  const calls = [...text.matchAll(/call:(?:([a-z0-9_-]+)\/)?([A-Za-z0-9_]+)(\{[^}]*\})?/g)];
+  for (const [, server, name, input] of calls) {
+    const chosen = await ask({
+      title: server ? `mcp__${server}__${name}` : name!,
+      tool: { ...(server ? { server } : {}), name: name!, ...(input ? { input: JSON.parse(input) } : {}) },
+      options: [
+        { id: "allow_once", name: "Autoriser", kind: "allow_once" },
+        { id: "allow_always", name: "Toujours autoriser", kind: "allow_always" },
+        { id: "reject_once", name: "Refuser", kind: "reject_once" },
+      ],
+    });
+    on({ type: "text", text: `${name}:${chosen} ` });
+  }
+  return calls.length > 0;
+}
+
 export class FakeRuntime implements AgentRuntime {
   starts: SessionOptions[] = [];
   closed: string[] = [];
@@ -68,6 +86,7 @@ export class FakeRuntime implements AgentRuntime {
     const rt = this;
     const id = opts.resumeId ?? `${this.sessionPrefix}${++this.n}`;
     let cancel: (() => void) | undefined;
+    let running: { on: (e: RunEvent) => void; ask: (a: PermissionAsk) => Promise<string> } | undefined;
     const session: AgentSession = {
       agentSessionId: id,
       get commands() {
@@ -75,6 +94,7 @@ export class FakeRuntime implements AgentRuntime {
       },
       async prompt(text: string, attachments: Attachment[], on: (e: RunEvent) => void, ask: (a: PermissionAsk) => Promise<string>) {
         rt.prompts.push({ text, attachments });
+        running = { on, ask };
         if (/^\/(compact|compress)\b/.test(text)) {
           if (rt.holdCompact) {
             await new Promise<void>((r) => (cancel = r));
@@ -110,21 +130,8 @@ export class FakeRuntime implements AgentRuntime {
           on({ type: "text", text: after! });
           return { stopReason: "end_turn" };
         }
-        const calls = [...text.matchAll(/call:([a-z0-9_-]+)\/([A-Za-z0-9_]+)(\{[^}]*\})?/g)];
-        if (calls.length) {
-          // Each tool the agent wants asks first, like Claude Code in its default mode; `hold` keeps the turn open after.
-          for (const [, server, name, input] of calls) {
-            const chosen = await ask({
-              title: `mcp__${server}__${name}`,
-              tool: { server: server!, name: name!, ...(input ? { input: JSON.parse(input) } : {}) },
-              options: [
-                { id: "allow_once", name: "Autoriser", kind: "allow_once" },
-                { id: "allow_always", name: "Toujours autoriser", kind: "allow_always" },
-                { id: "reject_once", name: "Refuser", kind: "reject_once" },
-              ],
-            });
-            on({ type: "text", text: `${name}:${chosen} ` });
-          }
+        if (await callTools(text, on, ask)) {
+          // `hold` keeps the turn open after its calls.
           if (text.includes("hold")) {
             await new Promise<void>((r) => (cancel = r));
             return { stopReason: "cancelled" };
@@ -211,6 +218,7 @@ export class FakeRuntime implements AgentRuntime {
       async steer(text: string) {
         if (!rt.steerable || !cancel) return false;
         rt.steered.push(text);
+        if (running) void callTools(text, running.on, running.ask);
         return true;
       },
       async setModel(model: string) {
@@ -228,7 +236,8 @@ export class FakeRuntime implements AgentRuntime {
   comeBack(text: string) {
     const session = this.sessions.at(-1);
     session?.onUnprompted?.({
-      run: async (on) => {
+      run: async (on, ask) => {
+        if (await callTools(text, on, ask)) return { stopReason: "end_turn" };
         on({ type: "tool.start", toolCallId: "bg-read", title: "Read build output", kind: "read" });
         on({ type: "tool.end", toolCallId: "bg-read", status: "completed" });
         on({ type: "text", text });

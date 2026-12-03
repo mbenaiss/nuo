@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { offeredRules, ruleFor, validateToolRules } from "../src/bots/tool-rules";
 import { botConfig, Socket, startTestApp, type TestApp } from "./helpers";
 
@@ -129,6 +129,119 @@ describe("tool rules", () => {
     sock.send({ type: "permission", requestId: req.requestId, optionId: "reject_once" });
     await sock.next("message.end");
     expect((await rulesOf(botId)).published).toEqual({ "nuo/apple_event_create": "allow" });
+  });
+
+  describe("untrusted turns", () => {
+    const DEPLOY = 'call:Bash{"command":"make deploy"}';
+    const said = (s: Socket) => s.events.flatMap((e) => (e.type === "message.delta" ? [e.text] : [])).join("");
+    const asked = (s: Socket) => s.events.filter((e) => e.type === "permission.request").length;
+
+    /** A bot whose `Bash` is always allowed, asked through a prompt nobody typed in the app. */
+    async function allowedBash() {
+      const s = await setup();
+      t.app.bots.setToolRule(s.botId, "Bash", "allow");
+      const refuse = async () => {
+        const req = await s.sock.next("permission.request");
+        expect(req).toMatchObject({ tool: "Bash", rules: ["block"] });
+        s.sock.send({ type: "permission", requestId: req.requestId, optionId: "reject_once" });
+      };
+      return { ...s, refuse, stranger: (text: string, steer = false) => t.app.runner.prompt({ conversationId: s.conv.id, text, steer }, { untrusted: true }) };
+    }
+
+    test("a turn of the app queued behind one gets its rules back, in the same session", async () => {
+      const { conv, sock, refuse, stranger } = await allowedBash();
+      const first = await stranger(`Le déploiement a échoué : ${DEPLOY}`);
+      sock.send({ type: "prompt", conversationId: conv.id, text: `Relance-le : ${DEPLOY}` });
+      await refuse();
+      expect((await first.done).text).toBe("Bash:reject_once ");
+      await sock.next("message.end");
+      await sock.next("message.end");
+      expect(said(sock)).toBe("Bash:reject_once Bash:allow_once ");
+      expect(asked(sock)).toBe(1);
+      expect(t.runtime.starts).toHaveLength(1);
+      expect(t.runtime.starts[0]!.toolRule!({ name: "Bash" })).toBe("allow");
+    });
+
+    test("one queued behind a turn of the app does not take its rules away", async () => {
+      const { conv, sock, refuse, stranger } = await allowedBash();
+      sock.send({ type: "prompt", conversationId: conv.id, text: "slow: compare les trois devis" });
+      await sock.next("message.delta");
+      const second = await stranger(`Et celui-ci : ${DEPLOY}`);
+      expect(t.runtime.starts[0]!.toolRule!({ name: "Bash" })).toBe("allow");
+      sock.send({ type: "cancel", conversationId: conv.id });
+      await refuse();
+      expect((await second.done).text).toBe("Bash:reject_once ");
+    });
+
+    test("can keep a block from its card", async () => {
+      const { botId, sock, stranger } = await allowedBash();
+      const turn = await stranger(DEPLOY);
+      const req = await sock.next("permission.request");
+      sock.send({ type: "permission", requestId: req.requestId, optionId: "reject_once", rule: "block" });
+      await turn.done;
+      expect((await rulesOf(botId)).published).toEqual({ Bash: "block" });
+    });
+
+    test("an untrusted text passed into a running turn of the app takes its allow rules away", async () => {
+      const { conv, sock, refuse, stranger } = await allowedBash();
+      t.runtime.steerable = true;
+      sock.send({ type: "prompt", conversationId: conv.id, text: `${DEPLOY} hold` });
+      await sock.next("message.delta");
+      expect(asked(sock)).toBe(0);
+      await stranger(`Page partagée : ${DEPLOY}`, true);
+      expect(t.runtime.steered).toHaveLength(1);
+      await refuse();
+      await sock.next("message.delta");
+      sock.send({ type: "cancel", conversationId: conv.id });
+      await sock.next("message.end");
+      expect(said(sock)).toBe("Bash:allow_once Bash:reject_once ");
+    });
+
+    test("what the agent does by itself afterwards is held like the turn that started it", async () => {
+      const { conv, sock, refuse, stranger } = await allowedBash();
+      await (await stranger("Lance la compilation en arrière-plan")).done;
+      t.runtime.comeBack(DEPLOY);
+      await refuse();
+      await sock.next("message.end");
+      await sock.next("message.end");
+
+      // Its background work outlives a turn of the app, which keeps its own rules.
+      const session = t.runtime.sessions[0] as { awaitsBackground?: boolean };
+      session.awaitsBackground = true;
+      sock.events.length = 0;
+      sock.send({ type: "prompt", conversationId: conv.id, text: DEPLOY });
+      await sock.next("message.end");
+      expect(asked(sock)).toBe(0);
+      t.runtime.comeBack(DEPLOY);
+      await refuse();
+      await sock.next("message.end");
+
+      session.awaitsBackground = false;
+      sock.events.length = 0;
+      sock.send({ type: "prompt", conversationId: conv.id, text: "Lance les tests en arrière-plan" });
+      await sock.next("message.end");
+      t.runtime.comeBack(DEPLOY);
+      await sock.next("message.end");
+      expect(asked(sock)).toBe(0);
+    });
+
+    test("one cut by a restart is started again as untrusted, a turn of the app is not", async () => {
+      const { botId, conv, sock, stranger } = await allowedBash();
+      const own = (await t.api("POST", "/api/conversations", { botId })).data;
+      await stranger("slow: analyse l'alerte de production");
+      sock.send({ type: "prompt", conversationId: own.id, text: "slow: résume les 40 factures" });
+      await sock.next("message.delta");
+      await sock.next("message.delta");
+      await t.app.runner.shutdown();
+      expect(JSON.parse(t.app.store.getMeta("runner.interrupted")!).sort()).toEqual([conv.id, own.id].sort());
+      expect(JSON.parse(t.app.store.getMeta("runner.interruptedUntrusted")!)).toEqual([conv.id]);
+
+      const prompt = spyOn(t.app.runner, "prompt");
+      t.app.runner.resumeInterrupted();
+      const resumed = Object.fromEntries(prompt.mock.calls.map(([input, o]) => [input.conversationId, o?.untrusted]));
+      expect(resumed).toEqual({ [conv.id]: true, [own.id]: false });
+      expect(JSON.parse(t.app.store.getMeta("runner.interruptedUntrusted")!)).toEqual([]);
+    });
   });
 
   test("the validator keeps well-formed rules only", () => {

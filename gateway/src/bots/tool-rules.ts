@@ -34,16 +34,19 @@ function confirmedKey(key: string): boolean {
   return !!name && alwaysConfirmed({ server, name });
 }
 
-/** The rules a permission card may offer to remember for this call. */
-export function offeredRules(tool: RelayToolCall): ToolRule[] {
-  return alwaysConfirmed(tool) ? ["block"] : ["allow", "block"];
+/** The rules a permission card may offer to remember for this call: never an `allow` on a request the owner did not type. */
+export function offeredRules(tool: RelayToolCall, untrusted = false): ToolRule[] {
+  return untrusted || alwaysConfirmed(tool) ? ["block"] : ["allow", "block"];
 }
 
-/** The rule that decides this call, if any: an `allow` never covers a call that sends, invites or deletes. */
-export function ruleFor(rules: Record<string, ToolRule> | undefined, tool: RelayToolCall): ToolRule | undefined {
+/**
+ * The rule that decides this call, if any: an `allow` never covers a call that sends, invites or deletes, nor any call
+ * of an untrusted turn (« always » was said to the owner's requests, not to a stranger's).
+ */
+export function ruleFor(rules: Record<string, ToolRule> | undefined, tool: RelayToolCall, untrusted = false): ToolRule | undefined {
   const key = toolRuleKey(tool);
   const rule = key ? rules?.[key] : undefined;
-  return rule === "allow" && alwaysConfirmed(tool) ? undefined : rule;
+  return rule === "allow" && (untrusted || alwaysConfirmed(tool)) ? undefined : rule;
 }
 
 /** Why this rule cannot be kept for this key, or undefined when it can. */
