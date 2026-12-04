@@ -464,6 +464,7 @@ targets:
       - path: Nuo/Features/Metrics/LatencyFormat.swift
       - path: Mac/Views/Bots/ComposerRules.swift
       - path: Mac/Views/Shell/LockedFocus.swift
+      - path: Mac/Views/Shell/LockedSheets.swift
       - path: Nuo/Features/Tools/ToolTag.swift
       - path: Nuo/Auth/PairingRestore.swift
       - path: Shared/AppIdentity.swift
