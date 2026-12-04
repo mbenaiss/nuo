@@ -185,6 +185,33 @@ describe("bots", () => {
     expect(info[1]).toEqual({ id: "gemini", name: "Gemini", available: false, authenticated: false, note: "not responding", models: [] });
   });
 
+  test("slow agent probes answer with the previous list, then the new one", async () => {
+    let models = [{ id: "grok-4.6", name: "Grok 4.6" }];
+    let finishProbe = () => {};
+    let probe = Promise.resolve();
+    const grok = {
+      id: "grok" as const,
+      name: "Grok",
+      status: async () => ({ available: true, authenticated: true }),
+      models: async () => {
+        await probe;
+        return models;
+      },
+      start: () => Promise.reject(new Error("not used")),
+    };
+    const dir = new AgentDirectory(runtimesFrom([grok]), 5_000, 10);
+    expect((await dir.infoWithin(20))[0]?.models).toEqual([{ id: "grok-4.6", name: "Grok 4.6" }]);
+
+    await Bun.sleep(15);
+    models = [{ id: "grok-4.7", name: "Grok 4.7" }];
+    probe = new Promise((resolve) => (finishProbe = resolve));
+    expect((await dir.infoWithin(20))[0]?.models).toEqual([{ id: "grok-4.6", name: "Grok 4.6" }]);
+
+    const refreshed = dir.info();
+    finishProbe();
+    expect((await refreshed)[0]?.models).toEqual([{ id: "grok-4.7", name: "Grok 4.7" }]);
+  });
+
   test("tools catalog hides launch details", async () => {
     t = await startTestApp();
     const tools = await t.api("GET", "/api/tools");

@@ -16,19 +16,34 @@ const DESCRIBE_TIMEOUT_MS = 5_000;
 /** Agent status probes spawn CLIs, so results are cached briefly. */
 export class AgentDirectory {
   private cache?: { at: number; info: Promise<AgentInfo[]> };
+  private last?: AgentInfo[];
 
   constructor(
     readonly runtimes: Runtimes,
     private readonly describeTimeoutMs = DESCRIBE_TIMEOUT_MS,
+    private readonly infoTtlMs = INFO_TTL_MS,
   ) {}
 
   info(): Promise<AgentInfo[]> {
-    if (!this.cache || Date.now() - this.cache.at > INFO_TTL_MS) {
+    if (!this.cache || Date.now() - this.cache.at > this.infoTtlMs) {
       const info = Promise.all(this.runtimes.all().map((rt) => describe(rt, this.describeTimeoutMs)));
       this.cache = { at: Date.now(), info };
-      info.catch(() => (this.cache = undefined));
+      info.then(
+        (list) => (this.last = list),
+        () => (this.cache = undefined),
+      );
     }
     return this.cache.info;
+  }
+
+  /** The previous list when the probes take longer than `ms`: the apps take a slow answer for a gateway out of reach. */
+  async infoWithin(ms: number): Promise<AgentInfo[]> {
+    const info = this.info();
+    const last = this.last;
+    if (!last) return info;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<AgentInfo[]>((resolve) => (timer = setTimeout(() => resolve(last), ms)));
+    return Promise.race([info, late]).finally(() => clearTimeout(timer));
   }
 
   async defaultModel(id: string): Promise<string> {
