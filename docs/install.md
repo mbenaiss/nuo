@@ -179,6 +179,7 @@ Every other setting in `~/.secrets/nuo.env` is optional; restart the gateway aft
 |---|---|
 | `APNS_KEY_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | push notifications, for apps you build yourself ([below](#push-notifications)) |
 | `NUO_PUBLIC_URL`, `NUO_TUNNEL_SOURCES`, `NUO_CF_ACCESS_CLIENT_ID/SECRET` | reaching the gateway from the internet (see [Network](#network)) |
+| `NUO_HOME_URL` | the HTTPS address on your network or VPN, for devices paired with the internet one |
 | `NUO_PROXY_SOURCES` | your reverse proxy's address, when it is not on the gateway host |
 | `NUO_BOOKING_*`, `NUO_GOOGLE_*`, `GOOGLE_OAUTH_*` | calendar and public booking pages ([calendar.md](calendar.md)) |
 | `NUO_ELEVENLABS_API_KEY` | server-side speech to text (the apps transcribe on the device without it) |

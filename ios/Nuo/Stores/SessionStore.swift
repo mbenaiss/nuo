@@ -71,7 +71,6 @@ final class SessionStore {
                 authSession = auth
                 profile = SharedCredentials.profile
                 phase = .ready
-                Task { await auth.syncNetwork() }
             } else {
                 api = NuoClient(baseURL: gateway, auth: nil)
                 transport = DemoTransport.idle
@@ -84,6 +83,7 @@ final class SessionStore {
             }
         }
         if phase == .ready { startTransport() }
+        syncNetwork()
         // Registered in the demo too: the user may leave it and pair. Both handlers do nothing during the demo.
         do {
             #if os(iOS)
@@ -119,7 +119,7 @@ final class SessionStore {
             profile = SharedCredentials.profile
             pairingNotice = nil
             connect(url: gatewayURL, auth: auth)
-            Task { await auth.syncNetwork() }
+            syncNetwork()
         case .unpaired:
             guard phase == .locked else { return }
             phase = .pairing
@@ -294,7 +294,17 @@ final class SessionStore {
             Task { try? await transport.send(.turnsSync) }
         }
         Task { await refreshHealth() }
-        if let authSession { Task { await authSession.syncNetwork() } }
+        syncNetwork()
+    }
+
+    private func syncNetwork() {
+        guard !isDemo, let auth = authSession else { return }
+        Task {
+            guard let home = await auth.syncNetwork(gateway: gatewayURL), auth === authSession else { return }
+            gatewayURL = home
+            UserDefaults.standard.set(home.absoluteString, forKey: Keys.gateway)
+            SharedCredentials.gatewayURL = home
+        }
     }
 
     var mediaLoader: MediaLoader {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { loadAuthKey, open, seal, verifyP256 } from "../src/auth/keys";
 import { classify } from "../src/auth/network";
 import { loadFinanceCollections, stepUpRequired } from "../src/auth/policy";
-import { createPairCode, signedMessage } from "../src/auth/service";
+import { createPairCode, networkInfoFromEnv, signedMessage } from "../src/auth/service";
 import { base32Decode, base32Encode, hotp, totp, verifyTotp } from "../src/auth/totp";
 import { newDeviceKey, pairDevice, refresh, startTestApp, stepUp, type TestApp } from "./helpers";
 
@@ -370,5 +370,11 @@ describe("network zones and the local token", () => {
     }, "");
     expect(r.data.network).toEqual({ publicURL: "https://nuo.example.dev", cfAccess: { clientId: "id.access", clientSecret: "s3cret" } });
     expect((await t.api("GET", "/api/auth/network")).data.publicURL).toBe("https://nuo.example.dev");
+  });
+
+  test("a paired device learns the home address set on the gateway", async () => {
+    t = await startTestApp({ networkInfo: networkInfoFromEnv({ NUO_HOME_URL: "https://nuo.home.example.dev", NUO_PUBLIC_URL: "https://nuo.example.dev" }) });
+    expect((await t.api("GET", "/api/auth/network")).data).toEqual({ homeURL: "https://nuo.home.example.dev", publicURL: "https://nuo.example.dev" });
+    expect(networkInfoFromEnv({ NUO_HOME_URL: "" }).homeURL).toBeUndefined();
   });
 });

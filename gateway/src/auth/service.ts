@@ -134,8 +134,10 @@ export function bearer(req: Request): string | undefined {
 /** RFC 7638-style key thumbprint: SHA-256 of the SPKI DER, base64url. */
 export const thumbprint = (spkiB64: string) => createHash("sha256").update(Buffer.from(spkiB64, "base64")).digest("base64url");
 
-/** How the app reaches the gateway from outside: returned at pairing and by GET /api/auth/network. */
+/** How the app reaches the gateway: returned at pairing and by GET /api/auth/network. */
 export interface NetworkInfo {
+  /** For devices paired with the internet address, which would never try the home one. */
+  homeURL?: string;
   publicURL?: string;
   cfAccess?: { clientId: string; clientSecret: string };
 }
@@ -143,7 +145,7 @@ export interface NetworkInfo {
 export function networkInfoFromEnv(env: Record<string, string | undefined> = process.env): NetworkInfo {
   const id = env.NUO_CF_ACCESS_CLIENT_ID;
   const secret = env.NUO_CF_ACCESS_CLIENT_SECRET;
-  return { publicURL: env.NUO_PUBLIC_URL || undefined, cfAccess: id && secret ? { clientId: id, clientSecret: secret } : undefined };
+  return { homeURL: env.NUO_HOME_URL || undefined, publicURL: env.NUO_PUBLIC_URL || undefined, cfAccess: id && secret ? { clientId: id, clientSecret: secret } : undefined };
 }
 
 export interface AuthOptions {

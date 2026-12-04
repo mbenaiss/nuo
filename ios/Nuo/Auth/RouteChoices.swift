@@ -28,6 +28,16 @@ struct RouteChoices {
         return true
     }
 
+    /// The home address to keep instead of `current`, for a device paired with the internet address. Only over HTTPS:
+    /// the device moves there by itself, with its token.
+    static func homeToAdopt(advertised: String?, current: URL, internet: URL?) -> URL? {
+        guard let internet, current.host() == internet.host(),
+              let home = advertised.flatMap(URL.init(string:)), home.scheme == "https",
+              let host = home.host(), host != internet.host()
+        else { return nil }
+        return home
+    }
+
     /// The gateway's own answer: a sign-in page in front of it also answers 200.
     static func isGateway(status: Int?, body: Data) -> Bool {
         guard status == 200, let reply = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return false }

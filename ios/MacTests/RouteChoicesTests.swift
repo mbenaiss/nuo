@@ -35,6 +35,17 @@ struct RouteChoicesTests {
         #expect(choices.usesInternet(on: "cellular-pdp_ip0|") == nil)
     }
 
+    @Test func aDevicePairedWithTheInternetAddressAdoptsTheHomeOne() {
+        let internet = URL(string: "https://nuo.example.com")!
+        let home = URL(string: "https://nuo.home.example.com")!
+        #expect(RouteChoices.homeToAdopt(advertised: home.absoluteString, current: internet, internet: internet) == home)
+        #expect(RouteChoices.homeToAdopt(advertised: home.absoluteString, current: URL(string: "http://192.0.2.10:8790")!, internet: internet) == nil)
+        #expect(RouteChoices.homeToAdopt(advertised: nil, current: internet, internet: internet) == nil)
+        #expect(RouteChoices.homeToAdopt(advertised: "http://192.0.2.10:8790", current: internet, internet: internet) == nil)
+        #expect(RouteChoices.homeToAdopt(advertised: internet.absoluteString, current: internet, internet: internet) == nil)
+        #expect(RouteChoices.homeToAdopt(advertised: home.absoluteString, current: internet, internet: nil) == nil)
+    }
+
     @Test func onlyTheGatewayCountsAsHome() {
         #expect(RouteChoices.isGateway(status: 200, body: Data(#"{"ok":true,"version":"1.1.0","agents":[]}"#.utf8)))
         #expect(!RouteChoices.isGateway(status: 200, body: Data("<!DOCTYPE html><title>Sign in</title>".utf8)))

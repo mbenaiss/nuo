@@ -4,7 +4,7 @@ import Network
 /// Picks how to reach the gateway: the home address (Caddy, LAN/VPN) when it answers quickly, else the internet
 /// address (Cloudflare Tunnel + Access headers). The choice is remembered per network (RouteChoices), so at home it is instant.
 actor GatewayRouter {
-    private let lan: URL
+    private var lan: URL
     private var internet: URL?
     private var internetHeaders: [String: String]
     private var networkKey = "unknown"
@@ -62,6 +62,10 @@ actor GatewayRouter {
     func updateInternet(_ url: URL?, headers: [String: String]) {
         internet = url
         internetHeaders = headers
+    }
+
+    func updateHome(_ url: URL) {
+        lan = url
     }
 
     /// The other address, after `failed` could not reach the gateway at all.
