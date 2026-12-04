@@ -1,6 +1,7 @@
 #!/bin/sh
 # Checks the Local.xcconfig that ci_post_clone.sh writes from a workflow's environment. Xcode Cloud only runs the
-# ci_*.sh names, so this file never runs there.
+# ci_*.sh names, so this file never runs there. Also checks that the apps take their version from project.yml: the App
+# Store refuses a build whose version is not above the one on sale.
 set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -40,3 +41,9 @@ run
 expect "$(ls "$work/repository/ios")" '' "no bundle identifier, no Local.xcconfig"
 
 echo "ci_post_clone.sh: 3 cases pass"
+
+for target in Nuo Widgets Watch Watch/Complications Share Mac; do
+  version=$(plutil -extract CFBundleShortVersionString raw "$here/../$target/Info.plist")
+  expect "$version" '$(MARKETING_VERSION)' "version of $target/Info.plist"
+done
+echo "Info.plist: 6 versions come from project.yml"
