@@ -9,6 +9,8 @@ final class DocFileKindTests: XCTestCase {
     func testA3DPartOpensInThe3DViewer() {
         XCTAssertEqual(DocFileKind.of("Maison/Balcon/_fichiers/cache-pot-menthe.stl"), .model)
         XCTAssertEqual(DocFileKind.of("Maison/Balcon/_fichiers/Cache-Pot.STL"), .model)
+        XCTAssertEqual(DocFileKind.of("Maison/Balcon/_fichiers/cache-pot-deux-couleurs.3mf"), .model)
+        XCTAssertEqual(DocFileKind.of("Maison/Balcon/_fichiers/support-mural.obj"), .model)
     }
 
     func testWrittenDocumentsStayText() {

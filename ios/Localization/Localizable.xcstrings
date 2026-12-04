@@ -48461,22 +48461,6 @@
         }
       }
     },
-    "This STL file has no shape." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This STL file has no shape."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce fichier STL ne contient aucune forme."
-          }
-        }
-      }
-    },
     "This agent does not pass on the details of its subagents' work: only the state is tracked." : {
       "localizations" : {
         "en" : {
@@ -48845,6 +48829,38 @@
         }
       }
     },
+    "This file has no 3D shape." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file has no 3D shape."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier ne contient aucune forme 3D."
+          }
+        }
+      }
+    },
+    "This file is already sliced for the printer: it no longer has a 3D shape to show." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is already sliced for the printer: it no longer has a 3D shape to show."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier est déjà découpé pour l'imprimante : il n'a plus de forme 3D à montrer."
+          }
+        }
+      }
+    },
     "This file is not a valid PDF." : {
       "localizations" : {
         "en" : {
@@ -48861,18 +48877,18 @@
         }
       }
     },
-    "This file is not a valid STL file." : {
+    "This file is not a valid STL, 3MF or OBJ file." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This file is not a valid STL file."
+            "value" : "This file is not a valid STL, 3MF or OBJ file."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce fichier n'est pas un fichier STL valide."
+            "value" : "Ce fichier n'est pas un fichier STL, 3MF ou OBJ valide."
           }
         }
       }
@@ -49107,6 +49123,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce nom existe déjà dans ce fichier : modifie la ligne existante."
+          }
+        }
+      }
+    },
+    "This part has too much detail to be shown here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This part has too much detail to be shown here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette pièce est trop détaillée pour être affichée ici."
           }
         }
       }

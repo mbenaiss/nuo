@@ -1,42 +1,74 @@
 import Foundation
 import simd
 
-/// The triangles of an STL file, ready to draw: one vertex per corner and smooth surface, with its normal. Lengths are
-/// millimetres and Z points up, as slicers and 3D printers read the format. A class, so that views compare it at no cost.
-final class STLModel: Sendable {
+/// A 3D part ready to draw: one vertex per corner and smooth surface, with its normal. Lengths are millimetres and Z
+/// points up, as slicers and 3D printers read these files. A class, so that views compare it at no cost.
+final class PartModel: Sendable {
     enum Failure: LocalizedError, Equatable {
         case unreadable
         case empty
+        case sliced
+        case tooDetailed
 
         var errorDescription: String? {
             switch self {
-            case .unreadable: String(localized: "This file is not a valid STL file.")
-            case .empty: String(localized: "This STL file has no shape.")
+            case .unreadable: String(localized: "This file is not a valid STL, 3MF or OBJ file.")
+            case .empty: String(localized: "This file has no 3D shape.")
+            case .sliced: String(localized: "This file is already sliced for the printer: it no longer has a 3D shape to show.")
+            case .tooDetailed: String(localized: "This part has too much detail to be shown here.")
             }
         }
     }
 
+    /// What a file holds, before shading.
+    struct Triangles {
+        /// Three per triangle.
+        var corners: [SIMD3<Float>] = []
+        /// One 0xRRGGBB colour per triangle, nil where the file gives none; empty when it gives none at all.
+        var colors: [UInt32?] = []
+    }
+
+    /// The triangles of one colour.
+    struct Surface: Sendable, Equatable {
+        let color: UInt32?
+        let indices: [UInt32]
+    }
+
+    static let maxTriangles = 4_000_000
+
     let positions: [SIMD3<Float>]
     let normals: [SIMD3<Float>]
-    let indices: [UInt32]
+    let surfaces: [Surface]
     let low: SIMD3<Float>
     let high: SIMD3<Float>
 
     var size: SIMD3<Float> { high - low }
     var center: SIMD3<Float> { (low + high) / 2 }
-    var triangleCount: Int { indices.count / 3 }
+    var triangleCount: Int { surfaces.reduce(0) { $0 + $1.indices.count } / 3 }
 
-    /// CPU-bound: call off the main actor.
-    init(_ data: Data) throws(Failure) {
-        let corners = try Self.corners(data)
+    /// CPU-bound: call off the main actor. The content tells the format, so that a file with the wrong name opens too.
+    convenience init(_ data: Data) throws(Failure) {
+        if data.starts(with: ThreeMFFile.signature) {
+            try self.init(ThreeMFFile.triangles(data))
+        } else if let corners = try STLFile.corners(data) {
+            try self.init(Triangles(corners: corners))
+        } else {
+            try self.init(Triangles(corners: OBJFile.corners(data)))
+        }
+    }
+
+    init(_ triangles: Triangles) throws(Failure) {
+        let corners = triangles.corners
         var welded: [SIMD3<Float>] = []
         var faces: [UInt32] = []
         faces.reserveCapacity(corners.count)
+        var colors: [UInt32?] = []
         var known: [SIMD3<Float>: UInt32] = [:]
         known.reserveCapacity(corners.count / 4)
         for start in stride(from: 0, to: corners.count, by: 3) {
             let (a, b, c) = (corners[start], corners[start + 1], corners[start + 2])
             guard simd_length_squared(simd_cross(b - a, c - a)) > 0 else { continue }
+            if !triangles.colors.isEmpty { colors.append(triangles.colors[start / 3]) }
             for corner in [a, b, c] {
                 if let index = known[corner] {
                     faces.append(index)
@@ -51,74 +83,22 @@ final class STLModel: Sendable {
         guard let first = welded.first else { throw .empty }
         low = welded.reduce(first) { simd_min($0, $1) }
         high = welded.reduce(first) { simd_max($0, $1) }
+        let indices: [UInt32]
         (positions, normals, indices) = Self.shaded(welded, faces)
+        surfaces = Self.surfaces(indices, colors)
     }
 
-    // MARK: Reading
-
-    private static let headerSize = 80
-    private static let facetSize = 50
-
-    /// Three corners per triangle. Many binary files start with `solid` too: the length tells the two formats apart.
-    private static func corners(_ data: Data) throws(Failure) -> [SIMD3<Float>] {
-        let declared = data.count >= headerSize + 4
-            ? data.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: headerSize, as: UInt32.self))) }
-            : 0
-        let expected = headerSize + 4 + declared * facetSize
-        if data.count >= headerSize + 4, data.count == expected { return try binary(data, count: declared) }
-        if let text = try ascii(data) { return text }
-        // Some exporters leave bytes after the last triangle.
-        guard declared > 0, data.count > expected else { throw .unreadable }
-        return try binary(data, count: declared)
-    }
-
-    private static func binary(_ data: Data, count: Int) throws(Failure) -> [SIMD3<Float>] {
-        var corners: [SIMD3<Float>] = []
-        corners.reserveCapacity(count * 3)
-        let finite = data.withUnsafeBytes { raw in
-            for facet in 0..<count {
-                // The normal comes first; it is often zero, so it is computed again from the corners.
-                let start = headerSize + 4 + facet * facetSize + 12
-                for corner in 0..<3 {
-                    func value(_ axis: Int) -> Float {
-                        Float(bitPattern: UInt32(littleEndian: raw.loadUnaligned(fromByteOffset: start + corner * 12 + axis * 4, as: UInt32.self)))
-                    }
-                    let point = SIMD3(value(0), value(1), value(2))
-                    guard point.x.isFinite, point.y.isFinite, point.z.isFinite else { return false }
-                    corners.append(point)
-                }
-            }
-            return true
+    private static func surfaces(_ indices: [UInt32], _ colors: [UInt32?]) -> [Surface] {
+        guard let first = colors.first else { return [Surface(color: nil, indices: indices)] }
+        guard colors.contains(where: { $0 != first }) else { return [Surface(color: first, indices: indices)] }
+        var order: [UInt32?] = []
+        var parts: [UInt32?: [UInt32]] = [:]
+        for (face, color) in colors.enumerated() {
+            if parts[color] == nil { order.append(color) }
+            parts[color, default: []].append(contentsOf: indices[face * 3..<face * 3 + 3])
         }
-        guard finite else { throw .unreadable }
-        return corners
+        return order.map { Surface(color: $0, indices: parts[$0] ?? []) }
     }
-
-    /// Nil when the file is not text.
-    private static func ascii(_ data: Data) throws(Failure) -> [SIMD3<Float>]? {
-        guard data.prefix(512).drop(while: isSpace).prefix(5).elementsEqual("solid".utf8) else { return nil }
-        let words = data.split(whereSeparator: isSpace).lazy.map { String(decoding: $0, as: UTF8.self) }
-        var iterator = words.makeIterator()
-        var corners: [SIMD3<Float>] = []
-        var facets = 0
-        while let word = iterator.next() {
-            switch word.lowercased() {
-            case "facet":
-                facets += 1
-            case "vertex":
-                guard let x = iterator.next().flatMap(Float.init), let y = iterator.next().flatMap(Float.init), let z = iterator.next().flatMap(Float.init),
-                      x.isFinite, y.isFinite, z.isFinite else { throw .unreadable }
-                corners.append(SIMD3(x, y, z))
-            default:
-                break
-            }
-        }
-        guard facets > 0 else { return nil }
-        guard corners.count == facets * 3 else { throw .unreadable }
-        return corners
-    }
-
-    private static func isSpace(_ byte: UInt8) -> Bool { byte == 0x20 || (0x09...0x0D).contains(byte) }
 
     // MARK: Shading
 

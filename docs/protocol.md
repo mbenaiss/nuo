@@ -1166,7 +1166,7 @@ e.g. `::weather {...}`, `::flight {...}`, `::image {"url": "/api/media/abc.png",
 `::place {...}`, `::chart {...}`, `::callout {...}`, `::facts {...}`. Unknown kinds render as text.
 `::artifact {path, title?}` is a file the bot wrote: at the end of the turn the gateway copies it to the media store and
 gives the app `{title, name, mime, size, url}`, or `{title, name, error}`. `::image` may name a file of the bot the same
-way (`"url": "artifacts/preview.png"`). The app shows an STL file in 3D, in the chat and in the docs.
+way (`"url": "artifacts/preview.png"`). The app shows STL, 3MF and OBJ files in 3D, in the chat and in the docs.
 `::chart` takes up to 3 series (`points` of `{x, y}`, or `x_labels` with `values`, `null` for a gap), a target band
 (`target_min`/`target_max`) or line (`target`), an `average` and a `caption`. `::metrics {title, items: [{label,
 value, sub?, tone?}], caption?}` shows big figures, `tone` good, warn or bad coloring each against its target.

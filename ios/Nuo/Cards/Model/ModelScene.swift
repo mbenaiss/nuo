@@ -14,12 +14,12 @@ final class ModelScene {
     let camera = SCNNode()
     private let content = SCNNode()
     private let dimensions = SCNNode()
-    private let model: STLModel
+    private let model: PartModel
     private let dark: Bool
 
     static let fieldOfView = 32.0
 
-    init(_ model: STLModel, dark: Bool) {
+    init(_ model: PartModel, dark: Bool) {
         self.model = model
         self.dark = dark
         scene.background.contents = Self.color(dark ? 0x141418 : 0xF1EEE9)
@@ -94,7 +94,7 @@ final class ModelScene {
 
     // MARK: Part
 
-    private static func part(_ model: STLModel) -> SCNNode {
+    private static func part(_ model: PartModel) -> SCNNode {
         func source(_ values: [SIMD3<Float>], _ semantic: SCNGeometrySource.Semantic) -> SCNGeometrySource {
             SCNGeometrySource(
                 data: values.withUnsafeBytes { Data($0) }, semantic: semantic, vectorCount: values.count,
@@ -103,14 +103,16 @@ final class ModelScene {
         }
         let geometry = SCNGeometry(
             sources: [source(model.positions, .vertex), source(model.normals, .normal)],
-            elements: [SCNGeometryElement(indices: model.indices, primitiveType: .triangles)])
-        let material = SCNMaterial()
-        material.lightingModel = .physicallyBased
-        material.diffuse.contents = color(0xB6BBC2)
-        material.roughness.contents = 0.5
-        material.metalness.contents = 0.0
-        material.isDoubleSided = true
-        geometry.materials = [material]
+            elements: model.surfaces.map { SCNGeometryElement(indices: $0.indices, primitiveType: .triangles) })
+        geometry.materials = model.surfaces.map { surface in
+            let material = SCNMaterial()
+            material.lightingModel = .physicallyBased
+            material.diffuse.contents = color(surface.color ?? 0xB6BBC2)
+            material.roughness.contents = 0.5
+            material.metalness.contents = 0.0
+            material.isDoubleSided = true
+            return material
+        }
         return SCNNode(geometry: geometry)
     }
 

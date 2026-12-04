@@ -13,7 +13,7 @@ struct ArtifactCard: View {
     @State private var failure: String?
     @State private var showsPage = false
     @State private var quickLook: URL?
-    @State private var model: STLModel?
+    @State private var model: PartModel?
     @State private var unreadableModel = false
     #if os(iOS)
     @State private var walletPage: FullPage?
@@ -107,7 +107,7 @@ struct ArtifactCard: View {
     private func readModel() async {
         guard payload.isModel, let file else { return }
         do {
-            model = try await STLModel.read(file)
+            model = try await PartModel.read(file)
         } catch {
             unreadableModel = true
         }

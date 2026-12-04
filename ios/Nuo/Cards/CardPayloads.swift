@@ -367,7 +367,7 @@ struct ArtifactPayload: Hashable {
     var isWalletPass: Bool { ext == "pkpass" || mime == "application/vnd.apple.pkpass" }
 
     /// A 3D part: drawn in the card, then turned around in Nuo's own viewer.
-    var isModel: Bool { ext == "stl" || mime == "model/stl" }
+    var isModel: Bool { ModelFile.matches(name: name, mime: mime) }
 
     var symbol: String {
         switch ext {

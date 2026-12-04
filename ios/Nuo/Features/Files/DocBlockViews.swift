@@ -55,7 +55,7 @@ struct DocFileCard: View {
         case "mp4", "mov", "m4v", "webm": (String(localized: "Video"), "play.rectangle")
         case "mp3", "m4a", "wav", "aac", "ogg", "flac": (String(localized: "Audio"), "waveform")
         case "png", "jpg", "jpeg", "gif", "webp", "heic": (String(localized: "Image"), "photo")
-        case "stl": (String(localized: "3D part"), "cube")
+        case "stl", "3mf", "obj": (String(localized: "3D part"), "cube")
         default: (String(localized: "File"), "paperclip")
         }
     }
@@ -116,7 +116,7 @@ struct DocFileCard: View {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let file = directory.appendingPathComponent(name.isEmpty ? (path as NSString).lastPathComponent : name)
             guard (try? data.write(to: file, options: .atomic)) != nil else { return }
-            if ext == "stl" { modelPage = .model(title: name, file: file) } else { preview = file }
+            if ModelFile.matches(name: path) { modelPage = .model(title: name, file: file) } else { preview = file }
         }
     }
 }
@@ -164,7 +164,7 @@ struct DocBinaryPage: View {
                 let path = path
                 ModelFileViewer(id: path) {
                     let data = try await loader.load(DocsPaths.raw(path))
-                    return try await Task.detached(priority: .userInitiated) { try STLModel(data) }.value
+                    return try await Task.detached(priority: .userInitiated) { try PartModel(data) }.value
                 }
             } else if kind != .pdf {
                 ScrollView {
