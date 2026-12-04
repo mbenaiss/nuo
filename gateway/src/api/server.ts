@@ -169,6 +169,8 @@ async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
 
 const publicConversation = ({ agentId, agentSessionId, agentSessions, ...c }: StoredConversation) => c;
 const SNAPSHOT_SCOPES = new Set(["app", "watch"]);
+/** The apps try the home address for 1.5 s before they take the internet one. */
+const HEALTH_WAIT_MS = 500;
 const MEMORY_PATH = /^\/api\/bots\/[^/]+\/memory$/;
 
 /** A token other than the paired app's own (share, widgets, watch, machine). */
@@ -748,7 +750,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
     if (path === "/api/health" && req.method === "GET") {
       // Version and agent details are for the home network and paired devices only.
       if (origin.zone === "internet") return { res: json({ ok: true }) };
-      return { res: json({ ok: true, version: VERSION, agents: await s.profiles.owner.agents.info() }) };
+      return { res: json({ ok: true, version: VERSION, agents: await s.profiles.owner.agents.infoWithin(HEALTH_WAIT_MS) }) };
     }
     const door = await companionDoor(req, server, path, origin);
     if (door) return door;
