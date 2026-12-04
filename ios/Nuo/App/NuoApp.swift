@@ -39,6 +39,7 @@ struct NuoApp: App {
                 .environment(\.emailDraftAPI, session.api as? any NuoEmailDraftAPI)
                 .preferredColorScheme(session.appearance.colorScheme)
                 .tint(Color.accent)
+                .background(LockWindow(lock: .shared))
                 .appLock()
         }
     }

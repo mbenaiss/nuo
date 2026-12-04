@@ -144,6 +144,13 @@ private struct AppLockModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // The lock screen only covers the content, which keeps its state: without these, accessibility tools
+            // still read it and press its buttons.
+            .accessibilityHidden(lock.showsLock)
+            .disabled(lock.showsLock)
+            #if os(macOS)
+            .background(LockedFocus(locked: lock.showsLock) { NSHostingView(rootView: LockScreen(lock: lock)) })
+            #endif
             .overlay {
                 if lock.showsLock {
                     LockScreen(lock: lock).transition(.opacity)
@@ -167,25 +174,34 @@ private struct PrivacyScreen: View {
     }
 }
 
-private struct LockScreen: View {
+struct LockScreen: View {
     let lock: AppLock
 
     var body: some View {
         ZStack {
             Rectangle().fill(.regularMaterial).ignoresSafeArea()
-            VStack(spacing: 20) {
-                MascotView(state: .sleep, size: MascotMetrics.hero)
-                Text("Nuo is locked").font(.title2.bold()).foregroundStyle(Color.ink)
-                Button {
-                    Task { await lock.unlock() }
-                } label: {
-                    Label("Unlock", systemImage: BiometricGate.biometryName == "Touch ID" ? "touchid" : "faceid")
-                }
-                .buttonStyle(InkButtonStyle())
-                .frame(maxWidth: 260)
-                .disabled(lock.isUnlocking)
+            // A small sheet or an alert of the Mac has no room for the mascot.
+            ViewThatFits(in: .vertical) {
+                panel(mascot: true)
+                panel(mascot: false)
             }
-            .padding(24)
         }
+    }
+
+    private func panel(mascot: Bool) -> some View {
+        VStack(spacing: 20) {
+            if mascot { MascotView(state: .sleep, size: MascotMetrics.hero) }
+            Text("Nuo is locked").font(.title2.bold()).foregroundStyle(Color.ink)
+            Button {
+                Task { await lock.unlock() }
+            } label: {
+                Label("Unlock", systemImage: BiometricGate.biometryName == "Touch ID" ? "touchid" : "faceid")
+            }
+            .buttonStyle(InkButtonStyle())
+            .keyboardShortcut(.defaultAction)
+            .frame(maxWidth: 260)
+            .disabled(lock.isUnlocking)
+        }
+        .padding(24)
     }
 }
