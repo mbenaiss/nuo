@@ -10,6 +10,7 @@ import { LOCAL_HOST, type AgentHost } from "./host";
 import { compactionFromRawOutput, usageFromPromptResponse, usageFromUpdate } from "./context";
 import { neutralizeMentions } from "./mentions";
 import { relayRefusal, toolFromAcp } from "../relay/whitelist";
+import { VERSION } from "../version";
 import type {
   AgentRuntime,
   AgentSession,
@@ -386,7 +387,7 @@ export class AcpSession implements AgentSession {
         protocolVersion: acp.PROTOCOL_VERSION,
         // Claude streams its subagents as child sessions only to clients that ask for them.
         clientCapabilities: { subagents: {} },
-        clientInfo: { name: "nuo-gateway", version: "0.1.0" },
+        clientInfo: { name: "nuo-gateway", version: VERSION },
       }),
       this.timeouts.initializeMs,
       "initialize",
