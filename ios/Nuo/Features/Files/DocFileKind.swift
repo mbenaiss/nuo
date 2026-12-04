@@ -6,6 +6,8 @@ enum DocFileKind: Equatable {
     /// Markdown, HTML, plain text, and any extension the system does not know (agents write `.env`, `.conf`…).
     case text
     case pdf
+    /// An STL file, shown in 3D: Quick Look cannot open it on the iPhone.
+    case model
     /// Images, videos, archives, office files…: opened in Quick Look.
     case other
 
@@ -13,6 +15,7 @@ enum DocFileKind: Equatable {
         let ext = (path as NSString).pathExtension.lowercased()
         if ext.isEmpty { return .text }
         if ext == "pdf" { return .pdf }
+        if ext == "stl" { return .model }
         guard let type = UTType(filenameExtension: ext), !type.isDynamic else { return .text }
         return type.conforms(to: .text) ? .text : .other
     }

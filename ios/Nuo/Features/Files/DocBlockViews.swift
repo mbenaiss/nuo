@@ -31,7 +31,7 @@ struct DocToggle<Content: View>: View {
     }
 }
 
-/// `[📎 name](path)`: a PDF shows its pages inline, any other file is a card that opens in Quick Look.
+/// `[📎 name](path)`: a PDF shows its pages inline, a 3D part opens in the 3D viewer, any other file in Quick Look.
 struct DocFileCard: View {
     let name: String
     let source: String
@@ -40,6 +40,7 @@ struct DocFileCard: View {
     @Environment(\.mediaLoader) private var loader
     @Environment(\.openURL) private var openURL
     @State private var preview: URL?
+    @State private var modelPage: FullPage?
     @State private var pdf: PDFDocument?
     @State private var loading = false
     @State private var failed = false
@@ -54,6 +55,7 @@ struct DocFileCard: View {
         case "mp4", "mov", "m4v", "webm": (String(localized: "Video"), "play.rectangle")
         case "mp3", "m4a", "wav", "aac", "ogg", "flac": (String(localized: "Audio"), "waveform")
         case "png", "jpg", "jpeg", "gif", "webp", "heic": (String(localized: "Image"), "photo")
+        case "stl": (String(localized: "3D part"), "cube")
         default: (String(localized: "File"), "paperclip")
         }
     }
@@ -92,6 +94,7 @@ struct DocFileCard: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
         .quickLookPreview($preview)
+        .fullScreenCover(item: $modelPage) { $0.view }
         .task(id: source) {
             guard isPDF, pdf == nil, let path else { return }
             if let data = try? await loader.load(DocsPaths.raw(path)) {
@@ -113,7 +116,7 @@ struct DocFileCard: View {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let file = directory.appendingPathComponent(name.isEmpty ? (path as NSString).lastPathComponent : name)
             guard (try? data.write(to: file, options: .atomic)) != nil else { return }
-            preview = file
+            if ext == "stl" { modelPage = .model(title: name, file: file) } else { preview = file }
         }
     }
 }
@@ -143,8 +146,8 @@ struct DocBookmarkCard: View {
     }
 }
 
-/// A file of the docs repo that is not text, opened from the files list: a PDF fills the screen, anything else is a
-/// card that opens in Quick Look.
+/// A file of the docs repo that is not text, opened from the files list: a PDF or a 3D part fills the screen, anything
+/// else is a card that opens in Quick Look.
 struct DocBinaryPage: View {
     let path: String
     let kind: DocFileKind
@@ -156,7 +159,14 @@ struct DocBinaryPage: View {
 
     var body: some View {
         Group {
-            if kind != .pdf {
+            if kind == .model {
+                let loader = loader
+                let path = path
+                ModelFileViewer(id: path) {
+                    let data = try await loader.load(DocsPaths.raw(path))
+                    return try await Task.detached(priority: .userInitiated) { try STLModel(data) }.value
+                }
+            } else if kind != .pdf {
                 ScrollView {
                     DocFileCard(name: name, source: name, path: path)
                         .frame(maxWidth: 760)

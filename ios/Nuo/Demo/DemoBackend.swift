@@ -268,6 +268,7 @@ actor DemoBackend: NuoAPI {
     func registerLiveActivity(conversationId: String, pushToken: String, environment: String) async throws {}
 
     func media(path: String) async throws -> Data {
+        if path == DemoPlanter.path { return DemoPlanter.stl }
         if path.hasPrefix("/api/media/"), let image = logos[String(path.dropFirst("/api/media/".count))] { return image }
         if let raw = URLComponents(string: path), raw.path == "/api/docs/raw",
            let file = raw.queryItems?.first(where: { $0.name == "path" })?.value,

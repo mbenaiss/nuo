@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { rfdState } from "../src/agents/acp";
 import { subagentTitle } from "../src/agents/antigravity";
 import { publishArtifacts } from "../src/runner/artifacts";
@@ -136,7 +136,7 @@ describe("files the bots publish", () => {
     const saved: { mime: string; name: string; size: number }[] = [];
     const save = async (mime: string, bytes: Uint8Array, name: string) => {
       saved.push({ mime, name, size: bytes.length });
-      return `m${saved.length}.html`;
+      return `m${saved.length}${extname(name)}`;
     };
     return { bot, root, saved, save };
   }
@@ -172,6 +172,36 @@ describe("files the bots publish", () => {
     expect(lines[3]).toEqual({ url: "/api/media/deja.pdf", title: "Déjà publié" });
     expect(w.saved).toEqual([]);
   });
+
+  test("an image of the bot's folder is published, and one with an address is left alone", async () => {
+    const w = workspace();
+    writeFileSync(join(w.bot, "artifacts", "cache-pot-apercu.png"), "png");
+    const text = [
+      '::image {"url":"artifacts/cache-pot-apercu.png","caption":"Cache-pot de 11 cm","aspect":1.5}',
+      '::image {"url":"/api/media/balcon.png","caption":"Photo du balcon"}',
+      '::image {"url":"https://example.com/menthe.jpg"}',
+    ].join("\n");
+    const lines = (await publishArtifacts(text, { bases: [w.root, w.bot], roots: [w.bot], save: w.save })).split("\n");
+    expect(lines[0]).toBe('::image {"caption":"Cache-pot de 11 cm","aspect":1.5,"url":"/api/media/m1.png"}');
+    expect(lines.slice(1)).toEqual(text.split("\n").slice(1));
+    expect(w.saved).toEqual([{ mime: "image/png", name: "cache-pot-apercu.png", size: 3 }]);
+  });
+
+  test("an image card that cannot show its file becomes a file card", async () => {
+    const w = workspace();
+    writeFileSync(join(w.bot, "artifacts", "cache-pot.stl"), "solid cache-pot");
+    const text = [
+      '::image {"url":"artifacts/cache-pot.stl","caption":"Cache-pot à menthe"}',
+      '::image {"url":"artifacts/apercu-perdu.png","caption":"Aperçu"}',
+      `::image {"url":"${join(w.root, "secret.txt")}"}`,
+    ].join("\n");
+    const lines = (await publishArtifacts(text, { bases: [w.root, w.bot], roots: [w.bot], save: w.save })).split("\n");
+    expect(lines.every((l) => l.startsWith("::artifact "))).toBe(true);
+    const cards = lines.map((l) => JSON.parse(l.replace("::artifact ", "")));
+    expect(cards[0]).toMatchObject({ title: "Cache-pot à menthe", name: "cache-pot.stl", mime: "model/stl", url: "/api/media/m1.stl" });
+    expect(cards[1]).toMatchObject({ title: "Aperçu", name: "apercu-perdu.png", error: "File not found" });
+    expect(cards[2].error).toBe("File outside the bot's workspace");
+  });
 });
 
 describe("instructions", () => {
@@ -181,6 +211,7 @@ describe("instructions", () => {
     expect(text).toContain('::artifact {"path":"artifacts/report.html","title":"Report"}');
     expect(text).toContain("nuo://docs/Family/Association/Service%20charge%20review.html");
     expect(text).toContain("```mermaid");
+    expect(text).toContain("ask it for STL rather than 3MF or OBJ");
   });
 
   test("bots are told to answer fast, write memory after answering and get the data schema up front", () => {

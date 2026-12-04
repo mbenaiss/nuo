@@ -4,8 +4,11 @@ import type { MessageKey } from "../i18n/messages";
 import { basename, extname, isAbsolute, resolve, sep } from "node:path";
 import { MAX_MEDIA_BYTES } from "../store/media";
 
-/** `::artifact {json}` on a line of its own: a file the bot wrote and wants the user to open, download or share. */
-const ARTIFACT_LINE = /^::artifact[ \t]+(\{.*\})[ \t]*$/gm;
+/**
+ * `::artifact {json}` on a line of its own: a file the bot wrote and wants the user to open, download or share.
+ * `::image {json}` may name one of its files too.
+ */
+const FILE_CARD_LINE = /^::(artifact|image)[ \t]+(\{.*\})[ \t]*$/gm;
 
 const MIME: Record<string, string> = {
   ".html": "text/html",
@@ -25,6 +28,7 @@ const MIME: Record<string, string> = {
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   ".zip": "application/zip",
+  ".stl": "model/stl",
 };
 
 export function artifactMime(name: string): string {
@@ -49,34 +53,46 @@ async function firstExisting(paths: string[]): Promise<string> {
   return realpath(paths.at(-1)!);
 }
 
-/**
- * Copies every file named by an `::artifact {"path": …}` line into the media store and rewrites the line with its
- * `/api/media/…` url, so the app can show, download and share it without reaching the bot's folder. A file that
- * cannot be published keeps its card, with the reason in `error`.
- */
 class ArtifactError extends Error {
   constructor(readonly key: MessageKey) {
     super(key);
   }
 }
 
+/** The file of the bot's folder a card names; nothing when it already has an address the app can load. */
+function localPath(kind: string, card: Record<string, unknown>): string | undefined {
+  if (kind === "artifact") return typeof card.path === "string" && typeof card.url !== "string" ? card.path : undefined;
+  const source = [card.url, card.src, card.path].find((v) => typeof v === "string" && v) as string | undefined;
+  return !source || /^[a-z][a-z0-9+.-]*:/i.test(source) || source.startsWith("/api/") ? undefined : source;
+}
+
+/** What the app draws in an `::image` card; any other file gets the `::artifact` card, which opens it. */
+const isPicture = (mime: string) => mime.startsWith("image/") && mime !== "image/svg+xml";
+
+/**
+ * Copies every file named by an `::artifact {"path": …}` or `::image {"url": …}` line into the media store and
+ * rewrites the line with its `/api/media/…` url, so the app can show, download and share it without reaching the bot's
+ * folder. A file that cannot be published gets an `::artifact` card with the reason in `error`.
+ */
 export async function publishArtifacts(text: string, o: ArtifactOptions): Promise<string> {
-  const matches = [...text.matchAll(ARTIFACT_LINE)];
+  const matches = [...text.matchAll(FILE_CARD_LINE)];
   if (!matches.length) return text;
   const roots = await Promise.all(o.roots.map((r) => realpath(r).catch(() => undefined)));
   const allowed = (p: string) => roots.some((r) => r && (p === r || p.startsWith(r + sep)));
   let out = text;
   for (const m of matches) {
+    const kind = m[1]!;
     let card: Record<string, unknown>;
     try {
-      card = JSON.parse(m[1]!);
+      card = JSON.parse(m[2]!);
     } catch {
       continue;
     }
-    if (typeof card.path !== "string" || typeof card.url === "string") continue;
-    const { path, ...rest } = card;
-    const title = typeof rest.title === "string" && rest.title ? rest.title : basename(path);
-    let published: Record<string, unknown>;
+    const path = localPath(kind, card);
+    if (path === undefined) continue;
+    const { path: _path, url: _url, src: _src, ...rest } = card;
+    const title = [rest.title, rest.caption].find((v) => typeof v === "string" && v) ?? basename(path);
+    let line: string;
     try {
       const real = await firstExisting(isAbsolute(path) ? [path] : o.bases.map((b) => resolve(b, path)));
       if (!allowed(real)) throw new ArtifactError("runner.artifactOutside");
@@ -85,8 +101,11 @@ export async function publishArtifacts(text: string, o: ArtifactOptions): Promis
       if (info.size > MAX_MEDIA_BYTES) throw new ArtifactError("runner.artifactTooLarge");
       const name = basename(real);
       const mime = artifactMime(name);
-      const id = await o.save(mime, new Uint8Array(await Bun.file(real).arrayBuffer()), name);
-      published = { ...rest, title, name, mime, size: info.size, url: `/api/media/${id}` };
+      const url = `/api/media/${await o.save(mime, new Uint8Array(await Bun.file(real).arrayBuffer()), name)}`;
+      line =
+        kind === "image" && isPicture(mime)
+          ? `::image ${JSON.stringify({ ...rest, url })}`
+          : `::artifact ${JSON.stringify({ ...rest, title, name, mime, size: info.size, url })}`;
     } catch (e) {
       const lang = o.lang ?? DEFAULT_UI_LANGUAGE;
       const error =
@@ -95,9 +114,9 @@ export async function publishArtifacts(text: string, o: ArtifactOptions): Promis
           : (e as NodeJS.ErrnoException)?.code === "ENOENT"
             ? t("runner.artifactMissing", {}, lang)
             : t("runner.artifactFailed", { reason: (e as Error)?.message ?? String(e) }, lang);
-      published = { ...rest, title, name: basename(path), error };
+      line = `::artifact ${JSON.stringify({ ...rest, title, name: basename(path), error })}`;
     }
-    out = out.replace(m[0], `::artifact ${JSON.stringify(published)}`);
+    out = out.replace(m[0], () => line);
   }
   return out;
 }

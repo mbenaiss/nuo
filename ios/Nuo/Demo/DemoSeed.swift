@@ -230,6 +230,7 @@ enum DemoSeed {
             Conversation(id: "c-cobot-1", botId: "cobot", title: String(localized: "Gateway deployment"), useDraft: false, context: ContextUsage(usedTokens: 412_000, maxTokens: 1_000_000, compactions: 2, updatedAt: ago(240)), worktree: DemoCode.task, createdAt: ago(250), updatedAt: ago(240)),
             Conversation(id: "c-cobot-mail", botId: "cobot", title: String(localized: "Unverified emails"), useDraft: false, createdAt: ago(55), updatedAt: ago(54)),
             Conversation(id: "c-home-1", botId: "home", title: String(localized: "House check"), useDraft: false, createdAt: ago(51), updatedAt: ago(50)),
+            Conversation(id: "c-home-planter", botId: "home", title: String(localized: "Planter for the balcony"), useDraft: false, createdAt: ago(182), updatedAt: ago(180)),
             Conversation(id: "c-coach-recipe", botId: "coach", title: String(localized: "Chicken tikka bowl"), useDraft: false, createdAt: ago(21), updatedAt: ago(20)),
             Conversation(id: "c-coach-meal", botId: "coach", title: String(localized: "Salmon poke bowl"), useDraft: false, createdAt: ago(131), updatedAt: ago(130)),
             Conversation(id: "c-coach-run", botId: "coach", title: String(localized: "Morning intervals"), useDraft: false, createdAt: ago(161), updatedAt: ago(160)),
@@ -284,6 +285,13 @@ enum DemoSeed {
                     id: "m14", conversationId: "c-home-1", role: .assistant, text: DemoCards.house,
                     steps: [ToolStep(toolCallId: "t9", title: "home_assistant states --all", kind: "fetch", status: .completed, durationMs: 1100)],
                     durationMs: 5000, stopReason: .endTurn, createdAt: ago(50)),
+            ],
+            "c-home-planter": [
+                Message(id: "m15", conversationId: "c-home-planter", role: .user, text: String(localized: "Draw me a planter for the mint, 11 cm wide, that I can print."), createdAt: ago(182)),
+                Message(
+                    id: "m16", conversationId: "c-home-planter", role: .assistant, text: DemoPlanter.answer,
+                    steps: [ToolStep(toolCallId: "t13", title: "create_design", kind: "execute", status: .completed, durationMs: 2400)],
+                    durationMs: 21000, stopReason: .endTurn, createdAt: ago(180)),
             ],
             "c-voyages-1": [
                 Message(id: "m1", conversationId: "c-voyages-1", role: .user, text: String(localized: "Is my Monday flight on time?"), createdAt: ago(13)),

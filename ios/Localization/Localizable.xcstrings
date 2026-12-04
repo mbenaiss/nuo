@@ -4099,6 +4099,38 @@
         }
       }
     },
+    "3D part" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D part"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pièce 3D"
+          }
+        }
+      }
+    },
+    "3D part, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D part, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pièce 3D, %@"
+          }
+        }
+      }
+    },
     "4 appointments this week: Tuesday 10:00 dentist (25 min by metro), Thursday 14:30 Hangar check-in, Friday 19:00 family dinner." : {
       "localizations" : {
         "en" : {
@@ -16727,6 +16759,22 @@
         }
       }
     },
+    "Draw me a planter for the mint, 11 cm wide, that I can print." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw me a planter for the mint, 11 cm wide, that I can print."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessine-moi un cache-pot pour la menthe, 11 cm de large, que je puisse imprimer."
+          }
+        }
+      }
+    },
     "Duplicate" : {
       "localizations" : {
         "en" : {
@@ -21459,6 +21507,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer la valeur"
+          }
+        }
+      }
+    },
+    "Hide dimensions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide dimensions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les cotes"
           }
         }
       }
@@ -26735,6 +26799,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Préavis minimum"
+          }
+        }
+      }
+    },
+    "Mint planter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint planter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache-pot à menthe"
           }
         }
       }
@@ -35069,6 +35149,22 @@
         }
       }
     },
+    "Planter for the balcony" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planter for the balcony"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache-pot pour le balcon"
+          }
+        }
+      }
+    },
     "Play" : {
       "localizations" : {
         "en" : {
@@ -37235,6 +37331,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Récents"
+          }
+        }
+      }
+    },
+    "Recenter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recenter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recentrer"
           }
         }
       }
@@ -42639,6 +42751,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher et synchroniser"
+          }
+        }
+      }
+    },
+    "Show dimensions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show dimensions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les cotes"
           }
         }
       }
@@ -48333,6 +48461,22 @@
         }
       }
     },
+    "This STL file has no shape." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This STL file has no shape."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier STL ne contient aucune forme."
+          }
+        }
+      }
+    },
     "This agent does not pass on the details of its subagents' work: only the state is tracked." : {
       "localizations" : {
         "en" : {
@@ -48713,6 +48857,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce fichier n'est pas un PDF valide."
+          }
+        }
+      }
+    },
+    "This file is not a valid STL file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is not a valid STL file."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n'est pas un fichier STL valide."
           }
         }
       }
@@ -51469,6 +51629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non lue"
+          }
+        }
+      }
+    },
+    "Unreadable 3D part" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unreadable 3D part"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pièce 3D illisible"
           }
         }
       }
@@ -58055,6 +58231,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "## Sortie Mac\n- rappels ok, reste notifs\n- maquettes menu bar → Léa ce soir\n- bêta : vendredi 24 ?"
+          }
+        }
+      }
+    },
+    "demo.planter.answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here's the planter: 3 mm walls, a rim to lift it by, and it prints without supports."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voici le cache-pot : parois de 3 mm, un rebord pour le soulever, et il s'imprime sans support."
           }
         }
       }

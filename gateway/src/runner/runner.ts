@@ -1435,7 +1435,7 @@ export class Runner {
       for (const step of sa.steps) if (step.status === "running") step.status = sa.state === "completed" ? "completed" : "failed";
       publishSubagent(sa);
     }
-    if (bot && out.includes("::artifact")) {
+    if (bot && /^::(artifact|image)\b/m.test(out)) {
       const ws = this.bots.workspace(bot.id);
       const bases = [ws.botDir, ...(config?.workdir ? [config.workdir] : [])];
       out = await publishArtifacts(out, {

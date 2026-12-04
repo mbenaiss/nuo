@@ -372,6 +372,7 @@ enum DemoDirector {
         case "coachnew": router.path = [.chat(ChatTarget(botId: "coach"))]
         case "cobotnew": router.path = [.chat(ChatTarget(botId: "cobot"))]
         case "home": router.path = [.chat(ChatTarget(botId: "home", conversationId: "c-home-1"))]
+        case "planter": router.path = [.chat(ChatTarget(botId: "home", conversationId: "c-home-planter"))]
         case "workout": router.path = [.chat(ChatTarget(botId: "coach", conversationId: "c-coach-run"))]
         case "recipe": router.path = [.chat(ChatTarget(botId: "coach", conversationId: "c-coach-recipe"))]
         case "meal": router.path = [.chat(ChatTarget(botId: "coach", conversationId: "c-coach-meal"))]

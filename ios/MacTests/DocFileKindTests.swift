@@ -6,6 +6,11 @@ final class DocFileKindTests: XCTestCase {
         XCTAssertEqual(DocFileKind.of("Pro/Lumen Studio/_fichiers/Facture-2026-031.PDF"), .pdf)
     }
 
+    func testA3DPartOpensInThe3DViewer() {
+        XCTAssertEqual(DocFileKind.of("Maison/Balcon/_fichiers/cache-pot-menthe.stl"), .model)
+        XCTAssertEqual(DocFileKind.of("Maison/Balcon/_fichiers/Cache-Pot.STL"), .model)
+    }
+
     func testWrittenDocumentsStayText() {
         XCTAssertEqual(DocFileKind.of("Perso/Santé/PPS — Pass Prévention Santé.md"), .text)
         XCTAssertEqual(DocFileKind.of("Pro/Idées apps/forma-spec.html"), .text)
