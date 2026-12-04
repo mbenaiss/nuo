@@ -147,18 +147,22 @@ actor AuthSession {
     }
 
     /// Picks up the internet address and Access token set on the gateway after this device was paired, so
-    /// enabling remote access (or rotating its token) needs no new pairing.
-    func syncNetwork() async {
+    /// enabling remote access (or rotating its token) needs no new pairing. Returns the home address when this device
+    /// only knew the internet one, and uses it from then on.
+    func syncNetwork(gateway: URL) async -> URL? {
         guard let current = try? await token(),
-              let fetched = try? await withRoute({ route -> Bool in
+              let fetched = try? await withRoute({ route -> (stored: Bool, home: String?) in
                   let (status, reply) = try await AuthHTTP.send("GET", "/api/auth/network", route: route, token: current)
-                  guard status == 200 else { return false }
+                  guard status == 200 else { return (false, nil) }
                   Self.store(network: reply)
-                  return true
+                  return (true, reply["homeURL"] as? String)
               }),
-              fetched
-        else { return }
+              fetched.stored
+        else { return nil }
         await router.updateInternet(SharedCredentials.publicURL, headers: SharedCredentials.accessHeaders())
+        guard let home = RouteChoices.homeToAdopt(advertised: fetched.home, current: gateway, internet: SharedCredentials.publicURL) else { return nil }
+        await router.updateHome(home)
+        return home
     }
 
     // MARK: - Tokens

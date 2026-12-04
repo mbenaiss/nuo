@@ -52,7 +52,8 @@ pairing (`NUO_PUBLIC_URL`). It probes the home one with a 1.5 s timeout, falls b
 remembers the choice per network (`NWPathMonitor`). On the internet URL every request (REST and WebSocket) carries
 `CF-Access-Client-Id` / `CF-Access-Client-Secret` (Cloudflare Access service token, `NUO_CF_ACCESS_CLIENT_ID` /
 `NUO_CF_ACCESS_CLIENT_SECRET`, handed over at pairing and kept in the shared Keychain). The app also reads
-`GET /api/auth/network` at launch, so enabling remote access or rotating the Access token needs no new pairing.
+`GET /api/auth/network` at launch, so enabling remote access or rotating the Access token needs no new pairing. A
+device paired with the internet URL takes `homeURL` (`NUO_HOME_URL`, HTTPS only) from there as its home one.
 
 ### Pairing (home network or VPN only)
 
@@ -218,7 +219,7 @@ The watch's spoken requests while the iPhone is locked ([security.md](security.m
   100 auth events (pair, refresh, step_up, revoke, legacy_token, local_token_rejected, totp_setup, totp_reset,
   companion_pair, companion_connect (refused ones), companion_access, companion_remove, companion_exec, terminal_open;
   with IP and device) and, per IP and device, the requests that came from the internet in the last 7 days.
-- `GET /api/auth/events?limit=` → raw events; `GET /api/auth/network` → `{publicURL?, cfAccess?}`.
+- `GET /api/auth/events?limit=` → raw events; `GET /api/auth/network` → `{homeURL?, publicURL?, cfAccess?}`.
 - CLI on the gateway host: `bun run src/cli.ts auth-devices | auth-revoke <id> | auth-events [--limit n]`, with
   `--profile <slug>` for a profile other than the owner's.
 

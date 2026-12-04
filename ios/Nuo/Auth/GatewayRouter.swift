@@ -2,13 +2,13 @@ import Foundation
 import Network
 
 /// Picks how to reach the gateway: the home address (Caddy, LAN/VPN) when it answers quickly, else the internet
-/// address (Cloudflare Tunnel + Access headers). The choice is remembered per network, so at home it is instant.
+/// address (Cloudflare Tunnel + Access headers). The choice is remembered per network (RouteChoices), so at home it is instant.
 actor GatewayRouter {
-    private let lan: URL
+    private var lan: URL
     private var internet: URL?
     private var internetHeaders: [String: String]
     private var networkKey = "unknown"
-    private var choices: [String: Bool]
+    private var choices: RouteChoices
     private var probing: Task<Bool, Never>?
     private let monitor = NWPathMonitor()
 
@@ -19,7 +19,7 @@ actor GatewayRouter {
         self.lan = lan
         self.internet = internet
         self.internetHeaders = internetHeaders
-        choices = (UserDefaults.standard.dictionary(forKey: Self.choicesKey) as? [String: Bool]) ?? [:]
+        choices = RouteChoices((UserDefaults.standard.dictionary(forKey: Self.choicesKey) as? [String: Bool]) ?? [:])
         monitor.pathUpdateHandler = { [weak self] path in
             let key = Self.key(for: path)
             Task { await self?.setNetwork(key) }
@@ -40,7 +40,10 @@ actor GatewayRouter {
         guard let internetRoute else { return lanRoute }
         // Paired remotely, the "home" address is the public one: without the Access headers Cloudflare refuses it.
         if lan.host() == internetRoute.baseURL.host() { return internetRoute }
-        if let useInternet = choices[networkKey] { return useInternet ? internetRoute : lanRoute }
+        if let useInternet = choices.usesInternet(on: networkKey) {
+            retryHome()
+            return useInternet ? internetRoute : lanRoute
+        }
         let task = probing ?? Task { await Self.lanAnswers(lan) == false }
         probing = task
         let useInternet = await task.value
@@ -61,6 +64,10 @@ actor GatewayRouter {
         internetHeaders = headers
     }
 
+    func updateHome(_ url: URL) {
+        lan = url
+    }
+
     /// The other address, after `failed` could not reach the gateway at all.
     func alternative(to failed: GatewayRoute) -> GatewayRoute? {
         let other = failed.isInternet ? lanRoute : internetRoute
@@ -68,9 +75,19 @@ actor GatewayRouter {
         return other
     }
 
+    /// In the background: the request that asked for a route does not wait for an address that may not answer.
+    private func retryHome() {
+        let network = networkKey
+        guard choices.takeHomeRetry(on: network, at: .now) else { return }
+        Task {
+            guard await Self.lanAnswers(lan), networkKey == network else { return }
+            remember(false)
+        }
+    }
+
     private func remember(_ useInternet: Bool) {
-        choices[networkKey] = useInternet
-        UserDefaults.standard.set(choices, forKey: Self.choicesKey)
+        choices.remember(internet: useInternet, on: networkKey, at: .now)
+        UserDefaults.standard.set(choices.internetByNetwork, forKey: Self.choicesKey)
     }
 
     private func setNetwork(_ key: String) {
@@ -85,8 +102,8 @@ actor GatewayRouter {
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
         guard let url = URL(string: "/api/health", relativeTo: lan) else { return false }
-        let response = try? await session.data(from: url).1
-        return (response as? HTTPURLResponse)?.statusCode == 200
+        guard let (body, response) = try? await session.data(from: url) else { return false }
+        return RouteChoices.isGateway(status: (response as? HTTPURLResponse)?.statusCode, body: body)
     }
 
     /// Identifies "this network" without location data: interface kinds, names and the default gateways.
