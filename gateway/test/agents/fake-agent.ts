@@ -16,6 +16,7 @@ let mode = "default";
 const loaded: string[] = [];
 const sessions = new Set<string>();
 let pending: AbortController | null = null;
+let clientInfo: acp.Implementation | null | undefined;
 
 function configOptions(): acp.SessionConfigOption[] {
   return [
@@ -81,10 +82,13 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 
 acp
   .agent({ name: "fake-agent" })
-  .onRequest("initialize", () => ({
-    protocolVersion: acp.PROTOCOL_VERSION,
-    agentCapabilities: { loadSession: true, promptCapabilities: { image: images } },
-  }))
+  .onRequest("initialize", (ctx) => {
+    clientInfo = ctx.params.clientInfo;
+    return {
+      protocolVersion: acp.PROTOCOL_VERSION,
+      agentCapabilities: { loadSession: true, promptCapabilities: { image: images } },
+    };
+  })
   .onRequest("session/new", async (ctx) => {
     const sessionId = crypto.randomUUID();
     sessions.add(sessionId);
@@ -143,6 +147,8 @@ acp
       await send({ sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "thinking" } });
       await say("Hel");
       await say("lo");
+    } else if (cmd === "client-info") {
+      await say(`${clientInfo?.name} ${clientInfo?.version}`);
     } else if (cmd === "tool") {
       await send({ sessionUpdate: "tool_call", toolCallId: "t1", title: "Read file", kind: "read", status: "pending" });
       await send({ sessionUpdate: "tool_call", toolCallId: "t1", title: "Read file", kind: "read", status: "in_progress" });

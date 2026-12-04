@@ -9,6 +9,7 @@ import { ClaudeRuntime } from "../../src/agents/claude";
 import { LOCAL_HOST } from "../../src/agents/host";
 import type { PermissionAsk, RunEvent, SessionOptions, UnpromptedWork } from "../../src/agents/types";
 import type { ToolRule } from "../../src/protocol";
+import { VERSION } from "../../src/version";
 
 const FAKE = join(import.meta.dir, "fake-agent.ts");
 
@@ -70,6 +71,11 @@ describe("event mapping", () => {
     expect(result).toEqual({ stopReason: "end_turn" });
     expect(text).toBe("Hello");
     expect(events[0]).toEqual({ type: "thought", text: "thinking" });
+  });
+
+  test("the gateway introduces itself with its version", async () => {
+    const s = await start();
+    expect((await run(s, "client-info")).text).toBe(`nuo-gateway ${VERSION}`);
   });
 
   test("tool calls start once and end with their status", async () => {

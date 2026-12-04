@@ -16,6 +16,7 @@ describe("pairing and auth", () => {
     const health = await t.api("GET", "/api/health", undefined, "");
     expect(health.status).toBe(200);
     expect(health.data.ok).toBe(true);
+    expect(health.data.version).toBe("1.1.0");
     expect(health.data.agents[0]).toMatchObject({ id: "claude", available: true, models: [{ id: "fake-model" }] });
     expect((await t.api("GET", "/api/bots", undefined, "")).status).toBe(401);
     expect((await t.api("GET", "/api/bots", undefined, "nope")).status).toBe(401);

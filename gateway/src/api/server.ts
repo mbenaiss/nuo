@@ -63,8 +63,7 @@ import { appHeader, currentAppLink } from "../compat/app-names";
 import { parseAcceptLanguage, setRequestLanguage, uiLanguage, withLanguage } from "../i18n/language";
 import type { WakeService } from "../hooks/service";
 import { WakeSite, type WakeOptions } from "../hooks/public";
-
-export const VERSION = "0.1.0";
+import { VERSION } from "../version";
 
 /** One profile's services: every route works on these only. */
 export interface ProfileDeps {
