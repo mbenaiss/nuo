@@ -6129,6 +6129,22 @@
         }
       }
     },
+    "Adds the card to Wallet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds the card to Wallet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute la carte à Cartes"
+          }
+        }
+      }
+    },
     "Admin" : {
       "localizations" : {
         "en" : {
@@ -12999,6 +13015,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fiche contact"
+          }
+        }
+      }
+    },
+    "Contact lost: hold the tag still near the top of your iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact lost: hold the tag still near the top of your iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact perdu : garde la puce immobile en haut de ton iPhone."
           }
         }
       }
@@ -21543,6 +21575,38 @@
         }
       }
     },
+    "Hold the tag near the top of your iPhone to read it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the tag near the top of your iPhone to read it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approche la puce du haut de ton iPhone pour la lire."
+          }
+        }
+      }
+    },
+    "Hold the tag near the top of your iPhone. Its content will be replaced with: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the tag near the top of your iPhone. Its content will be replaced with: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approche la puce du haut de ton iPhone. Son contenu sera remplacé par : %@"
+          }
+        }
+      }
+    },
     "Home" : {
       "localizations" : {
         "en" : {
@@ -25811,6 +25875,22 @@
         }
       }
     },
+    "Make a Wallet card" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a Wallet card"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une carte Wallet"
+          }
+        }
+      }
+    },
     "Make this choice on the iPhone." : {
       "localizations" : {
         "en" : {
@@ -27407,6 +27487,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mes prochains vols réservés"
+          }
+        }
+      }
+    },
+    "NFC tags" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NFC tags"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puces NFC"
           }
         }
       }
@@ -36583,6 +36679,22 @@
         }
       }
     },
+    "Read an NFC tag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read an NFC tag"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire une puce NFC"
+          }
+        }
+      }
+    },
     "Read an email" : {
       "localizations" : {
         "en" : {
@@ -36595,6 +36707,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire un e-mail"
+          }
+        }
+      }
+    },
+    "Read and write an NFC tag you hold near the iPhone, with Nuo open." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read and write an NFC tag you hold near the iPhone, with Nuo open."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire et écrire une puce NFC que tu tiens près de l'iPhone, Nuo ouvert."
           }
         }
       }
@@ -42027,6 +42155,22 @@
         }
       }
     },
+    "Several tags at once: hold only one near your iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several tags at once: hold only one near your iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs puces à la fois : n'en approche qu'une de ton iPhone."
+          }
+        }
+      }
+    },
     "Seville" : {
       "localizations" : {
         "en" : {
@@ -44887,6 +45031,38 @@
         }
       }
     },
+    "Tag read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag read"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puce lue"
+          }
+        }
+      }
+    },
+    "Tag written" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag written"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puce écrite"
+          }
+        }
+      }
+    },
     "Take Out of “Someday”" : {
       "localizations" : {
         "en" : {
@@ -45075,6 +45251,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touche l'écran pour couper la voix."
+          }
+        }
+      }
+    },
+    "Tap to add to Wallet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to add to Wallet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche pour ajouter à Cartes"
           }
         }
       }
@@ -48755,6 +48947,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce nom existe déjà dans ce fichier : modifie la ligne existante."
+          }
+        }
+      }
+    },
+    "This tag can't be written." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tag can't be written."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette puce ne peut pas être écrite."
+          }
+        }
+      }
+    },
+    "This tag is locked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tag is locked."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette puce est verrouillée."
+          }
+        }
+      }
+    },
+    "This tag is too small." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tag is too small."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette puce est trop petite."
           }
         }
       }
@@ -52505,6 +52745,38 @@
         }
       }
     },
+    "Wallet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartes"
+          }
+        }
+      }
+    },
+    "Wallet refuses this card: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet refuses this card: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartes refuse cette carte : %@"
+          }
+        }
+      }
+    },
     "Warning" : {
       "localizations" : {
         "en" : {
@@ -53509,6 +53781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrire un fichier"
+          }
+        }
+      }
+    },
+    "Write an NFC tag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write an NFC tag"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire une puce NFC"
           }
         }
       }

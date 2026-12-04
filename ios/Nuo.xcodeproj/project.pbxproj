@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0075D7E63E9483892F3EB2BB /* RepeatText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD27F1B01EB55FCBCD88E6 /* RepeatText.swift */; };
+		007BDB835FE5DE9CAC0087D3 /* AppleNFCTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8EEE22A80535A1800DF850 /* AppleNFCTools.swift */; };
 		0081C9C7E590BD83ABEA7B31 /* SecretsProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89AC8E282E47C1ADE84CF340 /* SecretsProtocol.swift */; };
 		00940B23606FF8111C30CCAF /* RecipePayloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE60276AC64E856D8D75FCA3 /* RecipePayloads.swift */; };
 		009A7E0A9D69EC59C6B903F2 /* ProseTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECC9504D5E7C9C011D45F2E2 /* ProseTextTests.swift */; };
@@ -25,6 +26,7 @@
 		02C681F14E0C4530A811E410 /* InlineMarkdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97311043C7BCE2B50347759E /* InlineMarkdown.swift */; };
 		032914BE86E32F1DB49CF5FA /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 66FB16A841944F70D8B6F749 /* InfoPlist.xcstrings */; };
 		033780B284A11CC7F0A54A8B /* ProtocolCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01D0C66C9A0DB1EDBBD93C38 /* ProtocolCoding.swift */; };
+		037ADB1429ADA370DF19C63C /* WalletPassPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 700F2FAF029D50186F8F1F0B /* WalletPassPage.swift */; };
 		037EF3EA9DA8FE2F8AF4493F /* UserNamePreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B89C97B997DDF72D16955 /* UserNamePreference.swift */; };
 		03F8624F844CB2E37EADFB08 /* ReminderDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B769FA044F4E6893F756E111 /* ReminderDetailSheet.swift */; };
 		03F89A9BA45CE486242A2EB6 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06D3F107237C6EF59D3887F /* DashboardView.swift */; };
@@ -361,6 +363,7 @@
 		51AA917E50091A3CF99ABF5E /* FlightCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F5C58D1A0D39039643FCA5 /* FlightCard.swift */; };
 		521D61A0E4D9D19178F24BFD /* MessageViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5E9D05C35BA3535C44DF64 /* MessageViews.swift */; };
 		529C33611302D46C4864417C /* RecordingNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C71BFC9F844E67AADFA8CE8B /* RecordingNote.swift */; };
+		529F12C1EEF045D6423A7C22 /* NFCRecordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017A202766240262F285F502 /* NFCRecordsTests.swift */; };
 		52CC64B12398CD757EDF1168 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E9EB946B80F38823B753C4 /* Theme.swift */; };
 		5328BAB4513939A730FD3F08 /* ContextViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0944B305CDFF08384B01E7CD /* ContextViews.swift */; };
 		532A5022B3EB5FC1F6F969E1 /* FilePieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3E042133661C51174C7AFD /* FilePieces.swift */; };
@@ -390,6 +393,7 @@
 		5904AF27A001DDBCBE62F488 /* doc-editor.js in Resources */ = {isa = PBXBuildFile; fileRef = 3265C485330B7D41C6086C71 /* doc-editor.js */; };
 		59066805B5EDBD8B6048E6D3 /* MuscuActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C8B198255472D270B74DCD /* MuscuActivityAttributes.swift */; };
 		593132E4E0C68C61E6460683 /* DemoDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A158CA9A56267E4C10267B5 /* DemoDirector.swift */; };
+		5946EF218F9F676CC313B4FF /* WalletPassPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 700F2FAF029D50186F8F1F0B /* WalletPassPage.swift */; };
 		5975DD2E4BB29949A324A423 /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B37138E4C0BC17790E144A8 /* DemoMode.swift */; };
 		59876055D9A85CD1409A34AC /* WidgetReminderText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E09B811FB0BD681BFEDF5B0B /* WidgetReminderText.swift */; };
 		59D1F22C322A89659903DDEC /* RelayAccessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B0A4FBCB467D2B61ECCDE2 /* RelayAccessView.swift */; };
@@ -443,6 +447,7 @@
 		6364BC0057474A98BD6B12C7 /* MascotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B68A0420C798AA15EB43F9 /* MascotView.swift */; };
 		6437C52D59CC5013BB81302F /* NuoWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 447EE139578C88364599492B /* NuoWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		649605825AA33F15FC049015 /* CodeWorktreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70A8581D86E0F8E26C2F1AD /* CodeWorktreeView.swift */; };
+		65158C8D2DDC75977CB84568 /* NFCRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65975CD38D0B6FA7DC626548 /* NFCRecords.swift */; };
 		65F56A37CB8CD8F4837A80E9 /* GatewayRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F4A81750928D975820F530 /* GatewayRouter.swift */; };
 		666900EE84ECCCE93B4E0715 /* WidgetLoaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA0DAF355E21365843F6E9F /* WidgetLoaders.swift */; };
 		666E1787CB77EF4259C09F39 /* ResponseBlockParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFF2F16928D9E0B8E0C2F19D /* ResponseBlockParserTests.swift */; };
@@ -545,6 +550,7 @@
 		7E0DDBE56BE6B13D476066AA /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B6418FEFA761C897604962 /* AppLock.swift */; };
 		7E171A1236E298DDCABD737D /* EventNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 636E1F60290FD05675BA8167 /* EventNotifications.swift */; };
 		7E4C66791C49EBC90B7FA9E4 /* WidgetAgenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD734BEC6508A4AA43C4710C /* WidgetAgenda.swift */; };
+		7E4FDE2F18FCDC793E47B5E4 /* AppleNFCTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8EEE22A80535A1800DF850 /* AppleNFCTools.swift */; };
 		7E53B441649CF65E6069BDC8 /* PlaceTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D7F852BBD5A4ED3D380F377 /* PlaceTools.swift */; };
 		7E6FD550AC7F97997C11F3E0 /* QuickActionWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D7226ACEE6D6C1972C4331 /* QuickActionWidgets.swift */; };
 		7E7C89C7F10416FCE594915F /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5CDFC58A42B115FC22CE1F94 /* AppShortcuts.xcstrings */; };
@@ -559,6 +565,7 @@
 		80DA6127A61BA46A64855C79 /* AlertList.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF71E7DCCCD5CC66FA93504C /* AlertList.swift */; };
 		81C5A0B1EFC90B91190E169B /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA84C6605E8E9CD383E3839 /* Protocol.swift */; };
 		81D9CA7DEB635F461BBD8046 /* TravelEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C982EC051F42939165387E /* TravelEstimator.swift */; };
+		8278744461A13FBBD2326AA1 /* NFCRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65975CD38D0B6FA7DC626548 /* NFCRecords.swift */; };
 		8281851BFC5C0D1160B1E6E6 /* WidgetSnapshotRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2120B31FE6BF35A5F22C39 /* WidgetSnapshotRenderer.swift */; };
 		8290F8CE0F89882BEF92B3C3 /* WidgetAgendaLarge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D297A8C14B7E01C5AD9D2A4 /* WidgetAgendaLarge.swift */; };
 		832A694EB171948822B1ABB7 /* NuoClient+Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A37A890C21AF60E8CD922FE /* NuoClient+Calendar.swift */; };
@@ -773,6 +780,7 @@
 		B182116C7BC437565A2E8FCE /* GatewayLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7545DDADD1F2520683E7059 /* GatewayLanguage.swift */; };
 		B1DB724068804BC5AD4029CC /* DictationLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9522B63C22B9F85EB1ED9 /* DictationLog.swift */; };
 		B24446D25D01AF6B4271C331 /* WatchTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6279AF9DC8B28A7229548989 /* WatchTable.swift */; };
+		B2540C76ED9FD2F3F751200F /* NFCRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65975CD38D0B6FA7DC626548 /* NFCRecords.swift */; };
 		B262E2A75027595AAEADC278 /* SecurityAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E139486F7F8C586B5EEE726 /* SecurityAPI.swift */; };
 		B27BA8CDA0760C00B7F99306 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73B2DFDBDD29D170D288968 /* SettingsView.swift */; };
 		B2C637E8F6F80DD136B02ECA /* ResponseBlockParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D09C108F8E46789CCB0220 /* ResponseBlockParser.swift */; };
@@ -1165,6 +1173,7 @@
 
 /* Begin PBXFileReference section */
 		011A48DC3CD92A186727F5B7 /* MacSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsView.swift; sourceTree = "<group>"; };
+		017A202766240262F285F502 /* NFCRecordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCRecordsTests.swift; sourceTree = "<group>"; };
 		018C1D592BDED2748FB70DBA /* WidgetStopTurnIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStopTurnIntent.swift; sourceTree = "<group>"; };
 		01CDDC89C7B9C0CA30B5EB25 /* DemoSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSnapshot.swift; sourceTree = "<group>"; };
 		01D0C66C9A0DB1EDBBD93C38 /* ProtocolCoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolCoding.swift; sourceTree = "<group>"; };
@@ -1345,6 +1354,7 @@
 		4DF01B854471C2B7D015F817 /* BotAccessSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotAccessSettingsView.swift; sourceTree = "<group>"; };
 		4E89BCB5E4B9BE2B2F800FDF /* ProjectsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectsView.swift; sourceTree = "<group>"; };
 		4F54A53CD938C8872DD33BE7 /* MacAlertsList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAlertsList.swift; sourceTree = "<group>"; };
+		4F8EEE22A80535A1800DF850 /* AppleNFCTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleNFCTools.swift; sourceTree = "<group>"; };
 		4FCC4407DCBA599CF9ADCDF6 /* DeviceToolArgs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceToolArgs.swift; sourceTree = "<group>"; };
 		4FF9FD20A32C14DD07A65222 /* ScheduleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleDetailView.swift; sourceTree = "<group>"; };
 		5075C74C796D19036B7573AB /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
@@ -1401,6 +1411,7 @@
 		63CD097B14A5DA5FED70088B /* ThreadDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDetailsView.swift; sourceTree = "<group>"; };
 		64D9522B63C22B9F85EB1ED9 /* DictationLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationLog.swift; sourceTree = "<group>"; };
 		651E54F97D7CC6F8F7E25A64 /* InfoCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoCards.swift; sourceTree = "<group>"; };
+		65975CD38D0B6FA7DC626548 /* NFCRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCRecords.swift; sourceTree = "<group>"; };
 		65AC66EAE1D0B693AEEE465A /* BotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotView.swift; sourceTree = "<group>"; };
 		6621DD54BAC083C9FC9F6544 /* CardSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSupport.swift; sourceTree = "<group>"; };
 		66471E6A0D2FB9B6A76FE5C9 /* WallClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallClock.swift; sourceTree = "<group>"; };
@@ -1422,6 +1433,7 @@
 		6DB7013CCFF72BB78053EFAA /* ConversationSearchText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSearchText.swift; sourceTree = "<group>"; };
 		6E4DF9315E8A52115CE9EF30 /* MeetingNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingNote.swift; sourceTree = "<group>"; };
 		6E93EFE684FF48064C4CA9CD /* NotificationDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDestination.swift; sourceTree = "<group>"; };
+		700F2FAF029D50186F8F1F0B /* WalletPassPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletPassPage.swift; sourceTree = "<group>"; };
 		71AD4E97DF5FFE88A40FC4C1 /* CloudTranscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudTranscription.swift; sourceTree = "<group>"; };
 		7233BA130E95CA9CA74E7F98 /* dictation-bench-10s.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "dictation-bench-10s.wav"; sourceTree = "<group>"; };
 		726C53CB14C05A8501D89E0F /* IngredientsCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientsCapture.swift; sourceTree = "<group>"; };
@@ -1765,7 +1777,7 @@
 		FE21A7354E95AE66BF744A0F /* AskCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskCenter.swift; sourceTree = "<group>"; };
 		FEFE0E037BA9496DAD741F90 /* ModelPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPicker.swift; sourceTree = "<group>"; };
 		FFEBC67F8EFF6AE176AE8000 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		"TEMP_D76090FE-0D31-475D-B79C-090597312413" /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		"TEMP_B66D583C-1EC1-42A1-809E-718B768D01F8" /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2132,6 +2144,7 @@
 				12184FFA183004E8E6A7D602 /* TableColumns.swift */,
 				2C26B67C995A796E106E55A8 /* TableSliceCard.swift */,
 				08AFFCC3819BBB91175E2844 /* TextExcerpt.swift */,
+				700F2FAF029D50186F8F1F0B /* WalletPassPage.swift */,
 				DE042A32ACE8484E5D8E3D30 /* WeatherSymbols.swift */,
 				D8FB260B3E0B3913B0C5548C /* WorkoutCard.swift */,
 				21898E8374C0ACD9445AADEC /* WorkoutMealHomePayloads.swift */,
@@ -2528,11 +2541,13 @@
 			children = (
 				C1003C59730C63EDDF8E6CE3 /* AppleCalendarTools.swift */,
 				F345BBD30F421F10CEBD1433 /* AppleHealthTools.swift */,
+				4F8EEE22A80535A1800DF850 /* AppleNFCTools.swift */,
 				EC96079DEB49195FCBD9798B /* AppleWorkoutTools.swift */,
 				4DF01B854471C2B7D015F817 /* BotAccessSettingsView.swift */,
 				4FCC4407DCBA599CF9ADCDF6 /* DeviceToolArgs.swift */,
 				3AFBF74B5075CAFF5CC52A81 /* DeviceToolsCenter.swift */,
 				3BB3C6732FC001C035B07C1D /* HealthReport.swift */,
+				65975CD38D0B6FA7DC626548 /* NFCRecords.swift */,
 				7D7F852BBD5A4ED3D380F377 /* PlaceTools.swift */,
 				4275137439F0413152DFACFD /* WorkoutPlanDraft.swift */,
 			);
@@ -2692,6 +2707,7 @@
 				2B35DFAA08D67AF9BC452CDB /* ModelSearchTests.swift */,
 				B0FC7989F5EE5E007566C5C0 /* MuscuRunTests.swift */,
 				2FF1D1243FE63375DFBB678E /* MuscuWodTests.swift */,
+				017A202766240262F285F502 /* NFCRecordsTests.swift */,
 				4CB9672CD4C383743FF237A9 /* PairingRestoreTests.swift */,
 				030284923EB0774C2935662C /* PhoneTurnFeedTests.swift */,
 				ECC9504D5E7C9C011D45F2E2 /* ProseTextTests.swift */,
@@ -3061,10 +3077,10 @@
 			path = Files;
 			sourceTree = "<group>";
 		};
-		"TEMP_98C4EFF5-8588-4142-B51D-F47560E9C554" /* ios */ = {
+		"TEMP_8FFD0F03-1261-4A1C-8D21-855E106982EE" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_D76090FE-0D31-475D-B79C-090597312413" /* Base.xcconfig */,
+				"TEMP_B66D583C-1EC1-42A1-809E-718B768D01F8" /* Base.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -3483,6 +3499,8 @@
 				47C80D2BF6B5D04ED9AEC42F /* MuscuRunTests.swift in Sources */,
 				CF6AC05113D588007264F9F1 /* MuscuWod.swift in Sources */,
 				156909273CEDBF8251ED2DCB /* MuscuWodTests.swift in Sources */,
+				B2540C76ED9FD2F3F751200F /* NFCRecords.swift in Sources */,
+				529F12C1EEF045D6423A7C22 /* NFCRecordsTests.swift in Sources */,
 				61DFF7247226D1D22107E143 /* NoteTemplates.swift in Sources */,
 				169A9081EF8613659C5D46BD /* NotificationDestination.swift in Sources */,
 				0423ACAFB3F122ECA3069681 /* NuoError.swift in Sources */,
@@ -3618,6 +3636,7 @@
 				DDD3A0ED3BD8DBF396CBCCAC /* AppleCalendarTools.swift in Sources */,
 				8C13875F87F0664E30B24087 /* AppleFileTranscriber.swift in Sources */,
 				534E662E834F6A3FDCA7EC3F /* AppleHealthTools.swift in Sources */,
+				007BDB835FE5DE9CAC0087D3 /* AppleNFCTools.swift in Sources */,
 				051B28F32132A8B53ED41422 /* AppleWorkoutTools.swift in Sources */,
 				B8B121C52220673B6ADC5378 /* ArtifactCard.swift in Sources */,
 				9644D76EEEC5C2F3E4D16EA9 /* ArtifactSave.swift in Sources */,
@@ -3791,6 +3810,7 @@
 				97EF14B4B990D6C1B7A0B4DB /* MuscuWodStore.swift in Sources */,
 				962200DE69A24D9FC17C643A /* MuscuWodView.swift in Sources */,
 				B052C919672370AB36034C1A /* MuscuWodWatch.swift in Sources */,
+				8278744461A13FBBD2326AA1 /* NFCRecords.swift in Sources */,
 				18CF367A2E1A8264D528BF61 /* NewThreadSheet.swift in Sources */,
 				79D08B84DF30AB40A643CC58 /* NoteTemplates.swift in Sources */,
 				86851836791A1EA05DDCDFCA /* NotificationDestination.swift in Sources */,
@@ -3927,6 +3947,7 @@
 				D8EC23226151C84EF95BFFB8 /* WakeCard.swift in Sources */,
 				7D326FA767737AD7D9FE658B /* WakeProtocol.swift in Sources */,
 				B0DE8257B842118BDB15DFE7 /* WallClock.swift in Sources */,
+				037ADB1429ADA370DF19C63C /* WalletPassPage.swift in Sources */,
 				D231F08E4AD04F312CBC6E7A /* WatchAsk.swift in Sources */,
 				F18F9478AAF9E99BF1FE153E /* WatchAskRelay.swift in Sources */,
 				4E8B64B06F38A6B64C3FAF54 /* WatchLink.swift in Sources */,
@@ -4071,6 +4092,7 @@
 				B44F1F5ADF68D5A4C51A1112 /* AppleCalendarTools.swift in Sources */,
 				7A47F231A57433FD0288DB9C /* AppleFileTranscriber.swift in Sources */,
 				0671F1BD46B4984B7711FC46 /* AppleHealthTools.swift in Sources */,
+				7E4FDE2F18FCDC793E47B5E4 /* AppleNFCTools.swift in Sources */,
 				05375268E6817ED43A3A208B /* AppleWorkoutTools.swift in Sources */,
 				A827C48D4F913B76FEC20BA0 /* ArtifactCard.swift in Sources */,
 				2F98271F7C0C3756C239958E /* ArtifactSave.swift in Sources */,
@@ -4275,6 +4297,7 @@
 				28BF02D03279673120B246A9 /* MiniMonthView.swift in Sources */,
 				2B767B58557CB91D1C67E0AF /* ModelPicker.swift in Sources */,
 				8907081367BA5C9184C680B4 /* ModelSearch.swift in Sources */,
+				65158C8D2DDC75977CB84568 /* NFCRecords.swift in Sources */,
 				BF653CF466661C5D3E57A871 /* NewThreadSheet.swift in Sources */,
 				49A0DD89DD459C2D484173AC /* NoteTemplates.swift in Sources */,
 				6756DCD117071FEB7FAA2E3E /* NotificationDestination.swift in Sources */,
@@ -4401,6 +4424,7 @@
 				7C0E462CB4F8E8BFD30843A5 /* WakeCard.swift in Sources */,
 				9CFFA18B71266C88C40FC3A2 /* WakeProtocol.swift in Sources */,
 				06A5168B55C0A5EDB160FBE5 /* WallClock.swift in Sources */,
+				5946EF218F9F676CC313B4FF /* WalletPassPage.swift in Sources */,
 				42FF0CBF8568931213126C3E /* WeatherSymbols.swift in Sources */,
 				BF62D3F7820E537B231CFD54 /* WhisperEngine.swift in Sources */,
 				62936C67F07CB5FC8E4FCDBE /* WhisperUsage.swift in Sources */,
@@ -4506,7 +4530,7 @@
 		};
 		1D9E17E44284D8E0A80C756D /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_D76090FE-0D31-475D-B79C-090597312413" /* Base.xcconfig */;
+			baseConfigurationReference = "TEMP_B66D583C-1EC1-42A1-809E-718B768D01F8" /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -4762,7 +4786,7 @@
 		};
 		AFDCBA230022FF43A80F47B1 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_D76090FE-0D31-475D-B79C-090597312413" /* Base.xcconfig */;
+			baseConfigurationReference = "TEMP_B66D583C-1EC1-42A1-809E-718B768D01F8" /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

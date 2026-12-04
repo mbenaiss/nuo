@@ -1,6 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NFCReaderUsageDescription": {
+      "comment": "Privacy - NFCReaderUsageDescription",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "To read or write an NFC tag when you ask a bot to, with the tag held near the iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour lire ou écrire une puce NFC quand tu le demandes à un bot, la puce tenue près de l'iPhone."
+          }
+        }
+      }
+    },
     "NSCalendarsFullAccessUsageDescription": {
       "comment": "Privacy - NSCalendarsFullAccessUsageDescription",
       "extractionState": "extracted_with_value",

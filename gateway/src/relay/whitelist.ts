@@ -68,6 +68,10 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   workout_schedule: "refused",
   workout_scheduled: "refused",
   workout_cancel: "refused",
+  // Both open a sheet on the iPhone, which is locked here.
+  nfc_read: "refused",
+  nfc_write: "refused",
+  wallet_pass_create: "refused",
   maps_search: "refused",
   maps_route: "refused",
   mac_folders: "refused",

@@ -36,6 +36,7 @@ import { SecretMask } from "../secrets/mask";
 import { SecretStore, type SecretsOptions } from "../secrets/store";
 import { createScanServices, type ScanOptions, type ScanServices } from "../scan/service";
 import { TrackerChain } from "../scan/tracking";
+import { Wallet, type WalletOptions } from "../wallet/service";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
@@ -82,6 +83,7 @@ export interface StackOptions {
   secrets?: SecretsOptions;
   /** Parcel tracking keys and product bases; every profile shares the gateway's tracking keys. */
   scan?: Partial<ScanOptions>;
+  wallet?: WalletOptions;
   transcription?: TranscriptionService;
   /** Owner only: the fitness coach's database and chrono folder behind the Muscu screen. */
   muscu?: MuscuOptions;
@@ -127,6 +129,7 @@ export class ProfileStack {
   readonly device: DeviceBridge;
   readonly secrets?: SecretStore;
   readonly scan: ScanServices;
+  readonly wallet: Wallet;
   readonly muscu?: Muscu;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
@@ -294,6 +297,7 @@ export class ProfileStack {
         },
       },
     });
+    this.wallet = new Wallet(this.media, o.wallet);
     if (this.owner && o.muscu) this.muscu = new Muscu(o.muscu);
     this.lookups = {
       isFinanceCollection: (id) => FINANCE_COLLECTIONS.has(id) || !!this.data.db.query("SELECT 1 FROM _columns WHERE collection_id = ? AND type = 'money' LIMIT 1").get(id),

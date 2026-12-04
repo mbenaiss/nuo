@@ -24,6 +24,7 @@ import { GoogleOAuth, type GoogleOAuthOptions } from "../google/oauth";
 import type { BridgeOptions } from "../device/bridge";
 import type { SecretsOptions } from "../secrets/store";
 import type { ScanOptions } from "../scan/service";
+import type { WalletOptions } from "../wallet/service";
 import type { MuscuOptions } from "../muscu/service";
 import type { WakeOptions } from "../hooks/public";
 
@@ -86,6 +87,8 @@ export interface AppOptions {
   secrets?: SecretsOptions;
   /** Parcel trackers (NUO_LAPOSTE_OKAPI_KEY, NUO_SHIP24_API_KEY, NUO_SEVENTEENTRACK_API_KEY, NUO_SEVENTEENTRACK_BROWSER) and the product bases' fetch (tests). */
   scan?: Partial<ScanOptions>;
+  /** The Pass Type ID certificate that signs Wallet cards (NUO_WALLET_CERT_PATH), shared by every profile. */
+  wallet?: WalletOptions;
   /** Speech to text behind `POST /api/transcriptions` (NUO_TRANSCRIPTION_PROVIDER), shared by every profile. */
   transcription?: TranscriptionService;
   /** The fitness coach's database and chrono folder (NUO_FITNESS_DIR); without it the Muscu routes do not exist. */
@@ -130,7 +133,7 @@ export function createApp(o: AppOptions) {
     machineToken: o.machineToken,
     // Called while the set is being built: the layout comes as an argument, `profiles` is not assigned yet.
     stack: (p, layout) => {
-      const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, transcription: o.transcription, wake };
+      const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, wallet: o.wallet, transcription: o.transcription, wake };
       if (p.id === OWNER) {
         return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, companions: o.companions, secrets: o.secrets, muscu: o.muscu };
       }
