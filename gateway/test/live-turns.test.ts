@@ -187,6 +187,15 @@ describe("files the bots publish", () => {
     expect(w.saved).toEqual([{ mime: "image/png", name: "cache-pot-apercu.png", size: 3 }]);
   });
 
+  test("3D parts keep the type the app draws them from", async () => {
+    const w = workspace();
+    const names = ["cache-pot.stl", "cache-pot-deux-couleurs.3mf", "support-mural.OBJ"];
+    for (const name of names) writeFileSync(join(w.bot, "artifacts", name), name);
+    const text = names.map((name) => `::artifact {"path":"artifacts/${name}"}`).join("\n");
+    await publishArtifacts(text, { bases: [w.bot], roots: [w.bot], save: w.save });
+    expect(w.saved.map((s) => s.mime)).toEqual(["model/stl", "model/3mf", "model/obj"]);
+  });
+
   test("an image card that cannot show its file becomes a file card", async () => {
     const w = workspace();
     writeFileSync(join(w.bot, "artifacts", "cache-pot.stl"), "solid cache-pot");
@@ -211,7 +220,7 @@ describe("instructions", () => {
     expect(text).toContain('::artifact {"path":"artifacts/report.html","title":"Report"}');
     expect(text).toContain("nuo://docs/Family/Association/Service%20charge%20review.html");
     expect(text).toContain("```mermaid");
-    expect(text).toContain("ask it for STL rather than 3MF or OBJ");
+    expect(text).toContain("A 3D part goes in an STL, 3MF or OBJ file");
   });
 
   test("bots are told to answer fast, write memory after answering and get the data schema up front", () => {

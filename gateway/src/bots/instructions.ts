@@ -90,9 +90,11 @@ the rest of your answer; keys, codes and units stay as below.
   corners and a light shadow, a single accent color, key figures in large type, emoji or simple SVG icons. No flat
   areas of bright colors or full-frame gradients; a compact layout (a 2-column grid when there is room) and one piece
   of information per line. Weather: icon, temperature, feels-like, min/max and precipitation per place.
-  A 3D part goes in an STL file, in millimetres, Z up: the app shows it in 3D, to turn around, with its size. When a
-  tool exports the part, ask it for STL rather than 3MF or OBJ; if it answers with a link, download the file into your
-  working folder first, then add its \`::artifact\` line. Show the part this way rather than with a still image of it.
+  A 3D part goes in an STL, 3MF or OBJ file, in millimetres, Z up: the app shows it in 3D, to turn around, with its size.
+  STL suits a part of one color; 3MF keeps the colors and the place of several parts. The app shows no shape for STEP
+  files or sliced ones (\`.gcode.3mf\`): send the STL or the 3MF with them. If a tool answers with a link, download the
+  file into your working folder first, then add its \`::artifact\` line. Show the part this way rather than with a still
+  image of it.
 
 - Card for Apple Wallet (membership or loyalty card, ticket, coupon, any code to scan): \`wallet_pass_create\` returns an
   \`::artifact\` card. Copy it as it is, alone on its line: the user taps it on their iPhone to add the card.

@@ -146,6 +146,7 @@ targets:
       - path: Nuo/Features/Notes/NoteTemplates.swift
       - path: Nuo/Cards/ResponseBlockParser.swift
       - path: Nuo/Cards/CardPayloads.swift
+      - path: Nuo/Cards/Model/ModelFile.swift
       - path: Nuo/Cards/WorkoutMealHomePayloads.swift
       - path: Nuo/Cards/RecipePayloads.swift
       - path: Nuo/Cards/WeatherSymbols.swift
@@ -394,7 +395,12 @@ targets:
       - path: Nuo/Features/Chat/TranscriptRows.swift
       - path: Nuo/Cards/TableColumns.swift
       - path: Nuo/Cards/ImageFrame.swift
-      - path: Nuo/Cards/Model/STLModel.swift
+      - path: Nuo/Cards/Model/MarkupReader.swift
+      - path: Nuo/Cards/Model/OBJFile.swift
+      - path: Nuo/Cards/Model/PartModel.swift
+      - path: Nuo/Cards/Model/STLFile.swift
+      - path: Nuo/Cards/Model/ThreeMFFile.swift
+      - path: Nuo/Cards/Model/ZipPackage.swift
       - path: Mac/Views/Bots/TranscriptEndMark.swift
       - path: Nuo/Stores/TranscriptMerge.swift
       - path: Nuo/Features/Files/DocFileKind.swift
@@ -448,6 +454,7 @@ targets:
       - path: Nuo/Design/Spacing.swift
       - path: Nuo/Cards/TextExcerpt.swift
       - path: Nuo/Cards/CardPayloads.swift
+      - path: Nuo/Cards/Model/ModelFile.swift
       - path: Nuo/Cards/WorkoutMealHomePayloads.swift
       - path: Nuo/Cards/RecipePayloads.swift
       - path: Nuo/Cards/EmailDraft.swift

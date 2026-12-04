@@ -29,6 +29,8 @@ const MIME: Record<string, string> = {
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   ".zip": "application/zip",
   ".stl": "model/stl",
+  ".3mf": "model/3mf",
+  ".obj": "model/obj",
 };
 
 export function artifactMime(name: string): string {

@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The parts read lately, so that a card scrolled back into view or opened in full does not read its file again.
 private enum ModelCache {
-    nonisolated(unsafe) static let models: NSCache<NSString, STLModel> = {
-        let cache = NSCache<NSString, STLModel>()
+    nonisolated(unsafe) static let models: NSCache<NSString, PartModel> = {
+        let cache = NSCache<NSString, PartModel>()
         cache.countLimit = 6
         return cache
     }()
@@ -18,10 +18,10 @@ private enum ModelCache {
     }()
 }
 
-extension STLModel {
-    static func read(_ file: URL) async throws -> STLModel {
+extension PartModel {
+    static func read(_ file: URL) async throws -> PartModel {
         if let known = ModelCache.models.object(forKey: file.path as NSString) { return known }
-        let model = try await Task.detached(priority: .userInitiated) { try STLModel(Data(contentsOf: file)) }.value
+        let model = try await Task.detached(priority: .userInitiated) { try PartModel(Data(contentsOf: file)) }.value
         ModelCache.models.setObject(model, forKey: file.path as NSString)
         return model
     }
@@ -31,7 +31,7 @@ extension STLModel {
 
 /// A 3D part to turn with a finger or the mouse, zoom, and bring back with a double tap.
 struct ModelViewer: View {
-    let model: STLModel
+    let model: PartModel
     @State private var showsDimensions = true
     @State private var reframes = 0
     @Environment(\.colorScheme) private var colorScheme
@@ -61,11 +61,11 @@ struct ModelViewer: View {
     }
 }
 
-/// An STL file that has to be read first.
+/// A 3D file that has to be read first.
 struct ModelFileViewer<ID: Hashable>: View {
     let id: ID
-    let read: () async throws -> STLModel
-    @State private var model: STLModel?
+    let read: () async throws -> PartModel
+    @State private var model: PartModel?
     @State private var failure: String?
 
     var body: some View {
@@ -100,7 +100,7 @@ struct ModelPageView: View {
 
     var body: some View {
         NavigationStack {
-            ModelFileViewer(id: file) { try await STLModel.read(file) }
+            ModelFileViewer(id: file) { try await PartModel.read(file) }
                 .background(Color.canvas)
                 .navigationTitle(title)
                 #if os(iOS)
@@ -126,7 +126,7 @@ struct ModelPageView: View {
 /// A still picture of a part for a card: a live view would take the drags that scroll the conversation.
 struct ModelPicture: View {
     let file: URL
-    let model: STLModel
+    let model: PartModel
     @State private var size = CGSize.zero
     @State private var picture: PlatformImage?
     @Environment(\.colorScheme) private var colorScheme
@@ -175,7 +175,7 @@ struct ModelPicture: View {
         let image: PlatformImage?
     }
 
-    private nonisolated static func picture(of model: STLModel, size: CGSize, dark: Bool) -> PlatformImage? {
+    private nonisolated static func picture(of model: PartModel, size: CGSize, dark: Bool) -> PlatformImage? {
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
         let scene = ModelScene(model, dark: dark)
         scene.frame(in: size, tight: true)
@@ -207,7 +207,7 @@ private final class ModelSCNView: SCNView {
 @MainActor
 private final class ModelViewportCoordinator: NSObject {
     private weak var view: ModelSCNView?
-    private var shown: (model: STLModel, dark: Bool, scene: ModelScene)?
+    private var shown: (model: PartModel, dark: Bool, scene: ModelScene)?
     private var reframes = 0
     private var framedSize = CGSize.zero
     /// Where the last framing left the camera: elsewhere means the user turned the part.
@@ -234,7 +234,7 @@ private final class ModelViewportCoordinator: NSObject {
         return view
     }
 
-    func update(model: STLModel, dark: Bool, showsDimensions: Bool, reframes: Int) {
+    func update(model: PartModel, dark: Bool, showsDimensions: Bool, reframes: Int) {
         guard let view else { return }
         if shown?.model !== model || shown?.dark != dark {
             let seen = shown?.model === model ? view.pointOfView?.simdTransform : nil
@@ -279,7 +279,7 @@ private final class ModelViewportCoordinator: NSObject {
 }
 
 private struct ModelViewport {
-    let model: STLModel
+    let model: PartModel
     let dark: Bool
     let showsDimensions: Bool
     let reframes: Int
