@@ -158,7 +158,8 @@ struct MacSidebar: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) { connectionFooter }
+        .safeAreaBar(edge: .bottom) { connectionFooter }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .onChange(of: navigator.sidebar) { _, item in
             // A bot that is answering opens on that conversation rather than on a new one.
             guard case let .bot(id)? = item, navigator.chat?.conversationId == nil,
