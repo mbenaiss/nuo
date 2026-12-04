@@ -144,6 +144,13 @@ private struct AppLockModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // The lock screen only covers the content, which keeps its state: without these, accessibility tools
+            // still read it and press its buttons.
+            .accessibilityHidden(lock.showsLock)
+            .disabled(lock.showsLock)
+            #if os(macOS)
+            .background(LockedFocus(locked: lock.showsLock))
+            #endif
             .overlay {
                 if lock.showsLock {
                     LockScreen(lock: lock).transition(.opacity)
@@ -182,6 +189,7 @@ private struct LockScreen: View {
                     Label("Unlock", systemImage: BiometricGate.biometryName == "Touch ID" ? "touchid" : "faceid")
                 }
                 .buttonStyle(InkButtonStyle())
+                .keyboardShortcut(.defaultAction)
                 .frame(maxWidth: 260)
                 .disabled(lock.isUnlocking)
             }
