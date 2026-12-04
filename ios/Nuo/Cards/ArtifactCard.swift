@@ -13,12 +13,47 @@ struct ArtifactCard: View {
     @State private var failure: String?
     @State private var showsPage = false
     @State private var quickLook: URL?
+    @State private var model: STLModel?
+    @State private var unreadableModel = false
     #if os(iOS)
     @State private var walletPage: FullPage?
     #endif
     @Environment(\.presentPage) private var presentPage
 
     var body: some View {
+        VStack(spacing: Spacing.sm) {
+            if showsModel { modelPicture }
+            row
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(padding: Spacing.sm)
+        .contentShape(Rectangle())
+        .onTapGesture { Task { await open() } }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(addsToWallet ? Text("Adds the card to Wallet") : Text("Opens the file"))
+        .task(id: payload.url) { await download() }
+        .task(id: file) { await readModel() }
+        .sheet(isPresented: $showsPage) {
+            if let file { page(file).view }
+        }
+        .quickLookPreview($quickLook)
+        #if os(iOS)
+        .sheet(item: $walletPage) { $0.view }
+        #else
+        .contextMenu {
+            if payload.url != nil, payload.error == nil {
+                Button("Save…", systemImage: "square.and.arrow.down") {
+                    Task {
+                        if file == nil { await download() }
+                        if let file { await save(file) }
+                    }
+                }
+            }
+        }
+        #endif
+    }
+
+    private var row: some View {
         HStack(spacing: Spacing.sm) {
             Image(systemName: payload.symbol)
                 .font(.title3)
@@ -53,30 +88,29 @@ struct ArtifactCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(padding: Spacing.sm)
-        .contentShape(Rectangle())
-        .onTapGesture { Task { await open() } }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(addsToWallet ? Text("Adds the card to Wallet") : Text("Opens the file"))
-        .task(id: payload.url) { await download() }
-        .sheet(isPresented: $showsPage) {
-            if let file { ArtifactPageView(title: payload.title, file: file) }
+    }
+
+    /// Its height is reserved before the file arrives, so the conversation does not jump.
+    private var modelPicture: some View {
+        Group {
+            if let file, let model { ModelPicture(file: file, model: model) } else { Color.chip }
         }
-        .quickLookPreview($quickLook)
-        #if os(iOS)
-        .sheet(item: $walletPage) { $0.view }
-        #else
-        .contextMenu {
-            if payload.url != nil, payload.error == nil {
-                Button("Save…", systemImage: "square.and.arrow.down") {
-                    Task {
-                        if file == nil { await download() }
-                        if let file { await save(file) }
-                    }
-                }
-            }
+        .frame(height: 240)
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+    }
+
+    private var showsModel: Bool {
+        payload.isModel && payload.url != nil && payload.error == nil && failure == nil && !unreadableModel
+    }
+
+    private func readModel() async {
+        guard payload.isModel, let file else { return }
+        do {
+            model = try await STLModel.read(file)
+        } catch {
+            unreadableModel = true
         }
-        #endif
     }
 
     #if os(macOS)
@@ -90,8 +124,12 @@ struct ArtifactCard: View {
         if file == nil { await download() }
         guard let file else { return }
         if addsToWallet { return await addToWallet(file) }
-        guard payload.isWebPage else { return quickLook = file }
-        if let presentPage { presentPage(.artifact(title: payload.title, file: file)) } else { showsPage = true }
+        guard payload.isWebPage || payload.isModel && !unreadableModel else { return quickLook = file }
+        if let presentPage { presentPage(page(file)) } else { showsPage = true }
+    }
+
+    private func page(_ file: URL) -> FullPage {
+        payload.isModel ? .model(title: payload.title, file: file) : .artifact(title: payload.title, file: file)
     }
 
     private var addsToWallet: Bool {
@@ -102,7 +140,7 @@ struct ArtifactCard: View {
         #endif
     }
 
-    private var detail: String { addsToWallet ? String(localized: "Tap to add to Wallet") : payload.detail }
+    private var detail: String { addsToWallet ? String(localized: "Tap to add to Wallet") : [model.map { ModelSize.text($0.size) }, payload.detail].compactMap { $0 }.joined(separator: " · ") }
 
     private func addToWallet(_ file: URL) async {
         #if os(iOS)
@@ -145,13 +183,14 @@ struct ArtifactCard: View {
 enum FullPage: Identifiable {
     case artifact(title: String, file: URL)
     case diagram(MermaidDiagram)
+    case model(title: String, file: URL)
     #if os(iOS)
     case walletPass(PKPass)
     #endif
 
     var id: String {
         switch self {
-        case let .artifact(_, file): file.path
+        case let .artifact(_, file), let .model(_, file): file.path
         case let .diagram(diagram): "diagram:\(diagram.svg.hashValue)"
         #if os(iOS)
         case let .walletPass(pass): "wallet:\(pass.passTypeIdentifier):\(pass.serialNumber)"
@@ -163,6 +202,7 @@ enum FullPage: Identifiable {
         switch self {
         case let .artifact(title, file): ArtifactPageView(title: title, file: file)
         case let .diagram(diagram): MermaidPageView(diagram: diagram)
+        case let .model(title, file): ModelPageView(title: title, file: file)
         #if os(iOS)
         case let .walletPass(pass): WalletPassPage(pass: pass).ignoresSafeArea()
         #endif

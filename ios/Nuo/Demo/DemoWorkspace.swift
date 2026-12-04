@@ -453,7 +453,7 @@ actor DemoWorkspace {
         return DocUploadResult(path: candidate, size: data.count)
     }
 
-    func docFile(_ path: String) -> Data? { docFiles[path] }
+    func docFile(_ path: String) -> Data? { docFiles[path] ?? (DocFileKind.of(path) == .model ? DemoPlanter.stl : nil) }
 
     func doc(path: String) async throws -> DocFile {
         await pause()

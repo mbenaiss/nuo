@@ -394,6 +394,7 @@ targets:
       - path: Nuo/Features/Chat/TranscriptRows.swift
       - path: Nuo/Cards/TableColumns.swift
       - path: Nuo/Cards/ImageFrame.swift
+      - path: Nuo/Cards/Model/STLModel.swift
       - path: Mac/Views/Bots/TranscriptEndMark.swift
       - path: Nuo/Stores/TranscriptMerge.swift
       - path: Nuo/Features/Files/DocFileKind.swift

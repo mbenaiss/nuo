@@ -366,9 +366,13 @@ struct ArtifactPayload: Hashable {
     /// A card for Apple Wallet, which the iPhone offers to add.
     var isWalletPass: Bool { ext == "pkpass" || mime == "application/vnd.apple.pkpass" }
 
+    /// A 3D part: drawn in the card, then turned around in Nuo's own viewer.
+    var isModel: Bool { ext == "stl" || mime == "model/stl" }
+
     var symbol: String {
         switch ext {
         case "html", "htm": "safari"
+        case "stl", "3mf", "obj", "step": "cube"
         case "pkpass": "wallet.pass"
         case "pdf": "doc.richtext"
         case "csv", "xlsx", "xls", "numbers": "tablecells"
