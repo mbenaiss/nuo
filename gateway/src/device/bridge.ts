@@ -3,7 +3,7 @@ import { HttpError } from "../bots/service";
 import type { Pusher } from "../push/apns";
 import type { Hub, SocketData } from "../runner/hub";
 import type { Device, Store } from "../store/store";
-import { DEVICE_TOOL_NAMES, type DevicePlatform } from "./tools";
+import { DEVICE_TOOL_NAMES, ON_SCREEN_TOOLS, type DevicePlatform } from "./tools";
 
 export interface DeviceCapabilities {
   platform: DevicePlatform;
@@ -22,9 +22,11 @@ export interface BridgeOptions {
   timeoutMs: number;
   /** How long the iPhones have to claim a request before the Macs are asked too. */
   fallbackMs: number;
+  /** The same wait for a tool that needs a gesture: an NFC session lasts 60 s, and the server cuts a silent request at 120 s. */
+  onScreenTimeoutMs?: number;
 }
 
-export const DEFAULT_BRIDGE_OPTIONS: BridgeOptions = { timeoutMs: 30_000, fallbackMs: 8_000 };
+export const DEFAULT_BRIDGE_OPTIONS: BridgeOptions = { timeoutMs: 30_000, fallbackMs: 8_000, onScreenTimeoutMs: 80_000 };
 
 interface Pending {
   tool: string;
@@ -38,7 +40,7 @@ const metaKey = (deviceId: string) => `device.capabilities.${deviceId}`;
 
 /**
  * Hands a bot's tool call to the user's iPhone, or to a Mac when no iPhone takes it: the device runs it with EventKit,
- * CoreLocation, WeatherKit or MapKit and posts the answer back. A device whose app is on screen (or a Mac, which keeps
+ * CoreLocation, WeatherKit, MapKit or CoreNFC and posts the answer back. A device whose app is on screen (or a Mac, which keeps
  * its socket) gets the request on its socket; the others are woken by a silent push and claim it over HTTP.
  */
 export class DeviceBridge {
@@ -91,13 +93,14 @@ export class DeviceBridge {
         "No iPhone or Mac has turned this access on: ask the user to open Nuo, then Settings › Bot access, and to allow the access needed.",
       );
     }
+    const onScreen = ON_SCREEN_TOOLS.has(tool);
     const id = randomUUID();
     const answer = new Promise<DeviceAnswer>((resolve) => this.pending.set(id, { tool, args, targets: new Set(candidates.map((c) => c.device.id)), resolve }));
     // A suspended iPhone keeps its socket open for a while without reading it: only a visible app counts as live.
     const live = (platform: DevicePlatform) => (data: SocketData) => platform === "mac" || data.active === true;
     const reach = (c: { device: Device; platform: DevicePlatform }) => {
       if (this.hub.sendTo(c.device.id, { type: "device.request", requestId: id, tool, args }, live(c.platform))) return true;
-      if (!c.device.apnsToken) return false;
+      if (onScreen || !c.device.apnsToken) return false;
       void this.pusher.sendBackground(c.device, { deviceRequest: id }).catch(() => {});
       return true;
     };
@@ -110,6 +113,7 @@ export class DeviceBridge {
     };
     if (!dispatch()) {
       this.pending.delete(id);
+      if (onScreen) throw new HttpError(503, "Nuo is not on the iPhone's screen, which this needs: ask the user to open Nuo on their iPhone and to tell you when it is done, then try again.");
       throw new HttpError(503, "Nuo is open on no device and notifications are turned off: ask the user to open Nuo on their iPhone or Mac, then try again.");
     }
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -118,7 +122,7 @@ export class DeviceBridge {
       if (dispatch()) timers.push(setTimeout(fallback, this.o.fallbackMs));
     };
     timers.push(setTimeout(fallback, this.o.fallbackMs));
-    timers.push(setTimeout(() => this.settle(id, { ok: false, error: "timeout" }), this.o.timeoutMs));
+    timers.push(setTimeout(() => this.settle(id, { ok: false, error: "timeout" }), (onScreen && this.o.onScreenTimeoutMs) || this.o.timeoutMs));
     try {
       const a = await answer;
       if (a.ok) return a.result ?? null;

@@ -42,6 +42,8 @@ import { secretsRoutes } from "../secrets/routes";
 import type { SecretStore } from "../secrets/store";
 import { scanLocalRoutes, scanRoutes } from "../scan/routes";
 import type { ScanServices } from "../scan/service";
+import { walletLocalRoutes } from "../wallet/routes";
+import type { Wallet } from "../wallet/service";
 import { muscuLocalRoutes, muscuRoutes } from "../muscu/routes";
 import type { Muscu } from "../muscu/service";
 import { SECRETS_PATH } from "../auth/policy";
@@ -97,6 +99,7 @@ export interface ProfileDeps {
   device?: DeviceBridge;
   secrets?: SecretStore;
   scan?: ScanServices;
+  wallet?: Wallet;
   /** Owner only, when the fitness coach is installed: the Muscu screen. */
   muscu?: Muscu;
   /** Speech to text for dictation and meetings; without it the apps transcribe on the device only. */
@@ -585,6 +588,7 @@ function profileApi(d: ProfileDeps) {
   const secretsApi = d.secrets ? secretsRoutes(d.secrets, d.auth) : undefined;
   const scanApi = d.scan ? scanRoutes(d.scan) : undefined;
   const scanLocalApi = d.scan ? scanLocalRoutes(d.scan) : undefined;
+  const walletLocalApi = d.wallet ? walletLocalRoutes(d.wallet) : undefined;
   const muscuApi = d.muscu ? muscuRoutes(d.muscu) : undefined;
   const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;
   const overviewLocalApi = overviewLocalRoutes(d);
@@ -593,7 +597,7 @@ function profileApi(d: ProfileDeps) {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -629,6 +633,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const GOOGLE_PATH = /^\/api\/google\//;
   const DEVICE_PATH = /^\/api\/device\//;
   const SCAN_TOOLS_PATH = /^\/api\/scan\/tools\//;
+  const WALLET_TOOLS_PATH = /^\/api\/wallet\/tools\//;
   const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
   const LOGO_PATH = /^\/api\/(bot-logos|bots\/[^/]+\/logo)$/;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
@@ -778,6 +783,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (a.googleLocalApi && GOOGLE_PATH.test(path)) return { res: (await dispatch(a.googleLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.deviceLocalApi && DEVICE_PATH.test(path)) return { res: (await dispatch(a.deviceLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.scanLocalApi && SCAN_TOOLS_PATH.test(path)) return { res: (await dispatch(a.scanLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (a.walletLocalApi && WALLET_TOOLS_PATH.test(path)) return { res: (await dispatch(a.walletLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.muscuLocalApi && MUSCU_TOOLS_PATH.test(path)) return { res: (await dispatch(a.muscuLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (LOGO_PATH.test(path)) return { res: (await dispatch(a.logoLocalRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
       if (OVERVIEW_PATH.test(path) && overviewCaller(a.d.store, req)) return { res: (await dispatch(a.overviewLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };

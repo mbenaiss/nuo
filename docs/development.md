@@ -17,7 +17,7 @@ Checks, style and pull requests: [CONTRIBUTING.md](../CONTRIBUTING.md).
 |---|---|
 | the apps | macOS with Xcode 26 or newer (the apps target iOS, watchOS and macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) |
 | the gateway | [Bun](https://bun.sh) 1.4.2 or newer, `git`; at least one agent CLI logged in (Claude Code, Codex, Gemini, Grok, OpenCode or OpenRouter, or Ollama with a model pulled, see [install.md](install.md#requirements)) |
-| a real iPhone, Mac app or Apple Watch | a paid Apple Developer Program membership: the iPhone and Mac apps use push notifications and WeatherKit, which a free account cannot sign ([details](#what-a-free-apple-account-can-do)) |
+| a real iPhone, Mac app or Apple Watch | a paid Apple Developer Program membership: the iPhone and Mac apps use push notifications and WeatherKit, and the iPhone app NFC, which a free account cannot sign ([details](#what-a-free-apple-account-can-do)) |
 
 ## Try the apps in demo mode
 
@@ -130,6 +130,7 @@ capabilities Nuo declares for paid members.
 |---|---|---|
 | Push notifications (`aps-environment`) | iPhone app, Mac app | no |
 | WeatherKit | iPhone app, Mac app | no |
+| NFC Tag Reading (`com.apple.developer.nfc.readersession.formats`) | iPhone app | no |
 | App groups | iPhone app, widgets, share extension, Watch app and complications | yes |
 | Keychain sharing (`keychain-access-groups`) | every target | yes |
 | HealthKit | iPhone app | yes |
@@ -137,6 +138,6 @@ capabilities Nuo declares for paid members.
 | App Sandbox | Mac app | yes |
 
 Since the iPhone app embeds the widgets, the share extension and the Watch app, nothing installs on a real iPhone,
-Mac or Apple Watch without the paid membership. Even with those two capabilities removed, Apple
+Mac or Apple Watch without the paid membership. Even with those three capabilities removed, Apple
 [limits a free account](https://developer.apple.com/support/compare-memberships/) to profiles that expire after
 7 days, 3 devices and 3 apps per device, and gives it no Ad Hoc, TestFlight or notarization.

@@ -243,6 +243,48 @@ describe("bot calls to the iPhone and the Mac", () => {
   });
 });
 
+describe("NFC tags", () => {
+  const MENU = { records: [{ type: "url", value: "https://cafe-lumiere.example/carte" }] };
+
+  async function phoneWithNfc(options?: { timeoutMs: number; fallbackMs: number; onScreenTimeoutMs?: number }) {
+    t = await startTestApp({ localToken: LOCAL, ...(options ? { device: options } : {}) });
+    t.app.store.setApnsToken(t.device.id, "a1b2c3", "production");
+    await t.api("PUT", "/api/device/capabilities", { platform: "ios", tools: ["nfc_read", "nfc_write"] });
+  }
+
+  test("a tag is written by the iPhone on screen", async () => {
+    await phoneWithNfc();
+    const phone = await open(t.token, true);
+    const call = local("nfc_write", MENU);
+    const req = await phone.next("device.request");
+    expect(req).toMatchObject({ tool: "nfc_write", args: MENU });
+    await t.api("POST", `/api/device/requests/${req.requestId}/claim`);
+    const result = { written: MENU.records, replaced: [{ type: "url", value: "https://cafe-lumiere.example/ete-2025" }] };
+    await t.api("POST", `/api/device/requests/${req.requestId}/result`, { ok: true, result });
+    expect(JSON.parse((await call).data.text)).toEqual(result);
+  });
+
+  test("an iPhone with Nuo in the background is not woken: iOS shows the reader only for an app on screen", async () => {
+    await phoneWithNfc();
+    await open(t.token, false);
+    const r = await local("nfc_write", MENU);
+    expect(r.status).toBe(503);
+    expect(r.data.error).toContain("open Nuo on their iPhone");
+    expect(t.pusher.background).toEqual([]);
+  });
+
+  test("the user has longer to bring the tag than for a plain reading", async () => {
+    await phoneWithNfc({ timeoutMs: 20, fallbackMs: 10, onScreenTimeoutMs: 2000 });
+    const phone = await open(t.token, true);
+    const call = local("nfc_read");
+    const req = await phone.next("device.request");
+    await t.api("POST", `/api/device/requests/${req.requestId}/claim`);
+    await Bun.sleep(80);
+    await t.api("POST", `/api/device/requests/${req.requestId}/result`, { ok: true, result: { records: [] } });
+    expect((await call).status).toBe(200);
+  });
+});
+
 describe("nuo MCP server", () => {
   test("lists the device tools and forwards them to the gateway", async () => {
     t = await startTestApp({ localToken: LOCAL });

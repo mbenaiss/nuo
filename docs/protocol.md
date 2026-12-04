@@ -387,8 +387,8 @@ Some tools of the `nuo` MCP server run on the user's iPhone or Mac (`gateway/src
 calendars through EventKit, iCloud included (`apple_calendars`, `apple_events`, `apple_event_create|update|delete`,
 `apple_calendar_create|update|delete`), the position (`device_location`), WeatherKit (`weather`), MapKit
 (`maps_search`, `maps_route`), HealthKit (`health_summary`, `health_activity`, `health_heart`, `health_sleep`,
-`health_workouts`, `health_body`) and WorkoutKit (`workout_schedule`, `workout_scheduled`, `workout_cancel`). The MCP
-server forwards a call to `POST /api/device/tools/:name` (local token).
+`health_workouts`, `health_body`), WorkoutKit (`workout_schedule`, `workout_scheduled`, `workout_cancel`) and Core NFC
+(`nfc_read`, `nfc_write`). The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
 
 - The app declares what this device allows with `PUT /api/device/capabilities {platform: "ios"|"mac", tools}`, on
   launch, on reconnection and when a permission or a toggle of Réglages › Accès des bots changes. The gateway keeps it
@@ -401,6 +401,9 @@ server forwards a call to `POST /api/device/tools/:name` (local token).
   the others get 409, so a write never runs twice. Only the claimant may `POST /api/device/requests/:id/result {ok,
   result | error}` (204, then 409). The tool returns `result` as JSON, or the device's French `error` (422). No device
   allows the tool: 503; nobody reachable: 503 at once; no answer within 30 s: 504.
+- The NFC tools show a sheet on the iPhone and wait for a gesture (`ON_SCREEN_TOOLS`): only an iPhone whose app is on
+  screen is asked, on its socket, never by push, and it has 80 s to answer instead of 30. None on screen: 503 at once,
+  with what to ask the user ([nfc-wallet.md](nfc-wallet.md)).
 - Extension tokens never reach these routes.
 - Santé and the watch's sessions (`docs/health.md`): the iPhone only, read-only for Santé, nothing kept by the
   gateway. A Mac never declares them, so these tools have no Mac tier.
@@ -409,6 +412,14 @@ server forwards a call to `POST /api/device/tools/:name` (local token).
   only while it shares at least one, and refuses any path outside them. The menu also picks the conversation's working
   folder: the `prompt` event then carries `folder: {name, path}`, and the gateway tells the agent about it in a note
   that is not stored with the message.
+
+### Wallet cards
+
+`wallet_pass_create` of the `nuo` MCP server makes a signed `.pkpass` on the gateway (`gateway/src/wallet/`), forwarded to
+`POST /api/wallet/tools/:name` (local token). It stores the file in the media store and answers with an `::artifact` line
+(`mime: "application/vnd.apple.pkpass"`, `url: "/api/media/<id>.pkpass"`) that the bot copies; the iPhone opens it in
+Apple's sheet to add a card. 400: the card cannot be made as asked; 503: no certificate, or one that cannot sign
+([nfc-wallet.md](nfc-wallet.md#the-certificate)).
 
 ### Scanning and parcels
 

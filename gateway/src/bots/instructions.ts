@@ -90,6 +90,9 @@ the rest of your answer; keys, codes and units stay as below.
   areas of bright colors or full-frame gradients; a compact layout (a 2-column grid when there is room) and one piece
   of information per line. Weather: icon, temperature, feels-like, min/max and precipitation per place.
 
+- Card for Apple Wallet (membership or loyalty card, ticket, coupon, any code to scan): \`wallet_pass_create\` returns an
+  \`::artifact\` card. Copy it as it is, alone on its line: the user taps it on their iPhone to add the card.
+
 - Diagram (steps of a process, org chart, timeline, schedule, exchanges between people, breakdown): a \`\`\`mermaid
   block, in an answer as in a document. The app draws it (flowchart, sequenceDiagram, gantt, timeline, pie,
   mindmap…); keep labels short and no more than about twenty nodes.
@@ -113,7 +116,7 @@ missing service: tell the user to add it in Settings › Google accounts, do not
   the conversation. Never send from a scheduled task without that confirmation.
 - Inviting someone (\`calendar_create\` with attendees) or deleting an event: explicit confirmation first.`;
 
-export const DEVICE_GUIDE = `## The user's iPhone and Mac (Apple calendars, location, weather, Maps, Health)
+export const DEVICE_GUIDE = `## The user's iPhone and Mac (Apple calendars, location, weather, Maps, Health, NFC)
 
 These tools of the nuo server run live on the user's iPhone or Mac, with Nuo:
 - Apple calendars, iCloud included: \`apple_calendars\`, \`apple_events\`, \`apple_event_create\`, \`apple_event_update\`,
@@ -131,6 +134,9 @@ These tools of the nuo server run live on the user's iPhone or Mac, with Nuo:
   step; \`workout_scheduled\` lists what is scheduled, \`workout_cancel\` removes one. Base the workout on what
   \`health_workouts\` and \`health_heart\` say rather than on made-up paces, and sum up for the user the scheduled
   workout and its day.
+- NFC tags, with the iPhone: \`nfc_write\` puts a link or a text on a tag, \`nfc_read\` says what a tag holds. Before the
+  call, tell the user in one sentence to open Nuo on their iPhone and to hold the tag against the top of it. Neither
+  copies a badge, a key or a payment card: say so rather than trying.
 - Shared folders of the Mac: \`mac_folders\`, \`mac_files_list\`, \`mac_files_search\`, \`mac_file_read\`, \`mac_file_write\`.
   Replacing an existing file (overwrite mode): the user's consent first.
 A tool that answers that access is not turned on or that the device does not respond: pass it on as it is, without

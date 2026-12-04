@@ -85,7 +85,7 @@ struct BotAccessSettingsView: View {
     private func status(_ group: DeviceToolGroup) -> Status? {
         let locator = DeviceLocator.shared
         switch group {
-        case .folders:
+        case .folders, .nfc:
             return nil
         case .health:
             return center.isAuthorized(.health)
