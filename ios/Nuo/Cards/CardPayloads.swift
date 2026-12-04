@@ -363,9 +363,13 @@ struct ArtifactPayload: Hashable {
     /// Shown in Nuo's own web view; the rest goes to Quick Look.
     var isWebPage: Bool { ["html", "htm", "svg"].contains(ext) || mime == "text/html" }
 
+    /// A card for Apple Wallet, which the iPhone offers to add.
+    var isWalletPass: Bool { ext == "pkpass" || mime == "application/vnd.apple.pkpass" }
+
     var symbol: String {
         switch ext {
         case "html", "htm": "safari"
+        case "pkpass": "wallet.pass"
         case "pdf": "doc.richtext"
         case "csv", "xlsx", "xls", "numbers": "tablecells"
         case "pptx", "key": "rectangle.on.rectangle"

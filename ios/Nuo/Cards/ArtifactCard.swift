@@ -1,3 +1,6 @@
+#if os(iOS)
+import PassKit
+#endif
 import QuickLook
 import SwiftUI
 import WebKit
@@ -10,6 +13,9 @@ struct ArtifactCard: View {
     @State private var failure: String?
     @State private var showsPage = false
     @State private var quickLook: URL?
+    #if os(iOS)
+    @State private var walletPage: FullPage?
+    #endif
     @Environment(\.presentPage) private var presentPage
 
     var body: some View {
@@ -21,7 +27,7 @@ struct ArtifactCard: View {
                 .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(payload.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2)
-                Text(failure ?? payload.error ?? (payload.url == nil ? String(localized: "Preparing the file…") : payload.detail))
+                Text(failure ?? payload.error ?? (payload.url == nil ? String(localized: "Preparing the file…") : detail))
                     .font(.caption)
                     .foregroundStyle(payload.error != nil || failure != nil ? Color.red : Color.text2)
                     .lineLimit(1)
@@ -51,13 +57,15 @@ struct ArtifactCard: View {
         .contentShape(Rectangle())
         .onTapGesture { Task { await open() } }
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Opens the file")
+        .accessibilityHint(addsToWallet ? Text("Adds the card to Wallet") : Text("Opens the file"))
         .task(id: payload.url) { await download() }
         .sheet(isPresented: $showsPage) {
             if let file { ArtifactPageView(title: payload.title, file: file) }
         }
         .quickLookPreview($quickLook)
-        #if os(macOS)
+        #if os(iOS)
+        .sheet(item: $walletPage) { $0.view }
+        #else
         .contextMenu {
             if payload.url != nil, payload.error == nil {
                 Button("Save…", systemImage: "square.and.arrow.down") {
@@ -81,8 +89,30 @@ struct ArtifactCard: View {
         guard payload.url != nil, payload.error == nil else { return }
         if file == nil { await download() }
         guard let file else { return }
+        if addsToWallet { return await addToWallet(file) }
         guard payload.isWebPage else { return quickLook = file }
         if let presentPage { presentPage(.artifact(title: payload.title, file: file)) } else { showsPage = true }
+    }
+
+    private var addsToWallet: Bool {
+        #if os(iOS)
+        payload.isWalletPass && WalletPassPage.isSupported
+        #else
+        false
+        #endif
+    }
+
+    private var detail: String { addsToWallet ? String(localized: "Tap to add to Wallet") : payload.detail }
+
+    private func addToWallet(_ file: URL) async {
+        #if os(iOS)
+        do {
+            let pass = try PKPass(data: Data(contentsOf: file))
+            if let presentPage { presentPage(.walletPass(pass)) } else { walletPage = .walletPass(pass) }
+        } catch {
+            failure = String(localized: "Wallet refuses this card: \(error.localizedDescription)")
+        }
+        #endif
     }
 
     /// Kept under the media id: the card shows again on every scroll without downloading again.
@@ -115,18 +145,27 @@ struct ArtifactCard: View {
 enum FullPage: Identifiable {
     case artifact(title: String, file: URL)
     case diagram(MermaidDiagram)
+    #if os(iOS)
+    case walletPass(PKPass)
+    #endif
 
     var id: String {
         switch self {
         case let .artifact(_, file): file.path
         case let .diagram(diagram): "diagram:\(diagram.svg.hashValue)"
+        #if os(iOS)
+        case let .walletPass(pass): "wallet:\(pass.passTypeIdentifier):\(pass.serialNumber)"
+        #endif
         }
     }
 
-    @ViewBuilder var view: some View {
+    @MainActor @ViewBuilder var view: some View {
         switch self {
         case let .artifact(title, file): ArtifactPageView(title: title, file: file)
         case let .diagram(diagram): MermaidPageView(diagram: diagram)
+        #if os(iOS)
+        case let .walletPass(pass): WalletPassPage(pass: pass).ignoresSafeArea()
+        #endif
         }
     }
 }

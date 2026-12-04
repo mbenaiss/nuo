@@ -323,6 +323,7 @@ export async function startTestApp(
     secrets?: SecretsOptions;
     cfAccess?: AppOptions["cfAccess"];
     scan?: AppOptions["scan"];
+    wallet?: AppOptions["wallet"];
     transcription?: AppOptions["transcription"];
     muscu?: AppOptions["muscu"];
     wake?: AppOptions["wake"];
@@ -377,6 +378,7 @@ export async function startTestApp(
     device: opts.device,
     secrets: opts.secrets,
     scan: opts.scan,
+    wallet: opts.wallet,
     transcription: opts.transcription,
     muscu: opts.muscu,
     wake: opts.wake,

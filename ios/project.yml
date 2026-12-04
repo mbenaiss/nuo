@@ -71,6 +71,9 @@ targets:
         NSCalendarsFullAccessUsageDescription: "Nuo shows your calendars, works out when you're free and lets your bots read, create and edit your events, iCloud included, when you ask them. You choose what they can do in Settings › Bot Access."
         NSHealthShareUsageDescription: "To answer your bots when you ask them about your fitness: activity, cardio, sleep, workouts and weight. Nuo reads Health only when a request comes in, keeps nothing and sends nothing to the gateway beyond the answer. You choose the data shared, and you turn off access in Settings › Bot Access."
         NSHealthUpdateUsageDescription: "Nuo writes nothing to Health itself. When you ask a bot to plan a workout, Nuo hands it to the Fitness app and the Workout app on your Apple Watch, which record it in Health only once you do it."
+        NFCReaderUsageDescription: "To read or write an NFC tag when you ask a bot to, with the tag held near the iPhone."
+        # The NDEF application of a Type 4 tag (DESFire, NTAG 424): without it, iOS only finds the other kinds.
+        com.apple.developer.nfc.readersession.iso7816.select-identifiers: [D2760000850101]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         UIBackgroundModes: [remote-notification, audio, fetch]
@@ -84,6 +87,8 @@ targets:
         aps-environment: development
         com.apple.developer.weatherkit: true
         com.apple.developer.healthkit: true
+        # TAG alone: App Store Connect refuses NDEF from iOS 13 on.
+        com.apple.developer.nfc.readersession.formats: [TAG]
         com.apple.security.application-groups: ["$(NUO_APP_GROUP)"]
         keychain-access-groups: ["$(AppIdentifierPrefix)$(NUO_BUNDLE_ID).shared"]
     settings:
@@ -360,6 +365,7 @@ targets:
       - path: Mac/App/QuitPrompt.swift
       - path: Nuo/Features/DeviceTools/DeviceToolArgs.swift
       - path: Nuo/Features/DeviceTools/HealthReport.swift
+      - path: Nuo/Features/DeviceTools/NFCRecords.swift
       - path: Nuo/Features/DeviceTools/WorkoutPlanDraft.swift
       - path: Nuo/Features/Muscu/MuscuRun.swift
       - path: Nuo/Features/Muscu/MuscuWod.swift

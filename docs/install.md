@@ -186,6 +186,11 @@ Every other setting in `~/.secrets/nuo.env` is optional; restart the gateway aft
 | `NUO_TERMINAL_REMOTE`, `NUO_COMPANION_CDP_PORT` | terminals away from home, and the ports of your computers' browsers ([companion.md](companion.md#settings-of-the-gateway)) |
 | `NUO_LANGUAGE`, `NUO_LANGUAGE_<PROFILE>` | the user's language for every profile, or for one (`NUO_LANGUAGE_OWNER=fr`), instead of the one the apps send: what the gateway writes itself and the language bots use when the user wrote nothing ([protocol.md](protocol.md#language)) |
 
+### Wallet cards
+
+Optional: `NUO_WALLET_CERT_PATH`, the Pass Type ID certificate that signs the cards bots make for Apple Wallet
+([nfc-wallet.md](nfc-wallet.md#the-certificate)).
+
 ### Push notifications
 
 Apple delivers a push only when it is signed with an APNs key of the developer account that publishes the app. With
