@@ -1,0 +1,36 @@
+import Foundation
+
+/// Which address reached the gateway on each network: home, or internet. Home is remembered until it fails. Internet
+/// is only a fallback, so home is tried again: a restart of the gateway must not leave a device at home on the
+/// internet address, where some requests are refused.
+struct RouteChoices {
+    static let homeRetryInterval: TimeInterval = 5 * 60
+
+    private(set) var internetByNetwork: [String: Bool]
+    private var homeTriedAt: [String: Date] = [:]
+
+    init(_ internetByNetwork: [String: Bool] = [:]) {
+        self.internetByNetwork = internetByNetwork
+    }
+
+    func usesInternet(on network: String) -> Bool? { internetByNetwork[network] }
+
+    mutating func remember(internet: Bool, on network: String, at now: Date) {
+        internetByNetwork[network] = internet
+        homeTriedAt[network] = internet ? now : nil
+    }
+
+    /// True at most once per interval and network, and at the first request after a launch.
+    mutating func takeHomeRetry(on network: String, at now: Date) -> Bool {
+        guard internetByNetwork[network] == true else { return false }
+        if let last = homeTriedAt[network], now.timeIntervalSince(last) < Self.homeRetryInterval { return false }
+        homeTriedAt[network] = now
+        return true
+    }
+
+    /// The gateway's own answer: a sign-in page in front of it also answers 200.
+    static func isGateway(status: Int?, body: Data) -> Bool {
+        guard status == 200, let reply = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return false }
+        return reply["ok"] as? Bool == true
+    }
+}
