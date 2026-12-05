@@ -351,7 +351,7 @@ struct BotMemory: Codable, Hashable, Sendable {
     var updatedAt: Date?
 }
 
-/// A topic file next to the memory index (`memory/<slug>/topics/<name>.md`): the details the index points to.
+/// A topic file next to the memory index (`memory/<slug>/topics/<name>.md`): the details of one subject, kept apart from it.
 struct MemoryTopic: Codable, Hashable, Sendable, Identifiable {
     var name: String
     var bytes: Int

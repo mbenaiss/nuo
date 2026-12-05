@@ -57,7 +57,7 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func writeMemory(botId: String, content: String) async throws -> BotMemory
     /// Appends one dated line (500 characters max).
     func addMemory(botId: String, fact: String) async throws -> BotMemory
-    /// The topic files the memory index points to.
+    /// The topic files kept next to the memory index.
     func memoryTopics(botId: String) async throws -> [MemoryTopic]
     func memoryTopic(botId: String, name: String) async throws -> MemoryTopicFile
     /// How fast each bot answered over the last `days` days; `scheduled` counts scheduled tasks too.

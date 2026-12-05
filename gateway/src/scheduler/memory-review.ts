@@ -13,7 +13,7 @@ export const MEMORY_REVIEW_PROMPT = `Memory review: tidy your memory from what h
    - Add what the user taught you and that is not saved yet: corrections, preferences, decisions, lasting facts.
    - Merge duplicates and fix facts that a more recent message contradicts.
    - Drop what is outdated (a past appointment, a finished trip, a settled question).
-   - Move details out of the index into a topic file and leave one line pointing to it, so the index stays short (under 6 KB) and keeps the essentials.
+   - Move details out of the index into a topic file whose first line says what it holds, so the index stays short (under 6 KB) and keeps the essentials. Every conversation sees the list of topic files with their first line: the index needs no line for them. Before you drop an index line that describes a topic file, make sure that file's first line says as much (rewrite it with \`memory_topic_write\` if it is only a title).
    - Replace what can be looked up elsewhere (a calendar, an email, a file, a website) with a pointer to where it lives.
 3. Never invent a fact, never infer one from a single ambiguous remark, and never delete or soften what the user explicitly asked you to remember. When in doubt, keep it.
 4. Save with \`memory_write\` for the index and \`memory_topic_write\` or \`memory_topic_delete\` for the topics. Use no other tool: send, create and change nothing outside your memory.

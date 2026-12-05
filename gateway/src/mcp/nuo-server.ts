@@ -116,6 +116,15 @@ async function withFileContent(a: Args): Promise<Args> {
   return { ...rest, content_base64: (await readFile(path)).toString("base64") };
 }
 
+/** The size the instructions ask the index to stay under: the bot hears it when it writes, not only from the weekly review. */
+export const INDEX_TARGET_BYTES = 6 * 1024;
+
+export function indexSizeNote(content: string): string {
+  const bytes = Buffer.byteLength(content);
+  if (bytes <= INDEX_TARGET_BYTES) return "";
+  return ` The index is now ${(bytes / 1024).toFixed(1)} KB, over the ${INDEX_TARGET_BYTES / 1024} KB it should stay under: condense it with memory_write (read it first) and move details to topic files.`;
+}
+
 export function toolDefinitions(now = Date.now(), opts: { overview?: boolean; relay?: boolean; muscu?: boolean } = {}) {
   const all = [...allToolDefinitions(now, opts), ...(opts.relay ? RELAY_ADD_TOOLS : [])];
   return opts.relay ? all.filter((t) => NUO_TOOL_RULES[t.name] === "add").map(forRelay) : all;
@@ -238,7 +247,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     },
     {
       name: "memory_write",
-      description: "Replaces the whole content of your memory index MEMORY.md (to clean it up: duplicates, facts no longer true). Read it first with memory_read. Keep it short: one line per topic file plus the essentials.",
+      description: "Replaces the whole content of your memory index MEMORY.md (to clean it up: duplicates, facts no longer true). Read it first with memory_read. Keep it short: the essentials; the topic files are listed apart, so it needs no line for them.",
       inputSchema: {
         type: "object",
         properties: { content: { type: "string", description: "The new complete content, in Markdown (one line \"- YYYY-MM-DD fact\" per fact)." } },
@@ -247,30 +256,30 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     },
     {
       name: "memory_topics",
-      description: "Lists your memory topic files (details the index points to): name, size, last change and first line.",
+      description: "Lists your memory topic files (the details kept apart from the index): name, size, last change and first line.",
       inputSchema: { type: "object", properties: {} },
     },
     {
       name: "memory_topic_read",
-      description: "Reads one memory topic file, when the index points to it or the conversation needs its details.",
+      description: "Reads one memory topic file, when the conversation needs its details.",
       inputSchema: { type: "object", properties: { name: { type: "string", description: "The topic name, e.g. \"sante\" or \"voyages\"." } }, required: ["name"] },
     },
     {
       name: "memory_topic_write",
       description:
-        "Creates or replaces a memory topic file (32 KB max, 40 files max): the details of one subject, in Markdown. Keep the index MEMORY.md pointing to it with one line. Never a secret (password, token, key, code, card number).",
+        "Creates or replaces a memory topic file (32 KB max, 40 files max): the details of one subject, in Markdown. Its first line is what every new conversation sees of it. Never a secret (password, token, key, code, card number).",
       inputSchema: {
         type: "object",
         properties: {
           name: { type: "string", description: "Lowercase letters, digits, - and _ (48 max), e.g. \"sante\", \"voyages\"." },
-          content: { type: "string", description: "The complete new content of the file, in Markdown, starting with a title line." },
+          content: { type: "string", description: "The complete new content of the file, in Markdown. The first line says what it holds, e.g. \"Health: allergies, treatments, appointments\"." },
         },
         required: ["name", "content"],
       },
     },
     {
       name: "memory_topic_delete",
-      description: "Deletes a memory topic file for good, once it is outdated or merged into another one. Remove its line from the index too.",
+      description: "Deletes a memory topic file for good, once it is outdated or merged into another one.",
       inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
     },
     {
@@ -447,13 +456,13 @@ export class NuoTools {
         return m.content.trim() ? m.content : "Empty memory.";
       }
       case "memory_add": {
-        await this.api("POST", this.memoryPath(), { fact: a.fact });
-        return "Fact added to the memory.";
+        const m = (await this.api("POST", this.memoryPath(), { fact: a.fact })) as BotMemory;
+        return `Fact added to the memory.${indexSizeNote(m.content)}`;
       }
       case "memory_write": {
         if (typeof a.content !== "string") throw new ToolError("content is required");
-        await this.api("PUT", this.memoryPath(), { content: a.content });
-        return a.content.trim() ? "Memory rewritten." : "Memory emptied.";
+        const m = (await this.api("PUT", this.memoryPath(), { content: a.content })) as BotMemory;
+        return a.content.trim() ? `Memory rewritten.${indexSizeNote(m.content)}` : "Memory emptied.";
       }
       case "memory_topics": {
         const { topics } = (await this.api("GET", `${this.memoryPath()}/topics`)) as { topics: MemoryTopic[] };

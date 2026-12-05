@@ -129,7 +129,7 @@ export interface BotMemory {
   updatedAt?: string;
 }
 
-/** A topic file next to the index (memory/<slug>/topics/<name>.md): details the index points to. */
+/** A topic file next to the index (memory/<slug>/topics/<name>.md): the details of one subject, kept apart from it. */
 export interface MemoryTopic {
   name: string;
   bytes: number;

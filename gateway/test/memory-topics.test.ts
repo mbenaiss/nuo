@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { INJECTED_MEMORY_BYTES, MAX_TOPIC_BYTES, MAX_TOPICS } from "../src/bots/memory";
+import { INJECTED_MEMORY_BYTES, INJECTED_SUMMARY_CHARS, MAX_TOPIC_BYTES, MAX_TOPICS, memoryExcerpt } from "../src/bots/memory";
 import { memorySection } from "../src/bots/instructions";
 import { NuoTools, toolDefinitions } from "../src/mcp/nuo-server";
 import { MEMORY_REVIEW_PROMPT, isMemoryReviewTask } from "../src/scheduler/memory-review";
@@ -112,6 +112,19 @@ describe("memory topic files", () => {
     expect(await tools.call("memory_topic_delete", { name: "voyages" })).toBe("Topic deleted.");
   });
 
+  test("writing to an index past 6 KB tells the bot to condense it", async () => {
+    await setup();
+    const bot = await makeBot();
+    const tools = new NuoTools({ url: t.base, token: LOCAL, botId: bot.id });
+    expect(await tools.call("memory_add", { fact: "Préfère les vols du matin" })).toBe("Fact added to the memory.");
+    const long = Array.from({ length: 90 }, (_, i) => `- 2026-10-${String((i % 28) + 1).padStart(2, "0")} Rendez-vous chez le kinésithérapeute, séance numéro ${i}`).join("\n");
+    const rewritten = await tools.call("memory_write", { content: long });
+    expect(rewritten).toStartWith("Memory rewritten. The index is now ");
+    expect(rewritten).toContain("over the 6 KB it should stay under");
+    expect(await tools.call("memory_add", { fact: "Kiné le mardi à 18 h" })).toContain("condense it with memory_write");
+    expect(await tools.call("memory_write", { content: "" })).toBe("Memory emptied.");
+  });
+
   test("a bot with an old single-file memory keeps working", async () => {
     await setup();
     const bot = await makeBot();
@@ -122,15 +135,61 @@ describe("memory topic files", () => {
 });
 
 describe("the index", () => {
-  test("is the only memory injected, still capped at 8 KB, and teaches the topic files", () => {
-    const index = Array.from({ length: 400 }, (_, i) => `- 2026-10-${String((i % 28) + 1).padStart(2, "0")} Rendez-vous médical numéro ${i}`).join("\n");
-    const section = memorySection(`${index}\n- Santé: voir le sujet sante`);
-    const injected = section.slice(section.indexOf("Current content:"));
-    expect(Buffer.byteLength(injected)).toBeLessThanOrEqual(INJECTED_MEMORY_BYTES + 32);
-    expect(injected).toContain("voir le sujet sante");
+  test("is injected whole when it fits, without any note", () => {
+    const section = memorySection("- 2026-10-18 Préfère les vols du matin\n- 2026-11-02 Allergie à la pénicilline");
+    expect(section).toContain("- 2026-10-18 Préfère les vols du matin");
+    expect(section).not.toContain("too long to load whole");
     expect(section).toContain("memory_topic_read");
     expect(section).toContain("pointer");
     expect(section).toContain("corrects you");
+  });
+
+  test("past 8 KB, keeps the newest lines and tells the bot how many of the first ones are left out", () => {
+    const lines = Array.from({ length: 400 }, (_, i) => `- 2026-10-${String((i % 28) + 1).padStart(2, "0")} Rendez-vous médical numéro ${i}`);
+    const section = memorySection(lines.join("\n"));
+    const excerpt = memoryExcerpt(lines.join("\n"));
+    expect(excerpt.omitted).toBeGreaterThan(0);
+    expect(excerpt.omitted + excerpt.text.split("\n").length).toBe(400);
+    expect(Buffer.byteLength(excerpt.text)).toBeLessThanOrEqual(INJECTED_MEMORY_BYTES);
+    expect(section).toContain(`its first ${excerpt.omitted} lines are left out`);
+    expect(section).toContain("memory_read");
+    expect(section).toContain("Rendez-vous médical numéro 399");
+    expect(section).not.toContain("Rendez-vous médical numéro 0\n");
+  });
+
+  test("a single line too long to load still gets the note, never an index shown as empty", () => {
+    const section = memorySection(`- 2026-11-02 Notes de voyage ${"Lisbonne, Porto, Coimbra. ".repeat(400)}`);
+    expect(section).toContain("its first line is left out");
+    expect(section).not.toContain("Current content: (empty)");
+  });
+
+  test("a summary is cut between characters, never inside an emoji", () => {
+    const summary = `${"é".repeat(INJECTED_SUMMARY_CHARS - 2)}🏔️ Randonnées`;
+    const section = memorySection({ index: "", topics: [{ name: "montagne", summary }] });
+    expect(section).not.toContain("\uFFFD");
+    expect(section).toContain(`- montagne: ${Array.from(summary).slice(0, INJECTED_SUMMARY_CHARS - 1).join("")}…`);
+  });
+
+  test("lists the topic files from the files themselves, even when the index says nothing of them", () => {
+    const long = "Voyages : trains de nuit, sièges côté fenêtre, cartes de réduction SNCF, hôtels préférés à Lisbonne et Porto, numéros de réservation";
+    const section = memorySection({ index: "- 2026-10-18 Préfère les vols du matin", topics: [{ name: "sante", summary: "Santé : allergies, traitements, rendez-vous" }, { name: "voyages", summary: long }, { name: "vrac", summary: "" }] });
+    expect(section).toContain("- sante: Santé : allergies, traitements, rendez-vous");
+    expect(section).toContain(`- voyages: ${long.slice(0, INJECTED_SUMMARY_CHARS - 1)}…`);
+    expect(section).not.toContain(long);
+    expect(section).toContain("\n- vrac");
+    expect(section.indexOf("Topic files")).toBeGreaterThan(section.indexOf("Préfère les vols du matin"));
+  });
+
+  test("a new session starts with the index and the list of topic files", async () => {
+    await setup();
+    const bot = await makeBot();
+    await t.api("PUT", `/api/bots/${bot.id}/memory`, { content: "- 2026-10-18 Préfère les vols du matin\n" }, LOCAL);
+    await t.api("PUT", topic(bot, "sante"), { content: "# Santé : allergies, traitements, rendez-vous\n\nAllergie à la pénicilline\n" }, LOCAL);
+    await t.app.bots.refreshInstructions();
+    const instructions = readFileSync(join(t.profileHome, "instructions", "assistant-perso.md"), "utf8");
+    expect(instructions).toContain("- 2026-10-18 Préfère les vols du matin");
+    expect(instructions).toContain("- sante: Santé : allergies, traitements, rendez-vous");
+    expect(instructions).not.toContain("Allergie à la pénicilline");
   });
 });
 

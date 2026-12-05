@@ -6,7 +6,7 @@ import type { AgentDirectory } from "../runner/runtimes";
 import type { Store } from "../store/store";
 import type { ToolCatalog } from "./catalog";
 import { validateCommands } from "./commands";
-import { prepareWorkspace, type BrowserAccess, type MacAccess, type Workspace } from "./instructions";
+import { prepareWorkspace, type BrowserAccess, type InjectedMemory, type MacAccess, type Workspace } from "./instructions";
 import { MemoryStore } from "./memory";
 import type { LogoStore } from "./logo";
 import { languageName, t } from "../i18n/language";
@@ -117,6 +117,12 @@ export class BotService {
     return this.memory.inUse(this.slug(botId));
   }
 
+  /** The memory a session starts with. */
+  injectedMemory(botId: string): InjectedMemory {
+    const slug = this.slug(botId);
+    return { index: this.memory.read(slug).content, topics: this.memory.topics(slug) };
+  }
+
   memoryTopics(botId: string): MemoryTopic[] {
     return this.memory.topics(this.slug(botId));
   }
@@ -161,7 +167,7 @@ export class BotService {
       const config = bot.published?.config;
       if (!config) continue;
       try {
-        await prepareWorkspace(this.workspace(bot.id), config, this.readMemory(bot.id).content, languageName(this.store.userLanguages()[0]));
+        await prepareWorkspace(this.workspace(bot.id), config, this.injectedMemory(bot.id), languageName(this.store.userLanguages()[0]));
       } catch (e) {
         console.warn(`[bots] instructions of ${bot.id}: ${(e as Error)?.message ?? e}`);
       }
