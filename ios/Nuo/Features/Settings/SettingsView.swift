@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(SessionStore.self) private var session
     @Environment(PushManager.self) private var push
+    @Environment(WorkspaceRouter.self) private var workspace
     @State private var showsUnpair = false
     @State private var showsTools = MachineToolsDemo.opensScreen
     @State private var showsDictation = DictationDemo.opensSettings
@@ -257,6 +258,9 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.card)
 
+            QuietHoursSection()
+                .listRowBackground(Color.card)
+
             SecuritySettingsSection()
 
             Section {
@@ -287,6 +291,11 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showsDictation) { DictationSettingsView() }
         .navigationDestination(isPresented: $showsGoogle) { GoogleAccountsView() }
         .navigationDestination(isPresented: $showsSecrets) { SecretsView() }
+        .onChange(of: workspace.settingsSection, initial: true) { _, section in
+            guard let section else { return }
+            workspace.settingsSection = nil
+            if section == .google { showsGoogle = true }
+        }
         .task {
             await session.refreshProfile()
             await session.refreshHealth()

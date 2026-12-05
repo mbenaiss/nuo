@@ -37,6 +37,11 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   memory_read: "refused",
   memory_add: "refused",
   memory_write: "refused",
+  memory_topics: "refused",
+  memory_topic_read: "refused",
+  memory_topic_write: "refused",
+  memory_topic_delete: "refused",
+  memory_recent_conversations: "refused",
   // Google: mail and Drive are personal data, sending is sending.
   google_accounts: "refused",
   gmail_search: "refused",

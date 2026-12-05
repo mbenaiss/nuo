@@ -2,7 +2,6 @@ import type { ToolRule } from "../protocol";
 import type { RelayToolCall } from "../relay/whitelist";
 import { goalConfirmation } from "../runner/goal";
 
-export const TOOL_RULES_MAX = 100;
 const RULES: ToolRule[] = ["allow", "block"];
 const KEY = /^(?:[A-Za-z0-9_.-]{1,64}\/)?[A-Za-z0-9_-]{1,64}$/;
 
@@ -64,7 +63,6 @@ export function validateToolRules(v: unknown, errors: string[]): Record<string, 
     return undefined;
   }
   const entries = Object.entries(v as Record<string, unknown>);
-  if (entries.length > TOOL_RULES_MAX) errors.push(`toolRules holds at most ${TOOL_RULES_MAX} tools`);
   for (const [key, rule] of entries) {
     const error = toolRuleError(key, rule);
     if (error) errors.push(error);

@@ -26,6 +26,7 @@ import type { GoogleOAuth } from "../google/oauth";
 import type { MachineToolSource } from "../machine/discovery";
 import type { Layout } from "../paths";
 import type { Pusher } from "../push/apns";
+import { QuietHours, quietPusher } from "../push/quiet";
 import { recordingPusher } from "../push/recording";
 import { Hub } from "../runner/hub";
 import { DEFAULT_RUNNER_OPTIONS, Runner, type NuoEndpoint, type RunnerOptions } from "../runner/runner";
@@ -91,6 +92,8 @@ export interface StackOptions {
   wake?: WakeConfig;
 }
 
+const QUIET_RELEASE_MS = 30_000;
+
 const NO_MACHINE_TOOLS: MachineToolSource = { list: async () => [] };
 
 /** Folders the profile's agent user must never read: its own database, documents and secrets are reached through the gateway. */
@@ -137,6 +140,8 @@ export class ProfileStack {
   readonly lookups: PolicyLookups;
   readonly host?: AgentHost;
   readonly pusher: Pusher;
+  readonly quiet: QuietHours;
+  private quietTimer?: ReturnType<typeof setInterval>;
   profile: Profile;
 
   constructor(readonly layout: Layout, private o: StackOptions) {
@@ -146,7 +151,8 @@ export class ProfileStack {
     this.host = o.host;
     prepareTree(layout, this.owner);
     this.store = new Store(openDb(layout.data), forcedLanguages(this.id));
-    this.pusher = recordingPusher(o.pusher, this.store, this.hub);
+    this.quiet = new QuietHours(this.store, o.pusher, o.scheduler?.now);
+    this.pusher = recordingPusher(quietPusher(o.pusher, this.quiet), this.store, this.hub);
     this.latency = new LatencyRecorder(this.store);
     this.latency.attach(this.hub);
     this.catalog = new ToolCatalog(join(layout.config, "tools.json"));
@@ -253,7 +259,12 @@ export class ProfileStack {
       ...o.scheduler,
       ...(this.owner ? {} : { commandsAllowed: o.commandsAllowed ?? (() => false), commandSpawner: o.commandSpawner, commandHome: o.host?.home }),
     });
-    this.bots.onPublished = (botId) => this.scheduler.syncProactive(botId);
+    const syncMemoryReview = (botId: string) => this.scheduler.syncMemoryReview(botId, this.bots.memoryInUse(botId));
+    this.bots.onPublished = (botId) => {
+      this.scheduler.syncProactive(botId);
+      syncMemoryReview(botId);
+    };
+    this.bots.onMemoryChanged = syncMemoryReview;
     this.data = createDataServices(layout, this.pusher, () => this.store.devices(), this.owner ? o.data : { ...o.data, starterDashboards: false, ownerCollections: false });
     this.calendar = createCalendarServices(
       this.data.db,
@@ -271,6 +282,10 @@ export class ProfileStack {
         authKey: o.authKey,
         profileId: this.id,
         audit: (type, ok, info) => this.auth.event(type, ok, info),
+        revoked: (email) => {
+          const lang = this.store.uiLanguage();
+          this.alert(t("google.revokedTitle", {}, lang), t("google.revokedBody", { email }, lang));
+        },
         sharedElsewhere: (email) => g.sharedElsewhere?.(email, this.id) ?? false,
       });
     }
@@ -319,6 +334,10 @@ export class ProfileStack {
     const resumed = this.runner.resumeInterrupted();
     if (resumed.length) console.log(`[runner] ${this.id}: resuming ${resumed.length} interrupted turn(s)`);
     if (this.browser && !this.owner) writeAgentGatewayEnv(this.layout.home, { url: endpoint.url, token: this.localToken });
+    for (const { id } of this.store.botSlugs()) this.scheduler.syncMemoryReview(id, this.bots.memoryInUse(id));
+    void this.quiet.release();
+    this.quietTimer = setInterval(() => void this.quiet.release(), QUIET_RELEASE_MS);
+    this.quietTimer.unref?.();
     this.scheduler.start();
     this.data.start();
     this.scan.start();
@@ -333,6 +352,7 @@ export class ProfileStack {
 
   async stop() {
     this.runner.noteInterrupted();
+    clearInterval(this.quietTimer);
     this.browser?.close();
     this.terminals?.close();
     this.companions?.close();

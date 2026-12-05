@@ -357,6 +357,7 @@ describe("Google tools for the profile's bots", () => {
 
   test("with several accounts the tool asks which one; a revoked grant marks the account to reconnect", async () => {
     const { t, g } = await start();
+    await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "development" });
     await connect(t, g, "perso@example.com");
     await connect(t, g, "asso@example.com", ["gmail"]);
     expect((await local(t, "gmail_search", { query: "x" })).data.error).toContain("set account to one of");
@@ -368,6 +369,12 @@ describe("Google tools for the profile's bots", () => {
     const dead = await local(t, "gmail_search", { query: "x", account: "asso@example.com" });
     expect(dead.status).toBe(409);
     expect(dead.data.error).toContain("must be connected again");
+    expect(dead.data.error).toContain("[Settings › Google accounts](nuo://settings/google)");
+    const alerts = () => t.pusher.sent.filter((s) => s.payload.category === "nuo.security");
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]!.payload).toMatchObject({ title: "Google account disconnected", body: expect.stringContaining("asso@example.com"), destination: { kind: "settings" } });
+    expect((await local(t, "gmail_search", { query: "x", account: "asso@example.com" })).status).toBe(409);
+    expect(alerts()).toHaveLength(1);
     const asso = (await t.api("GET", "/api/google/accounts")).data.accounts.find((a: any) => a.email === "asso@example.com");
     expect(asso).toMatchObject({ status: "error", lastError: "Access revoked or expired: connect this account again." });
     const inFrench = await fetch(`${t.base}/api/google/accounts`, { headers: { authorization: `Bearer ${t.token}`, "accept-language": "fr-FR" } }).then((r) => r.json() as any);

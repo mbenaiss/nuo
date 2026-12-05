@@ -6,6 +6,7 @@ struct DocFilePane: View {
     var inWindow = false
     @Environment(SessionStore.self) private var session
     @Environment(MacNavigator.self) private var navigator: MacNavigator?
+    @Environment(WorkspaceRouter.self) private var workspace
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mediaLoader) private var loader
@@ -21,6 +22,7 @@ struct DocFilePane: View {
             .navigationTitle(displayName)
             .navigationSubtitle(["Docs", DocNames.folder(of: path)].compactMap { $0 }.joined(separator: " › "))
             .toolbar { toolbar }
+            .environment(\.openURL, OpenURLAction { url in handle(url) })
             .alert("Rename", isPresented: $renaming) {
                 TextField("Name", text: $renameText)
                 Button("Rename") { Task { await rename() } }
@@ -35,6 +37,17 @@ struct DocFilePane: View {
             .alert("Couldn't complete the action", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(failure ?? "") }
+    }
+
+    private func handle(_ url: URL) -> OpenURLAction.Result {
+        if AppIdentity.isAppScheme(url.scheme) {
+            return workspace.open(url: url) ? .handled : .systemAction
+        }
+        if let target = DocLink.target(url, from: (path as NSString).deletingLastPathComponent) {
+            if let navigator, !inWindow { navigator.doc = target } else { openWindow(id: MacWindow.doc, value: target) }
+            return .handled
+        }
+        return .systemAction
     }
 
     @ToolbarContentBuilder

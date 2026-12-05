@@ -30,6 +30,8 @@ export interface GoogleAccountsOptions {
   authKey?: Buffer;
   profileId: string;
   audit?: GoogleAudit;
+  /** Called once when an account turns from ok to error, so the user hears about it without opening Settings. */
+  revoked?: (email: string) => void;
   /** Another profile holds a token for this email too: revoking would end its grant as well. */
   sharedElsewhere?: (email: string) => boolean;
 }
@@ -196,9 +198,12 @@ export class GoogleAccounts {
     } catch (e) {
       if (e instanceof GoogleAuthError && e.invalidGrant) {
         const msg = ACCESS_REVOKED[0]!;
-        if (r.status !== "error") this.audit("google_error", false, { detail: `${r.email}: invalid_grant` });
+        if (r.status !== "error") {
+          this.audit("google_error", false, { detail: `${r.email}: invalid_grant` });
+          this.o.revoked?.(r.email);
+        }
         this.db.query("UPDATE google_accounts SET status = 'error', last_error = ?, updated_at = ? WHERE email = ?").run(msg, this.iso(), r.email);
-        throw new HttpError(409, `The account ${r.email} must be connected again by the user (Settings › Google Accounts): ${msg}`);
+        throw new HttpError(409, `The account ${r.email} must be connected again by the user: ${msg} The user was notified; give them the link [Settings › Google accounts](nuo://settings/google) to reconnect it, and do not retry.`);
       }
       throw new HttpError(502, (e as Error)?.message ?? String(e));
     }

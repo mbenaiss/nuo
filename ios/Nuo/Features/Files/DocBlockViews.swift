@@ -201,9 +201,13 @@ struct DocBinaryPage: View {
 #if os(macOS)
 struct PDFPreview: NSViewRepresentable {
     let document: PDFDocument
+    @Environment(\.openURL) private var openURL
+
+    func makeCoordinator() -> PDFLinkForwarder { PDFLinkForwarder() }
 
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
+        view.delegate = context.coordinator
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.document = document
@@ -211,15 +215,20 @@ struct PDFPreview: NSViewRepresentable {
     }
 
     func updateNSView(_ view: PDFView, context: Context) {
+        context.coordinator.open = { openURL($0) }
         if view.document !== document { view.document = document }
     }
 }
 #else
 struct PDFPreview: UIViewRepresentable {
     let document: PDFDocument
+    @Environment(\.openURL) private var openURL
+
+    func makeCoordinator() -> PDFLinkForwarder { PDFLinkForwarder() }
 
     func makeUIView(context: Context) -> PDFView {
         let view = PDFView()
+        view.delegate = context.coordinator
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.backgroundColor = .secondarySystemBackground
@@ -228,6 +237,7 @@ struct PDFPreview: UIViewRepresentable {
     }
 
     func updateUIView(_ view: PDFView, context: Context) {
+        context.coordinator.open = { openURL($0) }
         if view.document !== document { view.document = document }
     }
 }

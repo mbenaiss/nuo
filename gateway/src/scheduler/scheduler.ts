@@ -6,6 +6,7 @@ import { t } from "../i18n/language";
 import { newId, preview, type Store } from "../store/store";
 import { DEFAULT_COMMAND_TIMEOUT_SEC, MAX_COMMAND_TIMEOUT_SEC, runCommand, type CommandResult, type CommandSpawner, type RunningCommand } from "./command";
 import { CronError, isValidTimeZone, nextRun, parseCron } from "./cron";
+import { isMemoryReviewTask, syncMemoryReviewTask } from "./memory-review";
 import { isNothingToPropose, isProactiveTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
 
 export const DEFAULT_TIMEZONE = "Europe/Paris";
@@ -125,7 +126,10 @@ function normalizeAction(raw: unknown, errors: string[]): TaskAction | undefined
     return undefined;
   }
   const a = raw as Record<string, unknown>;
-  if (a.type === "prompt") return { type: "prompt" };
+  if (a.type === "prompt") {
+    if (a.watch !== undefined && typeof a.watch !== "boolean") errors.push("action.watch must be a boolean");
+    return a.watch === true ? { type: "prompt", watch: true } : { type: "prompt" };
+  }
   if (a.type !== "command") {
     errors.push('action.type must be "prompt" or "command"');
     return undefined;
@@ -394,6 +398,13 @@ export class Scheduler {
     this.arm();
   }
 
+  /** Creates or removes the bot's weekly memory review task; `memoryInUse` gates only its creation. */
+  syncMemoryReview(botId: string, memoryInUse: boolean) {
+    syncMemoryReviewTask(this.store, botId, this.now(), memoryInUse);
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    this.arm();
+  }
+
   runs(id: string): TaskRun[] {
     this.get(id);
     return this.store.taskRuns(id);
@@ -464,7 +475,7 @@ export class Scheduler {
         task.schedule.kind === "once" ? { enabled: false, nextRunAt: null } : { nextRunAt: computeNextRun(task.schedule, now) ?? null },
       );
     }
-    if (task.action.type === "command") return this.launchCommand(task, task.action, startedAt);
+    if (task.action.type === "command") return this.launchCommand(task, task.action, startedAt, scheduled);
 
     const bot = this.store.bot(task.botId);
     const config = botConfig(bot);
@@ -483,11 +494,11 @@ export class Scheduler {
     const run: TaskRun = { id: newId(), taskId: task.id, conversationId, startedAt, status: "running" };
     this.store.addTaskRun(run);
     this.store.updateTask(task.id, { lastRunAt: startedAt, lastStatus: "running" });
-    this.track(task.id, this.execute(task, config, run));
+    this.track(task.id, this.execute(task, config, run, scheduled));
     return run;
   }
 
-  private launchCommand(task: ScheduledTask, action: CommandAction, startedAt: string): TaskRun {
+  private launchCommand(task: ScheduledTask, action: CommandAction, startedAt: string, scheduled: boolean): TaskRun {
     const run: TaskRun = { id: newId(), taskId: task.id, conversationId: "", startedAt, status: "running" };
     this.store.addTaskRun(run);
     this.store.updateTask(task.id, { lastRunAt: startedAt, lastStatus: "running" });
@@ -497,7 +508,7 @@ export class Scheduler {
     this.commands.set(task.id, cmd);
     this.track(
       task.id,
-      cmd.done.then((r) => this.finishCommand(task.id, run, r)),
+      cmd.done.then((r) => this.finishCommand(task.id, run, r, scheduled)),
     );
     return run;
   }
@@ -518,7 +529,7 @@ export class Scheduler {
     this.running.set(taskId, p);
   }
 
-  private async finishCommand(taskId: string, run: TaskRun, r: CommandResult) {
+  private async finishCommand(taskId: string, run: TaskRun, r: CommandResult, scheduled: boolean) {
     const status: TaskRun["status"] = r.ok ? "ok" : "error";
     const last = lastLines(r.output, 1);
     this.store.finishTaskRun(run.id, {
@@ -557,15 +568,16 @@ export class Scheduler {
       this.store
         .devices()
         .filter((d) => d.apnsToken)
-        .map((d) => this.pusher.send(d, { title: push.title, body, botId: current.botId, taskId: current.id, runId: run.id, destination: { kind: "task", id: current.id, botId: current.botId, runId: run.id } })),
+        .map((d) => this.pusher.send(d, { title: push.title, body, botId: current.botId, taskId: current.id, runId: run.id, ...(scheduled ? { defer: "task" as const } : {}), destination: { kind: "task", id: current.id, botId: current.botId, runId: run.id } })),
     );
   }
 
-  private async execute(task: ScheduledTask, config: BotConfig, run: TaskRun) {
+  private async execute(task: ScheduledTask, config: BotConfig, run: TaskRun, scheduled: boolean) {
     let status: TaskRun["status"] = "error";
     let text = "";
     let error: string | undefined;
     let quiet = false;
+    let watching = false;
     const lang = this.store.uiLanguage();
     try {
       const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: task.prompt }, { scheduled: true, task: { id: task.id, title: task.title } });
@@ -574,7 +586,8 @@ export class Scheduler {
       if (outcome.stopReason === "end_turn") status = "ok";
       else if (this.stopped) error = t("schedule.stoppedByRestart", {}, lang);
       else error = outcome.stopReason === "cancelled" ? t("schedule.cancelled", {}, lang) : outcome.error || text || t("runner.unknownError", {}, lang);
-      quiet = status === "ok" && isProactiveTask(task) && isNothingToPropose(text);
+      watching = task.action.type === "prompt" && task.action.watch === true;
+      quiet = status === "ok" && task.action.type === "prompt" && isNothingToPropose(text);
       // The agent session keeps the turn; only the transcript the user reads loses it.
       if (quiet) {
         this.store.deleteMessages(run.conversationId, [messageId, ...(outcome.messageId ? [outcome.messageId] : [])]);
@@ -584,11 +597,13 @@ export class Scheduler {
       error = (e as Error)?.message ?? String(e);
     }
     const endedAt = new Date(this.now()).toISOString();
-    const shown = quiet ? t("schedule.nothingToPropose", {}, lang) : preview(text, PREVIEW_MAX) || undefined;
+    const shown = quiet ? t(isProactiveTask(task) && !isMemoryReviewTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;
     this.store.finishTaskRun(run.id, { status, endedAt, preview: shown, error });
     const current = this.store.task(task.id);
     if (!current) return;
     this.store.updateTask(task.id, { lastStatus: status });
+    // A watch ends with its first real answer; an error or a silent run keeps watching.
+    if (watching && status === "ok" && !quiet) this.store.updateTask(task.id, { enabled: false, nextRunAt: null });
     // The runner resumes the turn once the gateway is back: an error push would announce a failure that is not one.
     if (!current.notify || quiet || (this.stopped && status !== "ok")) return;
     const body = status === "ok" ? (shown ?? t("push.done", {}, lang)) : t("push.error", { error: preview(error ?? "", PREVIEW_MAX) || t("push.failed", {}, lang) }, lang);
@@ -604,6 +619,7 @@ export class Scheduler {
             botId: current.botId,
             conversationId: run.conversationId,
             taskId: current.id,
+            ...(scheduled ? { defer: "task" as const } : {}),
             destination: { kind: "conversation", id: run.conversationId, botId: current.botId },
           }),
         ),

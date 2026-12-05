@@ -15,6 +15,7 @@ struct BotMemoryView: View {
     @State private var showsAdd = false
     @State private var newFact = ""
     @State private var showsRaw = false
+    @State private var openTopic: MemoryTopic?
     @State private var confirmsClear = false
     @State private var actionError: String?
     @State private var appliedDemo = false
@@ -44,7 +45,7 @@ struct BotMemoryView: View {
             }
             if store.isLoading {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
-            } else if document.facts.isEmpty && document.otherLines.isEmpty {
+            } else if document.facts.isEmpty && document.otherLines.isEmpty && store.topics.isEmpty {
                 emptyState.listRowBackground(Color.clear)
             } else {
                 Section {
@@ -91,6 +92,29 @@ struct BotMemoryView: View {
                     .listRowBackground(Color.card)
                 }
             }
+            if !store.topics.isEmpty {
+                Section {
+                    ForEach(store.topics) { topic in
+                        Button { openTopic = topic } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(topic.title).font(.body).foregroundStyle(Color.ink)
+                                if !topic.summary.isEmpty {
+                                    Text(topic.summary).font(.caption).foregroundStyle(Color.text3).lineLimit(2)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 2)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    SectionHeader(title: "Topics")
+                } footer: {
+                    Text("Details the bot keeps in separate files and opens when a conversation needs them.").font(.caption).foregroundStyle(Color.text3)
+                }
+                .listRowBackground(Color.card)
+            }
             if let actionError {
                 Text(actionError).font(.footnote).foregroundStyle(Color.bad).listRowBackground(Color.clear)
             }
@@ -133,6 +157,9 @@ struct BotMemoryView: View {
         }
         .sheet(isPresented: $showsRaw) {
             RawMemoryEditor(store: store)
+        }
+        .sheet(item: $openTopic) { topic in
+            MemoryTopicSheet(store: store, topic: topic)
         }
         .confirmationDialog("Erase all memory of \(bot?.config?.name ?? String(localized: "this bot"))?", isPresented: $confirmsClear, titleVisibility: .visible) {
             Button("Erase all", role: .destructive) {
@@ -347,6 +374,52 @@ private struct RawMemoryEditor: View {
         } catch {
             Haptics.error()
             self.error = error.localizedDescription
+        }
+    }
+}
+
+/// One topic file, read only: the bot writes and tidies them itself.
+private struct MemoryTopicSheet: View {
+    let store: MemoryStore
+    let topic: MemoryTopic
+    @Environment(\.dismiss) private var dismiss
+    @State private var content: String?
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Group {
+                    if let content {
+                        Text(content)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(Color.ink)
+                            .textSelection(.enabled)
+                    } else if let error {
+                        Text(error).font(.footnote).foregroundStyle(Color.bad)
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+            .background(Color.canvas)
+            .navigationTitle(topic.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.tint(Color.ink)
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+        .task {
+            do {
+                content = try await store.topic(topic.name).content
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 }

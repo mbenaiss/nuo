@@ -589,4 +589,26 @@ extension DemoSeed {
             ]), updatedAt: now.addingTimeInterval(-5 * 3600)),
         ]
     }
+
+    /// Topic files a bot keeps beside its memory, read when a conversation needs the details.
+    static func memoryTopics(now: Date = Date()) -> [String: [MemoryTopicFile]] {
+        [
+            "cobot": [
+                MemoryTopicFile(name: "lumen-studio", content: String(localized: "demo.memory.topic.lumen", defaultValue: """
+                Lumen Studio: Alex's design and app studio, run on evenings and weekends.
+
+                - Current client: Maison Verdier, a bakery app to order ahead, delivery planned for March.
+                - Invoices go out on the 1st of the month from the Drive folder « Lumen / Invoices ».
+                - Rate: 650 € a day, payment within 30 days.
+                """), updatedAt: now.addingTimeInterval(-3 * 86400)),
+                MemoryTopicFile(name: "sam", content: String(localized: "demo.memory.topic.sam", defaultValue: """
+                Sam, Alex's brother, lives in Bordeaux.
+
+                - Birthday on June 9: he likes vinyl records and trail running gear.
+                - Calls on Sunday evenings, around 8 pm.
+                - Kids: Léa (7) and Hugo (4).
+                """), updatedAt: now.addingTimeInterval(-12 * 86400)),
+            ],
+        ]
+    }
 }

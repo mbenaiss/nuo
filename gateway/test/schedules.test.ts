@@ -339,6 +339,62 @@ describe("scheduler", () => {
   });
 });
 
+describe("watch tasks", () => {
+  const watch = (botId: string, prompt: string, over: Record<string, unknown> = {}) =>
+    t.api("POST", "/api/schedules", { botId, title: "Sony WH-1000XM6 at Fnac", prompt, schedule: cron("0 */2 * * *"), action: { type: "prompt", watch: true }, ...over });
+
+  test("a silent run sends no push and leaves nothing in the conversation, the watch goes on", async () => {
+    const { bot } = await setup();
+    await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "development" });
+    const task = (await watch(bot.id, "repeat: NOTHING")).data;
+    expect(task.action).toEqual({ type: "prompt", watch: true });
+
+    await advance("2026-10-17T12:00:05Z");
+    const [run] = (await t.api("GET", `/api/schedules/${task.id}/runs`)).data;
+    expect(run).toMatchObject({ status: "ok", preview: "Nothing new" });
+    expect(t.pusher.sent).toEqual([]);
+    expect((await t.api("GET", `/api/conversations/${run.conversationId}/messages`)).data).toEqual([]);
+    expect(t.app.store.task(task.id)).toMatchObject({ enabled: true, nextRunAt: "2026-10-17T14:00:00.000Z" });
+  });
+
+  test("a met condition pushes once and disables the task", async () => {
+    const { bot } = await setup();
+    await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "development" });
+    const task = (await watch(bot.id, "repeat: NOTHING")).data;
+    await advance("2026-10-17T12:00:05Z");
+    await t.api("PATCH", `/api/schedules/${task.id}`, { prompt: "repeat: Sony WH-1000XM6 is back in stock at Fnac for 299 euros: https://www.fnac.com/sony-wh-1000xm6" });
+    await advance("2026-10-17T14:00:05Z");
+
+    expect(t.pusher.sent).toHaveLength(1);
+    expect(t.pusher.sent[0]!.payload.body).toContain("299 euros");
+    expect(t.app.store.task(task.id)).toMatchObject({ enabled: false, lastStatus: "ok" });
+    expect(t.app.store.task(task.id)!.nextRunAt).toBeUndefined();
+
+    await advance("2026-10-17T16:00:05Z");
+    expect(t.app.store.taskRuns(task.id)).toHaveLength(2);
+    expect(t.pusher.sent).toHaveLength(1);
+  });
+
+  test("a task without the option is silent when it answers NOTHING, and keeps running", async () => {
+    const { bot } = await setup();
+    await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "development" });
+    const task = (await t.api("POST", "/api/schedules", { botId: bot.id, title: "Cobot checks", prompt: "repeat: NOTHING", schedule: cron("0 */2 * * *") })).data;
+    expect(task.action).toEqual({ type: "prompt" });
+    await advance("2026-10-17T12:00:05Z");
+    await advance("2026-10-17T14:00:05Z");
+    expect(t.pusher.sent).toHaveLength(0);
+    expect(t.app.store.taskRuns(task.id).map((r) => r.preview)).toEqual(["Nothing new", "Nothing new"]);
+    expect(t.app.store.task(task.id)).toMatchObject({ enabled: true, nextRunAt: "2026-10-17T16:00:00.000Z" });
+  });
+
+  test("watch must be a boolean", async () => {
+    const { bot } = await setup();
+    const bad = await watch(bot.id, "Check the page", { action: { type: "prompt", watch: "yes" } });
+    expect(bad.status).toBe(400);
+    expect(bad.data.error).toContain("action.watch must be a boolean");
+  });
+});
+
 describe("command tasks", () => {
   const command = (cmd: string, over: Record<string, unknown> = {}) => ({ type: "command", command: cmd, ...over });
   const create = (title: string, action: Record<string, unknown>, extra: Record<string, unknown> = {}, token?: string) =>
@@ -505,7 +561,7 @@ describe("nuo MCP server", () => {
         return { text: r.content.map((c) => c.text).join("\n"), isError: !!r.isError };
       };
       const { tools } = await client.listTools();
-      expect(tools.map((x) => x.name)).toEqual(["schedule_create", "notify_user", "schedule_list", "schedule_update", "schedule_delete", "memory_read", "memory_add", "memory_write", ...GOOGLE_TOOLS.map((x) => x.name), ...DEVICE_TOOLS.map((x) => x.name), ...SCAN_TOOLS.map((x) => x.name), ...WALLET_TOOLS.map((x) => x.name)]);
+      expect(tools.map((x) => x.name)).toEqual(["schedule_create", "notify_user", "schedule_list", "schedule_update", "schedule_delete", "memory_read", "memory_add", "memory_write", "memory_topics", "memory_topic_read", "memory_topic_write", "memory_topic_delete", "memory_recent_conversations", ...GOOGLE_TOOLS.map((x) => x.name), ...DEVICE_TOOLS.map((x) => x.name), ...SCAN_TOOLS.map((x) => x.name), ...WALLET_TOOLS.map((x) => x.name)]);
       const google = await call("gmail_search", { query: "is:unread" });
       expect(google).toEqual({ text: expect.stringContaining("Settings › Google Accounts"), isError: true });
       expect(tools[0]!.description).toContain("Now:");

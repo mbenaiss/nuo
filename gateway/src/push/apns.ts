@@ -18,6 +18,9 @@ export type PushDestination =
   | { kind: "link"; url: string }
   | { kind: "home" };
 
+/** What a held push counts as in the morning digest. */
+export type DigestKind = "task" | "mail" | "approval" | "parcel" | "other";
+
 export interface PushPayload {
   title: string;
   body: string;
@@ -34,6 +37,8 @@ export interface PushPayload {
   url?: string;
   /** Notification category of the app; defaults to nuo.answer with a conversation, nuo.alert (no reply) without. */
   category?: string;
+  /** Background work the user did not just ask for: held during the quiet hours, then summed up in one digest. Never reaches APNs. */
+  defer?: DigestKind;
 }
 
 /** Remote update of a Live Activity; `contentState` must decode as the app's `ContentState`. */

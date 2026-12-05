@@ -295,6 +295,11 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/bots/:id/memory` | | `BotMemory` `{content, updatedAt?}` (`content` is `""` when empty) |
 | `PUT /api/bots/:id/memory` | `{content}` | `BotMemory` — replaces the whole memory (64 KB max) |
 | `POST /api/bots/:id/memory` | `{fact}` | `BotMemory` — appends `- YYYY-MM-DD <fact>` (one line, 500 chars max) |
+| `GET /api/bots/:id/memory/topics` | | `{topics: MemoryTopic[]}` `{name, bytes, updatedAt, summary}` (`summary` is the file's first line), sorted by name |
+| `GET /api/bots/:id/memory/topics/:name` | | `MemoryTopicFile` `{name, content, updatedAt}`; `404` if absent |
+| `PUT /api/bots/:id/memory/topics/:name` | `{content}` | `MemoryTopicFile`: creates or replaces a topic file (32 KB max, non-empty, at most 40 files per bot, else `400`) |
+| `DELETE /api/bots/:id/memory/topics/:name` | | `204`; `404` if absent |
+| `GET /api/bots/:id/memory/recent?days=` | | `{conversations: [{id, title, updatedAt, messages: [{role, text, createdAt}]}]}`: the bot's own conversations of the last `days` (14 by default, 90 max), newest first, clipped (15 conversations, 24 messages each, 700 chars a message, 30 K characters in all), background task conversations left out. Local token only, and only from a session of that same bot (`403` otherwise) |
 | `GET /api/conversations?botId=&archived=` | | `Conversation[]` newest first, the archived ones left out, or alone with `archived=1` (see Threads); `activeTurn` is set on those with a running turn (`partialText` = the last 200 characters) |
 | `GET /api/conversations/search?q=&botId=&projectId=&limit=` | | `ConversationSearchHit[]` across every bot (or `botId`, or one project: the paired app only): titles holding every word first, newest first, then messages matching every word as a prefix (case and accents ignored), best first, with `snippet`; background task conversations left out |
 | `GET /api/conversations/:id` | | `Conversation` with `activeTurn` (whole `partialText`) and `turn: TurnSnapshot` while a turn runs |
@@ -363,6 +368,21 @@ Every APNs alert carries a `destination` object, the screen the app opens on tap
 
 The flat `botId`, `conversationId`, `taskId`, `reminderId`, `bookingId` and `url` keys stay next to it for inline
 replies and older app versions. An app that does not know a `kind` falls back to those keys, then to the app's home.
+
+#### Quiet hours
+
+`GET /api/quiet-hours` returns `{enabled, start, end, timezone, held}` and `PUT /api/quiet-hours` changes any of
+`enabled` (default `false`), `start` / `end` (`"HH:mm"`, default `22:00` and `07:30`, they may cross midnight, they must
+differ) and `timezone` (IANA name, default `Europe/Paris`; the apps send their own); `held` is the number of pushes
+waiting. While the hours are on, the pushes of background work are not sent: scheduled task results (a manual run is
+not background), webhook and mail wakes, parcel updates and `POST /api/notify`. They are kept in the profile's `meta`
+(they survive a restart) and, once the hours end or are switched off, each device gets one digest push titled "While
+you slept" whose body counts what was held ("1 approval waiting, 1 email, 3 tasks", in the user's language). Its
+destination is the held item when there is one, the first held approval otherwise, else `home`. Conversations, task runs and the
+alert history keep everything as usual: only the push waits. Never held: security alerts (category `nuo.security`),
+answers to what the user is doing, reminders, Live Activity updates and silent background pushes. The gateway marks a
+push as deferrable with the internal `defer` hint (`task`, `mail`, `approval`, `parcel`, `other`) of `PushPayload`; it
+never reaches APNs.
 
 ### Google accounts
 
@@ -542,6 +562,7 @@ Server → client (every event carries `conversationId` except `notification` an
 {"type": "message.end", "messageId": "m1", "durationMs": 8000, "steps": 2, "stopReason": "end_turn" | "cancelled" | "error", "agent": "codex", "model": "gpt-5.6-sol"}   // agent/model: turns an agent answered
 {"type": "permission.request", "requestId": "p1", "title": "Run rm -rf build?", "options": [{"id": "allow_once", "name": "Allow", "kind": "allow_once"}]}
 {"type": "permission.request", "requestId": "p2", "title": "mcp__nuo__gmail_search", "options": [...], "tool": "nuo/gmail_search", "rules": ["allow", "block"]}   // tool/rules: what the card may remember, see Tool rules
+{"type": "permission.request", "requestId": "p3", "title": "mcp__nuo__gmail_send", "options": [...], "tool": "nuo/gmail_send", "rules": ["block"], "deferred": true, "askedAt": "2026-12-05T02:12:00.000Z"}   // nobody answered in time, see Deferred permission requests
 {"type": "error", "message": "…"}
 {"type": "context", "context": {"usedTokens": 84000, "maxTokens": 200000, "compactions": 0, "updatedAt": "…"}}
 {"type": "notice", "kind": "compacted", "text": "Conversation compacted", "beforeTokens": 120000, "afterTokens": 8000}
@@ -568,7 +589,8 @@ conversation runs waits for it and gets its own `message.start` when it begins. 
 | `waiting_permission` | a `permission.request` waits for an answer | `permission.request` |
 
 `turn.phase` is only sent for changes the other events do not imply: `queued → thinking` once the agent has the
-prompt, and back to `thinking`/`working` when a permission request is answered or expires.
+prompt, and back to `thinking`/`working` when a permission request is answered or its wait ends (see Deferred
+permission requests).
 
 Right after authentication (header token or `{type: "auth"}`), and on `turns.sync`, the gateway sends
 `turns.snapshot` with every running turn:
@@ -581,7 +603,37 @@ Right after authentication (header token or `{type: "auth"}`), and on `turns.syn
 It holds exactly what the events of that turn carried so far, and the socket is subscribed in the same tick, so a
 client that applies the snapshot then the following events rebuilds the message without losing a delta. A turn the
 client was showing that is missing from the snapshot ended while it was away: refetch the messages. `watch`
-sockets get it too; `share` and `widgets` tokens cannot open a socket.
+sockets get it too; `share` and `widgets` tokens cannot open a socket. An app socket then gets every deferred
+permission request of a conversation without a running turn (see below).
+
+### Deferred permission requests
+
+A `permission.request` waits 3 hours for an answer (5 minutes in a relay session, where the user holds the watch;
+both are runner options, `permissionTimeoutMs` and `relayPermissionTimeoutMs`). A card raised by background work (a scheduled task,
+a mail or a webhook) is also pushed to every device, « <bot> is waiting for your confirmation », opening the
+conversation; that push is an `approval` for the quiet hours, so it waits for the morning digest. When nobody answers in time, the
+call is refused to the agent so its turn ends, but the card stays answerable for 7 days (`deferredPermissionTtlMs`),
+kept on disk so a restart of the gateway keeps it; a relay card is not kept. Such a card is a `permission.request`
+with `deferred: true` and `askedAt` (when it was first asked), and only once options (`allow_once`,
+`reject_once`): the agent's own « always » lasted the session whose call was refused. It belongs to no turn, so it
+never sets `waiting_permission`. The gateway sends it to the app sockets (not the watch, not the extensions) after
+the `message.end` of each turn of its conversation, and after `turns.snapshot` on authentication and `turns.sync`
+for conversations with no running turn. `GET /api/conversations/:id` lists them in `deferredPermissions` (oldest
+first; absent when there is none), the same objects without `type` and `conversationId`. An app that does not know
+the field shows it as an ordinary card, outside any turn.
+
+It is answered like any card, `{type: "permission", requestId, optionId, rule?}`, from the app only (an extension
+socket gets an error). A refusal closes it and nothing else runs. An approval (or `rule: "allow"`, kept on the bot
+under the same restrictions as on a live card: never for an untrusted turn's card nor for a tool that sends, invites
+or deletes) closes it, writes a `resumed` notice (« Reprise après ton accord : … ») and starts a new turn in that
+conversation, without a user message: the agent is told what it asked, when, that the call was refused for lack of
+an answer, and the decision. It makes the call again itself; that same call (same tool, same input) goes through
+once without a new card during that turn, any other asks as usual. The turn is untrusted when the card came from
+untrusted work (a mail, a webhook). A card answered twice, or past its 7 days, gets `unknown or expired`.
+
+No push is sent when a card is deferred. A turn waiting for an answer is not counted among the busy sessions that
+hold scheduled tasks back (`NUO_MAX_SESSIONS`); a scheduled run waiting on a card still counts among the scheduler's
+own runs at the same time.
 
 ### Threads
 
@@ -885,7 +937,7 @@ It changes only through
 
 `BotConfig.toolRules` keeps what the user decided for good about a tool, for that bot: `{"nuo/gmail_search":
 "allow", "Bash": "block"}`. The key is `server/name` for an MCP tool and the bare name of a built-in one, as the agent
-names it (Claude's `_meta.claudeCode.toolName`, or a title that is exactly `mcp__server__name`); at most 100 rules.
+names it (Claude's `_meta.claudeCode.toolName`, or a title that is exactly `mcp__server__name`).
 
 - `block`: the call is refused before anyone is asked, whatever the policy (`auto` and goal turns included).
 - `allow`: the call is allowed once without a card, under `ask` only. A `readonly` bot stays read-only; `auto` asks
@@ -925,7 +977,10 @@ of `GET /api/conversations` until a later run has something.
 ### Command tasks
 
 `ScheduledTask.action` says what a run does. `{type: "prompt"}` (the default, and what tasks stored before
-this field read as) is the behaviour above. `{type: "command", command, cwd?, envFile?, env?, timeoutSec?,
+this field read as) is the behaviour above. Any prompt task whose run answers exactly `NOTHING` (trimmed; `RIEN` still accepted) is a silent run: no push, no turn in
+the conversation, and the run's `preview` is "Nothing new" (bots are taught to end the prompt of a recurring check with that
+instruction). `{type: "prompt", watch: true}` is a watch (a stock or a price): same silent run, and the first other answer is pushed
+as usual and disables the task (`enabled: false`, `nextRunAt: null`); an error keeps it watching. `{type: "command", command, cwd?, envFile?, env?, timeoutSec?,
 notifyOn?}` runs `/bin/bash -c <command>` on the gateway machine as the gateway user, without any agent and
 without a conversation (`prompt` is `""`, runs have `conversationId: ""`):
 
@@ -986,7 +1041,10 @@ Extension, machine, relay and local tokens reach none of these routes.
 Body: JSON (`application/json`, `*+json`), text (`text/*` or no type) or a form (`application/x-www-form-urlencoded`),
 64 KB at most (`413`); anything else is `415`, invalid JSON `400`. JSON is pretty-printed, a form becomes
 `key: value` lines. An event header (`X-GitHub-Event`, `Linear-Event`, `X-Gitlab-Event`, `X-Event-Type`) is passed on.
-Answers `202 {accepted: true}`, `404` for an unknown or revoked token, `429` past the limits.
+Answers `202 {accepted: true}`, `200 {duplicate: true}` for a delivery this hook already took (the sender's id in
+`X-GitHub-Delivery`, `X-Gitlab-Event-UUID`, `Linear-Delivery`, `X-Shopify-Webhook-Id`, `webhook-id` or `svix-id`, kept 30
+days; a call refused for its rate or that failed is not kept, so the sender can retry it), `404` for an unknown or
+revoked token, `429` past the limits.
 
 The turn runs in the hook's conversation (« Webhook <name> », created on the first call, again if the user deleted it),
 with `untrusted: true` and never as a goal: `@` mentions and a leading `/` are neutralised, and the bot's `allow` rules
@@ -1122,12 +1180,35 @@ does what the app does, through the running gateway, for a bot that is asked in 
 the bot is renamed: it names the bot's folders on the gateway machine (`bots/<slug>/`, `instructions/<slug>.md`,
 `memory/<slug>/`, see `docs/layout.md`). Older gateways do not send it, so the app treats it as optional.
 
-Each bot has a persistent memory, `memory/<slug>/MEMORY.md`, shared by all its conversations and independent of
-the agent. Bots manage it through the `nuo` MCP server with `memory_read`, `memory_add` (`{fact}`, appends one
-dated line) and `memory_write` (`{content}`, replaces everything, for cleanup); the tools take no bot argument and always act on the calling bot.
-When a session starts, the newest ~8 KB of the memory are injected in the instructions under `## Mémoire`, with
-the rule to remember durable facts and preferences with `memory_add` and never store secrets. The app can read
-and edit it with the REST routes above.
+Each bot has a persistent memory, shared by all its conversations and independent of the agent. `memory/<slug>/MEMORY.md`
+is the index: the only part injected into the instructions (the newest ~8 KB, under `## Memory`, 64 KB max on disk),
+with the rule to remember lasting facts, preferences and corrections, to keep only what cannot be looked up
+elsewhere (a pointer instead of a copy), to keep the index under 6 KB with one line per topic file, and never to
+store secrets. The details live in topic files, `memory/<slug>/topics/<name>.md`: a name is 1 to 48 lowercase
+letters, digits, `-` or `_` (`sante`, `voyages-2027`; a trailing `.md` is accepted), a file holds 32 KB at most and a
+bot at most 40 files. A memory without topic files (every memory before them) works as it always did.
+
+Bots manage it through the `nuo` MCP server, whose tools take no bot argument and always act on the calling bot:
+`memory_read` (the index), `memory_add` (`{fact}`, appends one dated line), `memory_write` (`{content}`, replaces the
+index, for cleanup), `memory_topics` (list), `memory_topic_read` (`{name}`), `memory_topic_write` (`{name, content}`),
+`memory_topic_delete` (`{name}`) and `memory_recent_conversations` (`{days?}`, the route above). A relay session
+refuses all of them. The app reads and edits the index and lists, reads, writes and deletes topic files with the REST
+routes above.
+
+### Memory review
+
+`BotConfig.memoryReview` (default off, the app's « Revue hebdomadaire de la mémoire ») makes the gateway keep one task
+`"Memory review"` for the bot, modelled on the proactive one: `createdBy: "gateway"`, every Sunday at 4:00 Europe/Paris,
+in its dedicated conversation, `notify: false`. It is created when the published config has the setting **and** the bot
+keeps a memory (a non-empty index or a topic file), checked at publish, at gateway start and after each memory write; it is
+removed when a published config turns the setting off, and goes with the bot. The user may move, pause or edit it like
+any task and later syncs leave it as it is. A review task is told from the proposals task by its prompt (it starts with
+`Memory review:`, `MEMORY_REVIEW_PROMPT` in `gateway/src/scheduler/memory-review.ts`). The prompt asks the bot to
+read its index, topic files and recent conversations, to add what it was taught, merge duplicates, fix contradicted
+facts, drop what is outdated, move details from the index to topic files and replace what can be looked up elsewhere by
+a pointer, never to invent a fact nor delete what the user asked to remember, and to use no other tool than the
+memory ones. It answers in at most 5 lines what it changed, or exactly `NOTHING` when nothing changed: a silent run
+(see Command tasks).
 
 ## Tool tags
 

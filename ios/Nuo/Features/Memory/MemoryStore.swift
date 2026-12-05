@@ -7,6 +7,7 @@ import Observation
 final class MemoryStore {
     let botId: String
     private(set) var memory: BotMemory?
+    private(set) var topics: [MemoryTopic] = []
     private(set) var isLoading = false
     private(set) var loadError: String?
     @ObservationIgnored private var api: (any NuoAPI)?
@@ -32,6 +33,13 @@ final class MemoryStore {
         } catch {
             loadError = error.localizedDescription
         }
+        // A gateway without topic files answers 404: the memory is the index alone.
+        topics = (try? await api.memoryTopics(botId: botId)) ?? []
+    }
+
+    func topic(_ name: String) async throws -> MemoryTopicFile {
+        guard let api else { throw NuoError.offline }
+        return try await api.memoryTopic(botId: botId, name: name)
     }
 
     func add(_ fact: String) async throws {

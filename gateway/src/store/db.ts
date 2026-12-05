@@ -6,6 +6,7 @@ import { uniqueSlug } from "./slug";
 import { authMigration } from "../auth/schema";
 import { googleMigration } from "../google/schema";
 import { wakeMigration } from "../hooks/store";
+import { deferredPermissionsMigration } from "../runner/deferred-permissions";
 
 export function defaultDataDir(): string {
   return defaultLayout().data;
@@ -288,6 +289,7 @@ export const MIGRATIONS: Migration[] = [
     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE
   );
   `,
+  deferredPermissionsMigration,
 ];
 
 export function openDb(dataDir: string): Database {

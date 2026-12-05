@@ -151,7 +151,7 @@ extension ServerEvent: Decodable {
         switch self {
         case let .messageUser(id, _), let .messageStart(id, _, _, _, _), let .turnPhase(id, _, _), let .messageDelta(id, _, _), let .thoughtDelta(id, _, _),
              let .toolStart(id, _, _, _, _), let .toolDetail(id, _, _, _), let .toolEnd(id, _, _, _, _), let .messageEnd(id, _, _, _, _, _, _, _), let .subagent(id, _, _),
-             let .permissionRequest(id, _, _, _, _), let .context(id, _), let .notice(id, _, _, _, _):
+             let .permissionRequest(id, _, _, _, _), let .deferredPermission(id, _), let .context(id, _), let .notice(id, _, _, _, _):
             id
         case let .error(id, _), let .notification(_, _, _, id):
             id

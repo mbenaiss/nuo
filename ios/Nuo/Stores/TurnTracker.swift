@@ -101,6 +101,7 @@ struct TurnBadge: Equatable, Sendable {
 @Observable
 final class TurnTracker {
     private(set) var badges: [String: TurnBadge] = [:]
+    private(set) var deferred = DeferredPermissionCards()
     /// A snapshot came on the current connection: `badges` is complete, REST hints are stale.
     private(set) var synced = false
 
@@ -114,6 +115,7 @@ final class TurnTracker {
         self.transport = transport
         ledger = TurnLedger()
         badges = [:]
+        deferred = DeferredPermissionCards()
         synced = false
         let events = transport.events()
         let reconnects = transport.reconnects()
@@ -130,6 +132,21 @@ final class TurnTracker {
     func turn(conversationId: String) -> TurnSnapshot? { ledger.turn(conversationId) }
 
     func badge(conversationId: String) -> TurnBadge? { badges[conversationId] }
+
+    func deferredPermission(conversationId: String) -> TurnSnapshot.Permission? { deferred.first(conversationId) }
+
+    func replaceDeferred(_ list: [TurnSnapshot.Permission], conversationId: String) { update { $0.replace(list, conversationId: conversationId) } }
+
+    func removeDeferred(requestId: String) { update { $0.remove(requestId: requestId) } }
+
+    func restoreDeferred(_ permission: TurnSnapshot.Permission, conversationId: String) { update { $0.add(permission, conversationId: conversationId) } }
+
+    /// Assigned only when it changes: every open chat and list reads it.
+    private func update(_ change: (inout DeferredPermissionCards) -> Void) {
+        var next = deferred
+        change(&next)
+        if next != deferred { deferred = next }
+    }
 
     /// Running turns of a bot, most recent first. Falls back on the bot's REST counters until the first snapshot.
     func badges(for bot: Bot) -> [TurnBadge] {
@@ -154,6 +171,8 @@ final class TurnTracker {
     }
 
     private func handle(_ event: ServerEvent) {
+        if case .deferredPermission = event { return update { $0.apply(event) } }
+        if case .turnsSnapshot = event { update { $0.apply(event) } }
         switch event {
         case .messageStart, .messageEnd, .turnsSnapshot, .toolStart, .toolDetail, .toolEnd, .permissionRequest, .turnPhase, .messageDelta, .thoughtDelta:
             ledger.apply(event)

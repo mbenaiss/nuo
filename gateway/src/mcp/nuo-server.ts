@@ -6,7 +6,7 @@ import { extname, resolve } from "node:path";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import type { BotMemory, ScheduledTask, TaskSchedule } from "../protocol";
+import type { BotMemory, MemoryTopic, MemoryTopicFile, ScheduledTask, TaskSchedule } from "../protocol";
 import { isValidTimeZone, tzOffset, zonedToUtc } from "../scheduler/cron";
 import { GOOGLE_TOOL_NAMES, GOOGLE_TOOLS } from "../google/tools";
 import { DEVICE_TOOL_NAMES, DEVICE_TOOLS, MAX_MAC_FILE_BYTES } from "../device/tools";
@@ -84,7 +84,7 @@ function describeTask(t: ScheduledTask, self: string): string {
     `  next run: ${t.enabled ? formatInstant(t.nextRunAt, tz) : "disabled"}`,
     t.action?.type === "command"
       ? `  command (read only, managed from the app): ${clip(t.action.command, 200)}${t.action.cwd ? ` · folder: ${t.action.cwd}` : ""}${t.lastStatus ? ` · last status: ${t.lastStatus}` : ""}`
-      : `  conversation: ${t.conversation === "new" ? "a new one each time" : "dedicated"} · notification: ${t.notify ? "yes" : "no"}${t.lastStatus ? ` · last status: ${t.lastStatus}` : ""}\n  prompt: ${clip(t.prompt, 200)}`,
+      : `${t.action?.type === "prompt" && t.action.watch ? "  watch: silent until the condition is met, then ends\n" : ""}  conversation: ${t.conversation === "new" ? "a new one each time" : "dedicated"} · notification: ${t.notify ? "yes" : "no"}${t.lastStatus ? ` · last status: ${t.lastStatus}` : ""}\n  prompt: ${clip(t.prompt, 200)}`,
   ].join("\n");
 }
 
@@ -159,7 +159,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
           title: { type: "string", description: "Short title in the user's language (60 characters max), shown in the notification. E.g. \"Today's workout\"." },
           prompt: {
             type: "string",
-            description: "The message you will be sent at each run, written as a self-contained request (you will not have today's context). /… commands and #tags allowed.",
+            description: "The message you will be sent at each run, written as a self-contained request (you will not have today's context). /… commands and #tags allowed. For a recurring check that may have nothing to say, end it with: if there is nothing to report, answer exactly NOTHING: that run sends no notification and leaves no trace in the conversation.",
           },
           ...scheduleProps,
           conversation: {
@@ -168,6 +168,11 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
             description: "Where the task runs: \"dedicated\" (default) a conversation of the task's own, reused each time; \"new\" a new conversation at each run; \"current\" the rest of this very conversation (for a reminder tied to the current exchange).",
           },
           bot: { type: "string", description: "Name of another bot that must run the task, only if the user asks for it. By default: you." },
+          watch: {
+            type: "boolean",
+            description:
+              "A watch (\"tell me when X\"): at each run, answer exactly NOTHING, without any other word, while the condition is not met (any task answering NOTHING is a silent run: no notification and the turn leaves the conversation). Any other answer is the final one: it is pushed and the task disables itself. Write the prompt so that the condition and the end date are in it.",
+          },
         },
         required: ["title", "prompt"],
       },
@@ -233,12 +238,45 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     },
     {
       name: "memory_write",
-      description: "Replaces the whole content of your persistent memory (to clean it up: duplicates, facts no longer true). Read it first with memory_read.",
+      description: "Replaces the whole content of your memory index MEMORY.md (to clean it up: duplicates, facts no longer true). Read it first with memory_read. Keep it short: one line per topic file plus the essentials.",
       inputSchema: {
         type: "object",
         properties: { content: { type: "string", description: "The new complete content, in Markdown (one line \"- YYYY-MM-DD fact\" per fact)." } },
         required: ["content"],
       },
+    },
+    {
+      name: "memory_topics",
+      description: "Lists your memory topic files (details the index points to): name, size, last change and first line.",
+      inputSchema: { type: "object", properties: {} },
+    },
+    {
+      name: "memory_topic_read",
+      description: "Reads one memory topic file, when the index points to it or the conversation needs its details.",
+      inputSchema: { type: "object", properties: { name: { type: "string", description: "The topic name, e.g. \"sante\" or \"voyages\"." } }, required: ["name"] },
+    },
+    {
+      name: "memory_topic_write",
+      description:
+        "Creates or replaces a memory topic file (32 KB max, 40 files max): the details of one subject, in Markdown. Keep the index MEMORY.md pointing to it with one line. Never a secret (password, token, key, code, card number).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Lowercase letters, digits, - and _ (48 max), e.g. \"sante\", \"voyages\"." },
+          content: { type: "string", description: "The complete new content of the file, in Markdown, starting with a title line." },
+        },
+        required: ["name", "content"],
+      },
+    },
+    {
+      name: "memory_topic_delete",
+      description: "Deletes a memory topic file for good, once it is outdated or merged into another one. Remove its line from the index too.",
+      inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
+    },
+    {
+      name: "memory_recent_conversations",
+      description: "Reads the latest messages of your recent conversations with the user (clipped), to find what deserves to be remembered or what is no longer true. Used by the memory review.",
+      inputSchema: { type: "object", properties: { days: { type: "number", description: "How far back, 14 days by default, 90 at most." } } },
     },
     ...GOOGLE_TOOLS,
     ...DEVICE_TOOLS,
@@ -312,6 +350,11 @@ export class NuoTools {
     return `/api/bots/${encodeURIComponent(this.env.botId)}/memory`;
   }
 
+  private topicPath(name: unknown) {
+    if (typeof name !== "string" || !name.trim()) throw new ToolError("name is required");
+    return `${this.memoryPath()}/topics/${encodeURIComponent(name.trim())}`;
+  }
+
   async call(name: string, a: Args): Promise<string> {
     const now = this.now();
     if (this.env.relay) {
@@ -346,6 +389,7 @@ export class NuoTools {
           prompt: a.prompt,
           schedule,
           conversation,
+          ...(a.watch === true ? { action: { type: "prompt", watch: true } } : {}),
           ...(typeof a.notify === "boolean" ? { notify: a.notify } : {}),
         };
         if (a.conversation === "current") {
@@ -410,6 +454,30 @@ export class NuoTools {
         if (typeof a.content !== "string") throw new ToolError("content is required");
         await this.api("PUT", this.memoryPath(), { content: a.content });
         return a.content.trim() ? "Memory rewritten." : "Memory emptied.";
+      }
+      case "memory_topics": {
+        const { topics } = (await this.api("GET", `${this.memoryPath()}/topics`)) as { topics: MemoryTopic[] };
+        if (!topics.length) return "No topic files.";
+        return topics.map((x) => `- ${x.name} (${(x.bytes / 1024).toFixed(1)} KB, ${x.updatedAt.slice(0, 10)}): ${x.summary}`).join("\n");
+      }
+      case "memory_topic_read": {
+        const f = (await this.api("GET", this.topicPath(a.name))) as MemoryTopicFile;
+        return f.content;
+      }
+      case "memory_topic_write": {
+        if (typeof a.content !== "string") throw new ToolError("content is required");
+        const f = (await this.api("PUT", this.topicPath(a.name), { content: a.content })) as MemoryTopicFile;
+        return `Topic "${f.name}" saved.`;
+      }
+      case "memory_topic_delete": {
+        await this.api("DELETE", this.topicPath(a.name));
+        return "Topic deleted.";
+      }
+      case "memory_recent_conversations": {
+        const days = typeof a.days === "number" ? `?days=${encodeURIComponent(String(a.days))}` : "";
+        const { conversations } = (await this.api("GET", `${this.memoryPath()}/recent${days}`)) as { conversations: { title: string; updatedAt: string; messages: { role: string; text: string }[] }[] };
+        if (!conversations.length) return "No recent conversations.";
+        return conversations.map((c) => `## ${c.title} (${c.updatedAt.slice(0, 10)})\n${c.messages.map((m) => `${m.role === "user" ? "User" : "You"}: ${m.text}`).join("\n")}`).join("\n\n");
       }
       default:
         throw new ToolError(`unknown tool ${name}`);

@@ -73,6 +73,8 @@ export function wakeOptionsFromEnv(env: Record<string, string | undefined> = pro
 export const MAX_HOOK_BODY = 64 * 1024;
 export const MAX_MAIL_BODY = 512 * 1024;
 const EVENT_HEADERS = ["x-github-event", "linear-event", "x-gitlab-event", "x-event-type"];
+/** Ids a sender keeps when it delivers the same event again after a timeout or an error: GitHub, GitLab, Linear, Shopify, Standard Webhooks and Svix. */
+const DELIVERY_HEADERS = ["x-github-delivery", "x-gitlab-event-uuid", "linear-delivery", "x-shopify-webhook-id", "webhook-id", "svix-id"];
 
 /** Sliding window counters, in memory: a restart forgets them, which only ever lets a few more calls through. */
 export class RateLimiter {
@@ -229,16 +231,25 @@ export class WakeSite {
     const body = hookBody(contentType, raw);
     if (body === undefined) return fail(415, "send JSON, text or a form");
     const { p, hook } = found;
+    const delivery = DELIVERY_HEADERS.map((h) => req.headers.get(h)?.trim()).find(Boolean)?.slice(0, 200);
+    const seenKey = delivery ? `hook:${hook.id}:${delivery}` : undefined;
+    if (seenKey && !p.wake.store.markSeen(seenKey)) return json({ duplicate: true });
     if (
       !this.limiter.takeAll([
         [`hook:${p.id}:${hook.id}`, this.limits.perHook],
         ["hooks", this.limits.global],
       ])
     ) {
+      if (seenKey) p.wake.store.forgetSeen(seenKey);
       return fail(429, "too many calls");
     }
     const event = EVENT_HEADERS.map((h) => req.headers.get(h)).find(Boolean)?.slice(0, 100);
-    await p.wake.runHook(hook, { body, contentType: contentType.split(";")[0]!.trim(), event });
+    try {
+      await p.wake.runHook(hook, { body, contentType: contentType.split(";")[0]!.trim(), event });
+    } catch (e) {
+      if (seenKey) p.wake.store.forgetSeen(seenKey);
+      throw e;
+    }
     p.wake.audit("hook_call", true, { ip, detail: `${hook.name}${event ? ` · ${event}` : ""}` });
     return json({ accepted: true }, 202);
   }
@@ -283,7 +294,7 @@ export class WakeSite {
     const { p, bot } = target;
     const messageId = str(b.messageId).trim().slice(0, 500);
     const seenKey = messageId ? `${bot.id}:${messageId}` : undefined;
-    if (seenKey && !p.wake.store.markMailSeen(seenKey)) return json({ duplicate: true });
+    if (seenKey && !p.wake.store.markSeen(seenKey)) return json({ duplicate: true });
     const listed = [b.toHeader, b.cc].flatMap((v) => (Array.isArray(v) ? v : [])).map(mailAddress);
     // The From header alone proves nothing: the receiving server must also have verified it (DMARC, DKIM or SPF).
     // A genuine signed mail of the owner resent by someone else stays signed: it must also be addressed to this bot
@@ -309,7 +320,7 @@ export class WakeSite {
           ["strangers", this.limits.unverifiedGlobal],
         ];
     if (!this.limiter.takeAll(windows)) {
-      if (seenKey) p.wake.store.forgetMail(seenKey);
+      if (seenKey) p.wake.store.forgetSeen(seenKey);
       return fail(429, "too many mails");
     }
     const attachments = (Array.isArray(b.attachments) ? b.attachments : [])
@@ -329,7 +340,7 @@ export class WakeSite {
     try {
       await p.wake.runMail(bot, mail, trusted);
     } catch (e) {
-      if (seenKey) p.wake.store.forgetMail(seenKey);
+      if (seenKey) p.wake.store.forgetSeen(seenKey);
       p.wake.audit("mail_wake", false, { ip, detail: `${bot.slug} · ${from} · ${trust} · ${(e as Error)?.message ?? e}` });
       throw e;
     }

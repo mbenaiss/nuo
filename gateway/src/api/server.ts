@@ -53,6 +53,7 @@ import { threadRoutes } from "../threads/routes";
 import type { Threads } from "../threads/service";
 import { projectRoutes } from "../projects/routes";
 import type { Projects } from "../projects/service";
+import { recentConversations } from "./memory-recent";
 import { overviewCaller, overviewLocalRoutes, SEARCH_PATH, searchConversations } from "./overview";
 import { relayRoute } from "./relay";
 import { CALLER_HEADER } from "../mcp/overview-tools";
@@ -63,6 +64,7 @@ import { resolveBot } from "../scheduler/scheduler";
 import { isTrue, JOB_ID_HEADER } from "../transcription/service";
 import { appHeader, currentAppLink } from "../compat/app-names";
 import { parseAcceptLanguage, setRequestLanguage, uiLanguage, withLanguage } from "../i18n/language";
+import type { QuietHours } from "../push/quiet";
 import type { WakeService } from "../hooks/service";
 import { WakeSite, type WakeOptions } from "../hooks/public";
 import { VERSION } from "../version";
@@ -83,6 +85,7 @@ export interface ProfileDeps {
   media: MediaStore;
   logos: LogoStore;
   pusher: Pusher;
+  quiet: QuietHours;
   machine: MachineToolSource;
   scheduler: Scheduler;
   data?: DataServices;
@@ -174,7 +177,7 @@ const publicConversation = ({ agentId, agentSessionId, agentSessions, ...c }: St
 const SNAPSHOT_SCOPES = new Set(["app", "watch"]);
 /** The apps try the home address for 1.5 s before they take the internet one. */
 const HEALTH_WAIT_MS = 500;
-const MEMORY_PATH = /^\/api\/bots\/[^/]+\/memory$/;
+const MEMORY_PATH = /^\/api\/bots\/[^/]+\/memory(\/.*)?$/;
 
 /** A token other than the paired app's own (share, widgets, watch, machine). */
 const isExtension = (scope: Scope | undefined) => !!scope && scope !== "app";
@@ -301,6 +304,18 @@ function profileApi(d: ProfileDeps) {
     ["GET", /^\/api\/bots\/([^/]+)\/memory$/, ({ params }) => d.bots.readMemory(params[0]!)],
     ["PUT", /^\/api\/bots\/([^/]+)\/memory$/, async ({ req, params }) => d.bots.writeMemory(params[0]!, (await body(req)).content)],
     ["POST", /^\/api\/bots\/([^/]+)\/memory$/, async ({ req, params }) => d.bots.addMemory(params[0]!, (await body(req)).fact)],
+    ["GET", /^\/api\/bots\/([^/]+)\/memory\/topics$/, ({ params }) => ({ topics: d.bots.memoryTopics(params[0]!) })],
+    ["GET", /^\/api\/bots\/([^/]+)\/memory\/topics\/([^/]+)$/, ({ params }) => d.bots.readMemoryTopic(params[0]!, params[1]!)],
+    ["PUT", /^\/api\/bots\/([^/]+)\/memory\/topics\/([^/]+)$/, async ({ req, params }) => d.bots.writeMemoryTopic(params[0]!, params[1]!, (await body(req)).content)],
+    [
+      "DELETE",
+      /^\/api\/bots\/([^/]+)\/memory\/topics\/([^/]+)$/,
+      ({ params }) => {
+        d.bots.deleteMemoryTopic(params[0]!, params[1]!);
+        return noContent();
+      },
+    ],
+    ["GET", /^\/api\/bots\/([^/]+)\/memory\/recent$/, ({ req, params, url, local }) => recentConversations(d.store, d.bots.get(params[0]!).id, url, req, local)],
   ];
 
   const routes: Route<Handler>[] = [
@@ -397,7 +412,8 @@ function profileApi(d: ProfileDeps) {
         const activeTurn = d.runner.activeTurn(c.id, true);
         const turn = d.runner.snapshots(c.id)[0];
         const base = isExtension(scope) ? publicConversation(c) : { ...d.threads.view(c), stats: d.threads.stats(c.id) };
-        return { ...base, ...(activeTurn ? { activeTurn } : {}), ...(turn ? { turn } : {}) };
+        const deferredPermissions = isExtension(scope) ? [] : d.runner.deferredRequests(c.id).map(({ conversationId: _, ...r }) => r);
+        return { ...base, ...(activeTurn ? { activeTurn } : {}), ...(turn ? { turn } : {}), ...(deferredPermissions.length ? { deferredPermissions } : {}) };
       },
     ],
     [
@@ -449,6 +465,19 @@ function profileApi(d: ProfileDeps) {
         d.store.deleteConversation(params[0]!);
         d.threads.deleted(params[0]!);
         return noContent();
+      },
+    ],
+    ["GET", /^\/api\/quiet-hours$/, () => ({ ...d.quiet.settings(), held: d.quiet.heldCount() })],
+    [
+      "PUT",
+      /^\/api\/quiet-hours$/,
+      async ({ req }) => {
+        try {
+          return { ...d.quiet.update(await body(req)), held: d.quiet.heldCount() };
+        } catch (e) {
+          if (e instanceof HttpError) throw e;
+          throw new HttpError(400, (e as Error).message);
+        }
       },
     ],
     ["GET", /^\/api\/alerts$/, () => d.store.alerts()],
@@ -554,7 +583,7 @@ function profileApi(d: ProfileDeps) {
           : { kind: "home" };
     if (conversationId) d.store.recordAlert(conversationId, b.title, b.body);
     d.hub.broadcast({ type: "notification", title: b.title, body: b.body, ...(botId ? { botId } : {}), ...(conversationId ? { conversationId } : {}) });
-    await Promise.all(d.store.devices().map((dev) => d.pusher.send(dev, { title: b.title!, body: b.body!, botId, conversationId, url, destination })));
+    await Promise.all(d.store.devices().map((dev) => d.pusher.send(dev, { title: b.title!, body: b.body!, botId, conversationId, url, destination, defer: "other" })));
     return noContent();
   };
 
@@ -596,6 +625,8 @@ function profileApi(d: ProfileDeps) {
   const sendSnapshot = (ws: ServerWebSocket<SocketData>) => {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
     ws.send(JSON.stringify({ type: "turns.snapshot", turns: d.runner.snapshots() } satisfies ServerEvent));
+    if ((ws.data.scope ?? "app") !== "app") return;
+    for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
   return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
@@ -965,6 +996,8 @@ export function startServer(s: ServerDeps): Server<SocketData> {
         case "permission": {
           if (e.rule !== undefined && isExtension(ws.data.scope as Scope | undefined)) return send({ type: "error", message: "tool rules are kept from the app only" });
           if (e.rule !== undefined && !isToolRule(e.rule)) return send({ type: "error", message: "rule must be allow or block" });
+          // Answering a deferred card starts a turn: the owner's decision, taken in the app.
+          if (isExtension(ws.data.scope as Scope | undefined) && a.d.runner.isDeferred(e.requestId)) return send({ type: "error", message: "a deferred permission request is answered in the app" });
           if (!a.d.runner.answerPermission(e.requestId, e.optionId, e.rule)) send({ type: "error", message: "unknown or expired permission request, or a rule it does not offer" });
           return;
         }
@@ -1090,7 +1123,7 @@ export function relayDeviceEvent(text: string): Record<string, unknown> | undefi
 const RELAY_ROUTE_NAMES: [RegExp, string][] = [
   [/^\/api\/notify$/, "notify_user"],
   [/^\/api\/schedules(\/|$)/, "schedule"],
-  [/\/memory$/, "memory"],
+  [/\/memory(\/|$)/, "memory"],
   [/^\/api\/bots\/[^/]+\/ask$/, "bot_ask"],
   [/^\/api\/(bots|conversations)(\/|$)/, "conversation_read"],
   [/^\/api\/browser(\/|$)/, "browser"],

@@ -258,10 +258,10 @@ describe("tool rules", () => {
       'invalid tool rule key "rm -rf"',
       "tool rule for Edit must be one of allow, block",
     ]);
-    const many = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`notion/outil_${i}`, "block"]));
-    const tooMany: string[] = [];
-    validateToolRules(many, tooMany);
-    expect(tooMany).toEqual(["toolRules holds at most 100 tools"]);
+    const many = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`notion/outil_${i}`, "block"]));
+    const none: string[] = [];
+    expect(Object.keys(validateToolRules(many, none) ?? {})).toHaveLength(150);
+    expect(none).toEqual([]);
     expect(validateToolRules(["Bash"], errors)).toBeUndefined();
   });
 });

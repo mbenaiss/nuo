@@ -90,6 +90,21 @@ struct PermissionPrompt: Identifiable, Equatable {
     let title: String
     let options: [PermissionOption]
     var offer: ToolRuleOffer?
+    /// When a card nobody answered in time was asked; its call was refused and answering starts a new turn.
+    var deferredSince: Date?
+
+    init(id: String, title: String, options: [PermissionOption], offer: ToolRuleOffer? = nil, deferredSince: Date? = nil) {
+        self.id = id
+        self.title = title
+        self.options = options
+        self.offer = offer
+        self.deferredSince = deferredSince
+    }
+
+    init(deferred permission: TurnSnapshot.Permission) {
+        self.init(id: permission.requestId, title: permission.title, options: permission.options, offer: permission.offer,
+                  deferredSince: permission.askedAt ?? Date())
+    }
 
     var shownOptions: [PermissionOption] { offer?.cardOptions(options) ?? options }
 
@@ -119,6 +134,16 @@ final class ConversationStore {
     private(set) var isCompacting = false
     private(set) var outgoing: OutgoingPrompt?
     var pendingPermission: PermissionPrompt?
+
+    /// The card the chat shows: the running turn's, else the oldest one nobody answered in time.
+    var permissionCard: PermissionPrompt? {
+        get {
+            if let pendingPermission { return pendingPermission }
+            guard !isRunning, let id = conversation?.id, let deferred = session.turns.deferredPermission(conversationId: id) else { return nil }
+            return PermissionPrompt(deferred: deferred)
+        }
+        set { if newValue == nil { pendingPermission = nil } }
+    }
     private(set) var errorMessage: String?
     /// Whether « Réessayer » fits the error: only a prompt that failed to go out or whose answer broke off.
     private(set) var canRetry = false
@@ -434,6 +459,7 @@ final class ConversationStore {
                 return
             }
             if let fresh { apply(fresh) }
+            if reportsTurn { session.turns.replaceDeferred(fresh?.deferredPermissions ?? [], conversationId: id) }
             let turn = [session.turns.turn(conversationId: id), fresh?.turn].compactMap { $0 }.first { !endedTurns.isOver($0) }
             let turnKnown = reportsTurn || session.turns.synced
             var neverStarted = false
@@ -740,14 +766,19 @@ final class ConversationStore {
     }
 
     func answerPermission(_ option: PermissionOption, rule: ToolRule? = nil) {
-        guard let prompt = pendingPermission else { return }
-        pendingPermission = nil
+        guard let prompt = permissionCard else { return }
+        let deferred = prompt.deferredSince == nil ? nil : session.turns.deferredPermission(conversationId: conversation?.id ?? "")
+        if deferred != nil { session.turns.removeDeferred(requestId: prompt.id) } else { pendingPermission = nil }
         Haptics.tap()
         Task {
             do {
                 try await session.transport.send(.permission(requestId: prompt.id, optionId: option.id, rule: rule))
             } catch {
-                if isRunning, pendingPermission == nil { pendingPermission = prompt }
+                if let deferred, let id = conversation?.id {
+                    session.turns.restoreDeferred(deferred, conversationId: id)
+                } else if isRunning, pendingPermission == nil {
+                    pendingPermission = prompt
+                }
                 show(String(localized: "Reply not sent: \(error.localizedDescription)"))
                 return
             }
@@ -977,7 +1008,7 @@ final class ConversationStore {
             }
         case .notification:
             Task { await reload() }
-        case .pong, .deviceRequest, .alert, .conversationChanged, .conversationDeleted, .projectChanged, .projectDeleted:
+        case .pong, .deviceRequest, .alert, .conversationChanged, .conversationDeleted, .projectChanged, .projectDeleted, .deferredPermission:
             break
         }
     }
