@@ -8,10 +8,12 @@ export const MAX_MEMORY_BYTES = 64 * 1024;
 export const MAX_FACT_CHARS = 500;
 /** What goes into the instructions: the agent reads them on every session start. */
 export const INJECTED_MEMORY_BYTES = 8 * 1024;
-/** Details the index points to, kept next to MEMORY.md and read on demand. */
+/** The details kept apart from MEMORY.md, listed at every session start and read on demand. */
 export const TOPICS_DIR = "topics";
 export const MAX_TOPIC_BYTES = 32 * 1024;
 export const MAX_TOPICS = 40;
+/** How much of a topic's first line a session start shows: even 40 topics stay near 5 KB. */
+export const INJECTED_SUMMARY_CHARS = 80;
 const TOPIC_NAME = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 const SUMMARY_CHARS = 120;
 
@@ -24,7 +26,8 @@ export function topicName(raw: unknown): string {
 
 function summaryOf(content: string): string {
   const line = content.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).find(Boolean) ?? "";
-  return line.length > SUMMARY_CHARS ? `${line.slice(0, SUMMARY_CHARS - 1)}…` : line;
+  const chars = Array.from(line);
+  return chars.length > SUMMARY_CHARS ? `${chars.slice(0, SUMMARY_CHARS - 1).join("")}…` : line;
 }
 
 export class MemoryStore {
@@ -113,10 +116,16 @@ export class MemoryStore {
   }
 }
 
+export interface MemoryExcerpt {
+  text: string;
+  /** Lines of the index left out, the oldest ones. */
+  omitted: number;
+}
+
 /** Keeps the newest lines (the end of the file) within the byte budget. */
-export function memoryExcerpt(content: string, maxBytes = INJECTED_MEMORY_BYTES): string {
+export function memoryExcerpt(content: string, maxBytes = INJECTED_MEMORY_BYTES): MemoryExcerpt {
   const text = content.trim();
-  if (Buffer.byteLength(text) <= maxBytes) return text;
+  if (Buffer.byteLength(text) <= maxBytes) return { text, omitted: 0 };
   const lines = text.split("\n");
   const kept: string[] = [];
   let size = 0;
@@ -126,5 +135,5 @@ export function memoryExcerpt(content: string, maxBytes = INJECTED_MEMORY_BYTES)
     kept.unshift(lines[i]!);
     size += n;
   }
-  return kept.join("\n");
+  return { text: kept.join("\n"), omitted: lines.length - kept.length };
 }

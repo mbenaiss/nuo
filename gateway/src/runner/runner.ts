@@ -1915,7 +1915,7 @@ export class Runner {
     // A relay session works in its own folder, with instructions that leave out the memory and the database schema;
     // the bot's shared CLAUDE.md is neither read nor rewritten for it.
     const userLanguage = this.userLanguage();
-    if (!relay) await prepareWorkspace(ws, config, this.bots.readMemory(botId).content, userLanguage);
+    if (!relay) await prepareWorkspace(ws, config, this.bots.injectedMemory(botId), userLanguage);
     const extraEnv = this.mcpEnv(config);
     // A relay session gets the `nuo` server alone (its add tools), and asks for each of them, whatever the policy.
     const servers = config.noTools

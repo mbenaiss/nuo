@@ -1,8 +1,8 @@
 import { chmodSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import type { BotConfig } from "../protocol";
+import type { BotConfig, MemoryTopic } from "../protocol";
 import { schemaSummary } from "../data/db";
-import { memoryExcerpt } from "./memory";
+import { INJECTED_SUMMARY_CHARS, memoryExcerpt } from "./memory";
 
 export const INSTRUCTION_FILES = ["CLAUDE.md", "AGENTS.md", "GEMINI.md"] as const;
 
@@ -261,13 +261,32 @@ Markdown, without lists or emojis.`;
 
 export const VOICE_PREFIX = "[Voice answer: the answer will be read aloud. Answer in 1 to 3 short sentences, without cards or Markdown.]\n\n";
 
-export function memorySection(memory: string): string {
-  const excerpt = memoryExcerpt(memory);
+/** What a session starts with: the index, and the topic files that exist whatever the index says about them. */
+export interface InjectedMemory {
+  index: string;
+  topics: Pick<MemoryTopic, "name" | "summary">[];
+}
+
+function topicLine(t: Pick<MemoryTopic, "name" | "summary">): string {
+  const chars = Array.from(t.summary);
+  const summary = chars.length > INJECTED_SUMMARY_CHARS ? `${chars.slice(0, INJECTED_SUMMARY_CHARS - 1).join("")}…` : t.summary;
+  return summary ? `- ${t.name}: ${summary}` : `- ${t.name}`;
+}
+
+export function memorySection(memory: string | InjectedMemory): string {
+  const { index, topics } = typeof memory === "string" ? { index: memory, topics: [] } : memory;
+  const excerpt = memoryExcerpt(index);
+  const cut = excerpt.omitted
+    ? `(The index is too long to load whole: ${excerpt.omitted === 1 ? "its first line is" : `its first ${excerpt.omitted} lines are`} left out below. Read it whole with \`memory_read\` when the conversation may need them. The next time you write to the memory, condense the index with \`memory_write\` and move details to topic files so it fits again.)`
+    : "";
+  const content = excerpt.text || cut ? `Current content:\n\n${[cut, excerpt.text].filter(Boolean).join("\n\n")}` : "Current content: (empty)";
+  const files = topics.length ? `\n\nTopic files (name: first line):\n\n${topics.map(topicLine).join("\n")}` : "";
   return `## Memory
 
 You have a persistent memory, shared by all your conversations: an index, \`MEMORY.md\` (below, read and written with
 \`memory_read\`, \`memory_add\` and \`memory_write\`), and topic files for the details (\`memory_topics\`,
-\`memory_topic_read\`, \`memory_topic_write\`, \`memory_topic_delete\`; nuo server). Only the index is loaded here.
+\`memory_topic_read\`, \`memory_topic_write\`, \`memory_topic_delete\`; nuo server). Only the index and the list of
+topic files are loaded here.
 
 Rules:
 - When the user gives you lasting information (a preference, a habit, a personal fact, a decision or a constraint to
@@ -276,16 +295,16 @@ Rules:
   code, card or account number).
 - Keep only what you cannot look up elsewhere (calendar, mail, files, the web, your data): for the rest, save a
   pointer to where it lives, not a copy.
-- The index stays short (6 KB at most): the essentials, and one line per topic file such as
-  \`- Health: see topic sante (allergies, treatments, appointments)\`. When a subject grows past a few lines, move its
-  details to a topic file (\`memory_topic_write\`, name like \`sante\` or \`voyages\`, one subject per file) and leave
-  one line in the index.
-- When the index points to a topic file that the conversation needs, read it with \`memory_topic_read\` before
-  answering. Do not read them all.
+- The index stays short (6 KB at most): the essentials. When a subject grows past a few lines, move its details to a
+  topic file (\`memory_topic_write\`, name like \`sante\` or \`voyages\`, one subject per file) whose first line
+  says what it holds, such as \`Health: allergies, treatments, appointments\`. The list of topic files below is built
+  from the files themselves: the index needs no line for them.
+- When a topic file is about what the conversation needs, read it with \`memory_topic_read\` before answering. Do
+  not read them all.
 - If the memory becomes wrong or redundant, rewrite the index whole with \`memory_write\` (read it first), and
   delete a topic file that is no longer useful. Never drop what the user asked you to remember.
 
-${excerpt ? `Current content:\n\n${excerpt}` : "Current content: (empty)"}`;
+${content}${files}`;
 }
 
 export interface DataPaths {
@@ -443,7 +462,7 @@ app (Browser screen): their sessions (LinkedIn, etc.) stay there. Use it for sit
 }
 
 /** `userLanguage`: the user's preferred language in English ("French"), when an app has said it. */
-export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess): string {
+export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess): string {
   const parts = [config.instructions.trim(), languageRule(config.language, userLanguage), SPEED_RULE];
   if (externalWorkdir) {
     parts.push(`## Working directory\n\nYour working directory is \`${externalWorkdir}\`: read and change the files there, with absolute paths.`);
@@ -486,7 +505,7 @@ export interface Workspace {
  * Writes the effective instructions once, in instructions/<slug>.md, and links CLAUDE.md, AGENTS.md and
  * GEMINI.md of the bot folder to it with relative symlinks so the whole tree can move.
  */
-export async function prepareWorkspace(ws: Workspace, config: BotConfig, memory = "", userLanguage?: string): Promise<void> {
+export async function prepareWorkspace(ws: Workspace, config: BotConfig, memory: string | InjectedMemory = "", userLanguage?: string): Promise<void> {
   mkdirSync(ws.botDir, { recursive: true });
   // Only the profile's user and the gateway can reach the profile tree (scripts/profile-os-setup.sh), so "other" is that user.
   if (ws.shared) chmodSync(ws.botDir, 0o2777);

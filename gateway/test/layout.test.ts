@@ -154,9 +154,10 @@ describe("memory", () => {
 
   test("the injected excerpt keeps the newest lines", () => {
     const lines = Array.from({ length: 400 }, (_, i) => `- fact ${i} ${"x".repeat(30)}`).join("\n");
-    const excerpt = memoryExcerpt(lines, 1024);
-    expect(Buffer.byteLength(excerpt)).toBeLessThanOrEqual(1024);
-    expect(excerpt.endsWith(`- fact 399 ${"x".repeat(30)}`)).toBe(true);
-    expect(excerpt).not.toContain("- fact 0 ");
+    const { text, omitted } = memoryExcerpt(lines, 1024);
+    expect(Buffer.byteLength(text)).toBeLessThanOrEqual(1024);
+    expect(text.endsWith(`- fact 399 ${"x".repeat(30)}`)).toBe(true);
+    expect(text).not.toContain("- fact 0 ");
+    expect(omitted).toBe(400 - text.split("\n").length);
   });
 });

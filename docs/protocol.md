@@ -1181,10 +1181,12 @@ the bot is renamed: it names the bot's folders on the gateway machine (`bots/<sl
 `memory/<slug>/`, see `docs/layout.md`). Older gateways do not send it, so the app treats it as optional.
 
 Each bot has a persistent memory, shared by all its conversations and independent of the agent. `memory/<slug>/MEMORY.md`
-is the index: the only part injected into the instructions (the newest ~8 KB, under `## Memory`, 64 KB max on disk),
-with the rule to remember lasting facts, preferences and corrections, to keep only what cannot be looked up
-elsewhere (a pointer instead of a copy), to keep the index under 6 KB with one line per topic file, and never to
-store secrets. The details live in topic files, `memory/<slug>/topics/<name>.md`: a name is 1 to 48 lowercase
+is the index, injected into the instructions under `## Memory` (the newest ~8 KB, 64 KB max on disk). When it is longer,
+the oldest lines are left out and a note says how many, so the bot reads it whole with `memory_read` when it needs to
+and condenses it. The list of topic files follows it, built from the files (name and the first 80 characters of
+the first line), so the index needs no line for them. The rules: remember lasting facts, preferences and
+corrections, keep only what cannot be looked up elsewhere (a pointer instead of a copy), keep the index under 6 KB,
+start each topic file with a line saying what it holds, and never store secrets. The details live in topic files, `memory/<slug>/topics/<name>.md`: a name is 1 to 48 lowercase
 letters, digits, `-` or `_` (`sante`, `voyages-2027`; a trailing `.md` is accepted), a file holds 32 KB at most and a
 bot at most 40 files. A memory without topic files (every memory before them) works as it always did.
 
