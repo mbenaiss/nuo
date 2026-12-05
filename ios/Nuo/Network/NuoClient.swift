@@ -57,6 +57,9 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func writeMemory(botId: String, content: String) async throws -> BotMemory
     /// Appends one dated line (500 characters max).
     func addMemory(botId: String, fact: String) async throws -> BotMemory
+    /// The topic files the memory index points to.
+    func memoryTopics(botId: String) async throws -> [MemoryTopic]
+    func memoryTopic(botId: String, name: String) async throws -> MemoryTopicFile
     /// How fast each bot answered over the last `days` days; `scheduled` counts scheduled tasks too.
     func latency(days: Int, scheduled: Bool) async throws -> LatencyReport
 }
@@ -246,6 +249,15 @@ struct NuoClient: NuoAPI {
 
     func addMemory(botId: String, fact: String) async throws -> BotMemory {
         try await request("POST", "/api/bots/\(botId)/memory", body: ["fact": fact])
+    }
+
+    func memoryTopics(botId: String) async throws -> [MemoryTopic] {
+        let list: MemoryTopicList = try await request("GET", "/api/bots/\(botId)/memory/topics")
+        return list.topics
+    }
+
+    func memoryTopic(botId: String, name: String) async throws -> MemoryTopicFile {
+        try await request("GET", "/api/bots/\(botId)/memory/topics/\(name)")
     }
 
     func latency(days: Int, scheduled: Bool) async throws -> LatencyReport {

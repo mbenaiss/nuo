@@ -415,6 +415,35 @@ describe("mail", () => {
     expect((await sendMail({ ...strangerMail(11), to: "work@example.com" })).status).toBe(404);
   });
 
+  test("a webhook delivery sent again by GitHub runs once, and another delivery runs", async () => {
+    const bot = await setup();
+    const { url } = await createHook(bot.id, "GitHub");
+    const push = { action: "opened", pull_request: { number: 23, title: "Corrige le rappel du 8 janvier" } };
+    const headers = (delivery: string) => ({ "content-type": "application/json", "x-github-event": "pull_request", "x-github-delivery": delivery });
+    expect((await callHook(url, push, headers("72d3162e-cc78-11e3-81ab-4c9367dc0958"))).status).toBe(202);
+    const again = await callHook(url, push, headers("72d3162e-cc78-11e3-81ab-4c9367dc0958"));
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ duplicate: true });
+    const conv = await until(() => conversationTitled(bot.id, "Webhook GitHub"));
+    await answered(conv.id);
+    expect(t.app.store.messages(conv.id).filter((m) => m.role === "user")).toHaveLength(1);
+
+    expect((await callHook(url, { ...push, action: "closed" }, headers("8a1f04b2-cc78-11e3-9a6e-4c9367dc0958"))).status).toBe(202);
+    await until(() => t.app.store.messages(conv.id).filter((m) => m.role === "assistant").length === 2);
+    expect((await t.api("GET", `/api/bots/${bot.id}/wake`)).data.hooks[0].calls).toBe(2);
+  });
+
+  test("a webhook refused for its rate can be delivered again later", async () => {
+    const bot = await setup({ limits: { perHook: 1 } });
+    const { url } = await createHook(bot.id, "GitHub");
+    const headers = (delivery: string) => ({ "content-type": "application/json", "x-github-delivery": delivery });
+    expect((await callHook(url, { ref: "refs/heads/main" }, headers("5b1c0d4e-cc79-11e3-8b2f-4c9367dc0958"))).status).toBe(202);
+    expect((await callHook(url, { ref: "refs/heads/release" }, headers("6c2d1e5f-cc79-11e3-8b2f-4c9367dc0958"))).status).toBe(429);
+    const seen = (t.app.store.db.query("SELECT message_id FROM mail_seen").all() as { message_id: string }[]).map((r) => r.message_id);
+    expect(seen.some((k) => k.endsWith(":5b1c0d4e-cc79-11e3-8b2f-4c9367dc0958"))).toBe(true);
+    expect(seen.some((k) => k.endsWith(":6c2d1e5f-cc79-11e3-8b2f-4c9367dc0958"))).toBe(false);
+  });
+
   test("a Message-ID already handled is not run again", async () => {
     const bot = await setup();
     expect((await sendMail(strangerMail(43))).status).toBe(202);

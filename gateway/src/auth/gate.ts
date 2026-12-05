@@ -23,7 +23,7 @@ export function bodyLimit(method: string, path: string): number {
   // What a bot pipes into a command of a paired computer travels base64 (see MAX_STDIN).
   if (path === "/api/companions/exec") return 12 * MB;
   if (/^\/api\/data\/collections\/[^/]+\/rows\/[^/]+\/files\/[^/]+$/.test(path)) return 50 * MB;
-  if (/^\/api\/bots\/[^/]+\/(memory|draft)$/.test(path)) return 1 * MB;
+  if (/^\/api\/bots\/[^/]+\/(memory|memory\/topics\/[^/]+|draft)$/.test(path)) return 1 * MB;
   // A bot logo: src/bots/logo.ts refuses more than 1 MB with a message of its own; this only keeps a huge body from being read.
   if (path === "/api/bot-logos") return 2 * MB;
   if (path.startsWith("/api/data/")) return 2 * MB;

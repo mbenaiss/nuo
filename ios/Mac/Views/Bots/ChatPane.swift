@@ -103,7 +103,7 @@ struct ChatPane: View {
 
     private var interactive: some View {
         framed
-            .sheet(item: $store.pendingPermission) { prompt in
+            .sheet(item: $store.permissionCard) { prompt in
                 MacPermissionSheet(prompt: prompt, botName: store.config?.name ?? String(localized: "The bot")) { store.answerPermission($0, rule: $1) }
             }
             .onDrop(of: [.image, .fileURL, .plainText], isTargeted: $dropTargeted) { providers in
@@ -661,6 +661,10 @@ struct MacPermissionSheet: View {
                     Text("\(botName) is asking for permission").font(.callout).foregroundStyle(Color.text2)
                     Text(prompt.title).font(.headline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            if let since = prompt.deferredSince {
+                Label(DeferredPermissionText.line(since), systemImage: "clock")
+                    .font(.callout).foregroundStyle(Color.text2).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 ForEach(rejects) { option in

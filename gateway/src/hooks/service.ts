@@ -6,7 +6,7 @@ import { HttpError } from "../bots/service";
 import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN } from "../google/api";
 import { t } from "../i18n/language";
 import type { Bot, BotConfig, MessageWake } from "../protocol";
-import type { Pusher } from "../push/apns";
+import type { DigestKind, Pusher } from "../push/apns";
 import type { Runner, TurnOutcome } from "../runner/runner";
 import { botConfig } from "../scheduler/scheduler";
 import { preview, type Store } from "../store/store";
@@ -218,7 +218,7 @@ export class WakeService {
     const text = hookPrompt(hook.name, request);
     const { done } = await this.d.runner.prompt({ conversationId, text }, { scheduled: true, untrusted: true, wake: hookWake(hook.name, request) });
     this.store.countHookCall(hook.id);
-    if (hook.notify) void done.then((o) => this.push(config, bot.id, conversationId, `Webhook ${hook.name}`, o)).catch(() => {});
+    if (hook.notify) void done.then((o) => this.push(config, bot.id, conversationId, `Webhook ${hook.name}`, o, "other")).catch(() => {});
   }
 
   /**
@@ -234,10 +234,10 @@ export class WakeService {
     const { done } = await this.d.runner.prompt({ conversationId, text, goal: trusted }, { scheduled: true, untrusted: !trusted, wake: mailWake(mail, trusted) });
     const lang = this.d.store.uiLanguage();
     const title = trusted ? t("wake.ownMailPush", { subject: clip(mail.subject || t("wake.noSubject", {}, lang), 60) }, lang) : t("wake.mailFrom", { sender: mail.fromName || mail.from }, lang);
-    void done.then((o) => this.push(config, bot.id, conversationId, title, o)).catch(() => {});
+    void done.then((o) => this.push(config, bot.id, conversationId, title, o, "mail")).catch(() => {});
   }
 
-  private async push(config: BotConfig, botId: string, conversationId: string, what: string, o: TurnOutcome) {
+  private async push(config: BotConfig, botId: string, conversationId: string, what: string, o: TurnOutcome, defer: DigestKind) {
     if (o.stopReason === "cancelled") return;
     const lang = this.d.store.uiLanguage();
     const body = o.stopReason === "end_turn" ? preview(o.text, PUSH_PREVIEW) || t("push.done", {}, lang) : t("push.error", { error: preview(o.error ?? "", PUSH_PREVIEW) || t("push.failed", {}, lang) }, lang);
@@ -246,7 +246,7 @@ export class WakeService {
       this.d.store
         .devices()
         .filter((dev) => dev.apnsToken)
-        .map((dev) => this.d.pusher.send(dev, { title, body, botId, conversationId, destination: { kind: "conversation", id: conversationId, botId } })),
+        .map((dev) => this.d.pusher.send(dev, { title, body, botId, conversationId, defer, destination: { kind: "conversation", id: conversationId, botId } })),
     );
   }
 }

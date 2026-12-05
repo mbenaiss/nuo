@@ -1,5 +1,13 @@
 import Foundation
 
+extension MemoryTopic {
+    /// `voyages-2027` read as « Voyages 2027 ».
+    var title: String {
+        let words = name.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
+        return words.prefix(1).uppercased() + words.dropFirst()
+    }
+}
+
 /// A bot memory split into lines, so one fact can be edited or deleted and the whole text written back.
 struct MemoryDocument: Equatable {
     struct Fact: Identifiable, Equatable {

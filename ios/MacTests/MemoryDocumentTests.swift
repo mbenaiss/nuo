@@ -50,4 +50,19 @@ struct MemoryDocumentTests {
         #expect(MemoryDocument(text).fact(at: 42) == nil)
         #expect(MemoryDocument("").facts.isEmpty)
     }
+
+    @Test func aTopicNameReadsAsATitle() throws {
+        let json = ##"{"topics":[{"name":"voyages-2027","bytes":812,"updatedAt":"2026-11-02T09:30:00.000Z","summary":"Voyages"},{"name":"sante","bytes":240,"summary":"Santé"}]}"##
+        let list = try NuoJSON.decoder().decode(MemoryTopicList.self, from: Data(json.utf8))
+        #expect(list.topics.map(\.title) == ["Voyages 2027", "Sante"])
+        #expect(list.topics.map(\.id) == ["voyages-2027", "sante"])
+        #expect(list.topics[0].updatedAt != nil)
+        #expect(list.topics[1].updatedAt == nil)
+    }
+
+    @Test func aTopicFileKeepsItsMarkdown() throws {
+        let json = ##"{"name":"voyages","content":"# Voyages\n- Prefers TGV in first class, seat by the window\n","updatedAt":"2026-11-02T09:30:00.000Z"}"##
+        let file = try NuoJSON.decoder().decode(MemoryTopicFile.self, from: Data(json.utf8))
+        #expect(file.content.hasSuffix("seat by the window\n"))
+    }
 }

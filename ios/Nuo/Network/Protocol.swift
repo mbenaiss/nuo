@@ -89,6 +89,8 @@ struct BotConfig: Codable, Hashable, Sendable {
     var commands: [BotCommand]?
     /// Published on: the gateway runs a daily "Propositions du jour" task. Off is `nil`, as the gateway stores it.
     var proactive: Bool?
+    /// Published on, and once the bot keeps a memory: the gateway runs a weekly "Memory review" task. Off is `nil`.
+    var memoryReview: Bool?
     /// Sees every bot and conversation: it finds and reads them, and asks another bot. Off is `nil`.
     var overview: Bool?
     /// No tool at all, not even reading a file. Set on the gateway only; kept here so saving the bot keeps it. Off is `nil`.
@@ -349,6 +351,26 @@ struct BotMemory: Codable, Hashable, Sendable {
     var updatedAt: Date?
 }
 
+/// A topic file next to the memory index (`memory/<slug>/topics/<name>.md`): the details the index points to.
+struct MemoryTopic: Codable, Hashable, Sendable, Identifiable {
+    var name: String
+    var bytes: Int
+    var updatedAt: Date?
+    /// The first line of the file.
+    var summary: String
+    var id: String { name }
+}
+
+struct MemoryTopicList: Codable, Sendable {
+    var topics: [MemoryTopic]
+}
+
+struct MemoryTopicFile: Codable, Hashable, Sendable {
+    var name: String
+    var content: String
+    var updatedAt: Date?
+}
+
 /// How fast the bots answered (`GET /api/metrics/latency`), per bot and per local day of the gateway. A figure is
 /// nil when no answer had that part (no visible text, no completed answer).
 struct LatencyReport: Codable, Hashable, Sendable {
@@ -416,6 +438,8 @@ struct TaskAction: Codable, Hashable, Sendable {
     var env: [String: String]?
     var timeoutSec: Int?
     var notifyOn: String? // failure | always | never
+    /// A prompt task that stays silent until its condition is met, then ends (a stock or price watch).
+    var watch: Bool?
 
     static let prompt = TaskAction(type: "prompt")
     static let defaultTimeoutSec = 600
@@ -495,6 +519,8 @@ struct Conversation: Codable, Hashable, Sendable, Identifiable {
     var activeTurn: ActiveTurn?
     /// The running turn in full (`GET /api/conversations/:id` only).
     var turn: TurnSnapshot?
+    /// Cards nobody answered in time, still answerable (`GET /api/conversations/:id` only).
+    var deferredPermissions: [TurnSnapshot.Permission]?
     /// A finished answer nobody opened yet. Nil on a gateway older than the list of conversations (`keepsThreads`).
     var unread: Bool?
     var pinnedAt: Date?
@@ -660,8 +686,67 @@ struct TurnSnapshot: Codable, Hashable, Sendable {
         var options: [PermissionOption]
         var tool: String?
         var rules: [ToolRule]?
+        /// Nobody answered in time: the call was refused and its turn ended. Answering starts a new turn.
+        var deferred: Bool?
+        /// When the card was first asked; set on deferred cards.
+        var askedAt: Date?
 
         var offer: ToolRuleOffer? { ToolRuleOffer(tool: tool, rules: rules) }
+    }
+}
+
+/// The cards nobody answered in time, per conversation, oldest first. The gateway sends them all again after each
+/// `turns.snapshot`, and those of a conversation after each of its turns.
+struct DeferredPermissionCards: Equatable, Sendable {
+    private(set) var cards: [String: [TurnSnapshot.Permission]] = [:]
+
+    mutating func apply(_ event: ServerEvent) {
+        switch event {
+        case .turnsSnapshot:
+            cards = [:]
+        case let .deferredPermission(conversationId, permission):
+            add(permission, conversationId: conversationId)
+        default:
+            break
+        }
+    }
+
+    mutating func add(_ permission: TurnSnapshot.Permission, conversationId: String) {
+        var list = cards[conversationId] ?? []
+        if let index = list.firstIndex(where: { $0.requestId == permission.requestId }) {
+            list[index] = permission
+        } else {
+            list.append(permission)
+        }
+        cards[conversationId] = list
+    }
+
+    /// What `GET /api/conversations/:id` lists: answered or expired ones elsewhere are gone from it.
+    mutating func replace(_ list: [TurnSnapshot.Permission], conversationId: String) {
+        cards[conversationId] = list.isEmpty ? nil : list
+    }
+
+    mutating func remove(requestId: String) {
+        for (id, list) in cards {
+            let left = list.filter { $0.requestId != requestId }
+            if left.count != list.count { cards[id] = left.isEmpty ? nil : left }
+        }
+    }
+
+    func first(_ conversationId: String) -> TurnSnapshot.Permission? { cards[conversationId]?.first }
+}
+
+enum DeferredPermissionText {
+    /// When a deferred card was asked: the time alone that same day, with the weekday before (cards last 7 days).
+    static func since(_ date: Date, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        return calendar.isDate(date, inSameDayAs: now)
+            ? date.formatted(style.hour().minute())
+            : date.formatted(style.weekday(.abbreviated).hour().minute())
+    }
+
+    static func line(_ date: Date, now: Date = Date()) -> String {
+        String(localized: "Waiting since \(since(date, now: now)), the bot will resume when you answer.")
     }
 }
 
@@ -879,6 +964,8 @@ enum ServerEvent: Sendable {
     /// for it (or stays silent) on its own.
     case messageEnd(conversationId: String, messageId: String, durationMs: Int, steps: Int, stopReason: StopReason, agent: AgentID? = nil, model: String? = nil, scheduled: Bool = false)
     case permissionRequest(conversationId: String, requestId: String, title: String, options: [PermissionOption], offer: ToolRuleOffer? = nil)
+    /// A `permission.request` with `deferred`: it belongs to no running turn.
+    case deferredPermission(conversationId: String, permission: TurnSnapshot.Permission)
     case error(conversationId: String?, message: String)
     case context(conversationId: String, context: ContextUsage)
     case notice(conversationId: String, kind: String, text: String, beforeTokens: Int?, afterTokens: Int?)

@@ -62,6 +62,8 @@ export class FakeRuntime implements AgentRuntime {
   steered: string[] = [];
   /** Sessions in start order, to make one work again by itself. */
   sessions: AgentSession[] = [];
+  /** Answers a prompt before the built-in behaviours when it returns a stop reason. */
+  script?: (text: string, on: (e: RunEvent) => void, ask: (a: PermissionAsk) => Promise<string>) => Promise<"end_turn" | undefined>;
   private n = 0;
 
   constructor(
@@ -97,6 +99,8 @@ export class FakeRuntime implements AgentRuntime {
       async prompt(text: string, attachments: Attachment[], on: (e: RunEvent) => void, ask: (a: PermissionAsk) => Promise<string>) {
         rt.prompts.push({ text, attachments });
         running = { on, ask };
+        const scripted = await rt.script?.(text, on, ask);
+        if (scripted) return { stopReason: scripted };
         if (/^\/(compact|compress)\b/.test(text)) {
           if (rt.holdCompact) {
             await new Promise<void>((r) => (cancel = r));
@@ -333,6 +337,7 @@ export async function startTestApp(
     extraRuntimes?: FakeRuntime[];
     /** Stands for the host's lightpanda; tests never pick up the machine's own. */
     browserMcp?: RunnerOptions["browserMcp"];
+    permissions?: Pick<RunnerOptions, "permissionTimeoutMs" | "relayPermissionTimeoutMs" | "deferredPermissionTtlMs">;
   } = {},
 ): Promise<TestApp> {
   const home = mkdtempSync(join(tmpdir(), "nuo-test-"));
@@ -361,7 +366,7 @@ export async function startTestApp(
     localToken: opts.localToken,
     machineToken: opts.machineToken,
     machine: opts.machine ?? { list: async () => [] },
-    runner: { maxSessions: opts.maxSessions ?? 3, permissionTimeoutMs: 2000, autoCompact: opts.autoCompact ?? true, idleCompact: opts.idleCompact, autoTitle: opts.autoTitle ?? false, browserMcp: opts.browserMcp },
+    runner: { maxSessions: opts.maxSessions ?? 3, permissionTimeoutMs: 2000, relayPermissionTimeoutMs: 2000, ...opts.permissions, autoCompact: opts.autoCompact ?? true, idleCompact: opts.idleCompact, autoTitle: opts.autoTitle ?? false, browserMcp: opts.browserMcp },
     scheduler: opts.scheduler,
     data: { schemaDirs: TEST_SCHEMA_DIRS, ...opts.data },
     claudeConfigDir: join(home, "claude"),

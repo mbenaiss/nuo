@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Layout } from "../paths";
-import type { Bot, BotConfig, BotMemory, PermissionPolicy, ToolRule } from "../protocol";
+import type { Bot, BotConfig, BotMemory, MemoryTopic, MemoryTopicFile, PermissionPolicy, ToolRule } from "../protocol";
 import type { AgentDirectory } from "../runner/runtimes";
 import type { Store } from "../store/store";
 import type { ToolCatalog } from "./catalog";
@@ -10,7 +10,7 @@ import { prepareWorkspace, type BrowserAccess, type MacAccess, type Workspace } 
 import { MemoryStore } from "./memory";
 import type { LogoStore } from "./logo";
 import { languageName, t } from "../i18n/language";
-import { isToolRuleKey, TOOL_RULES_MAX, toolRuleError, validateToolRules } from "./tool-rules";
+import { isToolRuleKey, toolRuleError, validateToolRules } from "./tool-rules";
 
 export class HttpError extends Error {
   constructor(
@@ -27,6 +27,8 @@ export class BotService {
   readonly memory: MemoryStore;
   /** Told after every change of a bot's published config, so the scheduler keeps its proposals task in step. */
   onPublished?: (botId: string) => void;
+  /** After any memory write: the memory review task appears once the bot starts keeping something. */
+  onMemoryChanged?: (botId: string) => void;
 
   constructor(
     private store: Store,
@@ -100,11 +102,37 @@ export class BotService {
   }
 
   writeMemory(botId: string, content: unknown): BotMemory {
-    return this.memory.write(this.slug(botId), content);
+    const m = this.memory.write(this.slug(botId), content);
+    this.onMemoryChanged?.(botId);
+    return m;
   }
 
   addMemory(botId: string, fact: unknown): BotMemory {
-    return this.memory.add(this.slug(botId), fact);
+    const m = this.memory.add(this.slug(botId), fact);
+    this.onMemoryChanged?.(botId);
+    return m;
+  }
+
+  memoryInUse(botId: string): boolean {
+    return this.memory.inUse(this.slug(botId));
+  }
+
+  memoryTopics(botId: string): MemoryTopic[] {
+    return this.memory.topics(this.slug(botId));
+  }
+
+  readMemoryTopic(botId: string, name: unknown): MemoryTopicFile {
+    return this.memory.readTopic(this.slug(botId), name);
+  }
+
+  writeMemoryTopic(botId: string, name: unknown, content: unknown): MemoryTopicFile {
+    const f = this.memory.writeTopic(this.slug(botId), name, content);
+    this.onMemoryChanged?.(botId);
+    return f;
+  }
+
+  deleteMemoryTopic(botId: string, name: unknown): void {
+    this.memory.deleteTopic(this.slug(botId), name);
   }
 
   /** Folders named after the bot id (layout before slugs) become slug folders; nothing is overwritten. */
@@ -163,6 +191,7 @@ export class BotService {
     if (c.workdir && !c.workdir.startsWith("/")) errors.push("workdir must be an absolute path");
     if (c.workdir && this.restricted) errors.push("workdir is not available for this profile");
     if (c.proactive !== undefined && typeof c.proactive !== "boolean") errors.push("proactive must be a boolean");
+    if (c.memoryReview !== undefined && typeof c.memoryReview !== "boolean") errors.push("memoryReview must be a boolean");
     if (c.overview !== undefined && typeof c.overview !== "boolean") errors.push("overview must be a boolean");
     if (c.noTools !== undefined && typeof c.noTools !== "boolean") errors.push("noTools must be a boolean");
     const language = typeof c.language === "string" ? c.language.trim() : "";
@@ -196,6 +225,7 @@ export class BotService {
       ...(c.voice ? { voice: c.voice } : {}),
       ...(commands?.length ? { commands } : {}),
       ...(c.proactive ? { proactive: true } : {}),
+      ...(c.memoryReview ? { memoryReview: true } : {}),
       ...(c.overview ? { overview: true } : {}),
       ...(c.noTools ? { noTools: true } : {}),
       ...(language ? { language } : {}),
@@ -305,7 +335,6 @@ export class BotService {
       const next = { ...rules };
       if (rule) next[key] = rule;
       else delete next[key];
-      if (Object.keys(next).length > TOOL_RULES_MAX) throw new HttpError(400, `toolRules holds at most ${TOOL_RULES_MAX} tools`);
       return Object.keys(next).length ? { ...rest, toolRules: next } : rest;
     };
     const published = bot.published ? apply(bot.published.config) : undefined;

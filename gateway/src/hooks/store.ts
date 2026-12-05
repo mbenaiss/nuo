@@ -3,7 +3,7 @@ import { newId, now } from "../store/store";
 
 /**
  * What wakes a bot from outside (docs/protocol.md, "Wake-ups from outside"): webhooks, its mail alias, the conversation each
- * sender's mails go to, and the Message-IDs already handled.
+ * sender's mails go to, and the Message-IDs and webhook deliveries already handled (`mail_seen`, named before webhooks used it).
  */
 export const wakeMigration = `
   CREATE TABLE hooks (
@@ -124,12 +124,12 @@ export class WakeStore {
   }
 
   /** False when this bot already handled this Message-ID: the Worker or the mail server tried again. */
-  markMailSeen(key: string, at = new Date()): boolean {
+  markSeen(key: string, at = new Date()): boolean {
     this.db.query("DELETE FROM mail_seen WHERE seen_at < ?").run(new Date(at.getTime() - SEEN_DAYS * 86_400_000).toISOString());
     return this.db.query("INSERT OR IGNORE INTO mail_seen (message_id, seen_at) VALUES (?, ?)").run(key, at.toISOString()).changes > 0;
   }
 
-  forgetMail(key: string) {
+  forgetSeen(key: string) {
     this.db.query("DELETE FROM mail_seen WHERE message_id = ?").run(key);
   }
 }

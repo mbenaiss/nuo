@@ -49,9 +49,11 @@ final class WorkspaceRouter {
     var showsMuscu = false
     /// The Mac's Réunions screen should open (meeting prompt without a calendar event).
     var showsMeetings = false
+    /// The settings screen to open inside Settings (`nuo://settings/google`), taken by the settings view that shows it.
+    var settingsSection: SettingsSection?
 
     /// Handles `nuo://data/<collection>[/<rowId>]`, `nuo://dashboard/<slug>`, `nuo://docs/<path>`,
-    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser`, `nuo://terminal`, `nuo://code` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>|/wod/<id>]`; other links
+    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser`, `nuo://terminal`, `nuo://code`, `nuo://settings[/<section>]` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>|/wod/<id>]`; other links
     /// are left to `AppRouter`.
     @discardableResult
     func open(url: URL) -> Bool {
@@ -87,6 +89,10 @@ final class WorkspaceRouter {
             showsTerminal = true
         case "code":
             showsCode = true
+        case "settings":
+            tab = .bots
+            settingsSection = SettingsSection(link: url)
+            AppRouter.shared.path = [.settings]
         case "muscu":
             showsMuscu = true
             #if os(iOS)

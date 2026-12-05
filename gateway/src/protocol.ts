@@ -80,6 +80,8 @@ export interface BotConfig {
   commands?: BotCommand[];
   /** Once published, the gateway keeps a daily 9:00 (Paris) "Propositions du jour" task for the bot (`createdBy: "gateway"`). */
   proactive?: boolean;
+  /** Once published, and once the bot keeps a memory, the gateway keeps a weekly "Memory review" task for the bot (`createdBy: "gateway"`). */
+  memoryReview?: boolean;
   /** The bot sees every bot and conversation of the profile: it can list them, search and read them, and ask another bot. */
   overview?: boolean;
   /**
@@ -127,6 +129,21 @@ export interface BotMemory {
   updatedAt?: string;
 }
 
+/** A topic file next to the index (memory/<slug>/topics/<name>.md): details the index points to. */
+export interface MemoryTopic {
+  name: string;
+  bytes: number;
+  updatedAt: string;
+  /** First line of the file, to tell topics apart in a list. */
+  summary: string;
+}
+
+export interface MemoryTopicFile {
+  name: string;
+  content: string;
+  updatedAt: string;
+}
+
 /** How full the agent's context window is for a conversation. */
 export interface ContextUsage {
   usedTokens: number;
@@ -149,7 +166,7 @@ export type CommandNotify = "failure" | "always" | "never";
  *   may create or change these; `notifyOn` replaces `notify`.
  */
 export type TaskAction =
-  | { type: "prompt" }
+  | { type: "prompt"; watch?: boolean } // any prompt task answering exactly NOTHING is a silent run; watch: any other answer is pushed and ends the task
   | {
       type: "command";
       command: string;
@@ -172,7 +189,7 @@ export interface ScheduledTask {
   conversation: "dedicated" | "new"; // reuse one conversation per task, or a new one per run
   conversationId?: string; // the dedicated conversation, once created
   notify: boolean; // push the answer; for command tasks, notifyOn != "never"
-  createdBy: "user" | "bot" | "gateway"; // gateway: the daily proposals of a proactive bot, one per bot
+  createdBy: "user" | "bot" | "gateway"; // gateway: the daily proposals of a proactive bot or the weekly memory review, one of each per bot
   nextRunAt?: string;
   lastRunAt?: string;
   lastStatus?: "ok" | "error" | "running";
@@ -329,6 +346,10 @@ export interface PermissionRequest {
   options: PermissionOption[];
   tool?: string;
   rules?: ToolRule[];
+  /** Nobody answered in time: the call was refused and its turn ended; answering it starts a new turn. */
+  deferred?: true;
+  /** When the card was first asked; set on deferred cards. */
+  askedAt?: string;
 }
 
 export interface ToolStep {

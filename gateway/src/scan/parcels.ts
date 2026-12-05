@@ -305,7 +305,7 @@ export class Parcels {
     const url = `nuo://data/colis/${p.id}`;
     await Promise.all(
       this.devices().map((d) =>
-        this.pusher.send(d, { title, body, category: "nuo.parcel", messageId: `parcel-${p.id}-${p.status}`, url, destination: { kind: "link", url } }).catch(() => {}),
+        this.pusher.send(d, { title, body, category: "nuo.parcel", defer: "parcel", messageId: `parcel-${p.id}-${p.status}`, url, destination: { kind: "link", url } }).catch(() => {}),
       ),
     );
   }

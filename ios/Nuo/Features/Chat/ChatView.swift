@@ -49,7 +49,7 @@ struct ChatView: View {
             .toolbarBackground(Color.canvas, for: .navigationBar)
             .environment(\.sendCardPrompt, CardPromptSender { prompt in store.send(prompt: prompt) })
             .environment(\.cardBotName, store.config?.name)
-            .sheet(item: $store.pendingPermission) { prompt in
+            .sheet(item: $store.permissionCard) { prompt in
                 PermissionSheet(prompt: prompt, botName: store.config?.name ?? String(localized: "The bot")) { option, rule in
                     store.answerPermission(option, rule: rule)
                 }
@@ -809,6 +809,10 @@ struct PermissionSheet: View {
                     Text("\(botName) asks for permission").font(.subheadline).foregroundStyle(Color.text2)
                     Text(prompt.title).font(.headline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            if let since = prompt.deferredSince {
+                Label(DeferredPermissionText.line(since), systemImage: "clock")
+                    .font(.footnote).foregroundStyle(Color.text2).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 10) {
                 ForEach(sortedOptions) { option in

@@ -93,7 +93,7 @@ extension ServerEvent: Decodable {
     private enum Keys: String, CodingKey {
         case type, conversationId, messageId, at, text, toolCallId, title, kind, detail, status, durationMs, steps
         case stopReason, requestId, options, message, body, botId, context, beforeTokens, afterTokens, phase, turns, agent, model, scheduled
-        case tool, args, subagent, alert, rules, conversation, project, projectId
+        case tool, args, subagent, alert, rules, conversation, project, projectId, deferred, askedAt
     }
 
     struct UnknownType: Error { let type: String }
@@ -148,6 +148,17 @@ extension ServerEvent: Decodable {
                 agent: try c.decodeIfPresent(AgentID.self, forKey: .agent),
                 model: try c.decodeIfPresent(String.self, forKey: .model),
                 scheduled: try c.decodeIfPresent(Bool.self, forKey: .scheduled) ?? false)
+        case "permission.request" where (try? c.decodeIfPresent(Bool.self, forKey: .deferred)) == true:
+            self = .deferredPermission(
+                conversationId: try conv(),
+                permission: TurnSnapshot.Permission(
+                    requestId: try c.decode(String.self, forKey: .requestId),
+                    title: try c.decode(String.self, forKey: .title),
+                    options: try c.decode([PermissionOption].self, forKey: .options),
+                    tool: try c.decodeIfPresent(String.self, forKey: .tool),
+                    rules: (try? c.decodeIfPresent([String].self, forKey: .rules))?.compactMap(ToolRule.init(rawValue:)),
+                    deferred: true,
+                    askedAt: try? c.decodeIfPresent(Date.self, forKey: .askedAt)))
         case "permission.request":
             self = .permissionRequest(
                 conversationId: try conv(),
@@ -200,7 +211,7 @@ extension ServerEvent: Decodable {
         switch self {
         case let .messageUser(id, _), let .messageStart(id, _, _, _, _), let .turnPhase(id, _, _), let .messageDelta(id, _, _), let .thoughtDelta(id, _, _),
              let .toolStart(id, _, _, _, _), let .toolDetail(id, _, _, _), let .toolEnd(id, _, _, _, _), let .messageEnd(id, _, _, _, _, _, _, _), let .subagent(id, _, _),
-             let .permissionRequest(id, _, _, _, _), let .context(id, _), let .notice(id, _, _, _, _):
+             let .permissionRequest(id, _, _, _, _), let .deferredPermission(id, _), let .context(id, _), let .notice(id, _, _, _, _):
             id
         case let .error(id, _), let .notification(_, _, _, id):
             id

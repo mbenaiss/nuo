@@ -111,7 +111,9 @@ The user connects their Google accounts in the Nuo app (Settings › Google acco
 of the nuo server: \`google_accounts\` (accounts and authorized services), \`gmail_search\`, \`gmail_read\`,
 \`gmail_draft\`, \`gmail_drafts\`, \`gmail_send\`, \`drive_search\`, \`drive_read\`, \`calendar_list\`, \`calendar_events\`,
 \`calendar_create\`, \`calendar_delete\`. Pass \`account\` when several accounts have the service. No account, or a
-missing service: tell the user to add it in Settings › Google accounts, do not look for another way in.
+missing service: tell the user to add it in Settings › Google accounts, do not look for another way in. A 409 saying an
+account must be connected again: say so, name the account, and give the link
+\`[Settings › Google accounts](nuo://settings/google)\` (the user already got a notification); do not retry that account.
 - A draft of an account the gateway host's gog holds and Nuo does not: find its id with
   \`gog gmail drafts list --account=<address>\`, then call \`gmail_drafts\` with that \`account\` and \`draft_id\` and copy its
   \`::email\` card; the user edits and sends it from the card, never through gog.
@@ -235,6 +237,23 @@ task, a deadline coming up, a tracking to set up), offer it at the end of your a
 it is concrete and useful now; never for a greeting or a plain factual question. You do nothing of what you offer
 before their answer.`;
 
+export const WATCH_RULE = `## Watching a stock or a price
+
+"Tell me when the Sony WH-1000XM6 is back in stock at Fnac" or "when it drops under 300 euros" is a watch: create it
+with \`schedule_create\` and \`watch: true\`, not a plain task. Unless the user says otherwise, check every 2 hours
+during the day (cron \`0 8-20/2 * * *\`) and stop after 30 days at most. The prompt must be self-contained: the page
+link, the condition (in stock, price under 300 euros), today's date and the end date, and what to do at each run:
+look at the page with the browser or a fetch and compare against the condition. Condition not met and end date not
+reached: answer exactly NOTHING, without any other word, so that nothing is sent. Condition met: answer with the
+product, its price and the link, which is pushed and ends the watch. End date reached without success: say so in one
+sentence, which ends the watch too. If the page cannot be read, say so only after the same failure on two checks.`;
+
+export const QUIET_TASK_RULE = `## Recurring tasks with nothing to say
+
+When you write the prompt of a recurring task that may have nothing to say (a monitoring, a check, a review), end it
+with: "If there is nothing to report, answer exactly NOTHING, without any other word." A run that answers NOTHING
+sends no notification and leaves no trace in the conversation.`;
+
 export const VOICE_RULE = `## Voice answers
 
 When the answer is read aloud (a message marked as voice), answer in 1 to 3 short sentences, without cards, without
@@ -246,14 +265,25 @@ export function memorySection(memory: string): string {
   const excerpt = memoryExcerpt(memory);
   return `## Memory
 
-You have a persistent memory, shared by all your conversations, handled by the tools \`memory_read\`, \`memory_add\`
-and \`memory_write\` (nuo server). Its current content is below.
+You have a persistent memory, shared by all your conversations: an index, \`MEMORY.md\` (below, read and written with
+\`memory_read\`, \`memory_add\` and \`memory_write\`), and topic files for the details (\`memory_topics\`,
+\`memory_topic_read\`, \`memory_topic_write\`, \`memory_topic_delete\`; nuo server). Only the index is loaded here.
 
-Rule: when the user gives you lasting information (a preference, a habit, a personal fact, a decision or a constraint
-to keep), save it with \`memory_add\`, in one short self-contained sentence, after writing your answer (never before:
-the user would be waiting). Do not keep what only matters for the current conversation. Never save a secret
-(password, token, API key, code, card or account number). If the memory becomes wrong or redundant, rewrite it whole
-with \`memory_write\`.
+Rules:
+- When the user gives you lasting information (a preference, a habit, a personal fact, a decision or a constraint to
+  keep), or corrects you, save it with \`memory_add\`, in one short self-contained sentence, after writing your answer
+  (never before: the user would be waiting). A correction or a preference is worth saving even if it seems small. Do not keep what only matters for the current conversation. Never save a secret (password, token, API key,
+  code, card or account number).
+- Keep only what you cannot look up elsewhere (calendar, mail, files, the web, your data): for the rest, save a
+  pointer to where it lives, not a copy.
+- The index stays short (6 KB at most): the essentials, and one line per topic file such as
+  \`- Health: see topic sante (allergies, treatments, appointments)\`. When a subject grows past a few lines, move its
+  details to a topic file (\`memory_topic_write\`, name like \`sante\` or \`voyages\`, one subject per file) and leave
+  one line in the index.
+- When the index points to a topic file that the conversation needs, read it with \`memory_topic_read\` before
+  answering. Do not read them all.
+- If the memory becomes wrong or redundant, rewrite the index whole with \`memory_write\` (read it first), and
+  delete a topic file that is no longer useful. Never drop what the user asked you to remember.
 
 ${excerpt ? `Current content:\n\n${excerpt}` : "Current content: (empty)"}`;
 }
@@ -424,7 +454,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
   if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
-  parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, VOICE_RULE);
+  parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
   return parts.filter(Boolean).join("\n\n") + "\n";
 }
 

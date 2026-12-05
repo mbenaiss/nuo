@@ -255,6 +255,7 @@ enum ConfigDiff {
         if config.logo != nil { lines.append(String(localized: "Image: custom")) }
         if let workdir = config.workdir, !workdir.isEmpty { lines.append(String(localized: "Folder: \(workdir)")) }
         if config.proactive == true { lines.append(String(localized: "Suggestions every morning: yes")) }
+        if config.memoryReview == true { lines.append(String(localized: "Weekly memory review: yes")) }
         if config.overview == true { lines.append(String(localized: "Access to all bots: yes")) }
         for command in config.commands ?? [] {
             lines.append(String(localized: "Command /\(command.name): \(command.kind.label)") + (command.args.map { " \($0)" } ?? "") + " · \(command.description)")
@@ -275,6 +276,7 @@ enum ConfigDiff {
         if (old.workdir ?? "") != (new.workdir ?? "") { fields.append("dossier") }
         if (old.commands ?? []) != (new.commands ?? []) { fields.append("commandes") }
         if (old.proactive ?? false) != (new.proactive ?? false) { fields.append("propositions") }
+        if (old.memoryReview ?? false) != (new.memoryReview ?? false) { fields.append("revue de la mémoire") }
         if (old.overview ?? false) != (new.overview ?? false) { fields.append("accès aux bots") }
         return fields
     }

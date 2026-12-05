@@ -55,13 +55,19 @@ import { publishArtifacts } from "./artifacts";
 import type { Hub } from "./hub";
 import { MCP_IDLE_MS, McpPool, type ToolContent } from "./mcp";
 import { AgentEnv } from "./agent-env";
+import { DeferredPermissions, deferredRequest, type DeferredPermission } from "./deferred-permissions";
 import type { Runtimes } from "./runtimes";
 import type { SecretMask } from "../secrets/mask";
 
 export interface RunnerOptions {
   maxSessions: number;
   idleMs: number;
+  /** How long a card waits before its call is refused; the card then stays answerable (`deferredPermissionTtlMs`). */
   permissionTimeoutMs: number;
+  /** A relay card's wait: the user holds the watch, nothing is kept once it passes. */
+  relayPermissionTimeoutMs?: number;
+  /** How long a card nobody answered in time stays answerable. */
+  deferredPermissionTtlMs?: number;
   mcpIdleMs?: number;
   /** Compact before a prompt when the context is fuller than AUTO_COMPACT_RATIO; defaults to NUO_AUTO_COMPACT != "0". */
   autoCompact?: boolean;
@@ -85,10 +91,15 @@ export interface RunnerOptions {
   agentEnv?: { dir: string; shared?: boolean };
 }
 
+const RELAY_PERMISSION_TIMEOUT_MS = 5 * 60 * 1000;
+const DEFERRED_PERMISSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 export const DEFAULT_RUNNER_OPTIONS: RunnerOptions = {
   maxSessions: 3,
   idleMs: 30 * 60 * 1000,
-  permissionTimeoutMs: 5 * 60 * 1000,
+  permissionTimeoutMs: 3 * 60 * 60 * 1000,
+  relayPermissionTimeoutMs: RELAY_PERMISSION_TIMEOUT_MS,
+  deferredPermissionTtlMs: DEFERRED_PERMISSION_TTL_MS,
 };
 
 export interface PromptInput {
@@ -358,6 +369,9 @@ export class Runner {
   private waitingPrompts = new Map<string, number>();
   threads?: ThreadHooks;
   private permissions = new Map<string, PendingPermission>();
+  private deferred: DeferredPermissions;
+  /** Calls the user approved on a deferred card, let through once without a new card while the turn it started runs. */
+  private approvedCalls = new Map<string, RelayToolCall[]>();
   /** Conversations whose current turn came through the relay (see `PromptOptions.relay`). */
   private relayTurns = new Map<string, RelayOrigin>();
   private relayFacts = new Map<string, RelayFacts>();
@@ -408,6 +422,7 @@ export class Runner {
     this.mcp = new McpPool(opts.mcpIdleMs ?? MCP_IDLE_MS);
     this.autoCompact = opts.autoCompact ?? process.env.NUO_AUTO_COMPACT !== "0";
     this.agentEnv = new AgentEnv(opts.agentEnv);
+    this.deferred = new DeferredPermissions(store.db);
   }
 
   /** The app started a Live Activity for the running turn; the gateway updates and ends it by push. */
@@ -421,9 +436,16 @@ export class Runner {
     return this.lives.size;
   }
 
-  /** Conversations with a queued or running turn. */
+  /** Conversations with a queued or running turn, but for those that wait for the user to answer a card. */
   get busyCount() {
-    return this.queues.size;
+    let n = 0;
+    for (const id of this.queues.keys()) if (!this.waitsForUser(id)) n++;
+    return n;
+  }
+
+  private waitsForUser(conversationId: string): boolean {
+    for (const p of this.permissions.values()) if (p.conversationId === conversationId && !p.relay) return true;
+    return false;
   }
 
   get maxSessions() {
@@ -754,7 +776,7 @@ export class Runner {
    */
   answerPermission(requestId: string, optionId: string, rule?: ToolRule): boolean {
     const p = this.permissions.get(requestId);
-    if (!p) return false;
+    if (!p) return this.answerDeferred(requestId, optionId, rule);
     // A relay session was offered "once" answers only: an "always" from the app would leave no yes to count. An
     // untrusted turn too: the agent would keep it for the next stranger's request in this session.
     if (p.onceOnly && !p.options.some((o) => o.id === optionId)) return false;
@@ -769,6 +791,61 @@ export class Runner {
     this.permissions.delete(requestId);
     p.resolve(chosen);
     this.permissionSettled(p.conversationId, requestId);
+    return true;
+  }
+
+  /** A card nobody answered in time and that can still be answered. */
+  isDeferred(requestId: string): boolean {
+    return !!this.deferred.get(requestId);
+  }
+
+  /** Cards nobody answered in time, oldest first; `idleOnly` leaves out conversations with a running turn. */
+  deferredRequests(conversationId?: string, idleOnly = false): ({ conversationId: string } & PermissionRequest)[] {
+    return this.deferred
+      .list(conversationId)
+      .filter((d) => !idleOnly || !this.turnStates.has(d.conversationId))
+      .map((d) => ({ conversationId: d.conversationId, ...deferredRequest(d) }));
+  }
+
+  /**
+   * The user answered a card after its call was refused: an approval starts a new turn that tells the agent, which
+   * makes the call again; a refusal only closes the card. A rule is kept as on a live card.
+   */
+  private answerDeferred(requestId: string, optionId: string, rule?: ToolRule): boolean {
+    const d = this.deferred.get(requestId);
+    const option = d?.options.find((o) => o.id === optionId);
+    if (!d || !option) return false;
+    if (rule && !d.remember?.rules.includes(rule)) return false;
+    if (rule && d.remember) this.bots.setToolRule(d.remember.botId, d.remember.key, rule);
+    if (!this.deferred.take(requestId)) return false;
+    const approved = rule ? rule === "allow" : option.kind.startsWith("allow");
+    if (approved) void this.resumeDeferred(d, rule === "allow").catch((e) => console.warn(`[runner] deferred ${d.conversationId}: ${(e as Error)?.message ?? e}`));
+    return true;
+  }
+
+  private async resumeDeferred(d: DeferredPermission, always: boolean) {
+    const conv = this.store.conversation(d.conversationId);
+    if (!conv) return;
+    // Without a key and an input to compare, any call of that tool would match: the redo then shows a card.
+    const approved = d.tool && toolRuleKey(d.tool) && d.tool.input ? d.tool : undefined;
+    if (approved) this.approvedCalls.set(conv.id, [...(this.approvedCalls.get(conv.id) ?? []), approved]);
+    this.recordNotice(conv.id, { kind: "resumed", text: t("runner.deferredAllowed", { title: truncate(d.title, 80) }, this.store.uiLanguage()) });
+    const text = this.languageHint(this.configFor(conv)) + deferredAnswerPrompt(d, always, !!approved);
+    try {
+      const { done } = await this.prompt({ conversationId: conv.id, text }, { silent: true, untrusted: d.untrusted });
+      await done;
+    } finally {
+      const left = (this.approvedCalls.get(conv.id) ?? []).filter((c) => c !== approved);
+      if (left.length) this.approvedCalls.set(conv.id, left);
+      else this.approvedCalls.delete(conv.id);
+    }
+  }
+
+  private takeApprovedCall(conversationId: string, tool: RelayToolCall): boolean {
+    const calls = this.approvedCalls.get(conversationId);
+    const i = calls?.findIndex((c) => toolRuleKey(c) === toolRuleKey(tool) && !!tool.input && Bun.deepEquals(c.input, tool.input)) ?? -1;
+    if (!calls || i < 0) return false;
+    calls.splice(i, 1);
     return true;
   }
 
@@ -880,6 +957,9 @@ export class Runner {
     if (e.type === "message.end" && this.scheduled.has(e.conversationId)) e = { ...e, scheduled: true };
     this.track(e);
     this.hub.broadcast(e);
+    // Not through `track`: a deferred card belongs to no turn. Sent once the turn is over, so older apps, which pin
+    // a card on the running turn, show it as a card of its own.
+    if (e.type === "message.end") for (const r of this.deferredRequests(e.conversationId, true)) this.hub.toApps({ type: "permission.request", ...r });
   }
 
   /** Every turn event goes through here, so the snapshot always matches what a connected client received. */
@@ -1924,6 +2004,7 @@ export class Runner {
   }
 
   private closeIdle() {
+    this.deferred.dropExpired();
     const cutoff = Date.now() - this.opts.idleMs;
     for (const [id, live] of this.lives) {
       if (live.lastUsed < cutoff && !this.active.has(id) && !live.session.awaitsBackground) {
@@ -1975,7 +2056,7 @@ export class Runner {
     // The sessions decide by the rules before asking; checked here too for a runtime that asks without them.
     const rule = this.toolRule(conversationId, ask.tool);
     if (rule === "block") return Promise.resolve(rejectOption(ask.options));
-    const allowed = rule === "allow" ? allowOption(ask.options) : undefined;
+    const allowed = rule === "allow" || (!relay && ask.tool && this.takeApprovedCall(conversationId, ask.tool)) ? allowOption(ask.options) : undefined;
     if (allowed) return Promise.resolve(allowed);
     if (!relay && this.goals.has(conversationId)) {
       // What needs the user is confirmed where it runs (confirmGoalAction), whatever the agent asks here.
@@ -1999,30 +2080,46 @@ export class Runner {
         ? ask.options.filter((o) => o.kind !== "allow_always")
         : ask.options;
     if (relay && relay.conversationId !== conversationId) this.pushDelegatedConfirmation(conversationId, relay, title);
+    // A task, a mail or a webhook runs while nobody watches: without a push the card would wait unseen for hours.
+    if (!relay && this.scheduled.has(conversationId)) this.pushWaitingApproval(conversationId, title);
     const key = !relay && ask.tool ? toolRuleKey(ask.tool) : undefined;
     const botId = this.store.conversation(conversationId)?.botId;
-    return this.waitForAnswer(conversationId, title, options, this.opts.permissionTimeoutMs, {
+    const timeoutMs = relay ? (this.opts.relayPermissionTimeoutMs ?? RELAY_PERMISSION_TIMEOUT_MS) : this.opts.permissionTimeoutMs;
+    return this.waitForAnswer(conversationId, title, options, timeoutMs, {
       relay: !!relay,
       onceOnly: !!relay || untrusted,
       tool: tool?.name,
       ...(key && botId && ask.tool ? { remember: { botId, key, rules: offeredRules(ask.tool, untrusted) } } : {}),
+      ...(relay ? {} : { deferral: { call: ask.tool, untrusted } }),
       // The gateway lets that tool's call through once (`takeRelayApproval`).
       onAllowOnce: tool ? () => this.relayFacts.get(conversationId)?.approvals.push(tool.name) : undefined,
     });
   }
 
-  /** Shows a permission card and resolves with the chosen option; a reject when nobody answers in time. */
+  /**
+   * Shows a permission card and resolves with the chosen option; a reject when nobody answers in time, after which a
+   * card with a `deferral` stays answerable.
+   */
   private waitForAnswer(
     conversationId: string,
     title: string,
     options: PermissionOption[],
     timeoutMs: number,
-    o: { relay?: boolean; onceOnly?: boolean; tool?: string; remember?: PendingPermission["remember"]; onAllowOnce?: () => void } = {},
+    o: {
+      relay?: boolean;
+      onceOnly?: boolean;
+      tool?: string;
+      remember?: PendingPermission["remember"];
+      onAllowOnce?: () => void;
+      deferral?: { call?: RelayToolCall; untrusted: boolean };
+    } = {},
   ): Promise<string> {
     const requestId = newId();
+    const askedAt = new Date().toISOString();
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         if (!this.permissions.delete(requestId)) return;
+        if (o.deferral) this.defer({ requestId, conversationId, title, options, askedAt, remember: o.remember, ...o.deferral });
         resolve(rejectOption(options));
         this.permissionSettled(conversationId, requestId);
       }, timeoutMs);
@@ -2063,6 +2160,45 @@ export class Runner {
     });
   }
 
+  private defer(c: { requestId: string; conversationId: string; title: string; options: PermissionOption[]; askedAt: string; remember?: PendingPermission["remember"]; call?: RelayToolCall; untrusted: boolean }) {
+    const allow = c.options.find((o) => o.kind === "allow_once") ?? c.options.find((o) => o.kind === "allow_always");
+    const reject = c.options.find((o) => o.kind === "reject_once") ?? c.options.find((o) => o.kind === "reject_always");
+    if (!allow) return;
+    // The agent's « always » would have lasted the session whose call was refused: the card offers once answers only.
+    const options = [allow, reject].filter((x): x is PermissionOption => !!x).map((x) => ({ ...x, kind: x.kind.startsWith("allow") ? "allow_once" : "reject_once" }) as PermissionOption);
+    const ttl = this.opts.deferredPermissionTtlMs ?? DEFERRED_PERMISSION_TTL_MS;
+    this.deferred.add({
+      requestId: c.requestId,
+      conversationId: c.conversationId,
+      title: c.title,
+      options,
+      ...(c.call ? { tool: c.call } : {}),
+      ...(c.remember ? { remember: c.remember } : {}),
+      untrusted: c.untrusted,
+      askedAt: c.askedAt,
+      expiresAt: new Date(Date.now() + ttl).toISOString(),
+    });
+  }
+
+  private pushWaitingApproval(conversationId: string, what: string) {
+    const conv = this.store.conversation(conversationId);
+    const config = conv ? this.configFor(conv) : undefined;
+    if (!conv || !config) return;
+    const lang = this.store.uiLanguage();
+    for (const device of this.store.devices()) {
+      void this.pusher
+        .send(device, {
+          title: `${config.emoji} ${t("push.waitsForConfirmation", { bot: config.name }, lang)}`.trim(),
+          body: preview(what, 120) || t("push.actionWaits", {}, lang),
+          botId: conv.botId,
+          conversationId: conv.id,
+          defer: "approval",
+          destination: { kind: "conversation", id: conv.id, botId: conv.botId },
+        })
+        .catch(() => {});
+    }
+  }
+
   private rejectPermissions(conversationId: string) {
     for (const [id, p] of this.permissions) {
       if (p.conversationId !== conversationId) continue;
@@ -2082,6 +2218,17 @@ function messagesSinceCompaction(messages: Message[]): Message[] {
     if (messages[i]!.role === "assistant" && messages[i]!.text.startsWith(NOTICE_PREFIX)) return messages.slice(i + 1);
   }
   return messages;
+}
+
+/** What the agent is told when the user approves a card it gave up on; it makes the call again itself. */
+export function deferredAnswerPrompt(d: DeferredPermission, always: boolean, letThrough: boolean): string {
+  const input = d.tool?.input ? JSON.stringify(d.tool.input) : "";
+  // The agent wrote these: in a prompt of the owner's, an `@path` in them would make Claude Code read that file.
+  const shown = neutralizeMentions(input.length > 2000 ? `${head(input, 1999)}…` : input);
+  const call = d.tool ? `\nThe call: ${toolRuleKey(d.tool) ?? d.tool.name}${shown ? ` with ${shown}` : ""}` : "";
+  const decision = always ? "approved, and they chose to always allow this tool for this bot" : "approved, for this call only";
+  const redo = letThrough ? "Make that same call again now, it goes through without asking again" : "Make that call again now";
+  return `[Nuo] Earlier in this conversation you asked the user for permission: "${neutralizeMentions(d.title)}" (asked at ${d.askedAt}). Nobody answered in time, so the call was refused and your turn ended, but the request was kept for the user.${call}\nThe user has now answered: ${decision}. ${redo}, then finish what you were doing and say what you did.`;
 }
 
 function rejectOption(options: PermissionOption[]): string {

@@ -487,6 +487,19 @@ actor DemoBackend: NuoAPI {
         return try await writeMemory(botId: botId, content: "\(current)\(separator)- \(MemoryDocument.day(Date())) \(line)")
     }
 
+    func memoryTopics(botId: String) async throws -> [MemoryTopic] {
+        guard botList.contains(where: { $0.id == botId }) else { throw NuoError.notFound }
+        return (DemoSeed.memoryTopics()[botId] ?? []).map {
+            MemoryTopic(name: $0.name, bytes: $0.content.utf8.count, updatedAt: $0.updatedAt,
+                        summary: $0.content.split(separator: "\n").first.map(String.init) ?? "")
+        }
+    }
+
+    func memoryTopic(botId: String, name: String) async throws -> MemoryTopicFile {
+        guard let file = DemoSeed.memoryTopics()[botId]?.first(where: { $0.name == name }) else { throw NuoError.notFound }
+        return file
+    }
+
     private func finishCommand(runId: String, taskId: String) {
         guard let runIndex = runsByTask[taskId]?.firstIndex(where: { $0.id == runId }),
               let run = runsByTask[taskId]?[runIndex] else { return }

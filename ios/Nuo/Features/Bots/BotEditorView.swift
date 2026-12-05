@@ -320,6 +320,16 @@ private struct BotEditorForm: View {
             .tint(Color.accent)
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider().overlay(Color.line).padding(.leading, 16)
+            Toggle(isOn: Binding(get: { store.config.memoryReview == true }, set: { store.config.memoryReview = $0 ? true : nil })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Weekly memory review").font(.body).foregroundStyle(Color.ink)
+                    Text("On Sundays at 4 am, once the bot keeps a memory, it rereads it with your recent conversations, merges duplicates, fixes what is outdated and moves details into topic files. It stays silent when nothing changes.")
+                        .font(.caption).foregroundStyle(Color.text2)
+                }
+            }
+            .tint(Color.accent)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            Divider().overlay(Color.line).padding(.leading, 16)
             Toggle(isOn: Binding(get: { store.config.overview == true }, set: { store.config.overview = $0 ? true : nil })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Access to all bots").font(.body).foregroundStyle(Color.ink)

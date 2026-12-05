@@ -173,17 +173,22 @@ describe("proactive bots", () => {
     expect(store.messages(conv.id).map((m) => m.id)).toEqual(["msg-typed", "msg-clio"]);
   });
 
-  test("a task the user made keeps a RIEN answer and its push", async () => {
+  test("a task the user made is silent too when it answers NOTHING, and pushed otherwise", async () => {
     await setup();
     await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "development" });
     const bot = await makeBot(false);
     const task = (
-      await t.api("POST", "/api/schedules", { botId: bot.id, title: "Factures en retard", prompt: "repeat: RIEN", schedule: { kind: "cron", expr: "0 9 * * *" } })
+      await t.api("POST", "/api/schedules", { botId: bot.id, title: "Relevé des factures EDF", prompt: "repeat: NOTHING", schedule: { kind: "cron", expr: "0 9 * * *" } })
     ).data;
     await advance("2026-10-18T07:00:05Z");
     const [run] = (await t.api("GET", `/api/schedules/${task.id}/runs`)).data;
-    expect(run.preview).toBe("RIEN");
-    expect(t.pusher.sent.map((s) => s.payload.body)).toEqual(["RIEN"]);
-    expect((await t.api("GET", `/api/conversations/${run.conversationId}/messages`)).data).toHaveLength(2);
+    expect(run).toMatchObject({ status: "ok", preview: "Nothing new" });
+    expect(t.pusher.sent).toEqual([]);
+    expect((await t.api("GET", `/api/conversations/${run.conversationId}/messages`)).data).toEqual([]);
+    expect((await t.api("GET", `/api/schedules?botId=${bot.id}`)).data[0].enabled).toBe(true);
+
+    await t.api("PATCH", `/api/schedules/${task.id}`, { prompt: "repeat: NOTHING, mais la facture EDF d'octobre est arrivée." });
+    await advance("2026-10-19T07:00:05Z");
+    expect(t.pusher.sent.map((s) => s.payload.body)).toEqual(["NOTHING, mais la facture EDF d'octobre est arrivée."]);
   });
 });

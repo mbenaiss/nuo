@@ -9271,6 +9271,22 @@
         }
       }
     },
+    "Between these times, scheduled tasks, emails, webhooks and parcel updates stay quiet. One summary arrives when the quiet hours end. Security alerts and replies to your messages always come through." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between these times, scheduled tasks, emails, webhooks and parcel updates stay quiet. One summary arrives when the quiet hours end. Security alerts and replies to your messages always come through."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre ces heures, les tâches planifiées, les emails, les webhooks et les suivis de colis restent silencieux. Un seul résumé arrive à la fin des heures calmes. Les alertes de sécurité et les réponses à tes messages passent toujours."
+          }
+        }
+      }
+    },
     "Binary" : {
       "localizations" : {
         "en" : {
@@ -15949,6 +15965,22 @@
         }
       }
     },
+    "Details the bot keeps in separate files and opens when a conversation needs them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details the bot keeps in separate files and opens when a conversation needs them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les détails que le bot garde dans des fichiers à part et ouvre quand une conversation en a besoin."
+          }
+        }
+      }
+    },
     "Details unavailable" : {
       "localizations" : {
         "en" : {
@@ -17707,6 +17739,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ends"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin"
+          }
+        }
+      }
+    },
+    "Ends at" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends at"
           }
         },
         "fr" : {
@@ -32317,6 +32365,22 @@
         }
       }
     },
+    "On Sundays at 4 am, once the bot keeps a memory, it rereads it with your recent conversations, merges duplicates, fixes what is outdated and moves details into topic files. It stays silent when nothing changes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Sundays at 4 am, once the bot keeps a memory, it rereads it with your recent conversations, merges duplicates, fixes what is outdated and moves details into topic files. It stays silent when nothing changes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dimanche à 4 h, dès que le bot a une mémoire, il la relit avec vos conversations récentes, fusionne les doublons, corrige ce qui est périmé et range les détails dans des fichiers par sujet. Il reste silencieux quand rien ne change."
+          }
+        }
+      }
+    },
     "On arrival" : {
       "localizations" : {
         "en" : {
@@ -36521,6 +36585,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisie rapide (⌘N)"
+          }
+        }
+      }
+    },
+    "Quiet hours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiet hours"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heures calmes"
           }
         }
       }
@@ -44141,6 +44221,22 @@
         }
       }
     },
+    "Starts at" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts at"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début"
+          }
+        }
+      }
+    },
     "Status" : {
       "localizations" : {
         "en" : {
@@ -50305,6 +50401,22 @@
         }
       }
     },
+    "Topics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sujets"
+          }
+        }
+      }
+    },
     "Total" : {
       "localizations" : {
         "en" : {
@@ -52921,6 +53033,22 @@
         }
       }
     },
+    "Waiting since %@, the bot will resume when you answer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting since %@, the bot will resume when you answer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente depuis %@, le bot reprendra quand tu répondras."
+          }
+        }
+      }
+    },
     "Wake-ups" : {
       "localizations" : {
         "en" : {
@@ -53237,6 +53365,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaque semaine"
+          }
+        }
+      }
+    },
+    "Weekly memory review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly memory review"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revue hebdomadaire de la mémoire"
+          }
+        }
+      }
+    },
+    "Weekly memory review: yes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly memory review: yes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revue hebdomadaire de la mémoire : oui"
           }
         }
       }
@@ -58263,6 +58423,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "## Sortie Mac\n- rappels ok, reste notifs\n- maquettes menu bar → Léa ce soir\n- bêta : vendredi 24 ?"
+          }
+        }
+      }
+    },
+    "demo.memory.topic.lumen" : {
+      "comment" : "Demo memory data",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen Studio: Alex's design and app studio, run on evenings and weekends.\n\n- Current client: Maison Verdier, a bakery app to order ahead, delivery planned for March.\n- Invoices go out on the 1st of the month from the Drive folder « Lumen / Invoices ».\n- Rate: 650 € a day, payment within 30 days."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen Studio : le studio de design et d'apps d'Alex, le soir et le week-end.\n\n- Client en cours : Maison Verdier, une app de boulangerie pour commander à l'avance, livraison prévue en mars.\n- Les factures partent le 1er du mois depuis le dossier Drive « Lumen / Factures ».\n- Tarif : 650 € par jour, paiement à 30 jours."
+          }
+        }
+      }
+    },
+    "demo.memory.topic.sam" : {
+      "comment" : "Demo memory data",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sam, Alex's brother, lives in Bordeaux.\n\n- Birthday on June 9: he likes vinyl records and trail running gear.\n- Calls on Sunday evenings, around 8 pm.\n- Kids: Léa (7) and Hugo (4)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sam, le frère d'Alex, habite à Bordeaux.\n\n- Anniversaire le 9 juin : il aime les vinyles et le matériel de trail.\n- Appel le dimanche soir, vers 20 h.\n- Enfants : Léa (7 ans) et Hugo (4 ans)."
           }
         }
       }

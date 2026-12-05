@@ -4,6 +4,7 @@ import SwiftUI
 /// overflow menu, where macOS shows them disabled.
 struct MacSettingsView: View {
     @State private var pane = SettingsPane(rawValue: DemoDirector.argument("-demoSettingsTab") ?? "") ?? .general
+    @State private var workspace = WorkspaceRouter.shared
 
     var body: some View {
         NavigationSplitView {
@@ -17,6 +18,11 @@ struct MacSettingsView: View {
                 .id(pane)
         }
         .frame(minWidth: 760, idealWidth: 800, minHeight: 540, idealHeight: 620)
+        .onChange(of: workspace.settingsSection, initial: true) { _, section in
+            guard let section else { return }
+            workspace.settingsSection = nil
+            if let asked = SettingsPane(rawValue: section.rawValue) { pane = asked }
+        }
     }
 }
 
@@ -177,6 +183,7 @@ private struct NotificationSettings: View {
             } footer: {
                 Text("Replies that arrive while Nuo is in the background, completed scheduled tasks and your reminders. Reply or snooze straight from the notification.")
             }
+            QuietHoursSection()
             Section {
                 Toggle("Offer to transcribe when a meeting starts", isOn: $suggestMeetings)
             } footer: {

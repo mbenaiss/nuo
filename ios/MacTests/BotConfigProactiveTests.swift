@@ -29,4 +29,13 @@ struct BotConfigProactiveTests {
         #expect(sent.contains(#""language":"English""#))
         #expect(!String(data: try JSONEncoder().encode(try config()), encoding: .utf8)!.contains("language"))
     }
+
+    @Test func readsTheWeeklyMemoryReviewSettingAndLeavesItOutWhenOff() throws {
+        var coach = try config(#","memoryReview":true"#)
+        #expect(coach.memoryReview == true)
+        coach.memoryReview = nil
+        let sent = try #require(String(data: JSONEncoder().encode(coach), encoding: .utf8))
+        #expect(!sent.contains("memoryReview"))
+        #expect(try config().memoryReview == nil)
+    }
 }

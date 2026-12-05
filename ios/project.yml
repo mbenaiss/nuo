@@ -195,6 +195,7 @@ targets:
       - path: Shared/WidgetCredentials.swift
       - path: Shared/GatewayLanguage.swift
       - path: Shared/WidgetAgenda.swift
+      - path: Shared/AgendaHorizon.swift
       - path: Shared/WidgetReminders.swift
       - path: Shared/WidgetReminderText.swift
       - path: Shared/WidgetLoaders.swift
@@ -297,6 +298,7 @@ targets:
       - path: Shared/ISO8601Wire.swift
       - path: Shared/WidgetSnapshot.swift
       - path: Shared/WidgetAgenda.swift
+      - path: Shared/AgendaHorizon.swift
       - path: Shared/WidgetReminders.swift
       - path: Shared/WidgetReminderText.swift
       - path: Shared/WidgetLoaders.swift
@@ -406,6 +408,9 @@ targets:
       - path: Nuo/Features/Files/DocFileKind.swift
       - path: Nuo/Features/Reminders/ReminderPendingPlan.swift
       - path: Nuo/Features/Files/DocLink.swift
+      - path: Nuo/Features/Files/PDFLinkForwarder.swift
+      - path: Nuo/Features/Workspace/SettingsSection.swift
+      - path: Nuo/Network/QuietHours.swift
       - path: Nuo/Features/Files/DocShare.swift
       - path: Nuo/Features/Search/ConversationSearchText.swift
       - path: Nuo/Features/Bots/ModelSearch.swift
@@ -468,6 +473,7 @@ targets:
       - path: Nuo/Features/Reminders/RepeatText.swift
       - path: Nuo/Features/Schedules/ScheduleRule.swift
       - path: Shared/WidgetReminders.swift
+      - path: Shared/AgendaHorizon.swift
       - path: Nuo/Features/Memory/MemoryDocument.swift
       - path: Nuo/Features/Metrics/LatencyFormat.swift
       - path: Mac/Views/Bots/ComposerRules.swift

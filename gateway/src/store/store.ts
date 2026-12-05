@@ -82,6 +82,9 @@ type Row = Record<string, any>;
 const parse = <T>(s: string | null | undefined): T | undefined => (s ? (JSON.parse(s) as T) : undefined);
 const opt = <T>(v: T | null | undefined): T | undefined => (v == null ? undefined : v);
 
+/** A plain prompt task keeps a NULL column, as before the watch option existed. */
+const storedAction = (a?: TaskAction) => (!a || (a.type === "prompt" && !a.watch) ? null : JSON.stringify(a));
+
 export class Store {
   private seenLanguages = new Map<string, string>();
 
@@ -516,7 +519,7 @@ export class Store {
         id,
         t.botId,
         t.title,
-        !t.action || t.action.type === "prompt" ? null : JSON.stringify(t.action),
+        storedAction(t.action),
         t.prompt,
         JSON.stringify(t.schedule),
         t.enabled ? 1 : 0,
@@ -574,7 +577,7 @@ export class Store {
       if (v === undefined || !cols[k]) continue;
       sets.push(`${cols[k]} = ?`);
       if (k === "action") {
-        vals.push((v as TaskAction).type === "prompt" ? null : JSON.stringify(v));
+        vals.push(storedAction(v as TaskAction));
         continue;
       }
       vals.push(v === null ? null : typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "object" ? JSON.stringify(v) : (v as string));

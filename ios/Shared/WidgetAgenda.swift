@@ -10,9 +10,12 @@ struct WidgetAgendaSnapshot: Codable, Hashable, Sendable {
 
     static let signedOut = WidgetAgendaSnapshot(status: .signedOut, items: [], fetchedAt: .now)
 
-    /// Timed items not over yet (soonest first); all-day items of the day come after.
+    /// Timed items not over yet that start within `AgendaHorizon` (soonest first); all-day items of the day come after.
     func upcoming(at date: Date, limit: Int) -> [AgendaWireItem] {
-        let timed = items.filter { !$0.allDay && $0.end > date && $0.status != "cancelled" && !($0.kind == "reminder" && $0.done == true) }
+        let timed = items.filter {
+            !$0.allDay && $0.end > date && AgendaHorizon.isSoon(start: $0.start, now: date) && $0.status != "cancelled"
+                && !($0.kind == "reminder" && $0.done == true)
+        }
             .sorted { $0.start < $1.start }
         return Array(timed.prefix(limit))
     }
@@ -48,7 +51,7 @@ struct WidgetAgendaSnapshot: Codable, Hashable, Sendable {
     /// Moments the widget must redraw: each start and end in the next hours.
     func changePoints(after date: Date) -> [Date] {
         let horizon = date.addingTimeInterval(12 * 3600)
-        return Set(items.flatMap { [$0.start, $0.end] }.filter { $0 > date && $0 < horizon }).sorted()
+        return Set(items.flatMap { [$0.start, $0.end, AgendaHorizon.appears(start: $0.start)] }.filter { $0 > date && $0 < horizon }).sorted()
     }
 }
 
