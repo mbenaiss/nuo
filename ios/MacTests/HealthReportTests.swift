@@ -61,6 +61,20 @@ struct HealthRangeTests {
         let window = try HealthRange.window(args(["start": .string("2020-01-01")]), defaultDays: 7, now: now, calendar: paris)
         #expect(window.days == HealthRange.maxDays)
         #expect(window.end == at(21))
+        #expect(window.shortened)
+    }
+
+    @Test func tooManyDaysAreCutBackAndSaidSo() throws {
+        let window = try HealthRange.window(args(["days": .number(1_460)]), defaultDays: 90, now: now, calendar: paris)
+        #expect(window.days == HealthRange.maxDays)
+        #expect(window.shortened)
+        guard case let .object(period) = HealthReport.body(BodySnapshot(), window: window, calendar: paris) else { throw DeviceToolError("pas un objet") }
+        #expect(period["shortened"] == .bool(true))
+    }
+
+    @Test func aPeriodWithinTheCapIsNotShortened() throws {
+        #expect(try !HealthRange.window(args(["days": .number(400)]), defaultDays: 90, now: now, calendar: paris).shortened)
+        #expect(try !HealthRange.window(args(["start": .string("2026-01-01")]), defaultDays: 90, now: now, calendar: paris).shortened)
     }
 
     @Test func anImpossibleDateIsRefused() {
@@ -229,12 +243,39 @@ struct HealthReportTests {
         body.weightKg = (value: 71.4, date: at(20, 7, 2))
         body.heightCm = (value: 178, date: at(18))
         body.vo2Max = (value: 48.3, date: at(19))
-        body.weightEarlierKg = 73.2
+        body.weightAtStartKg = (value: 73.2, date: at(2, 7, 10))
         guard case let .object(out) = body.json(calendar: paris) else { throw DeviceToolError("pas un objet") }
         #expect(out["weightChangeKg"] == .number(-1.8))
+        guard case let .object(start) = out["weightAtStartKg"] else { throw DeviceToolError("pas un objet") }
+        #expect(start["day"] == .string("2026-11-02"))
+        #expect(out["measurements"] == nil)
         #expect(out["bmi"] == .number(22.5))
         guard case let .object(weight) = out["weightKg"] else { throw DeviceToolError("pas un objet") }
         #expect(weight["day"] == .string("2026-11-20"))
+    }
+
+    @Test func theBodyReportListsEachWeighingOfThePeriodWithItsDates() throws {
+        var body = BodySnapshot()
+        body.weightKg = (value: 76.6, date: at(20, 7, 5))
+        body.weightAtStartKg = (value: 77.4, date: at(3, 7, 12))
+        body.days = HealthBody.days(
+            weights: [BodyReading(date: at(3, 7, 12), value: 77.4), BodyReading(date: at(20, 7, 5), value: 76.6)],
+            bodyFat: [BodyReading(date: at(20, 7, 5), value: 19.2)],
+            leanMass: [BodyReading(date: at(20, 7, 5), value: 61.9)],
+            calendar: paris
+        )
+        let window = HealthWindow(start: at(1), end: at(21), days: 20)
+        guard case let .object(out) = HealthReport.body(body, window: window, calendar: paris),
+              case let .array(measurements) = out["measurements"] else { throw DeviceToolError("pas un objet") }
+        #expect(out["from"] == .string("2026-11-01"))
+        #expect(out["to"] == .string("2026-11-20"))
+        #expect(out["shortened"] == nil)
+        #expect(out["weightChangeKg"] == .number(-0.8))
+        #expect(measurements.count == 2)
+        guard case let .object(last) = measurements[1] else { throw DeviceToolError("pas un objet") }
+        #expect(last["day"] == .string("2026-11-20"))
+        #expect(last["bodyFatPercent"] == .number(19.2))
+        #expect(last["leanMassKg"] == .number(61.9))
     }
 
     @Test func theSummaryPutsTodayLastNightAndTheLatestSessionsTogether() throws {
@@ -249,5 +290,190 @@ struct HealthReportTests {
         #expect(lastNight["asleep"] == .string("7 h 12"))
         #expect(out["workoutCount"] == .number(1))
         #expect(out["sleepAverageMinutes"] == .number(432))
+    }
+}
+
+struct HealthBodyTests {
+    @Test func aScalesReadingsMeetOnTheirDayOldestFirst() {
+        let days = HealthBody.days(
+            weights: [BodyReading(date: at(20, 7, 5), value: 76.6), BodyReading(date: at(12, 7, 40), value: 77.1)],
+            bodyFat: [BodyReading(date: at(20, 7, 5), value: 19.2), BodyReading(date: at(12, 7, 40), value: 19.8)],
+            leanMass: [BodyReading(date: at(20, 7, 5), value: 61.9)],
+            calendar: paris
+        )
+        #expect(days == [
+            BodyDay(date: at(12), weightKg: 77.1, bodyFatPercent: 19.8, leanMassKg: nil),
+            BodyDay(date: at(20), weightKg: 76.6, bodyFatPercent: 19.2, leanMassKg: 61.9),
+        ])
+    }
+
+    @Test func theLastWeighingOfTheDayIsTheOneKept() {
+        let days = HealthBody.days(
+            weights: [BodyReading(date: at(20, 21, 30), value: 77.5), BodyReading(date: at(20, 7, 5), value: 76.6)],
+            bodyFat: [], leanMass: [], calendar: paris
+        )
+        #expect(days == [BodyDay(date: at(20), weightKg: 77.5)])
+    }
+}
+
+struct HealthTrendsTests {
+    private let now = at(20, 16, 30)
+
+    @Test func byDefaultTheLastFourCalendarYearsCompare() throws {
+        let years = try HealthTrends.years(args([:]), now: now, calendar: paris)
+        #expect(years.map(\.start) == [at(1, month: 1, year: 2023), at(1, month: 1, year: 2024), at(1, month: 1, year: 2025), at(1, month: 1, year: 2026)])
+        #expect(years.map(\.days) == [365, 366, 365, 324])
+        #expect(years.last?.end == at(21))
+    }
+
+    @Test func aStartInTheMiddleOfAYearCutsTheFirstOne() throws {
+        let years = try HealthTrends.years(args(["start": .string("2024-09-01"), "end": .string("2025-03-31")]), now: now, calendar: paris)
+        #expect(years.count == 2)
+        #expect(years[0].start == at(1, month: 9, year: 2024))
+        #expect(years[0].end == at(1, month: 1, year: 2025))
+        #expect(years[1].end == at(1, month: 4, year: 2025))
+    }
+
+    @Test func anEndAfterTodayStopsToday() throws {
+        let years = try HealthTrends.years(args(["start": .string("2026-01-01"), "end": .string("2027-06-30")]), now: now, calendar: paris)
+        #expect(years.count == 1)
+        #expect(years[0].end == at(21))
+    }
+
+    @Test func moreThanSixYearsAreRefusedRatherThanCut() {
+        #expect(throws: DeviceToolError.self) { try HealthTrends.years(args(["years": .number(8)]), now: now, calendar: paris) }
+        #expect(throws: DeviceToolError.self) { try HealthTrends.years(args(["start": .string("2019-05-01")]), now: now, calendar: paris) }
+    }
+
+    @Test func sectionsAndGrainAreChecked() throws {
+        #expect(try HealthTrends.sections(args([:])) == Set(HealthSection.allCases))
+        #expect(try HealthTrends.sections(args(["sections": .array([.string("sleep"), .string("Body")])])) == [.sleep, .body])
+        #expect(throws: DeviceToolError.self) { try HealthTrends.sections(args(["sections": .array([.string("stress")])])) }
+        #expect(try HealthTrends.byMonth(args(["by": .string("month")])))
+        #expect(try !HealthTrends.byMonth(args([:])))
+        #expect(throws: DeviceToolError.self) { try HealthTrends.byMonth(args(["by": .string("week")])) }
+    }
+
+    @Test func aYearIsCutIntoItsMonths() {
+        let months = HealthTrends.slices(from: at(15, month: 10, year: 2026), to: at(21), by: .month, calendar: paris)
+        #expect(months.map(\.start) == [at(15, month: 10, year: 2026), at(1, month: 11, year: 2026)])
+        #expect(months.map(\.days) == [17, 20])
+    }
+
+    @Test func weightIsComparedOnItsWholeYearNotOneDelta() throws {
+        let days = [
+            BodyDay(date: at(8, month: 1, year: 2025), weightKg: 74.8, bodyFatPercent: 18.1),
+            BodyDay(date: at(14, month: 6, year: 2025), weightKg: 76.0),
+            BodyDay(date: at(29, month: 12, year: 2025), weightKg: 77.3, bodyFatPercent: 20.4),
+        ]
+        guard case let .object(body) = HealthTrends.body(days, calendar: paris),
+              case let .object(weight) = body["weightKg"], case let .object(first) = weight["first"] else { throw DeviceToolError("pas un objet") }
+        #expect(body["weighings"] == .number(3))
+        #expect(weight["average"] == .number(76.03))
+        #expect(weight["min"] == .number(74.8))
+        #expect(weight["max"] == .number(77.3))
+        #expect(weight["change"] == .number(2.5))
+        #expect(first["day"] == .string("2025-01-08"))
+        guard case let .object(fat) = body["bodyFatPercent"] else { throw DeviceToolError("pas un objet") }
+        #expect(fat["readings"] == .number(2))
+        #expect(body["leanMassKg"] == nil)
+    }
+
+    @Test func aYearWithoutWeighingSaysSoInsteadOfStayingSilent() throws {
+        guard case let .object(body) = HealthTrends.body([], calendar: paris) else { throw DeviceToolError("pas un objet") }
+        #expect(body["weighings"] == .number(0))
+        #expect(body["weightKg"] == nil)
+    }
+
+    @Test func bedtimesAroundMidnightAverageToMidnight() throws {
+        let nights = [
+            SleepNight(date: at(19), fellAsleep: at(18, 23, 30), wokeUp: at(19, 7, 0), asleepSeconds: 7 * 3600, deepSeconds: 3_600, remSeconds: 0, coreSeconds: 0, awakeSeconds: 0, inBedSeconds: 0),
+            SleepNight(date: at(20), fellAsleep: at(20, 0, 30), wokeUp: at(20, 6, 0), asleepSeconds: 5 * 3600, deepSeconds: 0, remSeconds: 0, coreSeconds: 0, awakeSeconds: 0, inBedSeconds: 0),
+        ]
+        guard case let .object(sleep) = HealthTrends.sleep(nights, calendar: paris) else { throw DeviceToolError("pas un objet") }
+        #expect(sleep["nights"] == .number(2))
+        #expect(sleep["averageBedtime"] == .string("00:00"))
+        #expect(sleep["averageWakeTime"] == .string("06:30"))
+        #expect(sleep["averageAsleep"] == .string("6 h 00"))
+        // A night without phases does not pull the deep-sleep average down.
+        #expect(sleep["averageDeepMinutes"] == .number(60))
+        #expect(sleep["nightsUnder6h"] == .number(1))
+        #expect(sleep["nights7hOrMore"] == .number(1))
+    }
+
+    @Test func aNightInBedWithoutSleepIsLeftOutOfTheAverages() throws {
+        let nights = [
+            SleepNight(date: at(19), fellAsleep: at(18, 23, 30), wokeUp: at(19, 7, 0), asleepSeconds: 7 * 3600, deepSeconds: 0, remSeconds: 0, coreSeconds: 0, awakeSeconds: 0, inBedSeconds: 0),
+            SleepNight(date: at(20), fellAsleep: nil, wokeUp: nil, asleepSeconds: 0, deepSeconds: 0, remSeconds: 0, coreSeconds: 0, awakeSeconds: 0, inBedSeconds: 8 * 3600),
+        ]
+        guard case let .object(sleep) = HealthTrends.sleep(nights, calendar: paris) else { throw DeviceToolError("pas un objet") }
+        #expect(sleep["nights"] == .number(1))
+        #expect(sleep["nightsWithoutSleepData"] == .number(1))
+        #expect(sleep["averageAsleepMinutes"] == .number(420))
+        #expect(sleep["nightsUnder6h"] == .number(0))
+    }
+
+    @Test func activityGivesDailyAveragesAndExercisePerWeek() throws {
+        let days = [
+            ActivityDay(date: at(18), steps: 12_400, distanceMeters: 9_100, activeEnergy: 640, restingEnergy: nil, exerciseMinutes: 45, standMinutes: nil, flightsClimbed: nil),
+            ActivityDay(date: at(19), steps: nil, distanceMeters: nil, activeEnergy: nil, restingEnergy: nil, exerciseMinutes: nil, standMinutes: nil, flightsClimbed: nil),
+            ActivityDay(date: at(20), steps: 6_800, distanceMeters: 5_000, activeEnergy: 380, restingEnergy: nil, exerciseMinutes: 15, standMinutes: nil, flightsClimbed: nil),
+        ]
+        guard case let .object(activity) = HealthTrends.activity(days), case let .object(perDay) = activity["perDay"] else { throw DeviceToolError("pas un objet") }
+        #expect(activity["daysWithData"] == .number(2))
+        #expect(perDay["steps"] == .number(9_600))
+        #expect(activity["exerciseMinutesPerWeek"] == .number(210))
+        #expect(activity["daysWith30MinExercise"] == .number(1))
+        #expect(activity["daysOver10000Steps"] == .number(1))
+    }
+
+    private func session(_ activity: String, day: Int, minutes: Double, km: Double?) -> WorkoutSummary {
+        WorkoutSummary(id: "\(activity)-\(day)", activity: activity, start: at(day, 7, 0), end: at(day, 7, 0).addingTimeInterval(minutes * 60),
+                       distanceMeters: km.map { $0 * 1000 }, activeEnergy: nil, averageHeartRate: nil, maxHeartRate: nil, elevationMeters: nil, indoor: nil, source: "Apple Watch d'Alex")
+    }
+
+    @Test func workoutsAreSplitByTypeWithPaceOrSpeed() throws {
+        let sessions = [
+            session("running", day: 2, minutes: 50, km: 10),
+            session("running", day: 9, minutes: 100, km: 20),
+            session("cycling", day: 5, minutes: 120, km: 60),
+            session("strength", day: 6, minutes: 45, km: nil),
+        ]
+        let window = HealthWindow(start: at(1), end: at(15), days: 14)
+        guard case let .object(out) = HealthTrends.workouts(sessions, window: window, byType: true),
+              case let .array(types) = out["byType"],
+              case let .object(running) = types[0], case let .object(cycling) = types[1] else { throw DeviceToolError("pas un objet") }
+        #expect(out["count"] == .number(4))
+        #expect(out["perWeek"] == .number(2))
+        #expect(out["totalMinutes"] == .number(315))
+        #expect(running["activity"] == .string("running"))
+        #expect(running["pace"] == .string("5:00/km"))
+        #expect(running["longestKm"] == .number(20))
+        #expect(cycling["speedKmh"] == .number(30))
+        #expect(cycling["pace"] == nil)
+        guard case let .object(monthly) = HealthTrends.workouts(sessions, window: window, byType: false) else { throw DeviceToolError("pas un objet") }
+        #expect(monthly["byType"] == nil)
+    }
+
+    @Test func monthsComeInsideTheirYearAndAPartialYearIsFlagged() throws {
+        let year = HealthWindow(start: at(1, month: 10, year: 2026), end: at(21), days: 51)
+        var data = HealthPeriodData()
+        data.body = [BodyDay(date: at(4, month: 10, year: 2026), weightKg: 77.2), BodyDay(date: at(20), weightKg: 76.6)]
+        guard case let .object(out) = HealthTrends.report([(window: year, data: data)], byMonth: true, sections: [.body], calendar: paris),
+              case let .array(years) = out["years"], case let .object(first) = years[0],
+              case let .array(months) = first["months"], case let .object(october) = months[0], case let .object(november) = months[1] else { throw DeviceToolError("pas un objet") }
+        #expect(out["by"] == .string("month"))
+        #expect(out["sections"] == .array([.string("body")]))
+        #expect(first["period"] == .string("2026"))
+        #expect(first["partial"] == .bool(true))
+        #expect(first["sleep"] == nil)
+        #expect(october["period"] == .string("2026-10"))
+        #expect(october["partial"] == nil)
+        #expect(november["partial"] == .bool(true))
+        guard case let .object(body) = november["body"], case let .object(yearBody) = first["body"] else { throw DeviceToolError("pas un objet") }
+        #expect(body["weighings"] == .number(1))
+        #expect(body["weightKg"] == .number(76.6))
+        guard case let .object(yearWeight) = yearBody["weightKg"] else { throw DeviceToolError("pas un objet") }
+        #expect(yearWeight["average"] == .number(76.9))
     }
 }

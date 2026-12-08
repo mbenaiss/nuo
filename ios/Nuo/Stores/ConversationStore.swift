@@ -2,36 +2,7 @@ import Foundation
 import Observation
 import UniformTypeIdentifiers
 
-struct PendingAttachment: Identifiable, Equatable {
-    let id = UUID()
-    /// JPEG for an image, the raw bytes for a file.
-    let data: Data
-    let mime: String
-    /// Set for a file, which the gateway saves in the bot's folder; nil for an image.
-    let fileName: String?
-
-    init(jpeg: Data) {
-        data = jpeg
-        mime = "image/jpeg"
-        fileName = nil
-    }
-
-    init(file data: Data, name: String, mime: String) {
-        self.data = data
-        self.mime = mime
-        fileName = name
-    }
-}
-
 extension PendingAttachment {
-    /// The gateway's limit for a file (images are re-encoded under 1.5 MB).
-    static let maxFileBytes = 50_000_000
-    /// An image is re-encoded under 1.5 MB, but its source still has to be read in memory first.
-    static let maxImageSourceBytes = 100_000_000
-    /// The gateway drops a socket message over 72 MB and base64 makes attachments 4/3 larger; the rest is margin
-    /// for the prompt's text and JSON.
-    static let maxEncodedBytes = 68_000_000
-
     /// An image is re-encoded like a pasted one; anything else (Markdown, PDF…) goes as a file.
     static func load(_ url: URL) async -> PendingAttachment? {
         let type = UTType(filenameExtension: url.pathExtension)
@@ -45,16 +16,6 @@ extension PendingAttachment {
         }
         guard data.count <= maxFileBytes else { return nil }
         return PendingAttachment(file: data, name: url.lastPathComponent, mime: type?.preferredMIMEType ?? "application/octet-stream")
-    }
-
-    /// Back from the encoded form a prompt carries, to put an unsent or queued message back in the composer.
-    init?(restoring attachment: Attachment) {
-        guard let base64 = attachment.dataBase64, let data = Data(base64Encoded: base64) else { return nil }
-        if attachment.kind == "file" {
-            self.init(file: data, name: attachment.name ?? String(localized: "file"), mime: attachment.mime)
-        } else {
-            self.init(jpeg: data)
-        }
     }
 }
 
@@ -632,13 +593,9 @@ final class ConversationStore {
             run(command, args: line.args)
             return
         }
-        let outgoing = attachments.map {
-            Attachment(kind: $0.fileName == nil ? "image" : "file", mime: $0.mime, name: $0.fileName,
-                       size: $0.fileName == nil ? nil : $0.data.count, dataBase64: $0.data.base64EncodedString(), url: nil)
-        }
-        let encoded = outgoing.reduce(0) { $0 + ($1.dataBase64?.utf8.count ?? 0) }
-        guard encoded <= PendingAttachment.maxEncodedBytes else {
-            show(String(localized: "Attachments too large: \(encoded / 1_000_000) MB once encoded, the limit is \(PendingAttachment.maxEncodedBytes / 1_000_000) MB per message. Remove a file."))
+        let outgoing = attachments.map(\.outgoing)
+        if let problem = PendingAttachment.sizeProblem(of: outgoing) {
+            show(problem)
             Haptics.error()
             return
         }

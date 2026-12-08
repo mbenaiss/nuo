@@ -70,6 +70,7 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   health_sleep: "refused",
   health_workouts: "refused",
   health_body: "refused",
+  health_trends: "refused",
   workout_schedule: "refused",
   workout_scheduled: "refused",
   workout_cancel: "refused",

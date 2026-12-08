@@ -9,7 +9,7 @@ import { botConfig, pairDevice, Socket, startTestApp, stepUp, type TestApp } fro
 
 const LOCAL = "local-device-test-token";
 const CALENDAR_TOOLS = ["apple_calendars", "apple_events", "apple_event_create", "apple_event_update", "apple_event_delete", "apple_calendar_create", "apple_calendar_update", "apple_calendar_delete"];
-const HEALTH_TOOLS = ["health_summary", "health_activity", "health_heart", "health_sleep", "health_workouts", "health_body", "workout_schedule", "workout_scheduled", "workout_cancel"];
+const HEALTH_TOOLS = ["health_summary", "health_activity", "health_heart", "health_sleep", "health_workouts", "health_body", "health_trends", "workout_schedule", "workout_scheduled", "workout_cancel"];
 const IPHONE_TOOLS = [...CALENDAR_TOOLS, "device_location", "weather", "maps_search", "maps_route", ...HEALTH_TOOLS];
 
 let t: TestApp;

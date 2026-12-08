@@ -12369,6 +12369,22 @@
         }
       }
     },
+    "Compare health over the years" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare health over the years"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparer la santé au fil des années"
+          }
+        }
+      }
+    },
     "Compare to" : {
       "localizations" : {
         "en" : {

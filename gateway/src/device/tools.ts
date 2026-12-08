@@ -243,13 +243,33 @@ export const DEVICE_TOOLS = [
   },
   {
     name: "health_body",
-    description: "Body measurements in Health: most recent weight and its trend over the period, height, BMI, body fat, lean body mass, VO2 max, each one dated.",
+    description:
+      "Body measurements in Health over a period: every weighing of the period day by day (measurements: weight, body fat, lean mass, oldest first), the figures as of the end of the period (weight, height, BMI, body fat, lean body mass, VO2 max, each one dated), the first weighing of the period and the change since it. A period longer than 400 days keeps only its last 400 and the answer says shortened. To compare years, use health_trends.",
     inputSchema: {
       type: "object",
       properties: {
-        days: { type: "number", description: "Period over which to measure the weight trend (1 to 400 days, 90 by default)." },
+        days: { type: "number", description: "Number of days up to today (1 to 400, 90 by default)." },
         start: when("First day (YYYY-MM-DD), instead of days"),
         end: when("Last day included (YYYY-MM-DD)"),
+      },
+    },
+  },
+  {
+    name: "health_trends",
+    description:
+      "Compares calendar years in Health, up to 6 per call, optionally month by month: the way to follow how the user's health, weight, sleep and sport changed over the years. For each year (and month): body (number of weighings; weight, body fat and lean mass with average, lowest, highest, first and last dated, change), activity (daily averages of steps, distance, active energy, exercise and stand minutes, exercise minutes per week, days with 30 min of exercise or 10,000 steps, totals), heart (resting bpm, HRV, walking bpm, respiratory rate, VO2 max), sleep (nights, average time asleep and stages, usual bedtime and wake time, nights under 6 h and of 7 h or more) and workouts (count, per week, minutes, distance, energy, average bpm, and per type: count, minutes, distance, pace or speed, longest). Each period says the days, nights, weighings and sessions it rests on and is flagged partial when it does not cover its whole year or month: compare averages and per-week figures, not totals, between periods of different lengths, and say when a period has too little data to conclude.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        years: { type: "number", description: "Number of calendar years up to the current one (1 to 6, 4 by default)." },
+        start: when("First day (YYYY-MM-DD), instead of years"),
+        end: when("Last day included (YYYY-MM-DD), today by default"),
+        by: { type: "string", enum: ["year", "month"], description: "year (default), or month to add each month inside each year, for curves: a month carries the averages and what they rest on, the year keeps the detail." },
+        sections: {
+          type: "array",
+          items: { type: "string", enum: ["body", "activity", "heart", "sleep", "workouts"] },
+          description: "Parts to read (all by default). Fewer parts answer faster.",
+        },
       },
     },
   },
