@@ -6187,6 +6187,16 @@
         }
       }
     },
+    "Adjust the session?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ajuste la séance ?"
+          }
+        }
+      }
+    },
     "Admin" : {
       "localizations" : {
         "en" : {
@@ -21265,6 +21275,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Semi-marathon : dossards"
+          }
+        }
+      }
+    },
+    "Harder" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus dure"
           }
         }
       }
@@ -39413,6 +39433,16 @@
         }
       }
     },
+    "Rest day" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour de repos"
+          }
+        }
+      }
+    },
     "Rest over" : {
       "localizations" : {
         "en" : {
@@ -42145,6 +42175,16 @@
         }
       }
     },
+    "Sends this reply" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie cette réponse"
+          }
+        }
+      }
+    },
     "Sent" : {
       "localizations" : {
         "en" : {
@@ -42769,6 +42809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des raccourcis à taper avec / dans le chat : appeler un outil, lancer un prompt, ouvrir un lien."
+          }
+        }
+      }
+    },
+    "Shorter" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus courte"
           }
         }
       }
@@ -46173,6 +46223,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le stand de 24 m² nous convient, mais on aimerait l'angle pour avoir deux façades ouvertes."
+          }
+        }
+      }
+    },
+    "The 800 m build your speed at threshold: you hold 4:35/km on fresh legs." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les 800 m travaillent ta vitesse au seuil : tu tiens 4:35/km sur des jambes fraîches."
           }
         }
       }

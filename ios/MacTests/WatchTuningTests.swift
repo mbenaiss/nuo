@@ -120,4 +120,46 @@ struct WatchTuningTests {
         let dentist = now.addingTimeInterval(2 * 3600)
         #expect(SmartStackRelevance.reminderPoints(dueDates: [dentist], now: now) == [now.addingTimeInterval(3600), now.addingTimeInterval(4 * 3600)])
     }
+
+    @Test func theChoicesTheBotOffersBecomePills() {
+        let slot = OfferedQuestion(options: ["Ce soir 19 h", "Demain 7 h", "ce soir 19 h", "  ", "Samedi matin", "Dimanche", "Lundi"], multiple: false)
+        let pills = WatchSuggestions.afterAnswer("Quel créneau pour la séance ?", questions: [slot])
+        #expect(pills.map(\.text) == ["Ce soir 19 h", "Demain 7 h", "Samedi matin", "Dimanche"])
+        #expect(pills.allSatisfy { $0.kind == .choice })
+        // No card: yes or no to a question, thanks or more otherwise.
+        #expect(WatchSuggestions.afterAnswer("J'ajoute le rappel « Dentiste » jeudi ?", questions: []).map(\.text) == ["Yes", "No", "Tell me more"])
+        #expect(WatchSuggestions.afterAnswer("C'est noté.", questions: []).map(\.text) == ["Thanks", "Tell me more"])
+    }
+
+    @Test func aCardThatNeedsAFullAnswerGetsNoPills() {
+        let slot = OfferedQuestion(options: ["Ce soir 19 h", "Demain 7 h"], multiple: false)
+        let terrain = OfferedQuestion(options: ["Piste", "Route"], multiple: false)
+        #expect(WatchSuggestions.afterAnswer("Deux questions avant de caler la séance.", questions: [slot, terrain]).isEmpty)
+        let gear = OfferedQuestion(options: ["Montre", "Ceinture cardio", "Gourde"], multiple: true)
+        #expect(WatchSuggestions.afterAnswer("Qu'est-ce que tu emportes ?", questions: [gear]).isEmpty)
+    }
+
+    @Test func aNewConversationStartsFromTheCommandsAndTheLastAsks() {
+        let pills = WatchSuggestions.starters(commands: ["seance", "repas", "poids"], recent: ["Mon allure moyenne cette semaine", "Combien de km en novembre"])
+        #expect(pills.map(\.text) == ["/seance", "/repas", "Mon allure moyenne cette semaine", "Combien de km en novembre"])
+        // A command is a button: its name without the slash, still sent as the command.
+        #expect(pills.map(\.label) == ["Seance", "Repas", "Mon allure moyenne cette semaine", "Combien de km en novembre"])
+        #expect(pills.map(\.kind) == [.command, .command, .recent, .recent])
+        #expect(WatchSuggestions.starters(commands: [], recent: []).isEmpty)
+    }
+
+    @Test func theLastAsksKeepTheLatestThreeWithoutRepeats() {
+        var recent: [String] = []
+        for ask in ["Mon allure moyenne", "/seance", "Combien de km en novembre", "mon allure moyenne", "Prochaine course ?", "Météo pour courir demain"] {
+            recent = WatchSuggestions.remember(ask, in: recent)
+        }
+        #expect(recent == ["Météo pour courir demain", "Prochaine course ?", "mon allure moyenne"])
+        let dictation = String(repeating: "Prépare-moi un plan de dix semaines pour le semi de Paris ", count: 3)
+        #expect(WatchSuggestions.remember(dictation, in: recent) == recent)
+    }
+
+    @Test func shortPillsShareARowAndLongOnesStandAlone() {
+        let pills = ["Oui", "Non", "Plus tard dans la soirée", "Merci", "Dis-m'en plus", "Ok"].map { WatchSuggestion($0) }
+        #expect(WatchSuggestions.rows(pills).map { $0.map(\.text) } == [["Oui", "Non"], ["Plus tard dans la soirée"], ["Merci", "Dis-m'en plus"], ["Ok"]])
+    }
 }

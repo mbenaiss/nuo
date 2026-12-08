@@ -268,6 +268,8 @@ enum WatchDemoSeed {
         switch botId {
         case "voyages":
             (String(localized: "demo.watch.flightUpdate", defaultValue: "**AZ318** is still on time. Gate B12, boarding at 12:25.\n\(flightCard)"), ["flight_status"])
+        case "coach" where prompt == QuickReply.more.text:
+            (String(localized: "The 800 m build your speed at threshold: you hold 4:35/km on fresh legs.") + "\n::question {\"question\":\"\(String(localized: "Adjust the session?"))\",\"options\":[\"\(String(localized: "Shorter"))\",\"\(String(localized: "Harder"))\",\"\(String(localized: "Rest day"))\"]}", ["session_today"])
         case "coach":
             (String(localized: "demo.watch.coachReply", defaultValue: "Recovery at **71%**: keep the intervals, 6 × 800 m at 4:35/km with 2 min of rest.\n::facts {\"items\":[{\"key\":\"Recovery\",\"value\":\"71%\"},{\"key\":\"Target strain\",\"value\":\"14\"}]}"), ["whoop_today", "session_today"])
         default:

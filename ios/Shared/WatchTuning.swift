@@ -184,3 +184,97 @@ private enum WatchWire {
         return decoder
     }
 }
+
+/// A pill under the conversation: one tap sends `text`, no confirmation, since typing on the watch is the slow part.
+struct WatchSuggestion: Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        /// A bot's command: shows its name, sends `/name`.
+        case command
+        /// Something already asked of this bot from the watch.
+        case recent
+        /// A choice the bot itself offered in its question card.
+        case choice
+        case reply
+    }
+
+    var label: String
+    var text: String
+    var kind: Kind
+
+    init(_ text: String, label: String? = nil, kind: Kind = .reply) {
+        self.text = text
+        self.label = label ?? text
+        self.kind = kind
+    }
+
+    /// A command as a button: its name without the slash, capitalized.
+    static func command(_ name: String) -> WatchSuggestion {
+        WatchSuggestion("/\(name)", label: commandLabel(name), kind: .command)
+    }
+
+    static func commandLabel(_ name: String) -> String {
+        name.prefix(1).uppercased() + name.dropFirst()
+    }
+}
+
+/// A question card of the answer, as far as the pills need it.
+struct OfferedQuestion: Hashable, Sendable {
+    var options: [String]
+    var multiple: Bool
+}
+
+enum WatchSuggestions {
+    static let limit = 4
+    /// Pills up to this many characters share a row; longer ones get a row of their own.
+    static let pairable = 14
+    static let recentLimit = 3
+    static let recentLength = 80
+
+    /// After an answer: the choices of its one question card, else yes or no to a question, else thanks or more.
+    /// Several questions, or one taking several choices, need a full answer: one tap would answer only part of it.
+    static func afterAnswer(_ answer: String, questions: [OfferedQuestion]) -> [WatchSuggestion] {
+        if let only = questions.first, questions.count == 1, !only.multiple {
+            return unique(only.options).prefix(limit).map { WatchSuggestion($0, kind: .choice) }
+        }
+        guard questions.isEmpty else { return [] }
+        return QuickReply.suggestions(for: answer).map { WatchSuggestion($0.text) }
+    }
+
+    /// Before the first message: the bot's commands that need no words, then what was last asked of it from the watch.
+    static func starters(commands: [String], recent: [String]) -> [WatchSuggestion] {
+        let runs = unique(commands).prefix(2).map(WatchSuggestion.command)
+        return Array((runs + unique(recent).map { WatchSuggestion($0, kind: .recent) }).prefix(limit))
+    }
+
+    /// The latest asks first, without commands, repeats or long dictations nobody would send twice.
+    static func remember(_ text: String, in recent: [String]) -> [String] {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, !clean.hasPrefix("/"), clean.count <= recentLength else { return recent }
+        return Array(([clean] + recent.filter { $0.compare(clean, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame }).prefix(recentLimit))
+    }
+
+    /// Two short pills side by side, a long one alone.
+    static func rows(_ suggestions: [WatchSuggestion]) -> [[WatchSuggestion]] {
+        var rows: [[WatchSuggestion]] = []
+        var index = 0
+        while index < suggestions.count {
+            let pill = suggestions[index]
+            if index + 1 < suggestions.count, pill.label.count <= pairable, suggestions[index + 1].label.count <= pairable {
+                rows.append([pill, suggestions[index + 1]])
+                index += 2
+            } else {
+                rows.append([pill])
+                index += 1
+            }
+        }
+        return rows
+    }
+
+    private static func unique(_ texts: [String]) -> [String] {
+        var seen: [String] = []
+        for text in texts.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !text.isEmpty {
+            if !seen.contains(where: { $0.compare(text, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) { seen.append(text) }
+        }
+        return seen
+    }
+}

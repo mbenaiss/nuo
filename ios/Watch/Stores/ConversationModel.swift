@@ -64,8 +64,8 @@ final class ConversationModel {
         }
     }
 
-    /// A request typed with the watch's keyboard.
-    func send(_ raw: String) {
+    /// A request typed with the watch's keyboard. A tapped pill is not kept among the last asks: it was offered, not asked.
+    func send(_ raw: String, remember: Bool = true) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, live == nil else { return }
         speaker.stop()
@@ -74,6 +74,7 @@ final class ConversationModel {
         latency = nil
         speechEndedAt = nil
         live = LiveTurn(prompt: text)
+        if remember, !session.isDemo { RecentAsks.record(text, botId: bot.id) }
         WKInterfaceDevice.current().play(.click)
         turn = Task { await run(text) }
     }
@@ -88,6 +89,7 @@ final class ConversationModel {
         speechEndedAt = delivery.speechEndedAt
         conversationId = delivery.conversationId
         live = LiveTurn(prompt: delivery.text)
+        if !session.isDemo { RecentAsks.record(delivery.text, botId: bot.id) }
         let known = Set(messages.map(\.id))
         turn = Task {
             await load()

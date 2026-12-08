@@ -125,6 +125,7 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     // Watch settings, and the complications' data in the app group.
     case watchSpeaksAnswers = "watch.speaksAnswers"
     case watchButtonBot = "watch.buttonBot"
+    case watchRecentAsks = "watch.recentAsks"
     case complicationBots = "complication.bots"
     case complicationLastReply = "complication.lastReply"
 
