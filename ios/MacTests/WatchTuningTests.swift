@@ -122,11 +122,20 @@ struct WatchTuningTests {
     }
 
     @Test func theChoicesTheBotOffersBecomePills() {
-        let pills = WatchSuggestions.afterAnswer("Quel créneau pour la séance ?", offered: ["Ce soir 19 h", "Demain 7 h", "ce soir 19 h", "  ", "Samedi matin", "Dimanche", "Lundi"])
+        let slot = OfferedQuestion(options: ["Ce soir 19 h", "Demain 7 h", "ce soir 19 h", "  ", "Samedi matin", "Dimanche", "Lundi"], multiple: false)
+        let pills = WatchSuggestions.afterAnswer("Quel créneau pour la séance ?", questions: [slot])
         #expect(pills.map(\.text) == ["Ce soir 19 h", "Demain 7 h", "Samedi matin", "Dimanche"])
         // No card: yes or no to a question, thanks or more otherwise.
-        #expect(WatchSuggestions.afterAnswer("J'ajoute le rappel « Dentiste » jeudi ?", offered: []).map(\.text) == ["Yes", "No", "Tell me more"])
-        #expect(WatchSuggestions.afterAnswer("C'est noté.", offered: []).map(\.text) == ["Thanks", "Tell me more"])
+        #expect(WatchSuggestions.afterAnswer("J'ajoute le rappel « Dentiste » jeudi ?", questions: []).map(\.text) == ["Yes", "No", "Tell me more"])
+        #expect(WatchSuggestions.afterAnswer("C'est noté.", questions: []).map(\.text) == ["Thanks", "Tell me more"])
+    }
+
+    @Test func aCardThatNeedsAFullAnswerGetsNoPills() {
+        let slot = OfferedQuestion(options: ["Ce soir 19 h", "Demain 7 h"], multiple: false)
+        let terrain = OfferedQuestion(options: ["Piste", "Route"], multiple: false)
+        #expect(WatchSuggestions.afterAnswer("Deux questions avant de caler la séance.", questions: [slot, terrain]).isEmpty)
+        let gear = OfferedQuestion(options: ["Montre", "Ceinture cardio", "Gourde"], multiple: true)
+        #expect(WatchSuggestions.afterAnswer("Qu'est-ce que tu emportes ?", questions: [gear]).isEmpty)
     }
 
     @Test func aNewConversationStartsFromTheCommandsAndTheLastAsks() {

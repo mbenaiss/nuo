@@ -196,6 +196,12 @@ struct WatchSuggestion: Hashable, Sendable {
     }
 }
 
+/// A question card of the answer, as far as the pills need it.
+struct OfferedQuestion: Hashable, Sendable {
+    var options: [String]
+    var multiple: Bool
+}
+
 enum WatchSuggestions {
     static let limit = 4
     /// Pills up to this many characters share a row; longer ones get a row of their own.
@@ -203,10 +209,13 @@ enum WatchSuggestions {
     static let recentLimit = 3
     static let recentLength = 80
 
-    /// After an answer: the choices the bot offered in its question cards, else yes or no to a question, else thanks or more.
-    static func afterAnswer(_ answer: String, offered: [String]) -> [WatchSuggestion] {
-        let choices = unique(offered)
-        if !choices.isEmpty { return choices.prefix(limit).map { WatchSuggestion($0) } }
+    /// After an answer: the choices of its one question card, else yes or no to a question, else thanks or more.
+    /// Several questions, or one taking several choices, need a full answer: one tap would answer only part of it.
+    static func afterAnswer(_ answer: String, questions: [OfferedQuestion]) -> [WatchSuggestion] {
+        if let only = questions.first, questions.count == 1, !only.multiple {
+            return unique(only.options).prefix(limit).map { WatchSuggestion($0) }
+        }
+        guard questions.isEmpty else { return [] }
         return QuickReply.suggestions(for: answer).map { WatchSuggestion($0.text) }
     }
 

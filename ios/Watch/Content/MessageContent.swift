@@ -43,11 +43,11 @@ enum MessageContent {
         ResponseBlockParser.parse(text, streaming: streaming).flatMap(blocks(for:))
     }
 
-    /// The choices of the answer's question cards, offered as pills under it.
-    static func offeredChoices(_ text: String) -> [String] {
-        blocks(text).flatMap { block -> [String] in
+    /// The answer's question cards, whose choices become pills under it.
+    static func offeredQuestions(_ text: String) -> [OfferedQuestion] {
+        blocks(text).flatMap { block -> [OfferedQuestion] in
             guard case let .card(.questions(questions)) = block else { return [] }
-            return questions.flatMap(\.options)
+            return questions.map { OfferedQuestion(options: $0.options, multiple: $0.multiple) }
         }
     }
 

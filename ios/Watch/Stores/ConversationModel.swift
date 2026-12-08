@@ -74,7 +74,7 @@ final class ConversationModel {
         latency = nil
         speechEndedAt = nil
         live = LiveTurn(prompt: text)
-        if remember { RecentAsks.record(text, botId: bot.id) }
+        if remember, !session.isDemo { RecentAsks.record(text, botId: bot.id) }
         WKInterfaceDevice.current().play(.click)
         turn = Task { await run(text) }
     }
@@ -89,7 +89,7 @@ final class ConversationModel {
         speechEndedAt = delivery.speechEndedAt
         conversationId = delivery.conversationId
         live = LiveTurn(prompt: delivery.text)
-        RecentAsks.record(delivery.text, botId: bot.id)
+        if !session.isDemo { RecentAsks.record(delivery.text, botId: bot.id) }
         let known = Set(messages.map(\.id))
         turn = Task {
             await load()

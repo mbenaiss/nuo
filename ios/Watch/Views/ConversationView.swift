@@ -152,7 +152,7 @@ struct ConversationView: View {
             return WatchSuggestions.starters(commands: commands, recent: RecentAsks.list(botId: model.bot.id))
         }
         guard let last = model.messages.last, last.role == .assistant, last.stopReason == .endTurn else { return [] }
-        return WatchSuggestions.afterAnswer(last.text, offered: MessageContent.offeredChoices(last.text))
+        return WatchSuggestions.afterAnswer(last.text, questions: MessageContent.offeredQuestions(last.text))
     }
 
     /// Nuo's transcription through the iPhone when it is in reach, and always for the bots only the iPhone may reach.
