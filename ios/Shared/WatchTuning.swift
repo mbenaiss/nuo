@@ -187,12 +187,33 @@ private enum WatchWire {
 
 /// A pill under the conversation: one tap sends `text`, no confirmation, since typing on the watch is the slow part.
 struct WatchSuggestion: Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        /// A bot's command: shows its name, sends `/name`.
+        case command
+        /// Something already asked of this bot from the watch.
+        case recent
+        /// A choice the bot itself offered in its question card.
+        case choice
+        case reply
+    }
+
     var label: String
     var text: String
+    var kind: Kind
 
-    init(_ text: String, label: String? = nil) {
+    init(_ text: String, label: String? = nil, kind: Kind = .reply) {
         self.text = text
         self.label = label ?? text
+        self.kind = kind
+    }
+
+    /// A command as a button: its name without the slash, capitalized.
+    static func command(_ name: String) -> WatchSuggestion {
+        WatchSuggestion("/\(name)", label: commandLabel(name), kind: .command)
+    }
+
+    static func commandLabel(_ name: String) -> String {
+        name.prefix(1).uppercased() + name.dropFirst()
     }
 }
 
@@ -213,7 +234,7 @@ enum WatchSuggestions {
     /// Several questions, or one taking several choices, need a full answer: one tap would answer only part of it.
     static func afterAnswer(_ answer: String, questions: [OfferedQuestion]) -> [WatchSuggestion] {
         if let only = questions.first, questions.count == 1, !only.multiple {
-            return unique(only.options).prefix(limit).map { WatchSuggestion($0) }
+            return unique(only.options).prefix(limit).map { WatchSuggestion($0, kind: .choice) }
         }
         guard questions.isEmpty else { return [] }
         return QuickReply.suggestions(for: answer).map { WatchSuggestion($0.text) }
@@ -221,8 +242,8 @@ enum WatchSuggestions {
 
     /// Before the first message: the bot's commands that need no words, then what was last asked of it from the watch.
     static func starters(commands: [String], recent: [String]) -> [WatchSuggestion] {
-        let runs = unique(commands).prefix(2).map { WatchSuggestion("/\($0)") }
-        return Array((runs + unique(recent).map { WatchSuggestion($0) }).prefix(limit))
+        let runs = unique(commands).prefix(2).map(WatchSuggestion.command)
+        return Array((runs + unique(recent).map { WatchSuggestion($0, kind: .recent) }).prefix(limit))
     }
 
     /// The latest asks first, without commands, repeats or long dictations nobody would send twice.

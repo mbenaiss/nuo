@@ -36,7 +36,7 @@ struct BotView: View {
 
                 let recent = RecentAsks.list(botId: bot.id)
                 if !recent.isEmpty {
-                    SuggestionPills(suggestions: recent.map { WatchSuggestion($0) }) { start($0.text) }
+                    SuggestionPills(suggestions: recent.map { WatchSuggestion($0, kind: .recent) }) { start($0.text) }
                 }
 
                 if !conversations.isEmpty {
@@ -123,14 +123,14 @@ struct CommandChips: View {
             } onSubmit: { text in
                 onRun("/\(command.name) \(text)")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PillPressStyle())
         } else {
             Button {
                 onRun("/\(command.name)")
             } label: {
                 CommandChip(name: command.name, needsInput: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PillPressStyle())
         }
     }
 }
@@ -140,20 +140,7 @@ struct CommandChip: View {
     let needsInput: Bool
 
     var body: some View {
-        HStack(spacing: 3) {
-            Text("/\(name)")
-                .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if needsInput {
-                Image(systemName: "ellipsis")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 9)
-        .background(Color.surface2, in: Capsule())
+        PillLabel(label: WatchSuggestion.commandLabel(name), kind: .command, needsInput: needsInput)
     }
 }
 

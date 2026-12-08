@@ -125,6 +125,7 @@ struct WatchTuningTests {
         let slot = OfferedQuestion(options: ["Ce soir 19 h", "Demain 7 h", "ce soir 19 h", "  ", "Samedi matin", "Dimanche", "Lundi"], multiple: false)
         let pills = WatchSuggestions.afterAnswer("Quel créneau pour la séance ?", questions: [slot])
         #expect(pills.map(\.text) == ["Ce soir 19 h", "Demain 7 h", "Samedi matin", "Dimanche"])
+        #expect(pills.allSatisfy { $0.kind == .choice })
         // No card: yes or no to a question, thanks or more otherwise.
         #expect(WatchSuggestions.afterAnswer("J'ajoute le rappel « Dentiste » jeudi ?", questions: []).map(\.text) == ["Yes", "No", "Tell me more"])
         #expect(WatchSuggestions.afterAnswer("C'est noté.", questions: []).map(\.text) == ["Thanks", "Tell me more"])
@@ -141,6 +142,9 @@ struct WatchTuningTests {
     @Test func aNewConversationStartsFromTheCommandsAndTheLastAsks() {
         let pills = WatchSuggestions.starters(commands: ["seance", "repas", "poids"], recent: ["Mon allure moyenne cette semaine", "Combien de km en novembre"])
         #expect(pills.map(\.text) == ["/seance", "/repas", "Mon allure moyenne cette semaine", "Combien de km en novembre"])
+        // A command is a button: its name without the slash, still sent as the command.
+        #expect(pills.map(\.label) == ["Seance", "Repas", "Mon allure moyenne cette semaine", "Combien de km en novembre"])
+        #expect(pills.map(\.kind) == [.command, .command, .recent, .recent])
         #expect(WatchSuggestions.starters(commands: [], recent: []).isEmpty)
     }
 

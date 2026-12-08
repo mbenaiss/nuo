@@ -202,22 +202,73 @@ struct SuggestionPills: View {
                 HStack(spacing: 6) {
                     ForEach(row, id: \.self) { pill in
                         Button { onSend(pill) } label: {
-                            Text(pill.label)
-                                .font(.footnote.weight(.semibold))
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                                .minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .padding(.horizontal, 6)
-                                .background(Color.surface2, in: Capsule())
+                            PillLabel(label: pill.label, kind: pill.kind)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PillPressStyle())
                         .accessibilityHint("Sends this reply")
                     }
                 }
             }
         }
+    }
+}
+
+/// One look for every pill: commands lead with a bolt, last asks with a clock, the bot's own choices in its accent.
+struct PillLabel: View {
+    let label: String
+    let kind: WatchSuggestion.Kind
+    var needsInput = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(kind == .command ? Color.accent : .secondary)
+            }
+            Text(label)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(kind == .choice ? Color.accent2 : .white)
+                .lineLimit(label.count <= WatchSuggestions.pairable ? 1 : 2)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.75)
+            if needsInput {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 36)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            if kind == .choice {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.accent.opacity(0.55), lineWidth: 1)
+            }
+        }
+    }
+
+    private var symbol: String? {
+        switch kind {
+        case .command: "bolt.fill"
+        case .recent: "clock.arrow.circlepath"
+        case .choice, .reply: nil
+        }
+    }
+
+    private var background: Color {
+        kind == .choice ? Color.accent.opacity(0.16) : Color.surface2
+    }
+}
+
+/// A light press under the finger, so a tap on a small screen feels taken.
+struct PillPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
