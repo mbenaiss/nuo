@@ -3,7 +3,6 @@ import SwiftUI
 struct HomeView: View {
     @Binding var path: [WatchRoute]
     @Environment(WatchSession.self) private var session
-    @State private var conversations: [Conversation] = []
     private var ask: AskCenter { AskCenter.shared }
     private var recorder: VoiceRecorder { VoiceRecorder.shared }
 
@@ -56,11 +55,20 @@ struct HomeView: View {
             if session.bots.isEmpty {
                 emptyState
             }
-            if let general, !recents.isEmpty {
+            if !recents.isEmpty {
                 Section("Recent") {
-                    ForEach(recents.prefix(5)) { conversation in
-                        NavigationLink(value: WatchRoute.conversation(botId: general.id, conversationId: conversation.id, prompt: nil)) {
-                            RecentRow(bot: general, conversation: conversation)
+                    ForEach(recents, id: \.conversation.id) { recent in
+                        NavigationLink(value: WatchRoute.conversation(botId: recent.bot.id, conversationId: recent.conversation.id, prompt: nil)) {
+                            RecentRow(bot: recent.bot, conversation: recent.conversation)
+                        }
+                    }
+                }
+            }
+            if !session.bots.isEmpty {
+                Section("Bots") {
+                    ForEach(session.orderedBots) { bot in
+                        NavigationLink(value: WatchRoute.bot(bot.id)) {
+                            BotRow(bot: bot, isButton: bot.id == session.buttonBot?.id)
                         }
                     }
                 }
@@ -76,24 +84,12 @@ struct HomeView: View {
                 .accessibilityLabel("Settings")
             }
         }
-        .task(id: general?.id) { await loadConversations() }
-        .refreshable {
-            await session.load()
-            await loadConversations()
-        }
+        .refreshable { await session.load() }
     }
 
-    /// Every request of the watch goes to the general bot: its conversations are the ones to read again.
-    private var general: Bot? { AskTarget.defaultBot(in: session.bots) }
-
-    private var recents: [Conversation] {
-        guard let general else { return [] }
-        return conversations.isEmpty ? session.recents.filter { $0.botId == general.id } : conversations
-    }
-
-    private func loadConversations() async {
-        guard let general else { return }
-        conversations = await session.conversations(botId: general.id)
+    /// The latest conversations of every bot, each with its own bot.
+    private var recents: [(bot: Bot, conversation: Conversation)] {
+        session.recents.prefix(4).compactMap { conversation in session.bot(id: conversation.botId).map { ($0, conversation) } }
     }
 
     private var sendingRecordings: [RecordingManifest] {

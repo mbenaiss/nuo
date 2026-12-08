@@ -33599,22 +33599,6 @@
         }
       }
     },
-    "Opens the microphone: your request goes to the General bot; past one minute, it's a recorded meeting." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens the microphone: your request goes to the General bot; past one minute, it's a recorded meeting."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre le micro : ta demande part au bot Général ; au-delà d'une minute, c'est une réunion enregistrée."
-          }
-        }
-      }
-    },
     "Opens the product details" : {
       "localizations" : {
         "en" : {
@@ -62115,6 +62099,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "🔐 Nouvel appareil"
+          }
+        }
+      }
+    },
+    "Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le micro : ta demande part au bot choisi dans les réglages de la montre ; au-delà d'une minute, c'est une réunion enregistrée."
+          }
+        }
+      }
+    },
+    "Button" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
+          }
+        }
+      }
+    },
+    "Say a bot's name first to reach another one: \"Coach, my workout today?\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say a bot's name first to reach another one: \"Coach, my workout today?\""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis d'abord le nom d'un bot pour en joindre un autre : « Coach, ma séance du jour ? »"
           }
         }
       }

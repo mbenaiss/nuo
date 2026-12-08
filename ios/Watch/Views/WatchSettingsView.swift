@@ -13,6 +13,20 @@ struct WatchSettingsView: View {
             } footer: {
                 Text("Tap the screen to stop the voice.")
             }
+            if !session.bots.isEmpty {
+                Section {
+                    Picker(selection: $session.buttonBotId) {
+                        Text("Automatic").tag(String?.none)
+                        ForEach(session.bots) { bot in
+                            Text("\(bot.emoji) \(bot.displayName)").tag(Optional(bot.id))
+                        }
+                    } label: {
+                        Label("Button", systemImage: "mic.fill")
+                    }
+                } footer: {
+                    Text("Say a bot's name first to reach another one: \"Coach, my workout today?\"")
+                }
+            }
             Section("Gateway") {
                 LabeledContent("Address", value: session.isDemo ? String(localized: "Demo") : session.gatewayHost)
                 Button {

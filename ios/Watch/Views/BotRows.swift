@@ -19,6 +19,44 @@ struct RecentRow: View {
     }
 }
 
+struct BotRow: View {
+    let bot: Bot
+    /// The bot the watch's button speaks to.
+    let isButton: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(bot.emoji).font(.body)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(bot.displayName)
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                    if isButton {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(Color.accent)
+                            .accessibilityLabel("Button")
+                    }
+                }
+                if let preview = bot.lastMessagePreview, !preview.isEmpty {
+                    Text(preview)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            if (bot.activeTurns ?? 0) > 0 {
+                Circle()
+                    .fill(Color.accent)
+                    .frame(width: 6, height: 6)
+                    .accessibilityLabel("Working")
+            }
+        }
+    }
+}
+
 extension Bot {
     var displayName: String { config?.name ?? "Bot" }
     var emoji: String { config?.emoji ?? "🤖" }

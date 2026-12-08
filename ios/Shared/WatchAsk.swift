@@ -17,6 +17,8 @@ struct WatchAsk: Codable, Hashable, Sendable, Identifiable {
     var createdAt: Date
     /// The bot picked on the watch; nil lets the iPhone choose (a bot named first, else the default one).
     var botId: String?
+    /// The bot chosen for the watch's button, used when no bot is picked or named.
+    var preferredBotId: String?
     /// A conversation to continue; nil starts a new one.
     var conversationId: String?
     /// The recording, in the asks folder; nil for a request typed with the watch's keyboard.
@@ -34,11 +36,12 @@ struct WatchAsk: Codable, Hashable, Sendable, Identifiable {
     var sentAt: Date?
     var failure: String?
 
-    init(id: String = UUID().uuidString.lowercased(), createdAt: Date, botId: String?, conversationId: String? = nil,
-         audioFile: String?, text: String? = nil, seconds: Double) {
+    init(id: String = UUID().uuidString.lowercased(), createdAt: Date, botId: String?, preferredBotId: String? = nil,
+         conversationId: String? = nil, audioFile: String?, text: String? = nil, seconds: Double) {
         self.id = id
         self.createdAt = createdAt
         self.botId = botId
+        self.preferredBotId = preferredBotId
         self.conversationId = conversationId
         self.audioFile = audioFile
         self.text = text
@@ -113,7 +116,8 @@ struct AskQueue: Codable, Equatable, Sendable {
     mutating func requeue(_ id: String, now: Date = Date(), newId: String = UUID().uuidString.lowercased()) -> WatchAsk? {
         guard let old = ask(id: id), old.state == .failed, let text = old.text ?? old.transcript, !text.isEmpty else { return nil }
         remove(id)
-        let ask = WatchAsk(id: newId, createdAt: now, botId: old.botId, conversationId: old.conversationId, audioFile: nil, text: text, seconds: 0)
+        let ask = WatchAsk(id: newId, createdAt: now, botId: old.botId, preferredBotId: old.preferredBotId, conversationId: old.conversationId,
+                           audioFile: nil, text: text, seconds: 0)
         enqueue(ask)
         return ask
     }
@@ -224,6 +228,26 @@ enum AskTarget {
 
     static func defaultBot(in bots: [Bot]) -> Bot? {
         bots.first { $0.config?.overview == true } ?? bots.first { $0.published != nil } ?? bots.first
+    }
+
+    /// The bot the watch's button speaks to when no bot is named: the one chosen on the watch while it exists, else
+    /// the default one, as `resolve` falls back.
+    static func buttonBot(in bots: [Bot], preferredBotId: String?) -> Bot? {
+        preferredBotId.flatMap { id in bots.first { $0.id == id } } ?? defaultBot(in: bots)
+    }
+
+    /// The watch's list of bots: the button's first, then the others by their last message, most recent first.
+    static func watchOrder(_ bots: [Bot], preferredBotId: String?) -> [Bot] {
+        let first = buttonBot(in: bots, preferredBotId: preferredBotId)
+        let others = bots.enumerated().filter { $0.element.id != first?.id }.sorted { lhs, rhs in
+            switch (lhs.element.lastMessageAt, rhs.element.lastMessageAt) {
+            case let (l?, r?) where l != r: l > r
+            case (_?, nil): true
+            case (nil, _?): false
+            default: lhs.offset < rhs.offset
+            }
+        }.map(\.element)
+        return (first.map { [$0] } ?? []) + others
     }
 
     private static let leads = ["demande a ", "dis a ", "pour ", "@"]

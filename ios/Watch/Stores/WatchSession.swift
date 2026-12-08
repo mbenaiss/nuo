@@ -16,15 +16,25 @@ final class WatchSession {
         didSet { UserDefaults.standard.set(speaksAnswers, forKey: Self.speakKey) }
     }
 
+    /// The bot chosen for the watch's button; nil leaves it to the default one (the general bot).
+    var buttonBotId: String? {
+        didSet { UserDefaults.standard.set(buttonBotId, forKey: Self.buttonBotKey) }
+    }
+
     @ObservationIgnored private(set) var api: any WatchAPI
     @ObservationIgnored private(set) var runner: any WatchTurnRunner
     @ObservationIgnored private var phoneLink: PhoneLink?
 
     private static let speakKey = AppIdentity.local(.watchSpeaksAnswers)
+    nonisolated private static let buttonBotKey = AppIdentity.local(.watchButtonBot)
+
+    /// Read where no session is at hand: the requests the button sends.
+    nonisolated static var storedButtonBotId: String? { UserDefaults.standard.string(forKey: buttonBotKey) }
 
     init(demo: Bool) {
         isDemo = demo
         speaksAnswers = UserDefaults.standard.object(forKey: Self.speakKey) as? Bool ?? true
+        buttonBotId = Self.storedButtonBotId
         if demo {
             let backend = WatchDemoBackend()
             api = backend
@@ -48,6 +58,12 @@ final class WatchSession {
     var gatewayHost: String { credentials?.gatewayURL.host() ?? "—" }
 
     func bot(id: String) -> Bot? { bots.first { $0.id == id } }
+
+    /// The bot the watch's button speaks to.
+    var buttonBot: Bot? { AskTarget.buttonBot(in: bots, preferredBotId: buttonBotId) }
+
+    /// Every bot, the button's first.
+    var orderedBots: [Bot] { AskTarget.watchOrder(bots, preferredBotId: buttonBotId) }
 
     func askPhoneForCredentials() {
         phoneLink?.requestCredentials()

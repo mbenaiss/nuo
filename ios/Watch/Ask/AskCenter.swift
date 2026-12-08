@@ -137,14 +137,15 @@ final class AskCenter {
             phase = .idle
             return nil
         }
-        let ask = WatchAsk(id: current.id, createdAt: ended, botId: current.botId, conversationId: current.conversationId,
+        let ask = WatchAsk(id: current.id, createdAt: ended, botId: current.botId, preferredBotId: WatchSession.storedButtonBotId,
+                           conversationId: current.conversationId,
                            audioFile: "\(current.id).m4a", seconds: seconds)
         self.current = nil
         return await send(ask, endedAt: ended)
     }
 
-    /// A capture of the watch's button that ended under a minute: its file becomes a request to the general bot (no
-    /// bot is named, the iPhone picks it) and leaves like a spoken one.
+    /// A capture of the watch's button that ended under a minute: its file becomes a request to the button's bot (a
+    /// bot named first wins, the iPhone picks it) and leaves like a spoken one.
     func submit(audioAt url: URL, seconds: TimeInterval, endedAt: Date) async -> Delivery? {
         let id = UUID().uuidString.lowercased()
         WKInterfaceDevice.current().play(.click)
@@ -157,7 +158,8 @@ final class AskCenter {
             WKInterfaceDevice.current().play(.failure)
             return nil
         }
-        return await send(WatchAsk(id: id, createdAt: endedAt, botId: nil, conversationId: nil, audioFile: name, seconds: seconds),
+        return await send(WatchAsk(id: id, createdAt: endedAt, botId: nil, preferredBotId: WatchSession.storedButtonBotId,
+                                   conversationId: nil, audioFile: name, seconds: seconds),
                           endedAt: endedAt)
     }
 
@@ -217,7 +219,8 @@ final class AskCenter {
     func queueTyped(_ text: String, botId: String?, conversationId: String?) {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
-        queue.enqueue(WatchAsk(createdAt: Date(), botId: botId, conversationId: conversationId, audioFile: nil, text: clean, seconds: 0))
+        queue.enqueue(WatchAsk(createdAt: Date(), botId: botId, preferredBotId: WatchSession.storedButtonBotId, conversationId: conversationId,
+                               audioFile: nil, text: clean, seconds: 0))
         save()
         phase = .queued
         queuedReason = nil
@@ -349,6 +352,7 @@ final class AskCenter {
             RecordingLink.createdAt: ask.createdAt.timeIntervalSince1970,
         ]
         if let botId = ask.botId { payload[RecordingLink.botId] = botId }
+        if let preferredBotId = ask.preferredBotId { payload[RecordingLink.preferredBotId] = preferredBotId }
         if let conversationId = ask.conversationId { payload[RecordingLink.conversationId] = conversationId }
         if let text = ask.text { payload[RecordingLink.text] = text }
         return payload

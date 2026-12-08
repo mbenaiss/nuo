@@ -10,11 +10,11 @@ enum QuickActionLink {
     static let capture = URL(string: "nuo://watch/ask")!
 }
 
-/// Opens the microphone of the watch's button: a request to the general bot under a minute, a recorded meeting past
+/// Opens the microphone of the watch's button: a request to the bot chosen for it under a minute, a recorded meeting past
 /// it. The capture has to begin in front: watchOS keeps it going in the background only when it started there.
 struct TalkToNuoIntent: AppIntent {
     static let title: LocalizedStringResource = "Talk to Nuo"
-    static let description = IntentDescription("Opens the microphone: your request goes to the General bot; past one minute, it's a recorded meeting.")
+    static let description = IntentDescription("Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting.")
     static let supportedModes: IntentModes = .foreground
 
     @MainActor

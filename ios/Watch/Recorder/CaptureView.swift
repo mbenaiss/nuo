@@ -73,7 +73,7 @@ struct CaptureView: View {
         }
     }
 
-    private var targetName: String { AskTarget.defaultBot(in: session.bots)?.displayName ?? "Nuo" }
+    private var targetName: String { session.buttonBot?.displayName ?? "Nuo" }
 
     /// After the capture: the request on its way, kept, refused, or the microphone again.
     @ViewBuilder private var request: some View {
