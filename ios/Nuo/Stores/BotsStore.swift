@@ -52,7 +52,9 @@ final class BotsStore {
             async let tools = api.tools()
             self.bots = try await bots
             DictationVocabulary.botNames = self.bots.compactMap { $0.config?.name }
+            #if os(iOS)
             WatchSync.shared.pushBots(self.bots)
+            #endif
             self.agents = (try? await agents) ?? self.agents
             self.tools = (try? await tools) ?? self.tools
             loadError = nil
