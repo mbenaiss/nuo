@@ -26,7 +26,7 @@ struct AppIdentityTests {
         "nuo.dictation.compiledCacheBuild", "nuo.voice.voiceIdentifier", "nuo.leave.marginMin",
         "nuo.mac.calendar.mode", "nuo.folders", "nuo.folders.byConversation", "nuo.meeting.template",
         "nuo.meeting.engine", "nuo.meeting.language", "nuo.meeting.cloud", "nuo.meeting.botId",
-        "nuo.meeting.showWindow", "nuo.meeting.suggest", "nuo.watch.speaksAnswers", "nuo.complication.bots",
+        "nuo.meeting.showWindow", "nuo.meeting.suggest", "nuo.watch.speaksAnswers", "nuo.watch.buttonBot", "nuo.complication.bots",
         "nuo.complication.lastReply", "nuo.watch.lastReply", "nuo.watch.talk", "nuo.watch.quick",
         "nuo.watch.agenda", "nuo.watch.reminders", "nuo.watch.control.talk", "nuo.event", "nuo.event.join",
         "nuo.leave", "nuo.meeting", "nuo.recording.paused", "nuo.turn", "nuo.dictation.finish",

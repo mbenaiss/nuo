@@ -5,7 +5,7 @@ enum WatchRoute: Hashable {
     case bot(String)
     case conversation(botId: String, conversationId: String?, prompt: String?)
     case settings
-    /// The watch's one button: a request to the general bot under a minute, a recorded meeting past it.
+    /// The watch's one button: a request to the bot chosen for it under a minute, a recorded meeting past it.
     case capture
     case answer(AskCenter.Delivery)
 }

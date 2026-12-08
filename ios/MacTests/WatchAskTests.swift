@@ -45,6 +45,45 @@ struct AskTargetTests {
         let gone = AskTarget.resolve(text: "Quelle séance aujourd'hui ?", bots: try bots(), explicitBotId: nil, preferredBotId: "bot-supprime")
         #expect(gone?.botId == "general")
     }
+
+    @Test func theButtonSpeaksToTheChosenBotWhileItExists() throws {
+        let all = try bots()
+        #expect(AskTarget.buttonBot(in: all, preferredBotId: "coach")?.id == "coach")
+        #expect(AskTarget.buttonBot(in: all, preferredBotId: nil)?.id == "general")
+        // A bot deleted on the iPhone: the label says what the iPhone will do, the general bot.
+        #expect(AskTarget.buttonBot(in: all, preferredBotId: "bot-supprime")?.id == "general")
+        #expect(AskTarget.buttonBot(in: [], preferredBotId: "coach") == nil)
+    }
+
+    @Test func theWatchListsTheButtonsBotFirstThenTheLatestConversations() throws {
+        var all = try bots()
+        let base = Date(timeIntervalSince1970: 1_794_650_400)
+        all[0].lastMessageAt = base.addingTimeInterval(-3600)
+        all[1].lastMessageAt = base
+        // « Coach sportif » never written to: after the others, in the gateway's order.
+        #expect(AskTarget.watchOrder(all, preferredBotId: nil).map(\.id) == ["general", "voyages", "coach", "coach-sportif"])
+        #expect(AskTarget.watchOrder(all, preferredBotId: "coach").map(\.id) == ["coach", "voyages", "general", "coach-sportif"])
+        #expect(AskTarget.watchOrder([], preferredBotId: "coach").isEmpty)
+    }
+
+    @Test func aRequestSentAgainKeepsTheButtonsBot() throws {
+        var queue = AskQueue()
+        let created = Date(timeIntervalSince1970: 1_794_650_400)
+        queue.enqueue(WatchAsk(id: "seance", createdAt: created, botId: nil, preferredBotId: "coach", audioFile: nil,
+                               text: "Quelle séance aujourd'hui ?", seconds: 0))
+        queue.markFailed("seance", message: AskExpiry.message)
+        let requeued = queue.requeue("seance", now: created.addingTimeInterval(60), newId: "seance-2")
+        let again = try #require(requeued)
+        #expect(again.preferredBotId == "coach")
+        #expect(again.botId == nil)
+    }
+
+    @Test func aRequestQueuedBeforeTheButtonsBotExistedStillDecodes() throws {
+        let stored = #"{"id":"pain","createdAt":0,"audioFile":"pain.m4a","seconds":3,"state":"waiting","attempts":0}"#
+        let ask = try JSONDecoder().decode(WatchAsk.self, from: Data(stored.utf8))
+        #expect(ask.preferredBotId == nil)
+        #expect(ask.botId == nil)
+    }
 }
 
 struct AskQueueTests {

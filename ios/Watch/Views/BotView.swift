@@ -11,7 +11,7 @@ struct BotView: View {
             VStack(spacing: 12) {
                 if AskCenter.shared.phoneReachable || bot.needsPhone || session.isDemo {
                     HStack(alignment: .bottom, spacing: 6) {
-                        // The watch's button speaks to the general bot only: another bot answers by voice in its conversation.
+                        // The watch's button speaks to its own bot: this one answers by voice in its conversation.
                         VoiceButton(size: 86) { path.append(.conversation(botId: bot.id, conversationId: nil, prompt: nil)) }
                             .accessibilityLabel("Talk to \(bot.displayName)")
                         MicButton(prompt: String(localized: "Write to \(bot.displayName)"), size: 30, symbol: "keyboard") { text in
