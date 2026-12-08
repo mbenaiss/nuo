@@ -56,9 +56,9 @@ enum AgendaLoader {
     }
 
     /// One entry now and one at every start or end of the coming hours, so « next » moves on by itself.
-    static func timeline(_ snapshot: WidgetAgendaSnapshot) -> Timeline<AgendaEntry> {
+    static func timeline(_ snapshot: WidgetAgendaSnapshot, extraPoints: [Date] = []) -> Timeline<AgendaEntry> {
         let now = Date.now
-        let points = (snapshot.changePoints(after: now) + [WidgetMonth.nextMidnight(after: now)]).sorted()
+        let points = Set(snapshot.changePoints(after: now) + [WidgetMonth.nextMidnight(after: now)] + extraPoints.filter { $0 > now }).sorted()
         let entries = [AgendaEntry(date: now, snapshot: snapshot)] + points.prefix(20).map { AgendaEntry(date: $0, snapshot: snapshot) }
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(refreshInterval)))
     }
@@ -89,10 +89,10 @@ enum RemindersLoader {
     }
 
     /// Redraws when a reminder becomes overdue and at midnight, when « today » changes.
-    static func timeline(_ snapshot: WidgetRemindersSnapshot, scope: ReminderWidgetScope = .todayAndUpcoming) -> Timeline<RemindersEntry> {
+    static func timeline(_ snapshot: WidgetRemindersSnapshot, scope: ReminderWidgetScope = .todayAndUpcoming, extraPoints: [Date] = []) -> Timeline<RemindersEntry> {
         let now = Date.now
         let horizon = now.addingTimeInterval(12 * 3600)
-        let points = (snapshot.items.compactMap(\.effectiveDate).filter { $0 > now && $0 < horizon } + [WidgetMonth.nextMidnight(after: now)])
+        let points = ((snapshot.items.compactMap(\.effectiveDate) + extraPoints).filter { $0 > now && $0 < horizon } + [WidgetMonth.nextMidnight(after: now)])
         let entries = [RemindersEntry(date: now, snapshot: snapshot, scope: scope)]
             + Set(points).sorted().prefix(20).map { RemindersEntry(date: $0, snapshot: snapshot, scope: scope) }
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(AgendaLoader.refreshInterval)))

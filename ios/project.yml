@@ -199,6 +199,8 @@ targets:
       - path: Shared/WidgetReminders.swift
       - path: Shared/WidgetReminderText.swift
       - path: Shared/WidgetLoaders.swift
+      - path: Shared/ISO8601Wire.swift
+      - path: Shared/WatchTuning.swift
     info:
       path: Watch/Complications/Info.plist
       properties:

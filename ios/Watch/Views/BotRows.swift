@@ -61,9 +61,6 @@ extension Bot {
     var displayName: String { config?.name ?? "Bot" }
     var emoji: String { config?.emoji ?? "🤖" }
 
-    /// The gateway refuses the watch's token for these bots (docs/security.md): the iPhone sends their prompts.
-    var needsPhone: Bool { config?.overview == true || config?.permissionPolicy == .auto }
-
     /// Slash commands that run on the gateway (tool or prompt), the only ones that make sense on the watch.
     var quickCommands: [BotCommand] {
         (config?.commands ?? []).filter { ["tool", "prompt"].contains($0.action.type) }

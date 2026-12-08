@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 struct BotView: View {
@@ -45,7 +46,13 @@ struct BotView: View {
                 Text(bot.displayName).foregroundStyle(Color.accent)
             }
         }
-        .task { conversations = await session.conversations(botId: bot.id) }
+        .task {
+            conversations = await session.conversations(botId: bot.id)
+            // Siri learns which bots are opened on the watch, and when, to suggest them in the Smart Stack.
+            if !session.isDemo {
+                _ = try? await IntentDonationManager.shared.donate(intent: OpenWatchBotIntent(bot: WatchBotEntity(id: bot.id, name: bot.displayName, emoji: bot.emoji)))
+            }
+        }
     }
 
     private var recents: some View {

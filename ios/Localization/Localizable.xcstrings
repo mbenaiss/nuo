@@ -459,6 +459,16 @@
         }
       }
     },
+    "%@ is on it: the answer will be in Nuo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'en occupe : la réponse sera dans Nuo."
+          }
+        }
+      }
+    },
     "%@ is preparing its answer: you'll get it as a notification." : {
       "localizations" : {
         "en" : {
@@ -8173,6 +8183,16 @@
         }
       }
     },
+    "Ask ${bot} ${question}" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à ${bot} ${question}"
+          }
+        }
+      }
+    },
     "Ask ${bot}: ${question}" : {
       "localizations" : {
         "en" : {
@@ -8419,6 +8439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pose une question à un bot Nuo et renvoie sa réponse."
+          }
+        }
+      }
+    },
+    "Asks a bot a question and reads its answer, without opening Nuo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pose une question à un bot et lit sa réponse, sans ouvrir Nuo."
           }
         }
       }
@@ -24473,6 +24503,16 @@
         }
       }
     },
+    "Latest Reply" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière réponse"
+          }
+        }
+      }
+    },
     "Latest reply" : {
       "localizations" : {
         "en" : {
@@ -33071,6 +33111,16 @@
         }
       }
     },
+    "Open Nuo on the watch to pair it first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre d'abord Nuo sur la montre pour l'associer."
+          }
+        }
+      }
+    },
     "Open Nuo on your iPhone" : {
       "localizations" : {
         "en" : {
@@ -33131,6 +33181,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre Nuo pour te connecter"
+          }
+        }
+      }
+    },
+    "Open Reminders" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les rappels"
           }
         }
       }
@@ -33691,6 +33751,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre la fiche produit"
+          }
+        }
+      }
+    },
+    "Opens today's reminders on the watch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre les rappels du jour sur la montre."
           }
         }
       }
@@ -37347,6 +37417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture de la liste…"
+          }
+        }
+      }
+    },
+    "Reads the last answer a bot gave on the watch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit la dernière réponse d'un bot sur la montre."
           }
         }
       }
@@ -42093,6 +42173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyé à %@"
+          }
+        }
+      }
+    },
+    "Sent to %@ through your iPhone: the answer will be in Nuo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé à %@ par ton iPhone : la réponse sera dans Nuo."
           }
         }
       }
@@ -49991,6 +50081,16 @@
         }
       }
     },
+    "Today's reminder count and the next ones, ticked off from the Smart Stack." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nombre de rappels du jour et les suivants, à cocher depuis la pile intelligente."
+          }
+        }
+      }
+    },
     "Today's reminder count and the next ones." : {
       "localizations" : {
         "en" : {
@@ -53737,6 +53837,16 @@
         }
       }
     },
+    "What should I ask?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que dois-je demander ?"
+          }
+        }
+      }
+    },
     "What should I do in Lisbon on Sunday?" : {
       "localizations" : {
         "en" : {
@@ -53941,6 +54051,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Où en est le colis"
+          }
+        }
+      }
+    },
+    "Which bot?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel bot ?"
           }
         }
       }

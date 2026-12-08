@@ -72,4 +72,52 @@ struct WatchTuningTests {
         #expect(QuickReply.suggestions(for: "C'est noté : 2 rappels ajoutés.") == [.thanks, .more])
         #expect(QuickReply.suggestions(for: "   ").isEmpty)
     }
+
+    @Test func theNextMeetingRisesInTheStackAsItComes() throws {
+        let standup = now.addingTimeInterval(2 * 3600)
+        let end = standup.addingTimeInterval(30 * 60)
+        // Hours ahead: barely there, until three hours before.
+        let early = try #require(SmartStackRelevance.agenda(start: standup, end: end, now: now.addingTimeInterval(-3 * 3600)))
+        #expect(early.score == 5)
+        #expect(early.duration == 2 * 3600)
+        // Within three hours: raised until half an hour before.
+        let soon = try #require(SmartStackRelevance.agenda(start: standup, end: end, now: now))
+        #expect(soon.score == 40)
+        #expect(soon.duration == 90 * 60)
+        // From half an hour before until it ends: on top.
+        let onTop = try #require(SmartStackRelevance.agenda(start: standup, end: end, now: standup.addingTimeInterval(-10 * 60)))
+        #expect(onTop.score == 100)
+        #expect(onTop.duration == 40 * 60)
+        #expect(SmartStackRelevance.agenda(start: standup, end: end, now: end) == nil)
+        #expect(SmartStackRelevance.agenda(start: nil, end: nil, now: now) == nil)
+    }
+
+    @Test func aReminderForgottenForDaysDoesNotHoldTheStack() throws {
+        let dentist = now.addingTimeInterval(40 * 60)
+        let dueSoon = try #require(SmartStackRelevance.reminders(dueDates: [dentist], now: now))
+        #expect(dueSoon.score == 60)
+        #expect(dueSoon.duration == 40 * 60)
+        #expect(SmartStackRelevance.reminders(dueDates: [now.addingTimeInterval(3 * 3600)], now: now) == nil)
+        let justLate = try #require(SmartStackRelevance.reminders(dueDates: [now.addingTimeInterval(-30 * 60), dentist], now: now))
+        #expect(justLate.score == 80)
+        #expect(justLate.duration == 90 * 60)
+        #expect(SmartStackRelevance.reminders(dueDates: [now.addingTimeInterval(-3 * 86400)], now: now) == nil)
+    }
+
+    @Test func aFreshReplyStaysUpForHalfAnHour() throws {
+        let reply = try #require(SmartStackRelevance.lastReply(at: now.addingTimeInterval(-10 * 60), now: now))
+        #expect(reply.score == 70)
+        #expect(reply.duration == 20 * 60)
+        #expect(SmartStackRelevance.lastReply(at: now.addingTimeInterval(-31 * 60), now: now) == nil)
+        #expect(SmartStackRelevance.lastReply(at: nil, now: now) == nil)
+    }
+
+    @Test func theTimelinesRedrawWhereAScoreChanges() {
+        let standup = now.addingTimeInterval(2 * 3600)
+        #expect(SmartStackRelevance.agendaPoints(starts: [standup], now: now) == [standup.addingTimeInterval(-30 * 60)])
+        let review = now.addingTimeInterval(5 * 3600)
+        #expect(SmartStackRelevance.agendaPoints(starts: [review], now: now) == [now.addingTimeInterval(2 * 3600), now.addingTimeInterval(4.5 * 3600)])
+        let dentist = now.addingTimeInterval(2 * 3600)
+        #expect(SmartStackRelevance.reminderPoints(dueDates: [dentist], now: now) == [now.addingTimeInterval(3600), now.addingTimeInterval(4 * 3600)])
+    }
 }

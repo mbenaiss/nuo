@@ -6,6 +6,13 @@ struct ComplicationBot: Codable, Hashable, Sendable {
     var name: String
     var emoji: String
     var color: String
+    /// Siri sends these bots' questions through the iPhone, like the app does.
+    var needsPhone: Bool?
+}
+
+extension Bot {
+    /// The gateway refuses the watch's token for these bots (docs/security.md): the iPhone sends their prompts.
+    var needsPhone: Bool { config?.overview == true || config?.permissionPolicy == .auto }
 }
 
 struct ComplicationReply: Codable, Hashable, Sendable {
@@ -36,7 +43,7 @@ enum ComplicationStore {
     static func saveBots(_ bots: [Bot]) {
         let snapshot = bots.compactMap { bot -> ComplicationBot? in
             guard let config = bot.config else { return nil }
-            return ComplicationBot(id: bot.id, name: config.name, emoji: config.emoji, color: config.color)
+            return ComplicationBot(id: bot.id, name: config.name, emoji: config.emoji, color: config.color, needsPhone: bot.needsPhone)
         }
         guard snapshot != self.bots, let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: botsKey)
@@ -54,6 +61,10 @@ enum ComplicationStore {
         saveLastReply(ComplicationReply(
             bot: ComplicationBot(id: bot.id, name: config.name, emoji: config.emoji, color: config.color),
             text: preview, at: Date()))
+    }
+
+    static func saveLastReply(bot: ComplicationBot, text: String) {
+        saveLastReply(ComplicationReply(bot: bot, text: String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160)), at: Date()))
     }
 
     private static func saveLastReply(_ reply: ComplicationReply) {

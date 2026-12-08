@@ -16,9 +16,10 @@ enum WatchRoute: Hashable {
 @Observable
 final class WatchRouter {
     static let shared = WatchRouter()
-    var pendingBotId: String?
+    var pending: WatchRoute?
 
-    func open(botId: String) { pendingBotId = botId }
+    func open(botId: String) { pending = .bot(botId) }
+    func openReminders() { pending = .reminders }
 }
 
 @main
@@ -125,11 +126,11 @@ struct WatchRootView: View {
             guard session.isPaired else { return }
             openCapture()
         }
-        .onChange(of: WatchRouter.shared.pendingBotId, initial: true) { _, botId in
-            guard let botId else { return }
-            WatchRouter.shared.pendingBotId = nil
+        .onChange(of: WatchRouter.shared.pending, initial: true) { _, route in
+            guard let route else { return }
+            WatchRouter.shared.pending = nil
             guard session.isPaired else { return }
-            path = botId.isEmpty ? [] : [.bot(botId)]
+            path = [route]
         }
         // The iPhone's Muscu screen is resting: the countdown comes up over whatever is on screen.
         .onChange(of: WatchRest.shared.rest, initial: true) { _, rest in showsRest = rest != nil }

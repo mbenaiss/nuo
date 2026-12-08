@@ -85,6 +85,59 @@ enum WatchBotsPayload {
     static func decode(_ data: Data) -> [Bot]? { try? WatchWire.decoder().decode([Bot].self, from: data) }
 }
 
+/// How high the watch's Smart Stack puts a card: the system orders cards by these scores, for the given duration.
+enum SmartStackRelevance {
+    struct Score: Equatable {
+        var score: Float
+        var duration: TimeInterval
+    }
+
+    static let eventLead: TimeInterval = 30 * 60
+    static let soonWindow: TimeInterval = 3 * 3600
+    static let reminderWindow: TimeInterval = 3600
+    static let overdueWindow: TimeInterval = 2 * 3600
+    static let replyWindow: TimeInterval = 30 * 60
+
+    /// The next event: on top from half an hour before it starts until it ends, raised in the hours before.
+    static func agenda(start: Date?, end: Date?, now: Date) -> Score? {
+        guard let start else { return nil }
+        let end = max(end ?? start, start.addingTimeInterval(1))
+        if now >= start.addingTimeInterval(-eventLead), now < end {
+            return Score(score: 100, duration: end.timeIntervalSince(now))
+        }
+        guard start > now else { return nil }
+        let raiseAt = start.addingTimeInterval(-eventLead)
+        if start.timeIntervalSince(now) <= soonWindow { return Score(score: 40, duration: raiseAt.timeIntervalSince(now)) }
+        return Score(score: 5, duration: start.addingTimeInterval(-soonWindow).timeIntervalSince(now))
+    }
+
+    /// Reminders: up when one has just fallen due or is due within the hour. One forgotten for days must not hold the top of the stack.
+    static func reminders(dueDates: [Date], now: Date) -> Score? {
+        if let late = dueDates.filter({ $0 <= now && now.timeIntervalSince($0) < overdueWindow }).min() {
+            return Score(score: 80, duration: late.addingTimeInterval(overdueWindow).timeIntervalSince(now))
+        }
+        guard let next = dueDates.filter({ $0 > now }).min(), next.timeIntervalSince(now) <= reminderWindow else { return nil }
+        return Score(score: 60, duration: next.timeIntervalSince(now))
+    }
+
+    /// A reply just in: near the top for half an hour.
+    static func lastReply(at: Date?, now: Date) -> Score? {
+        guard let at else { return nil }
+        let elapsed = now.timeIntervalSince(at)
+        guard elapsed >= 0, elapsed < replyWindow else { return nil }
+        return Score(score: 70, duration: replyWindow - elapsed)
+    }
+
+    /// Scores are computed per timeline entry, so the timeline needs an entry wherever a score changes.
+    static func agendaPoints(starts: [Date], now: Date) -> [Date] {
+        starts.flatMap { [$0.addingTimeInterval(-soonWindow), $0.addingTimeInterval(-eventLead)] }.filter { $0 > now }
+    }
+
+    static func reminderPoints(dueDates: [Date], now: Date) -> [Date] {
+        dueDates.flatMap { [$0.addingTimeInterval(-reminderWindow), $0.addingTimeInterval(overdueWindow)] }.filter { $0 > now }
+    }
+}
+
 /// One-tap answers under a finished reply.
 enum QuickReply: String, CaseIterable, Sendable {
     case yes, no, thanks, more
