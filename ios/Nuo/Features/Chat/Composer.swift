@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -8,19 +7,15 @@ struct Composer: View {
     let onVoice: () -> Void
     let onSearchModels: () -> Void
     let tags: ToolTagPalette
-    @State private var photoItems: [PhotosPickerItem] = []
-    @State private var showsPhotos = false
-    @State private var showsCamera = false
-    @State private var showsFiles = false
+    @State private var picking: AttachmentSource?
     @State private var dictationKey = "composer-\(UUID().uuidString)"
-    @State private var clipboardHasImage = false
-    @State private var handledPasteboard = -1
+    @State private var clipboard = ClipboardImages()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             DictationNoticeLabel(key: dictationKey)
-            if clipboardHasImage {
-                clipboardChip.transition(.opacity.combined(with: .move(edge: .bottom)))
+            if clipboard.offered {
+                ClipboardImageChip(clipboard: clipboard, onPaste: pasteImages).transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             if store.goalMode {
                 GoalNotice()
@@ -31,17 +26,8 @@ struct Composer: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             if !store.attachments.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(store.attachments) { attachment in
-                            PendingThumb(attachment: attachment) {
-                                withAnimation(.snappy) { store.attachments.removeAll { $0.id == attachment.id } }
-                            }
-                        }
-                    }
-                    .padding(.top, 2)
-                }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                PendingAttachmentsRow(attachments: $store.attachments)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
 
             HStack(alignment: .top, spacing: 8) {
@@ -80,9 +66,7 @@ struct Composer: View {
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                 } else {
                     Menu {
-                        Button { showsCamera = true } label: { Label("Take photo", systemImage: "camera") }
-                        Button { showsPhotos = true } label: { Label("Photo library", systemImage: "photo.on.rectangle") }
-                        Button { showsFiles = true } label: { Label("File", systemImage: "doc") }
+                        AttachmentMenuItems(picking: $picking)
                         Divider()
                         Button { store.localCommand = .barcode } label: {
                             Label(AppCommandAction.barcode.label, systemImage: AppCommandAction.barcode.symbol)
@@ -136,11 +120,8 @@ struct Composer: View {
         .glassSurface(radius: 28, interactive: false)
         .animation(.snappy(duration: 0.25), value: store.attachments)
         .animation(.snappy(duration: 0.25), value: store.queued)
-        .animation(.snappy(duration: 0.25), value: clipboardHasImage)
+        .animation(.snappy(duration: 0.25), value: clipboard.offered)
         .animation(.snappy(duration: 0.25), value: store.goalMode)
-        .onAppear(perform: refreshClipboard)
-        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in refreshClipboard() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in refreshClipboard() }
         .animation(.snappy(duration: 0.2), value: store.isRunning)
         .animation(.snappy(duration: 0.25), value: dictating)
         .onAppear { DictationController.shared.prewarm() }
@@ -153,79 +134,10 @@ struct Composer: View {
                                                        field: DictationField(read: { store.draft }, write: { store.draft = $0 }))
             }
         }
-        .photosPicker(isPresented: $showsPhotos, selection: $photoItems, maxSelectionCount: 4, matching: .images)
-        .onChange(of: photoItems) { _, items in
-            guard !items.isEmpty else { return }
-            photoItems = []
-            Task {
-                for item in items {
-                    if let data = try? await item.loadTransferable(type: Data.self), let jpeg = await ImageCompressor.jpeg(from: data) {
-                        store.attachments.append(PendingAttachment(jpeg: jpeg))
-                    }
-                }
-            }
-        }
-        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-            guard case let .success(urls) = result else { return }
-            Task {
-                for url in urls.prefix(4) {
-                    let scoped = url.startAccessingSecurityScopedResource()
-                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let attachment = await PendingAttachment.load(url) { store.attachments.append(attachment) }
-                }
-            }
-        }
-        .fullScreenCover(isPresented: $showsCamera) {
-            CameraPicker { data in
-                Task {
-                    if let jpeg = await ImageCompressor.jpeg(from: data) { store.attachments.append(PendingAttachment(jpeg: jpeg)) }
-                }
-            }
-            .ignoresSafeArea()
-        }
+        .attachmentSources($store.attachments, picking: $picking, clipboard: clipboard)
     }
 
-    /// `hasImages` reads no content, so it never triggers the paste permission prompt; only tapping the chip does.
-    private func refreshClipboard() {
-        let board = UIPasteboard.general
-        clipboardHasImage = board.hasImages && board.changeCount != handledPasteboard
-    }
-
-    private func pasteImages() {
-        let board = UIPasteboard.general
-        handledPasteboard = board.changeCount
-        clipboardHasImage = false
-        let images = board.images ?? []
-        guard !images.isEmpty else { return Haptics.error() }
-        Task {
-            for image in images.prefix(4) {
-                guard let data = image.pngData(), let jpeg = await ImageCompressor.jpeg(from: data) else { continue }
-                store.attachments.append(PendingAttachment(jpeg: jpeg))
-            }
-        }
-    }
-
-    private var clipboardChip: some View {
-        HStack(spacing: 8) {
-            Button(action: pasteImages) {
-                Label("Paste copied image", systemImage: "doc.on.clipboard")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.ink)
-            }
-            .buttonStyle(.plain)
-            Button {
-                handledPasteboard = UIPasteboard.general.changeCount
-                clipboardHasImage = false
-            } label: {
-                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Color.text2)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(Color.chip, in: Capsule())
-    }
+    private func pasteImages() { clipboard.paste(into: $store.attachments) }
 
     private var tagQuery: String? { store.paletteQuery == nil ? ToolTag.query(in: store.draft) : nil }
 
@@ -380,46 +292,6 @@ struct ModelMenu<Label: View>: View {
             .pickerStyle(.menu)
         } label: {
             label()
-        }
-    }
-}
-
-private struct PendingThumb: View {
-    let attachment: PendingAttachment
-    let onRemove: () -> Void
-    @State private var image: UIImage?
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Group {
-                if let name = attachment.fileName {
-                    VStack(spacing: 3) {
-                        Image(systemName: "doc.text").font(.title3).foregroundStyle(Color.accentColor)
-                        Text(name).font(.caption2).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.center)
-                    }
-                    .padding(4)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.chip)
-                } else if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Color.chip
-                }
-            }
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.body)
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, .black.opacity(0.6))
-            }
-            .padding(3)
-            .accessibilityLabel(attachment.fileName == nil ? String(localized: "Remove image") : String(localized: "Remove file"))
-        }
-        .task {
-            guard attachment.fileName == nil else { return }
-            image = await UIImage(data: attachment.data)?.byPreparingThumbnail(ofSize: CGSize(width: 192, height: 192))
         }
     }
 }

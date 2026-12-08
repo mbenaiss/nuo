@@ -71,9 +71,37 @@ final class AppleHealthTools: Sendable {
             return HealthReport.workouts(Array(found.suffix(max)), window: window, truncated: found.count > max)
         case "health_body":
             let window = try HealthRange.window(args, defaultDays: 90)
-            return try await body(window).json()
+            return HealthReport.body(try await body(window, history: true), window: window)
+        case "health_trends":
+            let years = try HealthTrends.years(args)
+            let sections = try HealthTrends.sections(args)
+            let byMonth = try HealthTrends.byMonth(args)
+            // Each year is read on its own and all of them at once: the bridge waits 30 s, not one year after another.
+            let data = try await withThrowingTaskGroup(of: (Int, HealthPeriodData).self) { group in
+                for (index, year) in years.enumerated() {
+                    group.addTask { (index, try await self.periodData(year, sections: sections)) }
+                }
+                var out = [HealthPeriodData](repeating: HealthPeriodData(), count: years.count)
+                for try await (index, read) in group { out[index] = read }
+                return out
+            }
+            return HealthTrends.report(Array(zip(years, data)).map { (window: $0.0, data: $0.1) }, byMonth: byMonth, sections: sections)
         default: throw DeviceToolError("Outil inconnu \(tool).")
         }
+    }
+
+    private func periodData(_ window: HealthWindow, sections: Set<HealthSection>) async throws -> HealthPeriodData {
+        var data = HealthPeriodData()
+        if sections.contains(.activity) { data.activity = try await activity(window, restingEnergy: false) }
+        if sections.contains(.heart) {
+            data.heart = try await heart(window, extremes: false)
+            data.vo2Max = try await daily(.vo2Max, vo2Unit, in: window, options: .discreteAverage)
+                .map { BodyReading(date: $0.key, value: $0.value) }.sorted { $0.date < $1.date }
+        }
+        if sections.contains(.sleep) { data.nights = try await sleep(window, limit: nil) }
+        if sections.contains(.workouts) { data.workouts = try await workouts(window, activity: nil, limit: nil) }
+        if sections.contains(.body) { data.body = try await bodyDays(window) }
+        return data
     }
 
     private func summary(_ args: DeviceToolArgs) async throws -> JSONValue {
@@ -84,17 +112,17 @@ final class AppleHealthTools: Sendable {
         async let workouts = workouts(window, activity: nil)
         return HealthReport.summary(
             activity: try await activity, heart: try await heart, nights: try await sleep,
-            workouts: try await workouts, body: try await body(window), window: window
+            workouts: try await workouts, body: try await body(window, history: false), window: window
         )
     }
 
     // MARK: Days
 
-    private func activity(_ window: HealthWindow) async throws -> [ActivityDay] {
+    private func activity(_ window: HealthWindow, restingEnergy: Bool = true) async throws -> [ActivityDay] {
         async let steps = daily(.stepCount, .count(), in: window, options: .cumulativeSum)
         async let walked = daily(.distanceWalkingRunning, .meter(), in: window, options: .cumulativeSum)
         async let active = daily(.activeEnergyBurned, .kilocalorie(), in: window, options: .cumulativeSum)
-        async let resting = daily(.basalEnergyBurned, .kilocalorie(), in: window, options: .cumulativeSum)
+        async let resting = daily(.basalEnergyBurned, .kilocalorie(), in: window, options: .cumulativeSum, if: restingEnergy)
         async let exercise = daily(.appleExerciseTime, .minute(), in: window, options: .cumulativeSum)
         async let stand = daily(.appleStandTime, .minute(), in: window, options: .cumulativeSum)
         async let flights = daily(.flightsClimbed, .count(), in: window, options: .cumulativeSum)
@@ -105,12 +133,13 @@ final class AppleHealthTools: Sendable {
         }
     }
 
-    private func heart(_ window: HealthWindow) async throws -> [HeartDay] {
+    /// `extremes` reads the day's lowest and highest beat: raw heart rate is Santé's densest series, too heavy for years.
+    private func heart(_ window: HealthWindow, extremes: Bool = true) async throws -> [HeartDay] {
         async let resting = daily(.restingHeartRate, beatsPerMinute, in: window, options: .discreteAverage)
         async let hrv = daily(.heartRateVariabilitySDNN, .secondUnit(with: .milli), in: window, options: .discreteAverage)
         async let walking = daily(.walkingHeartRateAverage, beatsPerMinute, in: window, options: .discreteAverage)
-        async let low = daily(.heartRate, beatsPerMinute, in: window, options: .discreteMin)
-        async let high = daily(.heartRate, beatsPerMinute, in: window, options: .discreteMax)
+        async let low = daily(.heartRate, beatsPerMinute, in: window, options: .discreteMin, if: extremes)
+        async let high = daily(.heartRate, beatsPerMinute, in: window, options: .discreteMax, if: extremes)
         async let breaths = daily(.respiratoryRate, beatsPerMinute, in: window, options: .discreteAverage)
         let (r, v, w, lo, hi, b) = (try await resting, try await hrv, try await walking, try await low, try await high, try await breaths)
         return HealthRange.days(window).map { day in
@@ -123,8 +152,8 @@ final class AppleHealthTools: Sendable {
     private var vo2Unit: HKUnit { HKUnit.literUnit(with: .milli).unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute())) }
 
     /// One figure per local day, from Santé's own per-day buckets.
-    private func daily(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, in window: HealthWindow, options: HKStatisticsOptions) async throws -> [Date: Double] {
-        guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return [:] }
+    private func daily(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, in window: HealthWindow, options: HKStatisticsOptions, if wanted: Bool = true) async throws -> [Date: Double] {
+        guard wanted, let type = HKQuantityType.quantityType(forIdentifier: id) else { return [:] }
         let calendar = Calendar.current
         let predicate = HKQuery.predicateForSamples(withStart: window.start, end: window.end, options: .strictStartDate)
         let descriptor = HKStatisticsCollectionQueryDescriptor(
@@ -150,7 +179,7 @@ final class AppleHealthTools: Sendable {
 
     // MARK: Sleep, sessions, measurements
 
-    private func sleep(_ window: HealthWindow) async throws -> [SleepNight] {
+    private func sleep(_ window: HealthWindow, limit: Int? = 2000) async throws -> [SleepNight] {
         guard let type = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         // A night starts the evening before the window's first morning.
         let from = Calendar.current.date(byAdding: .hour, value: -12, to: window.start) ?? window.start
@@ -158,7 +187,7 @@ final class AppleHealthTools: Sendable {
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.categorySample(type: type, predicate: predicate)],
             sortDescriptors: [SortDescriptor(\.startDate)],
-            limit: 2000
+            limit: limit
         )
         let samples = try await run { try await descriptor.result(for: self.store) } ?? []
         let pieces = samples.compactMap { sample -> SleepPiece? in
@@ -180,9 +209,9 @@ final class AppleHealthTools: Sendable {
         }
     }
 
-    private func workouts(_ window: HealthWindow, activity type: String?) async throws -> [WorkoutSummary] {
+    private func workouts(_ window: HealthWindow, activity type: String?, limit: Int? = 200) async throws -> [WorkoutSummary] {
         let predicate = HKQuery.predicateForSamples(withStart: window.start, end: window.end, options: [])
-        let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)], limit: 200)
+        let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)], limit: limit)
         let found = try await run { try await descriptor.result(for: self.store) } ?? []
         let wanted = type?.lowercased()
         return found.compactMap { workout in
@@ -207,30 +236,56 @@ final class AppleHealthTools: Sendable {
         }
     }
 
-    private func body(_ window: HealthWindow) async throws -> BodySnapshot {
-        async let weight = latest(.bodyMass, unit: .gramUnit(with: .kilo))
-        async let height = latest(.height, unit: .meterUnit(with: .centi))
-        async let fat = latest(.bodyFatPercentage, unit: .percent())
-        async let lean = latest(.leanBodyMass, unit: .gramUnit(with: .kilo))
-        async let vo2 = latest(.vo2Max, unit: vo2Unit)
-        async let earlier = first(.bodyMass, unit: .gramUnit(with: .kilo), in: window)
+    private func body(_ window: HealthWindow, history: Bool) async throws -> BodySnapshot {
+        let kg = HKUnit.gramUnit(with: .kilo)
+        async let weight = latest(.bodyMass, unit: kg, until: window.end)
+        async let height = latest(.height, unit: .meterUnit(with: .centi), until: window.end)
+        async let fat = latest(.bodyFatPercentage, unit: .percent(), until: window.end)
+        async let lean = latest(.leanBodyMass, unit: kg, until: window.end)
+        async let vo2 = latest(.vo2Max, unit: vo2Unit, until: window.end)
+        async let earlier = first(.bodyMass, unit: kg, in: window)
         var snapshot = BodySnapshot()
         snapshot.weightKg = try await weight
-        snapshot.heightCm = try await height
+        // Height is often entered once, after the period asked for: the latest one still gives the BMI.
+        if let height = try await height { snapshot.heightCm = height } else { snapshot.heightCm = try await latest(.height, unit: .meterUnit(with: .centi)) }
         if let fat = try await fat { snapshot.bodyFatPercent = (value: fat.value * 100, date: fat.date) }
         snapshot.leanMassKg = try await lean
         snapshot.vo2Max = try await vo2
-        snapshot.weightEarlierKg = try await earlier?.value
+        snapshot.weightAtStartKg = try await earlier
+        if history { snapshot.days = try await bodyDays(window) }
         return snapshot
     }
 
-    private func latest(_ id: HKQuantityTypeIdentifier, unit: HKUnit) async throws -> (value: Double, date: Date)? {
-        try await one(id, unit: unit, sort: SortDescriptor(\HKQuantitySample.startDate, order: .reverse), predicate: nil)
+    private func bodyDays(_ window: HealthWindow) async throws -> [BodyDay] {
+        let kg = HKUnit.gramUnit(with: .kilo)
+        async let weights = readings(.bodyMass, unit: kg, in: window)
+        async let fats = readings(.bodyFatPercentage, unit: .percent(), in: window)
+        async let leans = readings(.leanBodyMass, unit: kg, in: window)
+        return HealthBody.days(
+            weights: try await weights,
+            bodyFat: try await fats.map { BodyReading(date: $0.date, value: $0.value * 100) },
+            leanMass: try await leans
+        )
+    }
+
+    /// The last reading before `until`, so a period in the past reads the figures of its own end.
+    private func latest(_ id: HKQuantityTypeIdentifier, unit: HKUnit, until: Date? = nil) async throws -> (value: Double, date: Date)? {
+        try await one(id, unit: unit, sort: SortDescriptor(\HKQuantitySample.startDate, order: .reverse),
+                      predicate: until.map { HKQuery.predicateForSamples(withStart: nil, end: $0, options: []) })
     }
 
     private func first(_ id: HKQuantityTypeIdentifier, unit: HKUnit, in window: HealthWindow) async throws -> (value: Double, date: Date)? {
         try await one(id, unit: unit, sort: SortDescriptor(\HKQuantitySample.startDate),
                       predicate: HKQuery.predicateForSamples(withStart: window.start, end: window.end, options: []))
+    }
+
+    private func readings(_ id: HKQuantityTypeIdentifier, unit: HKUnit, in window: HealthWindow) async throws -> [BodyReading] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: window.start, end: window.end, options: [])
+        let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: predicate)],
+                                                 sortDescriptors: [SortDescriptor(\HKQuantitySample.startDate)])
+        let samples = try await run { try await descriptor.result(for: self.store) } ?? []
+        return samples.map { BodyReading(date: $0.startDate, value: $0.quantity.doubleValue(for: unit)) }
     }
 
     private func one(_ id: HKQuantityTypeIdentifier, unit: HKUnit, sort: SortDescriptor<HKQuantitySample>, predicate: NSPredicate?) async throws -> (value: Double, date: Date)? {

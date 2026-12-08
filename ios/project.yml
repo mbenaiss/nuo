@@ -290,6 +290,7 @@ targets:
           - "Features/Chat/ChatView.swift"
           - "Features/Chat/Composer.swift"
           - "Features/Chat/ComposerTextView.swift"
+          - "Features/Chat/AttachmentSources.swift"
           - "Features/Chat/CommandSheets.swift"
           - "Features/Recordings/**"
           - "Features/Muscu/**"
@@ -419,6 +420,7 @@ targets:
       - path: Nuo/Features/Bots/BotLogoProcessor.swift
       - path: Nuo/Stores/BotPins.swift
       - path: Nuo/Stores/QueuedPrompt.swift
+      - path: Nuo/Stores/PendingAttachment.swift
       - path: Nuo/Stores/UserNamePreference.swift
       - path: Shared/ISO8601Wire.swift
       - path: Mac/Meetings/MeetingSpeech.swift

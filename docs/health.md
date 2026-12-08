@@ -66,9 +66,22 @@ height, body fat, lean mass.
 | `health_heart` | Day by day: resting bpm, HRV in ms, walking average, the day's low and high, breaths per minute, and the latest VO2max. |
 | `health_sleep` | Night by night: when sleep started and ended, time asleep, deep / REM / core phases, minutes awake. |
 | `health_workouts` | Sessions: type, start, duration, distance, average pace, energy, average and maximum heart rate, elevation, and the app that recorded it. Filter by `type`, English or French. |
-| `health_body` | Weight and its change over the period, height, BMI, body fat, lean mass, VO2max, each dated. |
+| `health_body` | Every weighing of the period, day by day (weight, body fat, lean mass); the figures as of the end of the period (weight, height, BMI, body fat, lean mass, VO2max, each dated); the first weighing of the period and the change since it. |
+| `health_trends` | Calendar years side by side, up to six, optionally month by month: weight and body composition, daily activity, heart, sleep and workouts per type, each period with the days, nights, weighings and sessions it rests on. |
 
-Every tool takes `days` (`nights` for sleep) or an explicit `start`/`end`, as whole local days, 400 days at most.
+Every tool but `health_trends` takes `days` (`nights` for sleep) or an explicit `start`/`end`, as whole local days,
+400 days at most; a longer period keeps its last 400 days and the answer says `shortened`. `health_body` reads each
+measurement as of the end of the period, so a period in the past gives the weight of its own end; height falls back to
+the latest one, since it is often entered once.
+
+`health_trends` reads periods of years instead: `years` (1 to 6, the current year and those before) or `start`/`end`,
+cut at each 1 January, `by: "month"` for the months inside each year, and `sections` to read only some parts. Each
+year is read on its own, all of them at once, since the gateway waits 30 s for a device; its sleep and workouts are
+read without the caps `health_sleep` and `health_workouts` put on theirs. A period that does not cover its whole year
+or month says `partial`, a month carries only averages and their counts (six years of full months would run past
+50 KB), and every figure comes with what it rests on (`daysWithData`, `nights`, `weighings`,
+`count`), so a bot compares averages rather than totals of uneven periods. `HealthTrends` does this shaping and is
+tested like the rest.
 Figures reach the bot rounded the way one reads them: kilometres to two decimals, a pace as `4:38/km`, a duration as
 `1 h 12`.
 

@@ -407,7 +407,7 @@ Some tools of the `nuo` MCP server run on the user's iPhone or Mac (`gateway/src
 calendars through EventKit, iCloud included (`apple_calendars`, `apple_events`, `apple_event_create|update|delete`,
 `apple_calendar_create|update|delete`), the position (`device_location`), WeatherKit (`weather`), MapKit
 (`maps_search`, `maps_route`), HealthKit (`health_summary`, `health_activity`, `health_heart`, `health_sleep`,
-`health_workouts`, `health_body`), WorkoutKit (`workout_schedule`, `workout_scheduled`, `workout_cancel`) and Core NFC
+`health_workouts`, `health_body`, `health_trends`), WorkoutKit (`workout_schedule`, `workout_scheduled`, `workout_cancel`) and Core NFC
 (`nfc_read`, `nfc_write`). The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
 
 - The app declares what this device allows with `PUT /api/device/capabilities {platform: "ios"|"mac", tools}`, on
