@@ -164,6 +164,21 @@ enum WatchDemoSeed {
             effort: "medium", instructions: "", toolServers: [], workdir: nil, permissionPolicy: .ask, voice: nil, commands: commands)
     }
 
+    /// As the iPhone would send them: an EMOM and a Tabata the Coach saved.
+    static var wods: [IntervalPlan] {
+        let emom = [("Wall balls", "12 · 9 kg"), ("Kettlebell swings", "15 · 20 kg"), ("Burpees", "10")]
+        let tabata = ["Mountain climbers", "Hollow hold"]
+        return [
+            IntervalPlan(id: "wod-2", name: String(localized: "Engine 10"), format: "emom",
+                         steps: (0..<10).map { IntervalPlan.Step(work: true, seconds: 60, name: emom[$0 % 3].0, detail: emom[$0 % 3].1) }),
+            IntervalPlan(id: "wod-3", name: String(localized: "Core finisher"), format: "tabata",
+                         steps: (0..<8).flatMap { round -> [IntervalPlan.Step] in
+                             let work = IntervalPlan.Step(work: true, seconds: 20, name: tabata[round % 2])
+                             return round < 7 ? [work, IntervalPlan.Step(work: false, seconds: 10)] : [work]
+                         }),
+        ]
+    }
+
     static var flightCard: String {
         let status = String(localized: "On time")
         return #"::flight {"flight":"AZ318","airline":"Skyline Air","from":{"code":"FCO","city":"Rome","time":"13:10","terminal":"1"},"to":{"code":"ORY","city":"Paris Orly","time":"15:20","terminal":"3"},"date":"2026-10-26","status":"\#(status)","gate":"B12","seats":["11A","11B"]}"#

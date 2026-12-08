@@ -213,3 +213,80 @@ struct MuscuWodTests {
         #expect(MuscuWodRun.restore(try JSONEncoder().encode(run), wods: [shoulders], now: tapped) == nil)
     }
 }
+
+/// What the watch counts through when a workout follows one of these WODs.
+struct WorkoutIntervalsTests {
+    @Test func anEmomTellsTheMovementAndTheSecondsLeftInItsMinute() throws {
+        let plan = try #require(shoulders.intervalPlan)
+        #expect(plan.steps.map(\.name) == ["Wall balls", "Push press", "Wall balls", "Push press"])
+        #expect(plan.steps.first?.detail == "12 · 9 kg")
+        let second = try #require(plan.position(at: 83))
+        #expect(second.step.name == "Push press")
+        #expect(second.remaining == 37)
+        #expect(second.round == 2 && second.rounds == 4)
+        #expect(second.next?.name == "Wall balls")
+        let over = try #require(plan.position(at: 240))
+        #expect(over.isOver)
+        #expect(over.next == nil)
+    }
+
+    @Test func aTabataAlternatesWorkAndRestWithoutATrailingRest() throws {
+        let plan = try #require(core.intervalPlan)
+        #expect(plan.steps.count == 7)
+        #expect(plan.steps.last?.work == true)
+        let rest = try #require(plan.position(at: 24))
+        #expect(!rest.step.work)
+        #expect(rest.remaining == 6)
+        #expect(rest.round == 1)
+        #expect(rest.next?.name == "Hollow hold")
+        let lastRound = try #require(plan.position(at: 95))
+        #expect(lastRound.round == 4 && lastRound.step.name == "Hollow hold")
+    }
+
+    @Test func anAmrapIsOneStepListingTheRound() throws {
+        let plan = try #require(engine.intervalPlan)
+        #expect(plan.steps.count == 1)
+        #expect(plan.steps.first?.seconds == 720)
+        #expect(plan.steps.first?.detail == "12 Kettlebell swings · 10 Box jumps · 8 Burpees · 250 m Rameur")
+        #expect(plan.position(at: 600)?.remaining == 120)
+    }
+
+    @Test func aForTimeWithoutACapStaysOpen() throws {
+        var open = ladder
+        open.minutes = nil
+        let plan = try #require(open.intervalPlan)
+        let position = try #require(plan.position(at: 3_600))
+        #expect(position.remaining == nil)
+        #expect(!position.isOver)
+    }
+
+    @Test func theMinuteClockTurnsForever() throws {
+        let position = try #require(IntervalPlan.minuteClock.position(at: 7 * 60 + 15))
+        #expect(position.round == 8)
+        #expect(position.rounds == nil)
+        #expect(position.remaining == 45)
+        #expect(!position.isOver)
+    }
+
+    @Test func theWatchGetsTheWodsAsSteps() throws {
+        let plans = [shoulders, core, engine].compactMap(\.intervalPlan)
+        let data = try #require(WatchWodsPayload.encode(plans))
+        #expect(WatchWodsPayload.decode(data) == plans)
+        #expect(plans.map(\.id) == ["wod-2", "wod-3", "wod-1"])
+    }
+
+    @Test func tooManyWodsForTheContextLeaveTheOldestOut() throws {
+        var long = shoulders
+        long.minutes = 60
+        let plans = (0..<12).compactMap { index -> IntervalPlan? in
+            var wod = long
+            wod.id = 100 + index
+            return wod.intervalPlan
+        }
+        let data = try #require(WatchWodsPayload.encode(plans))
+        #expect(data.count <= WatchWodsPayload.maxBytes)
+        let kept = try #require(WatchWodsPayload.decode(data))
+        #expect(!kept.isEmpty && kept.count < plans.count)
+        #expect(kept.map(\.id) == plans.prefix(kept.count).map(\.id))
+    }
+}

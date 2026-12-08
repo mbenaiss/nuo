@@ -12019,6 +12019,16 @@
         }
       }
     },
+    "Coach's WODs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WOD du Coach"
+          }
+        }
+      }
+    },
     "Coach's cue. " : {
       "localizations" : {
         "en" : {
@@ -13641,6 +13651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier la transcription"
+          }
+        }
+      }
+    },
+    "Core finisher" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finisher gainage"
           }
         }
       }
@@ -17879,6 +17899,16 @@
         }
       }
     },
+    "Engine 10" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur 10"
+          }
+        }
+      }
+    },
     "English" : {
       "localizations" : {
         "en" : {
@@ -19773,6 +19803,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour **%@**, deux nuits suffisent : le centre historique le premier jour, un quartier plus calme le second."
+          }
+        }
+      }
+    },
+    "For Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For Time"
           }
         }
       }
@@ -26981,6 +27021,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cache-pot à menthe"
+          }
+        }
+      }
+    },
+    "Minute %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute %lld"
+          }
+        }
+      }
+    },
+    "Minute %lld/%lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute %lld/%lld"
           }
         }
       }
@@ -39453,6 +39513,16 @@
         }
       }
     },
+    "Rest %lld seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repos de %lld secondes"
+          }
+        }
+      }
+    },
     "Rest day" : {
       "localizations" : {
         "fr" : {
@@ -40023,6 +40093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tour %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Round %lld/%lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour %lld/%lld"
           }
         }
       }
@@ -42493,6 +42573,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séances"
+          }
+        }
+      }
+    },
+    "Set %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Série %lld"
           }
         }
       }
@@ -48757,6 +48847,26 @@
         }
       }
     },
+    "Then %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite : %@"
+          }
+        }
+      }
+    },
+    "Then rest" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite : repos"
+          }
+        }
+      }
+    },
     "These instructions are too long: 16,000 characters at most." : {
       "localizations" : {
         "en" : {
@@ -53163,6 +53273,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WOD et HIIT"
+          }
+        }
+      }
+    },
+    "WOD done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WOD terminé"
           }
         }
       }

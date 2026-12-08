@@ -128,6 +128,25 @@ and shows the time, the heart rate and the active calories, with pause, end and 
 conversation with the Coach. A banner on the home screen leads back to it while it runs, and a session left running by a
 crash or a relaunch is taken back at launch (`recoverActiveWorkoutSession`).
 
+The live screen also counts down. Intervals run on the workout's own clock, so a pause holds them; a rest runs on
+the wall clock, like the iPhone's:
+
+- Strength: the rest between two sets (« Repos »), 1:00, 1:30, 2:00 or 3:00 in one tap, the last length kept. It
+  opens the same rest screen as the iPhone's Muscu rests (`WatchRest`), with a tap for each of the last three seconds
+  and one at the end, and counts the sets.
+- HIIT: the minute (`IntervalPlan.minuteClock`), with its number and the seconds left.
+- One of the Coach's WODs, listed under the kinds: the movement under way with its reps and load, the seconds left in
+  the interval, the next movement, the minute or round. EMOM and Tabata go step by step (Tabata's rests included),
+  AMRAP and For Time are one step that lists the round. The wrist taps at each change and at 3, 2, 1, screen off
+  too, and the WOD's end does not end the workout.
+
+A rest started on the watch is not ended by the iPhone's « no rest », which the Muscu screen sends at each launch;
+the iPhone starting a rest of its own replaces it.
+
+The WODs come from the iPhone, in the same WatchConnectivity context as the bots (`WatchWodsPayload`: the steps of
+12 WODs at most, the newest first, within 12 KB so the context stays under WatchConnectivity's limit), each time the Muscu catalog changes, and the watch keeps the last list. They are training plans, not
+health data, and the watch token still reads no `/api/muscu` route.
+
 What it asks and what leaves the watch:
 
 - Santé on the watch, its own sheet: write workouts, read heart rate and active energy. Nothing else.

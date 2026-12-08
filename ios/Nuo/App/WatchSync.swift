@@ -12,6 +12,8 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
     /// The light bots list last handed over (`WatchBotsPayload`), sent again with every new context.
     private var botsData: Data?
     private var botsSent: Data?
+    private var wodsData: Data?
+    private var wodsSent: Data?
     private var observers: [NSObjectProtocol] = []
     private var unlockObserver: NSObjectProtocol?
     private var lastMuscuRest: MuscuRestLink.Rest?
@@ -60,16 +62,19 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
         let current = credentials()
         lock.lock()
         let bots = botsData
-        let changed = force || current != lastSent || bots != botsSent
+        let wods = wodsData
+        let changed = force || current != lastSent || bots != botsSent || wods != wodsSent
         if changed {
             lastSent = current
             botsSent = bots
+            wodsSent = wods
         }
         lock.unlock()
         guard changed else { return }
         // The context replaces the last one whole: the bots go with the credentials, never alone.
         var context: [String: Any] = current
         if let bots, !current.isEmpty { context[WatchLink.bots] = bots }
+        if let wods, !current.isEmpty { context[WatchLink.wods] = wods }
         try? session.updateApplicationContext(context)
     }
 
@@ -79,6 +84,16 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
         lock.lock()
         let same = data == botsData
         botsData = data
+        lock.unlock()
+        if !same { pushCredentials() }
+    }
+
+    /// The Coach's WODs, so a workout started on the watch counts through them.
+    func pushWods(_ plans: [IntervalPlan]) {
+        guard WCSession.isSupported(), !Self.isDemo, let data = WatchWodsPayload.encode(plans) else { return }
+        lock.lock()
+        let same = data == wodsData
+        wodsData = data
         lock.unlock()
         if !same { pushCredentials() }
     }

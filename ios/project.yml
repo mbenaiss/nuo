@@ -382,6 +382,7 @@ targets:
       - path: Nuo/Features/Muscu/MuscuRun.swift
       - path: Nuo/Features/Muscu/MuscuWod.swift
       - path: Shared/MuscuRestLink.swift
+      - path: Shared/WorkoutIntervals.swift
       - path: Mac/Folders/LocalFolderTools.swift
       - path: Nuo/Cards/Scan/IngredientsReader.swift
       - path: Nuo/Network/Protocol.swift

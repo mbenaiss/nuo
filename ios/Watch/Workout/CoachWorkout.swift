@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import WatchKit
 
 /// A workout the watch records itself, so the Coach can be asked mid-session with the heart rate in view.
 /// Everything stays on the watch and in Santé: no figure goes into a prompt or to the gateway. Santé syncs the finished
@@ -62,6 +63,11 @@ final class CoachWorkout: NSObject {
     private(set) var heartRate: Double?
     private(set) var activeCalories: Double = 0
     private(set) var failure: String?
+    /// The WOD or minute clock counted through, nil for a workout without one.
+    private(set) var plan: IntervalPlan?
+    /// Rests taken: the set that comes next is one more.
+    private(set) var sets = 0
+    private(set) var restSeconds: Int
 
     /// Not while starting: Santé's sheet may still refuse, so the picker stays.
     var isActive: Bool { phase != .idle && phase != .starting }
@@ -69,6 +75,18 @@ final class CoachWorkout: NSObject {
     @ObservationIgnored private let store = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
+    @ObservationIgnored private var cues: Task<Void, Never>?
+    @ObservationIgnored private var lastStep: String?
+    @ObservationIgnored private var lastSecond: Int?
+    @ObservationIgnored private let defaults = UserDefaults.standard
+
+    static let restChoices = [60, 90, 120, 180]
+
+    override init() {
+        let saved = UserDefaults.standard.integer(forKey: AppIdentity.local(.watchRestSeconds))
+        restSeconds = Self.restChoices.contains(saved) ? saved : 90
+        super.init()
+    }
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -81,7 +99,7 @@ final class CoachWorkout: NSObject {
         builder?.elapsedTime(at: date) ?? 0
     }
 
-    func start(_ kind: Kind) async {
+    func start(_ kind: Kind, plan: IntervalPlan? = nil) async {
         guard phase == .idle else { return }
         phase = .starting
         failure = nil
@@ -98,11 +116,14 @@ final class CoachWorkout: NSObject {
             let builder = session.associatedWorkoutBuilder()
             builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
             attach(session, builder, kind: kind)
+            self.plan = plan
+            defaults.set(plan.flatMap { try? JSONEncoder().encode($0) }, forKey: AppIdentity.local(.watchWorkoutPlan))
             let now = Date()
             session.startActivity(with: now)
             try await builder.beginCollection(at: now)
             startDate = now
             phase = .running
+            startCues()
         } catch {
             session?.end()
             reset()
@@ -117,6 +138,7 @@ final class CoachWorkout: NSObject {
     func end() async {
         guard let session, let builder, phase != .ending else { return }
         phase = .ending
+        if WatchRest.shared.isLocal { WatchRest.shared.dismiss() }
         session.end()
         do {
             try await builder.endCollection(at: .now)
@@ -136,7 +158,9 @@ final class CoachWorkout: NSObject {
         let kind = Kind.allCases.first { $0.activity == session.workoutConfiguration.activityType } ?? .other
         attach(session, builder, kind: kind)
         startDate = session.startDate ?? builder.startDate
+        plan = defaults.data(forKey: AppIdentity.local(.watchWorkoutPlan)).flatMap { try? JSONDecoder().decode(IntervalPlan.self, from: $0) }
         phase = session.state == .paused ? .paused : .running
+        startCues()
     }
 
     private func attach(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder, kind: Kind) {
@@ -149,7 +173,52 @@ final class CoachWorkout: NSObject {
         activeCalories = 0
     }
 
+    /// A rest between two sets, counted down on the rest screen; its length is kept for the next one.
+    func rest(_ seconds: Int) {
+        restSeconds = seconds
+        defaults.set(seconds, forKey: AppIdentity.local(.watchRestSeconds))
+        sets += 1
+        WatchRest.shared.start(seconds: seconds, title: String(localized: "Rest"), next: String(localized: "Set \(sets + 1)"))
+    }
+
+    /// Where the plan is now, on the workout's clock.
+    func position(at date: Date) -> IntervalPlan.Position? {
+        plan?.position(at: elapsed(at: date))
+    }
+
+    /// The wrist feels each change and the last three seconds, screen off or not: the workout keeps the app running.
+    private func startCues() {
+        cues?.cancel()
+        lastStep = nil
+        lastSecond = nil
+        guard plan != nil else { return }
+        cues = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.cue()
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+    }
+
+    private func cue() {
+        guard phase == .running, let position = position(at: .now) else { return }
+        let device = WKInterfaceDevice.current()
+        let step = "\(position.round)-\(position.index)-\(position.isOver)"
+        if let lastStep, lastStep != step {
+            device.play(position.isOver ? .success : position.step.work ? .start : .stop)
+        }
+        lastStep = step
+        let second = position.isOver ? nil : position.remaining.map { Int($0.rounded(.up)) }
+        if let second, (1...3).contains(second), second != lastSecond { device.play(.click) }
+        lastSecond = second
+    }
+
     private func reset() {
+        cues?.cancel()
+        cues = nil
+        plan = nil
+        sets = 0
+        defaults.removeObject(forKey: AppIdentity.local(.watchWorkoutPlan))
         session = nil
         builder = nil
         kind = nil
