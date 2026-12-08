@@ -5,6 +5,7 @@ import WidgetKit
 enum WatchDeepLink {
     static func bot(botId: String) -> URL { URL(string: "nuo://watch/bot?bot=\(botId)")! }
     static let home = URL(string: "nuo://watch/home")!
+    static let reminders = URL(string: "nuo://watch/reminders")!
 }
 
 /// The mascot as one flat color: complications are tinted on most faces, where the full-color art would turn into a blob.

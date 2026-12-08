@@ -194,6 +194,8 @@ final class ConversationModel {
                 durationMs: outcome?.durationMs, stopReason: outcome?.stopReason, createdAt: now))
         }
         live = nil
+        // The home screen's recents and the bots' last replies changed with this turn.
+        Task { await session.load() }
         if latency == nil, let speechEndedAt, outcome != nil { latency = Date().timeIntervalSince(speechEndedAt) }
         guard let outcome, error == nil else {
             WKInterfaceDevice.current().play(.failure)

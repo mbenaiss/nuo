@@ -35,6 +35,12 @@ struct WatchShortcuts: AppShortcutsProvider {
                       "Record the meeting with \(.applicationName)", "Record with \(.applicationName)"],
             shortTitle: "Talk to Nuo",
             systemImageName: "mic.fill")
+        AppShortcut(
+            intent: OpenWatchBotIntent(),
+            phrases: ["Talk to \(\.$bot) with \(.applicationName)", "Ask \(\.$bot) in \(.applicationName)",
+                      "Open \(\.$bot) in \(.applicationName)"],
+            shortTitle: "Talk to a Bot",
+            systemImageName: "bubble.left.fill")
     }
 }
 #endif

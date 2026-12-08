@@ -431,6 +431,7 @@ targets:
       - path: Nuo/Features/Recordings/RelayPlan.swift
       - path: Shared/VoiceRecording.swift
       - path: Shared/WatchAsk.swift
+      - path: Shared/WatchTuning.swift
       - path: Watch/Ask/AskReply.swift
       - path: Watch/Ask/PhoneTurnFeed.swift
       - path: Watch/Network/TurnUpdate.swift

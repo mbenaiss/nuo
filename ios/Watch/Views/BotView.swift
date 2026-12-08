@@ -13,6 +13,7 @@ struct BotView: View {
                     HStack(alignment: .bottom, spacing: 6) {
                         // The watch's button speaks to its own bot: this one answers by voice in its conversation.
                         VoiceButton(size: 86) { path.append(.conversation(botId: bot.id, conversationId: nil, prompt: nil)) }
+                            .handGestureShortcut(.primaryAction)
                             .accessibilityLabel("Talk to \(bot.displayName)")
                         MicButton(prompt: String(localized: "Write to \(bot.displayName)"), size: 30, symbol: "keyboard") { text in
                             start(text)
@@ -29,7 +30,7 @@ struct BotView: View {
                     .foregroundStyle(.secondary)
 
                 if !bot.quickCommands.isEmpty {
-                    commandChips
+                    CommandChips(bot: bot, onRun: start)
                 }
 
                 if !conversations.isEmpty {
@@ -45,28 +46,6 @@ struct BotView: View {
             }
         }
         .task { conversations = await session.conversations(botId: bot.id) }
-    }
-
-    private var commandChips: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-            ForEach(bot.quickCommands) { command in
-                if command.needsArguments {
-                    TextFieldLink(prompt: Text(command.args ?? command.description)) {
-                        CommandChip(name: command.name, needsInput: true)
-                    } onSubmit: { text in
-                        start("/\(command.name) \(text)")
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Button {
-                        start("/\(command.name)")
-                    } label: {
-                        CommandChip(name: command.name, needsInput: false)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
     }
 
     private var recents: some View {
@@ -102,6 +81,45 @@ struct BotView: View {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else { return }
         path.append(.conversation(botId: bot.id, conversationId: nil, prompt: prompt))
+    }
+}
+
+/// A bot's slash commands in two columns; those that need words ask for them first.
+struct CommandChips: View {
+    let bot: Bot
+    let onRun: (String) -> Void
+
+    var body: some View {
+        // Not a lazy grid: inside the home screen's List, it would lay out to nothing.
+        let commands = bot.quickCommands
+        VStack(spacing: 6) {
+            ForEach(Array(stride(from: 0, to: commands.count, by: 2)), id: \.self) { start in
+                HStack(spacing: 6) {
+                    ForEach(commands[start..<min(start + 2, commands.count)]) { command in
+                        chip(command)
+                    }
+                    if start + 1 == commands.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func chip(_ command: BotCommand) -> some View {
+        if command.needsArguments {
+            TextFieldLink(prompt: Text(command.args ?? command.description)) {
+                CommandChip(name: command.name, needsInput: true)
+            } onSubmit: { text in
+                onRun("/\(command.name) \(text)")
+            }
+            .buttonStyle(.plain)
+        } else {
+            Button {
+                onRun("/\(command.name)")
+            } label: {
+                CommandChip(name: command.name, needsInput: false)
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 

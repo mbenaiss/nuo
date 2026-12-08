@@ -163,7 +163,7 @@ struct RemindersComplication: Widget {
         StaticConfiguration(kind: Self.kind, provider: WatchRemindersProvider()) { entry in
             RemindersComplicationView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
-                .widgetURL(WatchDeepLink.home)
+                .widgetURL(WatchDeepLink.reminders)
         }
         .configurationDisplayName("Reminders")
         .description("Today's reminder count and the next ones.")

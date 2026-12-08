@@ -74,7 +74,7 @@ final class LiveTurnRunner: WatchTurnRunner {
         }
         let (polled, polledOut) = AsyncStream<TurnUpdate>.makeStream()
         let stored = Task { @MainActor in
-            await self.poll(conversationId: conversationId, known: known, polledOut)
+            await self.poll(conversationId: conversationId, known: known, liveFeed: { liveText.seen }, polledOut)
             polledOut.finish()
         }
         let relay = Task { @MainActor in
@@ -184,15 +184,19 @@ final class LiveTurnRunner: WatchTurnRunner {
         return false
     }
 
-    private func poll(conversationId: String, known: Set<String>, _ out: AsyncStream<TurnUpdate>.Continuation) async {
+    private func poll(conversationId: String, known: Set<String>, liveFeed: @MainActor () -> Bool = { false },
+                      _ out: AsyncStream<TurnUpdate>.Continuation) async {
         let deadline = Date().addingTimeInterval(300)
         var lastText = ""
+        var unchanged = 0
         while !Task.isCancelled, Date() < deadline {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(AnswerPolling.delay(unchanged: unchanged, liveFeed: liveFeed())))
+            unchanged += 1
             guard let messages = try? await api.messages(conversationId: conversationId) else { continue }
             guard let answer = messages.last(where: { $0.role == .assistant && !known.contains($0.id) }) else { continue }
             if answer.text != lastText {
                 lastText = answer.text
+                unchanged = 0
                 out.yield(.replace(answer.text))
             }
             if let stopReason = answer.stopReason {

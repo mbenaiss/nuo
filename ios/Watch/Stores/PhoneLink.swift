@@ -4,6 +4,7 @@ import WatchConnectivity
 /// WatchConnectivity side of the watch: receives the gateway credentials and relays prompts through the iPhone.
 final class PhoneLink: NSObject, WCSessionDelegate, @unchecked Sendable {
     private let onCredentials: @MainActor @Sendable (WatchCredentials?) -> Void
+    private let onBots: @MainActor @Sendable ([Bot]) -> Void
 
     /// A WatchConnectivity payload, carried across to the main actor as it came.
     private struct Payload: @unchecked Sendable {
@@ -13,8 +14,10 @@ final class PhoneLink: NSObject, WCSessionDelegate, @unchecked Sendable {
     /// The iPhone's live turn events, in the order they came: one reader, not a task per message.
     private let turnEvents: AsyncStream<Payload>.Continuation
 
-    init(onCredentials: @escaping @MainActor @Sendable (WatchCredentials?) -> Void) {
+    init(onCredentials: @escaping @MainActor @Sendable (WatchCredentials?) -> Void,
+         onBots: @escaping @MainActor @Sendable ([Bot]) -> Void) {
         self.onCredentials = onCredentials
+        self.onBots = onBots
         let (stream, continuation) = AsyncStream<Payload>.makeStream()
         turnEvents = continuation
         super.init()
@@ -94,7 +97,12 @@ final class PhoneLink: NSObject, WCSessionDelegate, @unchecked Sendable {
             credentials = nil
         }
         let callback = onCredentials
-        Task { @MainActor in callback(credentials) }
+        let bots = (payload[WatchLink.bots] as? Data).flatMap(WatchBotsPayload.decode)
+        let botsCallback = onBots
+        Task { @MainActor in
+            callback(credentials)
+            if let bots { botsCallback(bots) }
+        }
     }
 
     // MARK: - WCSessionDelegate
