@@ -9,6 +9,9 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     private let lock = NSLock()
     private var lastSent: [String: String] = [:]
+    /// The light bots list last handed over (`WatchBotsPayload`), sent again with every new context.
+    private var botsData: Data?
+    private var botsSent: Data?
     private var observers: [NSObjectProtocol] = []
     private var unlockObserver: NSObjectProtocol?
     private var lastMuscuRest: MuscuRestLink.Rest?
@@ -56,11 +59,28 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         let current = credentials()
         lock.lock()
-        let changed = force || current != lastSent
-        if changed { lastSent = current }
+        let bots = botsData
+        let changed = force || current != lastSent || bots != botsSent
+        if changed {
+            lastSent = current
+            botsSent = bots
+        }
         lock.unlock()
         guard changed else { return }
-        try? session.updateApplicationContext(current)
+        // The context replaces the last one whole: the bots go with the credentials, never alone.
+        var context: [String: Any] = current
+        if let bots, !current.isEmpty { context[WatchLink.bots] = bots }
+        try? session.updateApplicationContext(context)
+    }
+
+    /// The bots the app just loaded, so the watch shows them without asking the gateway itself.
+    func pushBots(_ bots: [Bot]) {
+        guard WCSession.isSupported(), !Self.isDemo, let data = WatchBotsPayload.encode(bots) else { return }
+        lock.lock()
+        let same = data == botsData
+        botsData = data
+        lock.unlock()
+        if !same { pushCredentials() }
     }
 
     /// The Muscu screen's rest on the wrist; nil stops it. Queued when the watch app is asleep, so it still learns of it.

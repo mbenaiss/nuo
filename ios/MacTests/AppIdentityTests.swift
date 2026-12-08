@@ -28,7 +28,7 @@ struct AppIdentityTests {
         "nuo.meeting.engine", "nuo.meeting.language", "nuo.meeting.cloud", "nuo.meeting.botId",
         "nuo.meeting.showWindow", "nuo.meeting.suggest", "nuo.watch.speaksAnswers", "nuo.watch.buttonBot", "nuo.complication.bots",
         "nuo.complication.lastReply", "nuo.watch.lastReply", "nuo.watch.talk", "nuo.watch.quick",
-        "nuo.watch.agenda", "nuo.watch.reminders", "nuo.watch.control.talk", "nuo.event", "nuo.event.join",
+        "nuo.watch.agenda", "nuo.watch.reminders", "nuo.watch.control.talk", "nuo.watch.bot", "nuo.watch.control.bot", "nuo.event", "nuo.event.join",
         "nuo.leave", "nuo.meeting", "nuo.recording.paused", "nuo.turn", "nuo.dictation.finish",
         "nuo.dictation.network", "nuo.watch.ask", "nuo.recording",
     ]

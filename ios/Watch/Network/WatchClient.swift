@@ -59,6 +59,11 @@ struct WatchClient: WatchAPI {
         try await get("/api/conversations/\(conversationId)/messages")
     }
 
+    func prompt(conversationId: String, text: String) async throws {
+        struct Body: Encodable { let text: String }
+        _ = try await perform("POST", "/api/conversations/\(conversationId)/prompt", body: NuoJSON.encoder().encode(Body(text: text)))
+    }
+
     private func get<Reply: Decodable>(_ path: String) async throws -> Reply {
         try await decode(perform("GET", path, body: nil))
     }

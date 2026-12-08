@@ -35,6 +35,29 @@ struct WatchShortcuts: AppShortcutsProvider {
                       "Record the meeting with \(.applicationName)", "Record with \(.applicationName)"],
             shortTitle: "Talk to Nuo",
             systemImageName: "mic.fill")
+        AppShortcut(
+            intent: AskWatchBotIntent(),
+            phrases: ["Ask \(\.$bot) in \(.applicationName)", "Ask a question to \(\.$bot) in \(.applicationName)",
+                      "Ask a bot in \(.applicationName)", "Question for \(.applicationName)"],
+            shortTitle: "Ask a Bot",
+            systemImageName: "questionmark.bubble.fill")
+        AppShortcut(
+            intent: OpenWatchBotIntent(),
+            phrases: ["Talk to \(\.$bot) with \(.applicationName)", "Open \(\.$bot) in \(.applicationName)"],
+            shortTitle: "Talk to a Bot",
+            systemImageName: "bubble.left.fill")
+        AppShortcut(
+            intent: LatestReplyIntent(),
+            phrases: ["What did \(.applicationName) answer", "Read the last \(.applicationName) reply",
+                      "Latest reply in \(.applicationName)"],
+            shortTitle: "Latest Reply",
+            systemImageName: "text.bubble.fill")
+        AppShortcut(
+            intent: OpenWatchRemindersIntent(),
+            phrases: ["Show my \(.applicationName) reminders", "My reminders in \(.applicationName)",
+                      "What's left to do in \(.applicationName)"],
+            shortTitle: "Reminders",
+            systemImageName: "checklist")
     }
 }
 #endif

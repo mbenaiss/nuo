@@ -18,6 +18,7 @@ struct HomeCapture: View {
                     .font(.system(size: 13, weight: .semibold))
             } else {
                 VoiceButton(size: 76, action: action)
+                    .handGestureShortcut(.primaryAction)
                     .accessibilityLabel(isListening ? String(localized: "Back to the request") : String(localized: "Talk to Nuo"))
                 Text(isListening ? String(localized: "Listening") : String(localized: "Talk to Nuo"))
                     .font(.system(size: 13, weight: .semibold))

@@ -135,6 +135,8 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case watchAgendaKind = "watch.agenda"
     case watchRemindersKind = "watch.reminders"
     case watchTalkControlKind = "watch.control.talk"
+    case watchBotKind = "watch.bot"
+    case watchBotControlKind = "watch.control.bot"
 
     // Categories and identifiers of notifications scheduled on the device.
     case eventCategory = "event"

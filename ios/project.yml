@@ -199,6 +199,8 @@ targets:
       - path: Shared/WidgetReminders.swift
       - path: Shared/WidgetReminderText.swift
       - path: Shared/WidgetLoaders.swift
+      - path: Shared/ISO8601Wire.swift
+      - path: Shared/WatchTuning.swift
     info:
       path: Watch/Complications/Info.plist
       properties:
@@ -433,6 +435,7 @@ targets:
       - path: Nuo/Features/Recordings/RelayPlan.swift
       - path: Shared/VoiceRecording.swift
       - path: Shared/WatchAsk.swift
+      - path: Shared/WatchTuning.swift
       - path: Watch/Ask/AskReply.swift
       - path: Watch/Ask/PhoneTurnFeed.swift
       - path: Watch/Network/TurnUpdate.swift

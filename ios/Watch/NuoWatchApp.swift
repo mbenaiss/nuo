@@ -5,9 +5,21 @@ enum WatchRoute: Hashable {
     case bot(String)
     case conversation(botId: String, conversationId: String?, prompt: String?)
     case settings
+    case reminders
     /// The watch's one button: a request to the bot chosen for it under a minute, a recorded meeting past it.
     case capture
     case answer(AskCenter.Delivery)
+}
+
+/// Where Siri and the Control Center ask the app to go: the root view follows it.
+@MainActor
+@Observable
+final class WatchRouter {
+    static let shared = WatchRouter()
+    var pending: WatchRoute?
+
+    func open(botId: String) { pending = .bot(botId) }
+    func openReminders() { pending = .reminders }
 }
 
 @main
@@ -49,6 +61,9 @@ struct WatchRootView: View {
                             case let .bot(id):
                                 if let bot = session.bot(id: id) {
                                     BotView(bot: bot, path: $path)
+                                } else {
+                                    // Opened from a complication or Siri before the bots are loaded.
+                                    ProgressView().task { await session.load() }
                                 }
                             case let .conversation(botId, conversationId, prompt):
                                 if let bot = session.bot(id: botId) {
@@ -58,6 +73,8 @@ struct WatchRootView: View {
                                 }
                             case .settings:
                                 WatchSettingsView()
+                            case .reminders:
+                                WatchRemindersView()
                             case .capture:
                                 CaptureView(path: $path)
                             case let .answer(delivery):
@@ -87,7 +104,7 @@ struct WatchRootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                Task { await session.load() }
+                Task { await session.load(force: false) }
                 AskCenter.shared.pump()
                 RecordingUplink.shared.pump()
             } else if phase == .background {
@@ -109,6 +126,12 @@ struct WatchRootView: View {
             guard session.isPaired else { return }
             openCapture()
         }
+        .onChange(of: WatchRouter.shared.pending, initial: true) { _, route in
+            guard let route else { return }
+            WatchRouter.shared.pending = nil
+            guard session.isPaired else { return }
+            path = [route]
+        }
         // The iPhone's Muscu screen is resting: the countdown comes up over whatever is on screen.
         .onChange(of: WatchRest.shared.rest, initial: true) { _, rest in showsRest = rest != nil }
         .sheet(isPresented: $showsRest, onDismiss: { WatchRest.shared.dismiss() }) {
@@ -124,6 +147,7 @@ struct WatchRootView: View {
             case "/ask", "/record", "/mic":
                 guard session.isPaired else { return }
                 openCapture()
+            case "/reminders": path = [.reminders]
             default: path = botId.map { [.bot($0)] } ?? []
             }
         }

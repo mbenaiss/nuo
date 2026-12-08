@@ -16,4 +16,6 @@ enum WatchLink {
     static let text = "text"
     static let ok = "ok"
     static let error = "error"
+    /// The bots as the iPhone last loaded them (`WatchBotsPayload`), in the same context as the credentials.
+    static let bots = "bots"
 }

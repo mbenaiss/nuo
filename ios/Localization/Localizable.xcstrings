@@ -459,6 +459,16 @@
         }
       }
     },
+    "%@ is on it: the answer will be in Nuo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'en occupe : la réponse sera dans Nuo."
+          }
+        }
+      }
+    },
     "%@ is preparing its answer: you'll get it as a notification." : {
       "localizations" : {
         "en" : {
@@ -8173,6 +8183,16 @@
         }
       }
     },
+    "Ask ${bot} ${question}" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à ${bot} ${question}"
+          }
+        }
+      }
+    },
     "Ask ${bot}: ${question}" : {
       "localizations" : {
         "en" : {
@@ -8419,6 +8439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pose une question à un bot Nuo et renvoie sa réponse."
+          }
+        }
+      }
+    },
+    "Asks a bot a question and reads its answer, without opening Nuo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pose une question à un bot et lit sa réponse, sans ouvrir Nuo."
           }
         }
       }
@@ -8755,6 +8785,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Navigateur piloté : pages, formulaires, captures"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
           }
         }
       }
@@ -10211,6 +10257,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Occupé uniquement"
+          }
+        }
+      }
+    },
+    "Button" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton"
           }
         }
       }
@@ -24457,6 +24519,16 @@
         }
       }
     },
+    "Latest Reply" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière réponse"
+          }
+        }
+      }
+    },
     "Latest reply" : {
       "localizations" : {
         "en" : {
@@ -31277,6 +31349,22 @@
         }
       }
     },
+    "Not ticked off: try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not ticked off: try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas coché : réessaie."
+          }
+        }
+      }
+    },
     "Not tracked yet" : {
       "localizations" : {
         "en" : {
@@ -33039,6 +33127,16 @@
         }
       }
     },
+    "Open Nuo on the watch to pair it first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre d'abord Nuo sur la montre pour l'associer."
+          }
+        }
+      }
+    },
     "Open Nuo on your iPhone" : {
       "localizations" : {
         "en" : {
@@ -33099,6 +33197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre Nuo pour te connecter"
+          }
+        }
+      }
+    },
+    "Open Reminders" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les rappels"
           }
         }
       }
@@ -33519,6 +33627,22 @@
         }
       }
     },
+    "Opens a bot on the watch, ready to listen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens a bot on the watch, ready to listen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre un bot sur la montre, prêt à écouter."
+          }
+        }
+      }
+    },
     "Opens a web page in the app." : {
       "localizations" : {
         "en" : {
@@ -33615,6 +33739,22 @@
         }
       }
     },
+    "Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le micro : ta demande part au bot choisi dans les réglages de la montre ; au-delà d'une minute, c'est une réunion enregistrée."
+          }
+        }
+      }
+    },
     "Opens the product details" : {
       "localizations" : {
         "en" : {
@@ -33627,6 +33767,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre la fiche produit"
+          }
+        }
+      }
+    },
+    "Opens today's reminders on the watch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre les rappels du jour sur la montre."
           }
         }
       }
@@ -37287,6 +37437,16 @@
         }
       }
     },
+    "Reads the last answer a bot gave on the watch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit la dernière réponse d'un bot sur la montre."
+          }
+        }
+      }
+    },
     "Ready" : {
       "localizations" : {
         "en" : {
@@ -40465,6 +40625,22 @@
         }
       }
     },
+    "Say a bot's name first to reach another one: \"Coach, my workout today?\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say a bot's name first to reach another one: \"Coach, my workout today?\""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis d'abord le nom d'un bot pour en joindre un autre : « Coach, ma séance du jour ? »"
+          }
+        }
+      }
+    },
     "Scaled" : {
       "localizations" : {
         "fr" : {
@@ -42013,6 +42189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyé à %@"
+          }
+        }
+      }
+    },
+    "Sent to %@ through your iPhone: the answer will be in Nuo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé à %@ par ton iPhone : la réponse sera dans Nuo."
           }
         }
       }
@@ -45735,6 +45921,22 @@
         }
       }
     },
+    "Tell me more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell me more"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis-m'en plus"
+          }
+        }
+      }
+    },
     "Tell the participants that you are transcribing." : {
       "localizations" : {
         "en" : {
@@ -45907,6 +46109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Style du texte"
+          }
+        }
+      }
+    },
+    "Thanks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci"
           }
         }
       }
@@ -46381,6 +46599,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le bot affiché par le widget. Par défaut, le dernier à avoir répondu."
+          }
+        }
+      }
+    },
+    "The bot to open." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot to open."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bot à ouvrir."
           }
         }
       }
@@ -49859,6 +50093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le nombre de rappels du jour et le prochain."
+          }
+        }
+      }
+    },
+    "Today's reminder count and the next ones, ticked off from the Smart Stack." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nombre de rappels du jour et les suivants, à cocher depuis la pile intelligente."
           }
         }
       }
@@ -53609,6 +53853,16 @@
         }
       }
     },
+    "What should I ask?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que dois-je demander ?"
+          }
+        }
+      }
+    },
     "What should I do in Lisbon on Sunday?" : {
       "localizations" : {
         "en" : {
@@ -53813,6 +54067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Où en est le colis"
+          }
+        }
+      }
+    },
+    "Which bot?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel bot ?"
           }
         }
       }
@@ -62115,70 +62379,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "🔐 Nouvel appareil"
-          }
-        }
-      }
-    },
-    "Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens the microphone: your request goes to the bot chosen in the watch's settings; past one minute, it's a recorded meeting."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre le micro : ta demande part au bot choisi dans les réglages de la montre ; au-delà d'une minute, c'est une réunion enregistrée."
-          }
-        }
-      }
-    },
-    "Button" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Button"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bouton"
-          }
-        }
-      }
-    },
-    "Automatic" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatic"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatique"
-          }
-        }
-      }
-    },
-    "Say a bot's name first to reach another one: \"Coach, my workout today?\"" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Say a bot's name first to reach another one: \"Coach, my workout today?\""
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dis d'abord le nom d'un bot pour en joindre un autre : « Coach, ma séance du jour ? »"
           }
         }
       }

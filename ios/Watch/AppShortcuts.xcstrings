@@ -11,6 +11,86 @@
         }
       }
     },
+    "Ask ${bot} in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demande à ${bot} dans ${applicationName}"
+          }
+        }
+      }
+    },
+    "Ask a bot in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demande à un bot dans ${applicationName}"
+          }
+        }
+      }
+    },
+    "Ask a question to ${bot} in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pose une question à ${bot} dans ${applicationName}"
+          }
+        }
+      }
+    },
+    "Latest reply in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière réponse dans ${applicationName}"
+          }
+        }
+      }
+    },
+    "My reminders in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes rappels dans ${applicationName}"
+          }
+        }
+      }
+    },
+    "Open ${bot} in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre ${bot} dans ${applicationName}"
+          }
+        }
+      }
+    },
+    "Question for ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Question pour ${applicationName}"
+          }
+        }
+      }
+    },
+    "Read the last ${applicationName} reply": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lis la dernière réponse de ${applicationName}"
+          }
+        }
+      }
+    },
     "Record the meeting with ${applicationName}": {
       "localizations": {
         "fr": {
@@ -31,6 +111,16 @@
         }
       }
     },
+    "Show my ${applicationName} reminders": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montre mes rappels ${applicationName}"
+          }
+        }
+      }
+    },
     "Talk to ${applicationName}": {
       "localizations": {
         "fr": {
@@ -41,12 +131,42 @@
         }
       }
     },
+    "Talk to ${bot} with ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parle à ${bot} avec ${applicationName}"
+          }
+        }
+      }
+    },
     "Tell ${applicationName}": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Dis à ${applicationName}"
+          }
+        }
+      }
+    },
+    "What did ${applicationName} answer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qu'a répondu ${applicationName}"
+          }
+        }
+      }
+    },
+    "What's left to do in ${applicationName}": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qu'est-ce qu'il reste à faire dans ${applicationName}"
           }
         }
       }

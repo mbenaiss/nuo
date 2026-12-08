@@ -30,7 +30,15 @@ struct WatchAgendaProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<AgendaEntry>) -> Void) {
-        Task { completion(AgendaLoader.timeline(await AgendaLoader.load(gateway: .watch()))) }
+        Task {
+            let snapshot = await AgendaLoader.load(gateway: .watch())
+            let starts = snapshot.upcoming(at: .now, limit: 6).filter { !$0.allDay }.map(\.start)
+            completion(AgendaLoader.timeline(snapshot, extraPoints: SmartStackRelevance.agendaPoints(starts: starts, now: .now)))
+        }
+    }
+
+    func relevance() async -> WidgetRelevance<Void> {
+        WidgetRelevance((await AgendaLoader.load(gateway: .watch())).relevantContexts(now: .now))
     }
 }
 
@@ -152,7 +160,15 @@ struct WatchRemindersProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<RemindersEntry>) -> Void) {
-        Task { completion(RemindersLoader.timeline(await RemindersLoader.load(gateway: .watch()))) }
+        Task {
+            let snapshot = await RemindersLoader.load(gateway: .watch())
+            let dues = snapshot.today(at: .now).compactMap(\.effectiveDate)
+            completion(RemindersLoader.timeline(snapshot, extraPoints: SmartStackRelevance.reminderPoints(dueDates: dues, now: .now)))
+        }
+    }
+
+    func relevance() async -> WidgetRelevance<Void> {
+        WidgetRelevance((await RemindersLoader.load(gateway: .watch())).relevantContexts(now: .now))
     }
 }
 
@@ -163,10 +179,10 @@ struct RemindersComplication: Widget {
         StaticConfiguration(kind: Self.kind, provider: WatchRemindersProvider()) { entry in
             RemindersComplicationView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
-                .widgetURL(WatchDeepLink.home)
+                .widgetURL(WatchDeepLink.reminders)
         }
         .configurationDisplayName("Reminders")
-        .description("Today's reminder count and the next ones.")
+        .description("Today's reminder count and the next ones, ticked off from the Smart Stack.")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -206,9 +222,7 @@ struct RemindersComplicationView: View {
                 } else if today.isEmpty {
                     Text("All done").font(.headline)
                 }
-                ForEach(today.prefix(2)) { item in
-                    Text(item.title).font(.footnote).lineLimit(1)
-                }
+                ReminderStackRows(items: Array(today.prefix(2)), now: entry.date)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

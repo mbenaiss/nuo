@@ -71,6 +71,22 @@ struct ConversationView: View {
                                 .font(.caption2)
                                 .foregroundStyle(Color.accent)
                         }
+                        if model.confirmation == nil, !listening, !quickReplies.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(quickReplies, id: \.self) { reply in
+                                    Button { typed(reply.text) } label: {
+                                        Text(reply.text)
+                                            .font(.footnote.weight(.semibold))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.7)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                            .background(Color.surface2, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
                         HStack(spacing: 10) {
                             Spacer()
                             if usesNuoVoice {
@@ -138,6 +154,12 @@ struct ConversationView: View {
             listening = false
             model.follow(delivery)
         }
+    }
+
+    /// Under a finished answer only: never under a question still waiting for its reply.
+    private var quickReplies: [QuickReply] {
+        guard let last = model.messages.last, last.role == .assistant, last.stopReason == .endTurn else { return [] }
+        return QuickReply.suggestions(for: last.text)
     }
 
     /// Nuo's transcription through the iPhone when it is in reach, and always for the bots only the iPhone may reach.

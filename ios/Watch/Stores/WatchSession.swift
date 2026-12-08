@@ -24,6 +24,7 @@ final class WatchSession {
     @ObservationIgnored private(set) var api: any WatchAPI
     @ObservationIgnored private(set) var runner: any WatchTurnRunner
     @ObservationIgnored private var phoneLink: PhoneLink?
+    @ObservationIgnored private var lastLoad: Date?
 
     private static let speakKey = AppIdentity.local(.watchSpeaksAnswers)
     nonisolated private static let buttonBotKey = AppIdentity.local(.watchButtonBot)
@@ -47,9 +48,13 @@ final class WatchSession {
         credentials = stored
         api = WatchDemoBackend.empty
         runner = WatchDemoRunner(backend: .empty)
-        let link = PhoneLink { [weak self] credentials in self?.receive(credentials) }
+        let link = PhoneLink(onCredentials: { [weak self] credentials in self?.receive(credentials) },
+                             onBots: { [weak self] bots in self?.receivePhoneBots(bots) })
         phoneLink = link
-        if let stored { configure(stored) }
+        if let stored {
+            configure(stored)
+            restoreCache(gateway: stored.gatewayURL.absoluteString)
+        }
         link.activate()
     }
 
@@ -69,18 +74,23 @@ final class WatchSession {
         phoneLink?.requestCredentials()
     }
 
-    func load() async {
-        guard isPaired else { return }
-        isLoading = true
+    /// `force: false` is the return to the front, skipped within a minute of the last load.
+    func load(force: Bool = true) async {
+        guard isPaired, WatchRefresh.isDue(lastLoad: lastLoad, force: force) else { return }
+        isLoading = bots.isEmpty
         defer { isLoading = false }
         do {
             async let fetchedBots = api.bots()
             async let fetchedConversations = api.conversations(botId: nil)
             bots = try await fetchedBots
-            recents = Array(try await fetchedConversations.prefix(8))
+            recents = Array(try await fetchedConversations.prefix(WatchCache.maxRecents))
             loadError = nil
+            lastLoad = Date()
             ComplicationStore.saveBots(bots)
+            WatchShortcuts.updateAppShortcutParameters()
+            saveCache()
         } catch {
+            // The cached lists stay on screen: an error only shows when there is nothing else to show.
             loadError = error.localizedDescription
         }
     }
@@ -91,10 +101,44 @@ final class WatchSession {
 
     private func receive(_ new: WatchCredentials?) {
         guard let new, new != credentials else { return }
+        if credentials?.gatewayURL != new.gatewayURL {
+            bots = []
+            recents = []
+            lastLoad = nil
+            try? FileManager.default.removeItem(at: Self.cacheURL)
+        }
         WatchKeychain.save(new)
         credentials = new
         configure(new)
         Task { await load() }
+    }
+
+    /// The iPhone's copy, fetched with its own access: the list is there before the watch asks the gateway.
+    private func receivePhoneBots(_ fresh: [Bot]) {
+        guard !isDemo, isPaired, !fresh.isEmpty, fresh != bots else { return }
+        bots = fresh
+        loadError = nil
+        ComplicationStore.saveBots(fresh)
+        WatchShortcuts.updateAppShortcutParameters()
+        saveCache()
+    }
+
+    // MARK: - Cache
+
+    private static var cacheURL: URL {
+        URL.cachesDirectory.appending(path: "watch-lists.json")
+    }
+
+    private func restoreCache(gateway: String) {
+        guard let data = try? Data(contentsOf: Self.cacheURL), let cache = WatchCache.decode(data, gateway: gateway) else { return }
+        bots = cache.bots
+        recents = cache.recents
+    }
+
+    private func saveCache() {
+        guard !isDemo, let gateway = credentials?.gatewayURL.absoluteString,
+              let data = WatchCache(gateway: gateway, bots: bots, recents: recents).encoded() else { return }
+        try? data.write(to: Self.cacheURL, options: .atomic)
     }
 
     private func configure(_ credentials: WatchCredentials) {

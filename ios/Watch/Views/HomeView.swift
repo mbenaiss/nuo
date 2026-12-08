@@ -15,6 +15,13 @@ struct HomeView: View {
             }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
+            if let bot = session.buttonBot, !bot.quickCommands.isEmpty {
+                CommandChips(bot: bot) { text in
+                    path.append(.conversation(botId: bot.id, conversationId: nil, prompt: text))
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
+            }
             if !ask.queue.failed.isEmpty {
                 Section("Not sent") {
                     ForEach(ask.queue.failed) { item in
@@ -65,6 +72,10 @@ struct HomeView: View {
                 }
             }
             if !session.bots.isEmpty {
+                NavigationLink(value: WatchRoute.reminders) {
+                    Label("Reminders", systemImage: "checklist")
+                        .font(.footnote.weight(.semibold))
+                }
                 Section("Bots") {
                     ForEach(session.orderedBots) { bot in
                         NavigationLink(value: WatchRoute.bot(bot.id)) {

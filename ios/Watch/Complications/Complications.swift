@@ -5,6 +5,7 @@ import WidgetKit
 enum WatchDeepLink {
     static func bot(botId: String) -> URL { URL(string: "nuo://watch/bot?bot=\(botId)")! }
     static let home = URL(string: "nuo://watch/home")!
+    static let reminders = URL(string: "nuo://watch/reminders")!
 }
 
 /// The mascot as one flat color: complications are tinted on most faces, where the full-color art would turn into a blob.
@@ -44,6 +45,13 @@ struct LastReplyProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<ReplyEntry>) -> Void) {
         completion(Timeline(entries: [ReplyEntry(date: .now, reply: ComplicationStore.lastReply)], policy: .never))
     }
+
+    func relevance() async -> WidgetRelevance<Void> {
+        guard let at = ComplicationStore.lastReply?.at else { return WidgetRelevance([]) }
+        let end = at.addingTimeInterval(SmartStackRelevance.replyWindow)
+        guard end > .now else { return WidgetRelevance([]) }
+        return WidgetRelevance([WidgetRelevanceAttribute(context: .date(interval: DateInterval(start: at, end: end), kind: .informational))])
+    }
 }
 
 struct LastReplyComplication: Widget {
@@ -57,14 +65,47 @@ struct LastReplyComplication: Widget {
         }
         .configurationDisplayName("Latest reply")
         .description("A bot's latest reply.")
-        .supportedFamilies([.accessoryRectangular])
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryCorner, .accessoryInline])
     }
 }
 
 struct LastReplyView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: ReplyEntry
 
+    private var text: String { entry.reply?.text ?? String(localized: "No reply yet") }
+
     var body: some View {
+        switch family {
+        case .accessoryInline:
+            Text("\(entry.reply?.bot.emoji ?? "💬") \(text)")
+        case .accessoryCorner:
+            Text(entry.reply?.bot.emoji ?? "💬")
+                .font(.title3)
+                .widgetLabel { Text(text) }
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                if let reply = entry.reply {
+                    VStack(spacing: -1) {
+                        Text(reply.bot.emoji).font(.system(size: 18))
+                        Text(reply.at, style: .relative)
+                            .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                            .multilineTextAlignment(.center)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .widgetAccentable()
+                    }
+                } else {
+                    ComplicationMascot(size: 28)
+                }
+            }
+        default:
+            rectangular
+        }
+    }
+
+    private var rectangular: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(entry.reply?.bot.emoji ?? "💬")
@@ -80,7 +121,7 @@ struct LastReplyView: View {
                         .frame(maxWidth: 44, alignment: .trailing)
                 }
             }
-            Text(entry.reply?.text ?? String(localized: "No reply yet"))
+            Text(text)
                 .font(.caption)
                 .lineLimit(2)
                 .foregroundStyle(.secondary)
