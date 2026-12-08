@@ -302,7 +302,7 @@ final class ThreadsStore {
     // MARK: A new one
 
     /// Starts a conversation and leaves it running. Throws when its first message could not leave; nothing is kept then.
-    func start(with bot: Bot, text: String, folder: PromptFolder? = nil, projectId: String? = nil) async throws -> Conversation {
+    func start(with bot: Bot, text: String, attachments: [Attachment] = [], folder: PromptFolder? = nil, projectId: String? = nil) async throws -> Conversation {
         guard let session else { throw NuoError.offline }
         var conversation = try await session.api.createConversation(botId: bot.id, useDraft: bot.published == nil)
         do {
@@ -311,7 +311,7 @@ final class ThreadsStore {
             AnswerNotifier.shared.remember(conversationId: conversation.id, botId: bot.id)
             AnswerNotifier.shared.requestAuthorizationIfNeeded()
             LiveActivityCenter.shared.begin(bot: bot, conversationId: conversation.id)
-            try await session.transport.send(.prompt(conversationId: conversation.id, text: text, folder: folder))
+            try await session.transport.send(.prompt(conversationId: conversation.id, text: text, attachments: attachments, folder: folder))
         } catch {
             LiveActivityCenter.shared.abort(conversationId: conversation.id, message: error.localizedDescription)
             try? await session.api.deleteConversation(id: conversation.id)
