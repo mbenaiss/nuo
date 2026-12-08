@@ -71,21 +71,9 @@ struct ConversationView: View {
                                 .font(.caption2)
                                 .foregroundStyle(Color.accent)
                         }
-                        if model.confirmation == nil, !listening, !quickReplies.isEmpty {
-                            HStack(spacing: 6) {
-                                ForEach(quickReplies, id: \.self) { reply in
-                                    Button { typed(reply.text) } label: {
-                                        Text(reply.text)
-                                            .font(.footnote.weight(.semibold))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.7)
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 8)
-                                            .background(Color.surface2, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
+                        if model.confirmation == nil, !listening, !suggestions.isEmpty {
+                            SuggestionPills(suggestions: suggestions) { typed($0.text, remember: false) }
+                                .id("suggestions")
                         }
                         HStack(spacing: 10) {
                             Spacer()
@@ -156,10 +144,15 @@ struct ConversationView: View {
         }
     }
 
-    /// Under a finished answer only: never under a question still waiting for its reply.
-    private var quickReplies: [QuickReply] {
+    /// A new conversation: the bot's commands and the last asks. Under a finished answer: the choices it offered, or
+    /// quick replies. Never under a question still waiting for its reply.
+    private var suggestions: [WatchSuggestion] {
+        if model.messages.isEmpty, model.live == nil, !model.isLoading {
+            let commands = model.bot.quickCommands.filter { !$0.needsArguments }.map(\.name)
+            return WatchSuggestions.starters(commands: commands, recent: RecentAsks.list(botId: model.bot.id))
+        }
         guard let last = model.messages.last, last.role == .assistant, last.stopReason == .endTurn else { return [] }
-        return QuickReply.suggestions(for: last.text)
+        return WatchSuggestions.afterAnswer(last.text, offered: MessageContent.offeredChoices(last.text))
     }
 
     /// Nuo's transcription through the iPhone when it is in reach, and always for the bots only the iPhone may reach.
@@ -175,12 +168,13 @@ struct ConversationView: View {
     }
 
     /// The keyboard: straight to the gateway when the watch may reach the bot, else through the iPhone's queue.
-    private func typed(_ text: String) {
+    private func typed(_ text: String, remember: Bool = true) {
         if model.bot.needsPhone, !ask.phoneReachable, !session.isDemo {
+            if remember { RecentAsks.record(text, botId: model.bot.id) }
             ask.queueTyped(text, botId: model.bot.id, conversationId: model.conversationId)
             listening = true
         } else {
-            model.send(text)
+            model.send(text, remember: remember)
         }
     }
 
@@ -193,6 +187,36 @@ struct ConversationView: View {
             proxy.scrollTo("composer", anchor: UnitPoint(x: 0.5, y: 1.6))
         } else if let question = model.messages.last(where: { $0.role == .user }) ?? model.messages.last {
             withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(question.id, anchor: .top) }
+        }
+    }
+}
+
+/// Pills to tap instead of typing: two short ones per row, a long one alone, each sent in one tap.
+struct SuggestionPills: View {
+    let suggestions: [WatchSuggestion]
+    let onSend: (WatchSuggestion) -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(Array(WatchSuggestions.rows(suggestions).enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    ForEach(row, id: \.self) { pill in
+                        Button { onSend(pill) } label: {
+                            Text(pill.label)
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 6)
+                                .background(Color.surface2, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Sends this reply")
+                    }
+                }
+            }
         }
     }
 }

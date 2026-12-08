@@ -43,6 +43,14 @@ enum MessageContent {
         ResponseBlockParser.parse(text, streaming: streaming).flatMap(blocks(for:))
     }
 
+    /// The choices of the answer's question cards, offered as pills under it.
+    static func offeredChoices(_ text: String) -> [String] {
+        blocks(text).flatMap { block -> [String] in
+            guard case let .card(.questions(questions)) = block else { return [] }
+            return questions.flatMap(\.options)
+        }
+    }
+
     /// Plain sentences for speech and previews: no code, table syntax, card JSON or markdown marks.
     static func spokenText(_ text: String) -> String {
         blocks(text).compactMap(spoken).filter { !$0.isEmpty }.joined(separator: "\n")

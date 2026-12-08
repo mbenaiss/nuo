@@ -34,6 +34,11 @@ struct BotView: View {
                     CommandChips(bot: bot, onRun: start)
                 }
 
+                let recent = RecentAsks.list(botId: bot.id)
+                if !recent.isEmpty {
+                    SuggestionPills(suggestions: recent.map { WatchSuggestion($0) }) { start($0.text) }
+                }
+
                 if !conversations.isEmpty {
                     recents
                 }
