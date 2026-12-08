@@ -70,7 +70,8 @@ enum WatchBotsPayload {
     private static func trimmed(_ config: BotConfig) -> BotConfig {
         var light = config
         light.instructions = ""
-        light.toolServers = []
+        // The fitness server is the one kept: it marks the Coach, which records workouts on the watch.
+        light.toolServers = config.toolServers.filter { $0 == Bot.fitnessServer }
         light.toolRules = nil
         light.description = String(config.description.prefix(160))
         return light
@@ -277,4 +278,11 @@ enum WatchSuggestions {
         }
         return seen
     }
+}
+
+extension Bot {
+    static let fitnessServer = "fitness"
+
+    /// The bot that coaches workouts: the watch offers to record one from its screen.
+    var isFitnessCoach: Bool { config?.toolServers.contains(Self.fitnessServer) ?? false }
 }

@@ -1,0 +1,205 @@
+import Foundation
+import HealthKit
+
+/// A workout the watch records itself, so the Coach can be asked mid-session with the heart rate in view.
+/// Everything stays on the watch and in Santé: no figure goes into a prompt or to the gateway. Santé syncs the finished
+/// workout to the iPhone, where the Coach's existing health tools may read it later, as they read any workout.
+@MainActor
+@Observable
+final class CoachWorkout: NSObject {
+    static let shared = CoachWorkout()
+
+    enum Kind: String, CaseIterable, Identifiable {
+        case strength, hiit, running, cycling, other
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .strength: String(localized: "workout.kind.strength", defaultValue: "Strength")
+            case .hiit: String(localized: "workout.kind.hiit", defaultValue: "HIIT")
+            case .running: String(localized: "workout.kind.running", defaultValue: "Run")
+            case .cycling: String(localized: "workout.kind.cycling", defaultValue: "Ride")
+            case .other: String(localized: "workout.kind.other", defaultValue: "Other")
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .strength: "dumbbell.fill"
+            case .hiit: "bolt.heart.fill"
+            case .running: "figure.run"
+            case .cycling: "figure.outdoor.cycle"
+            case .other: "figure.mixed.cardio"
+            }
+        }
+
+        var activity: HKWorkoutActivityType {
+            switch self {
+            case .strength: .traditionalStrengthTraining
+            case .hiit: .highIntensityIntervalTraining
+            case .running: .running
+            case .cycling: .cycling
+            case .other: .mixedCardio
+            }
+        }
+
+        var location: HKWorkoutSessionLocationType {
+            switch self {
+            case .running, .cycling: .outdoor
+            default: .indoor
+            }
+        }
+    }
+
+    enum Phase: Equatable {
+        case idle, starting, running, paused, ending
+    }
+
+    private(set) var phase: Phase = .idle
+    private(set) var kind: Kind?
+    private(set) var startDate: Date?
+    private(set) var heartRate: Double?
+    private(set) var activeCalories: Double = 0
+    private(set) var failure: String?
+
+    /// Not while starting: Santé's sheet may still refuse, so the picker stays.
+    var isActive: Bool { phase != .idle && phase != .starting }
+
+    @ObservationIgnored private let store = HKHealthStore()
+    @ObservationIgnored private var session: HKWorkoutSession?
+    @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
+
+    static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    /// The workout itself to write; heart rate and energy to show. Nothing else is asked.
+    private static let share: Set<HKSampleType> = [HKQuantityType.workoutType()]
+    private static let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+
+    /// Time on the clock, pauses left out.
+    func elapsed(at date: Date) -> TimeInterval {
+        builder?.elapsedTime(at: date) ?? 0
+    }
+
+    func start(_ kind: Kind) async {
+        guard phase == .idle else { return }
+        phase = .starting
+        failure = nil
+        do {
+            try await store.requestAuthorization(toShare: Self.share, read: Self.read)
+            // The sheet returns without error on a refusal; only the write status says so (the read one stays hidden).
+            guard store.authorizationStatus(for: HKQuantityType.workoutType()) == .sharingAuthorized else {
+                throw HKError(.errorAuthorizationDenied)
+            }
+            let configuration = HKWorkoutConfiguration()
+            configuration.activityType = kind.activity
+            configuration.locationType = kind.location
+            let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
+            let builder = session.associatedWorkoutBuilder()
+            builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
+            attach(session, builder, kind: kind)
+            let now = Date()
+            session.startActivity(with: now)
+            try await builder.beginCollection(at: now)
+            startDate = now
+            phase = .running
+        } catch {
+            session?.end()
+            reset()
+            failure = String(localized: "The workout didn't start: allow Nuo in Health, then try again.")
+        }
+    }
+
+    func pause() { session?.pause() }
+    func resume() { session?.resume() }
+
+    /// Saves the workout to Santé. Also the way out after a failure, so a session never keeps running unseen.
+    func end() async {
+        guard let session, let builder, phase != .ending else { return }
+        phase = .ending
+        session.end()
+        do {
+            try await builder.endCollection(at: .now)
+            _ = try await builder.finishWorkout()
+        } catch {
+            failure = String(localized: "The workout ended but couldn't be saved in Health.")
+        }
+        reset()
+    }
+
+    /// After a crash or a relaunch watchOS keeps the session alive: take it back, or it runs with no button to stop it.
+    func recover() async {
+        guard phase == .idle, Self.isAvailable, let session = try? await store.recoverActiveWorkoutSession() else { return }
+        let builder = session.associatedWorkoutBuilder()
+        // The recovered builder comes back without a source: heart rate and energy would stop.
+        builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
+        let kind = Kind.allCases.first { $0.activity == session.workoutConfiguration.activityType } ?? .other
+        attach(session, builder, kind: kind)
+        startDate = session.startDate ?? builder.startDate
+        phase = session.state == .paused ? .paused : .running
+    }
+
+    private func attach(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder, kind: Kind) {
+        session.delegate = self
+        builder.delegate = self
+        self.session = session
+        self.builder = builder
+        self.kind = kind
+        heartRate = nil
+        activeCalories = 0
+    }
+
+    private func reset() {
+        session = nil
+        builder = nil
+        kind = nil
+        startDate = nil
+        heartRate = nil
+        activeCalories = 0
+        phase = .idle
+    }
+
+    private func collected(_ statistics: [HKStatistics]) {
+        for item in statistics {
+            switch item.quantityType {
+            case HKQuantityType(.heartRate):
+                heartRate = item.mostRecentQuantity()?.doubleValue(for: .count().unitDivided(by: .minute()))
+            case HKQuantityType(.activeEnergyBurned):
+                activeCalories = item.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? activeCalories
+            default:
+                break
+            }
+        }
+    }
+
+    private func changed(to state: HKWorkoutSessionState) {
+        switch state {
+        case .running: if phase != .ending { phase = .running }
+        case .paused: if phase != .ending { phase = .paused }
+        default: break
+        }
+    }
+}
+
+extension CoachWorkout: HKWorkoutSessionDelegate {
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
+                                    from fromState: HKWorkoutSessionState, date: Date) {
+        Task { @MainActor in self.changed(to: toState) }
+    }
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
+        Task { @MainActor in
+            self.failure = error.localizedDescription
+            await self.end()
+        }
+    }
+}
+
+extension CoachWorkout: HKLiveWorkoutBuilderDelegate {
+    nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+
+    nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+        let statistics = collectedTypes.compactMap { ($0 as? HKQuantityType).flatMap(workoutBuilder.statistics(for:)) }
+        Task { @MainActor in self.collected(statistics) }
+    }
+}

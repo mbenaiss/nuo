@@ -183,12 +183,13 @@ enum WatchDemoSeed {
             prompt("modevol", String(localized: "Get flight mode ready"), args: "[flight]"),
             BotCommand(name: "reset", description: String(localized: "New conversation"), action: .init(type: "app", action: "new_conversation")),
         ])
-        let coach = config("Coach", "🏃", "#E3F6E8", String(localized: "Meals, workouts, WHOOP"), [
+        var coach = config("Coach", "🏃", "#E3F6E8", String(localized: "Meals, workouts, WHOOP"), [
             tool("seance", String(localized: "Today's workout based on your recovery")),
             tool("whoop", String(localized: "WHOOP recovery and sleep")),
             tool("macros", String(localized: "Today's macros and calories")),
             prompt("semaine", String(localized: "Week in review")),
         ])
+        coach.toolServers = [Bot.fitnessServer]
 
         func bot(_ id: String, _ config: BotConfig, _ preview: String, _ minutes: Double) -> Bot {
             Bot(id: id, published: BotVersion(version: 1, config: config, publishedAt: ago(60 * 24)), draft: nil,

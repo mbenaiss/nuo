@@ -119,3 +119,24 @@ date in the past (brought back to now, or a bare day read as 9 am), and more tha
 Where the plan comes from is the bot's business: `health_workouts` and `health_heart` are there so a session is built
 on what you actually run. Third-party training apps are not involved: they export their own sessions through the
 same WorkoutKit path, from their own app.
+
+## A workout recorded by Nuo's watch app
+
+The Coach's screen on the watch (the bot whose tools include the `fitness` server) offers « Commencer une séance »:
+strength, HIIT, run, ride or other. The watch app then runs its own `HKWorkoutSession` (`Watch/Workout/CoachWorkout.swift`)
+and shows the time, the heart rate and the active calories, with pause, end and a button that opens a voice
+conversation with the Coach. A banner on the home screen leads back to it while it runs, and a session left running by a
+crash or a relaunch is taken back at launch (`recoverActiveWorkoutSession`).
+
+What it asks and what leaves the watch:
+
+- Santé on the watch, its own sheet: write workouts, read heart rate and active energy. Nothing else.
+- The figures stay on the watch and in Santé. No prompt carries them, the conversation button sends nothing by itself,
+  and neither the iPhone app nor the gateway receives them from the watch.
+- The finished workout is saved in Santé, which Apple syncs to the iPhone. There it is one workout among the others:
+  the Muscu recap may show it, and a bot reads it only through the existing `health_*` tools, with the iPhone's
+  consents, like a workout from Apple's app.
+- The iPhone sends the watch its bots with their tool servers removed except `fitness`, the marker that tells the
+  watch which bot is the Coach.
+
+The watch keeps the session running with the screen off (`WKBackgroundModes: workout-processing`).

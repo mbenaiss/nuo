@@ -9,6 +9,7 @@ enum WatchRoute: Hashable {
     /// The watch's one button: a request to the bot chosen for it under a minute, a recorded meeting past it.
     case capture
     case answer(AskCenter.Delivery)
+    case workout
 }
 
 /// Where Siri and the Control Center ask the app to go: the root view follows it.
@@ -77,6 +78,8 @@ struct WatchRootView: View {
                                 WatchRemindersView()
                             case .capture:
                                 CaptureView(path: $path)
+                            case .workout:
+                                CoachWorkoutView(coach: session.bots.first(where: \.isFitnessCoach), path: $path)
                             case let .answer(delivery):
                                 if let bot = session.bot(id: delivery.botId) {
                                     ConversationView(
@@ -99,6 +102,7 @@ struct WatchRootView: View {
         }
         .task(id: session.isPaired) {
             VoiceRecorder.shared.recoverAtLaunch()
+            await CoachWorkout.shared.recover()
             await session.load()
             if session.isDemo { path = WatchDemoDirector.initialPath() }
         }

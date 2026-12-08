@@ -59,6 +59,24 @@ struct WatchTuningTests {
         #expect(received.first?.lastMessagePreview == "Séance du jour : 6 × 800 m à 4:35/km")
         #expect(config.instructions.isEmpty)
         #expect(config.toolServers.isEmpty)
+        #expect(received.first?.isFitnessCoach == false)
+    }
+
+    @Test func theCoachStaysTheCoachOnTheWatch() throws {
+        let json = ##"{"name":"Coach","emoji":"🏋️","color":"#E3F6E8","description":"Séances de force de Julie Martin","agent":"claude","model":"claude-opus-5-5","instructions":"Tu prépares les séances de squat et de développé couché.","toolServers":["whoop","fitness","nuo"],"permissionPolicy":"ask"}"##
+        let config = try JSONDecoder().decode(BotConfig.self, from: Data(json.utf8))
+        let coach = Bot(id: "coach", published: BotVersion(version: 2, config: config, publishedAt: now), createdAt: now, updatedAt: now)
+        #expect(coach.isFitnessCoach)
+        let data = try #require(WatchBotsPayload.encode([coach]))
+        let received = try #require(WatchBotsPayload.decode(data))
+        // Only the marker crosses over: the other servers and the instructions stay on the iPhone.
+        #expect(received.first?.config?.toolServers == [Bot.fitnessServer])
+        #expect(received.first?.config?.instructions.isEmpty == true)
+        #expect(received.first?.isFitnessCoach == true)
+        // The watch's own cache keeps it too: the entry is there at launch, before any network.
+        let cache = try #require(WatchCache(gateway: "https://relais.example.com", bots: [coach], recents: []).encoded())
+        let restored = try #require(WatchCache.decode(cache, gateway: "https://relais.example.com"))
+        #expect(restored.bots.first?.isFitnessCoach == true)
     }
 
     @Test func aListTooBigForTheContextIsNotSent() throws {

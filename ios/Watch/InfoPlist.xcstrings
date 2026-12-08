@@ -1,6 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NSHealthShareUsageDescription": {
+      "comment": "Privacy - NSHealthShareUsageDescription",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nuo reads your heart rate and active calories during a workout you start with your Coach, to show them on the watch. The watch sends them nowhere: they stay in Health with the workout."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuo lit ta fréquence cardiaque et tes calories actives pendant une séance que tu lances avec ton Coach, pour les afficher sur la montre. La montre ne les envoie nulle part : elles restent dans Santé avec la séance."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "comment": "Privacy - NSHealthUpdateUsageDescription",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nuo saves the workouts you start with your Coach in Health, like the Workout app does."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuo enregistre dans Santé les séances que tu lances avec ton Coach, comme le fait l'app Exercice."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "comment": "Privacy - NSMicrophoneUsageDescription",
       "extractionState": "extracted_with_value",
