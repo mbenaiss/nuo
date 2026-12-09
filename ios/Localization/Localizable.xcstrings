@@ -6831,6 +6831,22 @@
         }
       }
     },
+    "All sets done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All sets done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les séries faites"
+          }
+        }
+      }
+    },
     "All your bots can use it with #%@." : {
       "localizations" : {
         "en" : {
@@ -29365,6 +29381,22 @@
         }
       }
     },
+    "Next set" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next set"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Série suivante"
+          }
+        }
+      }
+    },
     "Next workout" : {
       "localizations" : {
         "en" : {
@@ -33809,6 +33841,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le fichier"
+          }
+        }
+      }
+    },
+    "Opens the gym session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the gym session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la séance de muscu"
           }
         }
       }
@@ -44573,6 +44621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Début"
+          }
+        }
+      }
+    },
+    "Starts a rest between two sets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts a rest between two sets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lance un repos entre deux séries"
           }
         }
       }

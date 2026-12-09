@@ -715,6 +715,9 @@ private struct ChatBottomBar: View {
             if let worktree = store.conversation?.worktree, !paletteVisible, tagQuery == nil {
                 WorktreeChip(worktree: worktree).frame(maxWidth: .infinity, alignment: .leading)
             }
+            if store.config?.toolServers.contains(MuscuCoach.toolServer) == true, !paletteVisible, tagQuery == nil {
+                CoachSessionBar()
+            }
             TurnStatusArea(
                 botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,
                 toolDetail: store.currentToolDetail, steps: store.stepCount, startedAt: store.turnStartedAt, finished: turnFinishedAt != nil,

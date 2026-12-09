@@ -129,6 +129,7 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case watchWods = "watch.wods"
     case watchWorkoutPlan = "watch.workoutPlan"
     case watchRestSeconds = "watch.restSeconds"
+    case watchMuscuRun = "watch.muscuRun"
     case complicationBots = "complication.bots"
     case complicationLastReply = "complication.lastReply"
 

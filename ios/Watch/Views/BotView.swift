@@ -44,6 +44,10 @@ struct BotView: View {
                     .buttonStyle(PillPressStyle())
                 }
 
+                if bot.isFitnessCoach {
+                    CoachGymSection()
+                }
+
                 if !bot.quickCommands.isEmpty {
                     CommandChips(bot: bot, onRun: start)
                 }

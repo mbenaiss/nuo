@@ -1,7 +1,9 @@
 import SwiftUI
+import UserNotifications
 import WatchKit
 
-/// The rest of the iPhone's Muscu screen, counted down on the wrist with a tap when it ends.
+/// The rest of the iPhone's Muscu screen, counted down on the wrist with a tap when it ends, and the set under way
+/// there for « Set done » on the Coach's screen.
 @MainActor
 @Observable
 final class WatchRest {
@@ -11,6 +13,16 @@ final class WatchRest {
     /// Started on the watch, between two sets of its own workout: the iPhone's Muscu screen didn't start it, so its
     /// "no rest" (sent at each launch) doesn't end it.
     private(set) var isLocal = false
+    /// The set to do in the iPhone's session; nil with no session or every set done. Kept across launches: the iPhone
+    /// sends it only when it changes, and watchOS may close Nuo while Apple's Workout app is in front.
+    private(set) var phoneRun: MuscuRestLink.Run? = WatchRest.savedRun() {
+        didSet {
+            guard phoneRun != oldValue else { return }
+            let defaults = UserDefaults.standard
+            let key = AppIdentity.local(.watchMuscuRun)
+            if let phoneRun { defaults.set([phoneRun.step, phoneRun.lift], forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+    }
     /// Messages come live or queued, possibly out of order: an older one never undoes a newer one.
     @ObservationIgnored private var lastSentAt = Date.distantPast
     @ObservationIgnored private var alarm: Task<Void, Never>?
@@ -21,6 +33,7 @@ final class WatchRest {
         guard let message = MuscuRestLink.decode(payload) else { return false }
         guard message.sentAt > lastSentAt else { return true }
         lastSentAt = message.sentAt
+        phoneRun = MuscuRestLink.run(in: payload)
         switch message {
         case let .start(rest, _) where rest.until > .now:
             isLocal = false
@@ -31,11 +44,33 @@ final class WatchRest {
         return true
     }
 
-    /// A rest the watch starts itself, between two sets of a workout recorded on the wrist.
+    /// A rest the watch starts itself, between two sets of a workout recorded on the wrist or of a session followed in
+    /// the chat.
     func start(seconds: Int, title: String, next: String) {
         lastSentAt = .now
         isLocal = true
         show(MuscuRestLink.Rest(until: .now.addingTimeInterval(TimeInterval(seconds)), total: seconds, title: title, next: next))
+    }
+
+    /// « +30 s » and « Skip »: the iPhone's rest is changed there and comes back; the watch's own, here.
+    func perform(_ action: MuscuRestLink.Action) {
+        guard isLocal else {
+            Task {
+                if await !PhoneLink.sendMuscu(action) { WKInterfaceDevice.current().play(.failure) }
+            }
+            return
+        }
+        switch action {
+        case .moreRest:
+            guard var rest else { return }
+            rest.until.addTimeInterval(TimeInterval(MuscuRestLink.moreRestSeconds))
+            rest.total += MuscuRestLink.moreRestSeconds
+            show(rest)
+        case .skipRest:
+            dismiss()
+        case .setDone:
+            break
+        }
     }
 
     func dismiss() {
@@ -43,11 +78,14 @@ final class WatchRest {
         alarm = nil
         rest = nil
         isLocal = false
+        Self.cancelNotification()
     }
 
     private func show(_ rest: MuscuRestLink.Rest) {
         self.rest = rest
         alarm?.cancel()
+        // A workout keeps the app running wrist down, so its own taps come: a notification would buzz twice.
+        if isLocal && !CoachWorkout.shared.isActive { Self.notify(rest) } else { Self.cancelNotification() }
         alarm = Task { [weak self] in
             // A tap for each of the last three seconds, so the eyes can stay off the screen.
             for second in [3, 2, 1] {
@@ -65,6 +103,37 @@ final class WatchRest {
             guard !Task.isCancelled, self.rest == rest else { return }
             self.rest = nil
         }
+    }
+}
+
+extension WatchRest {
+    nonisolated static let notification = "watch.rest"
+
+    private static func savedRun() -> MuscuRestLink.Run? {
+        guard let saved = UserDefaults.standard.stringArray(forKey: AppIdentity.local(.watchMuscuRun)), saved.count == 2 else { return nil }
+        return MuscuRestLink.Run(step: saved[0], lift: saved[1])
+    }
+
+    /// Without a workout the app sleeps wrist down and its own tap never comes: the system's notification does.
+    private static func notify(_ rest: MuscuRestLink.Rest) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [notification])
+        let left = rest.until.timeIntervalSinceNow
+        guard left > 1 else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Rest over")
+        content.body = rest.next
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: notification, content: content,
+                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: left, repeats: false))
+        Task {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            try? await center.add(request)
+        }
+    }
+
+    private static func cancelNotification() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notification])
     }
 }
 
@@ -99,6 +168,25 @@ struct WatchRestView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
+                if !over {
+                    // Small, so the ring keeps its size.
+                    HStack(spacing: 6) {
+                        Button {
+                            WKInterfaceDevice.current().play(.click)
+                            WatchRest.shared.perform(.moreRest)
+                        } label: {
+                            restButton(Text(verbatim: "+\(MuscuRestLink.moreRestSeconds) s"))
+                        }
+                        .buttonStyle(PillPressStyle())
+                        Button {
+                            WKInterfaceDevice.current().play(.click)
+                            WatchRest.shared.perform(.skipRest)
+                        } label: {
+                            restButton(Text("Skip"))
+                        }
+                        .buttonStyle(PillPressStyle())
+                    }
+                }
             }
         }
         .toolbar {
@@ -106,6 +194,13 @@ struct WatchRestView: View {
                 Button("OK", action: onClose)
             }
         }
+    }
+
+    private func restButton(_ text: Text) -> some View {
+        text
+            .font(.caption.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(Color.white.opacity(0.15), in: Capsule())
     }
 
     /// Part of the rest already gone, for the ring.

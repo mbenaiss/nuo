@@ -51,6 +51,9 @@ private struct MuscuActivityCountdown: View {
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(WPalette.accent)
+        } else if state.setsTotal == 0 {
+            // A rest started from the chat, over while the app was asleep: no sets to count.
+            Image(systemName: "figure.strengthtraining.traditional")
         } else {
             Text(verbatim: "\(state.setsDone)/\(state.setsTotal)")
                 .monospacedDigit()
@@ -78,9 +81,11 @@ private struct MuscuActivityLockView: View {
                     .font(.caption)
                     .foregroundStyle(WPalette.text2)
                     .lineLimit(1)
-                Text("\(state.setsDone)/\(state.setsTotal) sets")
-                    .font(.caption2)
-                    .foregroundStyle(WPalette.text3)
+                if state.setsTotal > 0 {
+                    Text("\(state.setsDone)/\(state.setsTotal) sets")
+                        .font(.caption2)
+                        .foregroundStyle(WPalette.text3)
+                }
             }
             Spacer(minLength: 8)
             MuscuActivityCountdown(state: state)
