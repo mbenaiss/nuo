@@ -50,6 +50,8 @@ final class MuscuStore {
     /// The session shown before starting; the run's own once started.
     private(set) var selectedId: Int?
     private(set) var run: MuscuRun?
+    /// A rest started from the Coach's chat with no session under way.
+    private(set) var freeRest: MuscuFreeRest?
     private(set) var upload: Upload = .idle
     private(set) var loads = MuscuLoads()
     /// The exercise « Machine taken » or « Ask the Coach » was opened from: what a Coach's `nuo://muscu/use/…` replaces.
@@ -60,6 +62,7 @@ final class MuscuStore {
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let activity = MuscuActivity()
     @ObservationIgnored private var keepsAwake = false
+    @ObservationIgnored private var appActive = true
 
     private enum Keys {
         static let run = "muscu.run"
@@ -68,6 +71,7 @@ final class MuscuStore {
         static let last = "muscu.lastSession"
         /// A finished session closed before the gateway took it: sent again at the next opening.
         static let pending = "muscu.pending"
+        static let freeRest = "muscu.freeRest"
     }
 
     private static let restNotification = "muscu.rest"
@@ -79,7 +83,15 @@ final class MuscuStore {
         }
         let local = defaults.data(forKey: Keys.loads).flatMap { try? JSONDecoder().decode(MuscuLoads.self, from: $0) }
         loads = MuscuLoads(gateway: catalog?.loads ?? [:], local: local)
+        freeRest = defaults.data(forKey: Keys.freeRest).flatMap { try? JSONDecoder().decode(MuscuFreeRest.self, from: $0) }
+            .flatMap { $0.isOver(at: .now) ? nil : $0 }
         restoreRun()
+    }
+
+    /// The run under way with sets left, and its session.
+    var running: (run: MuscuRun, session: MuscuSession)? {
+        guard let run, !run.isFinished, let session = sessions.first(where: { $0.id == run.sessionId }) else { return nil }
+        return (run, session)
     }
 
     var sessions: [MuscuSession] { catalog?.sessions ?? [] }
@@ -139,6 +151,7 @@ final class MuscuStore {
         defaults.set(session.id, forKey: Keys.last)
         run = MuscuRun(session: session, loads: loads, now: .now)
         upload = .idle
+        freeRest = nil
         changed()
     }
 
@@ -150,8 +163,42 @@ final class MuscuStore {
 
     func skipSet() { mutate { run, session in run.skipSet(in: session, now: .now) } }
     func switchBlock(to block: Int) { mutate { run, _ in run.switchBlock(to: block) } }
-    func addRest(_ seconds: Int) { mutate { run, _ in run.addRest(seconds: seconds) } }
-    func endRest() { mutate { run, _ in run.endRest() } }
+    func addRest(_ seconds: Int) {
+        if running?.run.rest != nil {
+            mutate { run, _ in run.addRest(seconds: seconds) }
+        } else if freeRest != nil {
+            Haptics.tap()
+            freeRest?.extend(by: seconds)
+            changed()
+        }
+    }
+
+    func endRest() {
+        if running?.run.rest != nil {
+            mutate { run, _ in run.endRest() }
+        } else if freeRest != nil {
+            Haptics.tap()
+            freeRest = nil
+            changed()
+        }
+    }
+
+    /// « Rest » in the Coach's chat with no session under way.
+    func startFreeRest(_ seconds: Int) {
+        guard running == nil else { return }
+        Haptics.send()
+        freeRest = MuscuFreeRest(seconds: seconds, now: .now)
+        changed()
+    }
+
+    /// A tap on the watch, done as if on this screen.
+    func perform(_ action: MuscuRestLink.Action) {
+        switch action {
+        case .setDone: if running != nil { completeSet() }
+        case .moreRest: addRest(MuscuRestLink.moreRestSeconds)
+        case .skipRest: endRest()
+        }
+    }
     func setReps(_ reps: Int, key: String) { mutate(haptic: false) { run, _ in run.setReps(reps, key: key) } }
     func setKg(_ kg: Double?, key: String) { mutate(haptic: false) { run, _ in run.setKg(kg, key: key) } }
 
@@ -258,14 +305,30 @@ final class MuscuStore {
 
     /// The rest's notification only matters while the app is not on screen; in front, the in-app haptic says it.
     func scenePhaseChanged(active: Bool) {
+        appActive = active
+        scheduleRestNotification()
+    }
+
+    /// Also run on every change: a rest started from the watch while the app is in the background is announced too.
+    private func scheduleRestNotification() {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [Self.restNotification])
-        guard !active, let rest = run?.rest, let session else { return }
-        let left = rest.until.timeIntervalSinceNow
-        guard left > 1 else { return }
+        // A launch in the background by the watch's « Set done » never gets a scene phase change.
+        guard !(appActive && UIApplication.shared.applicationState == .active) else { return }
         let content = UNMutableNotificationContent()
+        let until: Date
+        if let current = running, let rest = current.run.rest {
+            until = rest.until
+            content.body = "\(current.session.name) · \(current.run.stepLabel(in: current.session))"
+        } else if let freeRest {
+            until = freeRest.until
+            content.body = String(localized: "Next set")
+        } else {
+            return
+        }
+        let left = until.timeIntervalSinceNow
+        guard left > 1 else { return }
         content.title = String(localized: "Rest over")
-        content.body = run.map { "\(session.name) · \($0.stepLabel(in: session))" } ?? session.name
         content.sound = .default
         content.userInfo = ["url": MuscuActivityAttributes.link.absoluteString]
         center.add(UNNotificationRequest(identifier: Self.restNotification, content: content,
@@ -302,28 +365,51 @@ final class MuscuStore {
             keepsAwake = awake
             UIApplication.shared.isIdleTimerDisabled = awake
         }
+        if let freeRest, let data = try? JSONEncoder().encode(freeRest) {
+            defaults.set(data, forKey: Keys.freeRest)
+        } else {
+            defaults.removeObject(forKey: Keys.freeRest)
+        }
         armRestAlarm()
+        scheduleRestNotification()
         guard let run, let session = sessions.first(where: { $0.id == run.sessionId }), running else {
-            activity.end()
-            WatchSync.shared.sendMuscuRest(nil)
+            if let freeRest {
+                activity.update(freeRest: freeRest)
+                WatchSync.shared.sendMuscuRest(MuscuRestLink.Rest(until: freeRest.until, total: freeRest.total, title: String(localized: "Rest"),
+                                                                  next: String(localized: "Next set")))
+            } else {
+                activity.end()
+                WatchSync.shared.sendMuscuRest(nil)
+            }
             return
         }
         activity.update(session: session, run: run)
+        let step = run.allDone(in: session) ? nil : MuscuRestLink.Run(step: run.stepLabel(in: session), lift: run.liftLabel(in: session))
         WatchSync.shared.sendMuscuRest(run.rest.map {
             MuscuRestLink.Rest(until: $0.until, total: $0.total, title: $0.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
                                next: run.stepLabel(in: session))
-        })
+        }, run: step)
     }
 
     private func armRestAlarm() {
         restAlarm?.cancel()
-        guard let until = run?.rest?.until else { return }
-        restAlarm = Task { [weak self] in
-            let left = until.timeIntervalSinceNow
-            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
-            guard !Task.isCancelled, let self, self.run?.rest?.until == until else { return }
-            Haptics.success()
-            self.mutate(haptic: false) { run, _ in run.endRest() }
+        if let until = run?.rest?.until {
+            restAlarm = Task { [weak self] in
+                let left = until.timeIntervalSinceNow
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                guard !Task.isCancelled, let self, self.run?.rest?.until == until else { return }
+                Haptics.success()
+                self.mutate(haptic: false) { run, _ in run.endRest() }
+            }
+        } else if let until = freeRest?.until {
+            restAlarm = Task { [weak self] in
+                let left = until.timeIntervalSinceNow
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                guard !Task.isCancelled, let self, self.freeRest?.until == until else { return }
+                Haptics.success()
+                self.freeRest = nil
+                self.changed(save: false)
+            }
         }
     }
 }

@@ -143,6 +143,23 @@ the wall clock, like the iPhone's:
 A rest started on the watch is not ended by the iPhone's « no rest », which the Muscu screen sends at each launch;
 the iPhone starting a rest of its own replaces it.
 
+## A session followed in the Coach's chat
+
+A session adapted in the chat keeps its rests without the Muscu screen. Above the Coach's composer on the iPhone, a bar
+(`CoachSessionBar`) shows the set under way with what « Série faite » will log (reps and load), then the rest with
+« +30 s » and « Passer ». It also shows a plain « Repos » (1:00, 1:30, 2:00 or 3:00) when no session is started. That
+rest has the same lock screen activity, haptic, notification and watch countdown as the Muscu screen's, but no sets.
+A swap or an extra exercise the Coach links to (`nuo://muscu/use/…`, `nuo://muscu/add/…`) during a session keeps the chat
+on screen, and the bar shows the new exercise.
+
+On the watch, the Coach's screen shows the same set with « Série faite », sent to the iPhone, which logs it and starts
+the rest. With no session on the iPhone, it offers a rest of the watch's own. A local notification marks the end
+of that rest, because without a workout the app sleeps wrist down.
+
+None of this touches Santé: no workout session, nothing read and nothing written, so Apple's Workout app can record
+the session at the same time. The watch and the iPhone exchange the set's label, the rest's end and the taps
+(`MuscuRestLink`), nothing else.
+
 The WODs come from the iPhone, in the same WatchConnectivity context as the bots (`WatchWodsPayload`: the steps of
 12 WODs at most, the newest first, within 12 KB so the context stays under WatchConnectivity's limit), each time the Muscu catalog changes, and the watch keeps the last list. They are training plans, not
 health data, and the watch token still reads no `/api/muscu` route.

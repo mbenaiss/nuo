@@ -424,6 +424,18 @@ struct MuscuRun: Codable, Equatable, Sendable {
         return String(localized: "Block \(MuscuFormat.letter(current)) · set \(set)/\(session.sets)")
     }
 
+    /// What « Set done » logs, shown beside the button outside the Muscu screen: "8 × 60 kg", or each exercise of a
+    /// superset by name.
+    func liftLabel(in session: MuscuSession, locale: Locale = .current) -> String {
+        let live = exercises(of: current, in: session)
+        return live.map { exercise in
+            let lift = exercise.kg.map { "\(exercise.reps) × \(MuscuFormat.kg($0, locale: locale)) kg" }
+                ?? String(localized: "\(exercise.reps) reps")
+            return live.count == 1 ? lift : "\(exercise.name) \(lift)"
+        }
+        .joined(separator: " · ")
+    }
+
     /// Name of what is on screen: the exercise of a one-exercise block, else the block's letter.
     func title(of block: Int, in session: MuscuSession) -> String {
         let live = exercises(of: block, in: session)
@@ -579,6 +591,26 @@ struct MuscuLoads: Codable, Equatable, Sendable {
 
     func kg(for name: String) -> Double? { kgs[Self.fold(name)] }
     mutating func remember(_ name: String, kg: Double) { kgs[Self.fold(name)] = kg }
+}
+
+/// A rest started from the Coach's chat with no session under way: the session is then improvised in the chat.
+struct MuscuFreeRest: Codable, Equatable, Sendable {
+    static let choices = [60, 90, 120, 180]
+
+    var until: Date
+    var total: Int
+
+    init(seconds: Int, now: Date) {
+        until = now.addingTimeInterval(TimeInterval(seconds))
+        total = seconds
+    }
+
+    mutating func extend(by seconds: Int) {
+        until.addTimeInterval(TimeInterval(seconds))
+        total += seconds
+    }
+
+    func isOver(at date: Date) -> Bool { until <= date }
 }
 
 enum MuscuFormat {

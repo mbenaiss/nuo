@@ -67,6 +67,21 @@ final class PhoneLink: NSObject, WCSessionDelegate, @unchecked Sendable {
         if let failure { throw WatchError.server(failure) }
     }
 
+    /// « Set done », « +30 s » or « Skip » for the iPhone's gym session; false when the iPhone can't be reached. Never
+    /// queued: a set ticked minutes late would log the wrong time and start a rest already over.
+    static func sendMuscu(_ action: MuscuRestLink.Action) async -> Bool {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return false }
+        nonisolated(unsafe) let message = MuscuRestLink.payload(action)
+        return await withCheckedContinuation { continuation in
+            session.sendMessage(message, replyHandler: { reply in
+                continuation.resume(returning: reply[WatchLink.ok] as? Bool == true)
+            }, errorHandler: { _ in
+                continuation.resume(returning: false)
+            })
+        }
+    }
+
     /// "Confirm" or "Cancel" tapped on the watch, sent by the iPhone with the app's access.
     func answerPermission(requestId: String, optionId: String) async throws {
         guard isReachable else {

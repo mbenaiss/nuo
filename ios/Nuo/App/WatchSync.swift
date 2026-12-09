@@ -17,6 +17,7 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
     private var observers: [NSObjectProtocol] = []
     private var unlockObserver: NSObjectProtocol?
     private var lastMuscuRest: MuscuRestLink.Rest?
+    private var lastMuscuRun: MuscuRestLink.Run?
     /// The first stop is sent too: a watch left counting by a killed app hears that the rest is over.
     private var muscuRestSent = false
 
@@ -98,18 +99,20 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
         if !same { pushCredentials() }
     }
 
-    /// The Muscu screen's rest on the wrist; nil stops it. Queued when the watch app is asleep, so it still learns of it.
-    func sendMuscuRest(_ rest: MuscuRestLink.Rest?) {
+    /// The Muscu screen's rest on the wrist, nil stops it, with the set under way for the watch's « Set done ». Queued
+    /// when the watch app is asleep, so it still learns of it.
+    func sendMuscuRest(_ rest: MuscuRestLink.Rest?, run: MuscuRestLink.Run? = nil) {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         lock.lock()
-        let changed = !muscuRestSent || rest != lastMuscuRest
+        let changed = !muscuRestSent || rest != lastMuscuRest || run != lastMuscuRun
         lastMuscuRest = rest
+        lastMuscuRun = run
         muscuRestSent = true
         lock.unlock()
         guard changed else { return }
-        nonisolated(unsafe) let payload = MuscuRestLink.payload(rest)
+        nonisolated(unsafe) let payload = MuscuRestLink.payload(rest, run: run)
         guard session.isReachable else {
             session.transferUserInfo(payload)
             return
@@ -134,6 +137,11 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        if let action = MuscuRestLink.action(in: message) {
+            Task { @MainActor in MuscuStore.shared.perform(action) }
+            replyHandler([WatchLink.ok: true])
+            return
+        }
         switch message[WatchLink.request] as? String {
         case WatchLink.requestCredentials:
             pushCredentials(force: true)

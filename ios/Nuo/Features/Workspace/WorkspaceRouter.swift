@@ -94,9 +94,13 @@ final class WorkspaceRouter {
             settingsSection = SettingsSection(link: url)
             AppRouter.shared.path = [.settings]
         case "muscu":
-            showsMuscu = true
             #if os(iOS)
+            // A swap or an extra during a session shows in the chat's bar: the chat stays on screen.
+            let inChat = ["use", "add"].contains(parts.first ?? "") && MuscuStore.shared.running != nil
+            if !inChat { showsMuscu = true }
             MuscuLink.handle(parts)
+            #else
+            showsMuscu = true
             #endif
         default:
             return false

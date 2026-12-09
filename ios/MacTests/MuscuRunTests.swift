@@ -252,4 +252,47 @@ struct MuscuRunTests {
         #expect(MuscuRestLink.decode(MuscuRestLink.payload(nil, sentAt: tuesday)) == .stop(sentAt: tuesday))
         #expect(MuscuRestLink.decode(["kind": "segment", "recordingId": "r1"]) == nil)
     }
+
+    @Test func theWatchSeesTheSetUnderWayAndTicksItOnTheIPhone() {
+        let rest = MuscuRestLink.Rest(until: tuesday.addingTimeInterval(75), total: 75, title: "Rest", next: "Block A · set 2/3")
+        let run = MuscuRestLink.Run(step: "Block A · set 2/3", lift: "Chest Press 10 × 30 kg · Seated Row 10 reps")
+        let resting = MuscuRestLink.payload(rest, run: run, sentAt: tuesday)
+        #expect(MuscuRestLink.decode(resting) == .start(rest, sentAt: tuesday))
+        #expect(MuscuRestLink.run(in: resting) == run)
+        let lifting = MuscuRestLink.payload(nil, run: run, sentAt: tuesday)
+        #expect(MuscuRestLink.decode(lifting) == .stop(sentAt: tuesday))
+        #expect(MuscuRestLink.run(in: lifting) == run)
+        // Every set done, or no session: the watch's « Set done » goes away.
+        #expect(MuscuRestLink.run(in: MuscuRestLink.payload(nil, sentAt: tuesday)) == nil)
+
+        for action in [MuscuRestLink.Action.setDone, .moreRest, .skipRest] {
+            #expect(MuscuRestLink.action(in: MuscuRestLink.payload(action)) == action)
+        }
+        #expect(MuscuRestLink.action(in: ["request": "credentials"]) == nil)
+        #expect(MuscuRestLink.decode(MuscuRestLink.payload(.setDone)) == nil)
+    }
+
+    @Test func theChatShowsWhatSetDoneWillLog() {
+        let loads = MuscuLoads(gateway: ["Chest Press": MuscuLastLoad(kg: 32.5, reps: 10, day: "2026-09-01"),
+                                         "Leg Press": MuscuLastLoad(kg: 120, reps: 10, day: "2026-09-03")])
+        let superset = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        #expect(superset.liftLabel(in: upperBody, locale: Locale(identifier: "fr_FR")) == "Chest Press 10 × 32,5 kg · Seated Row 10 reps")
+        var oneMachine = MuscuRun(session: legs, loads: loads, now: tuesday, id: "run-2026-09-10-1830")
+        #expect(oneMachine.liftLabel(in: legs, locale: Locale(identifier: "fr_FR")) == "10 × 120 kg")
+        oneMachine.replaceExercise(block: 0, exercise: 0, with: "Hack Squat", in: legs, loads: loads, photo: nil)
+        #expect(oneMachine.liftLabel(in: legs) == "10 reps")
+    }
+
+    @Test func aRestStartedFromTheChatCanBeStretchedAndRunsOut() {
+        var rest = MuscuFreeRest(seconds: 90, now: tuesday)
+        #expect(rest.until == tuesday.addingTimeInterval(90))
+        #expect(!rest.isOver(at: tuesday.addingTimeInterval(89)))
+        rest.extend(by: MuscuRestLink.moreRestSeconds)
+        #expect(rest.total == 120)
+        #expect(!rest.isOver(at: tuesday.addingTimeInterval(100)))
+        #expect(rest.isOver(at: tuesday.addingTimeInterval(120)))
+        let saved = try? JSONDecoder().decode(MuscuFreeRest.self, from: JSONEncoder().encode(rest))
+        #expect(saved == rest)
+        #expect(MuscuFreeRest.choices == [60, 90, 120, 180])
+    }
 }
