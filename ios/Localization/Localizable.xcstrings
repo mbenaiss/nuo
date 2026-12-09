@@ -1437,6 +1437,16 @@
         }
       }
     },
+    "%lld bpm" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bpm"
+          }
+        }
+      }
+    },
     "%lld calls" : {
       "localizations" : {
         "en" : {
@@ -12009,6 +12019,16 @@
         }
       }
     },
+    "Coach's WODs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WOD du Coach"
+          }
+        }
+      }
+    },
     "Coach's cue. " : {
       "localizations" : {
         "en" : {
@@ -13631,6 +13651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier la transcription"
+          }
+        }
+      }
+    },
+    "Core finisher" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finisher gainage"
           }
         }
       }
@@ -17869,6 +17899,16 @@
         }
       }
     },
+    "Engine 10" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur 10"
+          }
+        }
+      }
+    },
     "English" : {
       "localizations" : {
         "en" : {
@@ -19763,6 +19803,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour **%@**, deux nuits suffisent : le centre historique le premier jour, un quartier plus calme le second."
+          }
+        }
+      }
+    },
+    "For Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For Time"
           }
         }
       }
@@ -26971,6 +27021,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cache-pot à menthe"
+          }
+        }
+      }
+    },
+    "Minute %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute %lld"
+          }
+        }
+      }
+    },
+    "Minute %lld/%lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute %lld/%lld"
           }
         }
       }
@@ -37755,6 +37825,16 @@
         }
       }
     },
+    "Recorded in Health on the watch. The watch sends nothing to your bots." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée dans Santé sur la montre. La montre n'envoie rien à tes bots."
+          }
+        }
+      }
+    },
     "Recording" : {
       "localizations" : {
         "en" : {
@@ -39433,6 +39513,16 @@
         }
       }
     },
+    "Rest %lld seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repos de %lld secondes"
+          }
+        }
+      }
+    },
     "Rest day" : {
       "localizations" : {
         "fr" : {
@@ -40003,6 +40093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tour %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Round %lld/%lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour %lld/%lld"
           }
         }
       }
@@ -42477,6 +42577,16 @@
         }
       }
     },
+    "Set %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Série %lld"
+          }
+        }
+      }
+    },
     "Set %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -44235,6 +44345,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lancer un sous-agent"
+          }
+        }
+      }
+    },
+    "Start a workout" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer une séance"
           }
         }
       }
@@ -48659,6 +48779,26 @@
         }
       }
     },
+    "The workout didn't start: allow Nuo in Health, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La séance n'a pas démarré : autorise Nuo dans Santé, puis réessaie."
+          }
+        }
+      }
+    },
+    "The workout ended but couldn't be saved in Health." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La séance est terminée mais n'a pas pu être enregistrée dans Santé."
+          }
+        }
+      }
+    },
     "Them" : {
       "localizations" : {
         "en" : {
@@ -48703,6 +48843,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème"
+          }
+        }
+      }
+    },
+    "Then %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite : %@"
+          }
+        }
+      }
+    },
+    "Then rest" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite : repos"
           }
         }
       }
@@ -53117,6 +53277,16 @@
         }
       }
     },
+    "WOD done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WOD terminé"
+          }
+        }
+      }
+    },
     "WOD finished" : {
       "localizations" : {
         "fr" : {
@@ -54413,6 +54583,16 @@
         }
       }
     },
+    "Workout in progress" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séance en cours"
+          }
+        }
+      }
+    },
     "Workouts" : {
       "localizations" : {
         "en" : {
@@ -55571,6 +55751,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "base"
+          }
+        }
+      }
+    },
+    "bpm" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bpm"
           }
         }
       }
@@ -60132,6 +60322,16 @@
         }
       }
     },
+    "kcal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal"
+          }
+        }
+      }
+    },
     "left of %@" : {
       "localizations" : {
         "fr" : {
@@ -61871,6 +62071,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "travaille…"
+          }
+        }
+      }
+    },
+    "workout.kind.cycling" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ride"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vélo"
+          }
+        }
+      }
+    },
+    "workout.kind.hiit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HIIT"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HIIT"
+          }
+        }
+      }
+    },
+    "workout.kind.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre"
+          }
+        }
+      }
+    },
+    "workout.kind.running" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course"
+          }
+        }
+      }
+    },
+    "workout.kind.strength" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strength"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muscu"
           }
         }
       }

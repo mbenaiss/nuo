@@ -8,6 +8,9 @@ final class WatchRest {
     static let shared = WatchRest()
 
     private(set) var rest: MuscuRestLink.Rest?
+    /// Started on the watch, between two sets of its own workout: the iPhone's Muscu screen didn't start it, so its
+    /// "no rest" (sent at each launch) doesn't end it.
+    private(set) var isLocal = false
     /// Messages come live or queued, possibly out of order: an older one never undoes a newer one.
     @ObservationIgnored private var lastSentAt = Date.distantPast
     @ObservationIgnored private var alarm: Task<Void, Never>?
@@ -20,23 +23,40 @@ final class WatchRest {
         lastSentAt = message.sentAt
         switch message {
         case let .start(rest, _) where rest.until > .now:
+            isLocal = false
             show(rest)
         default:
-            dismiss()
+            if !isLocal { dismiss() }
         }
         return true
+    }
+
+    /// A rest the watch starts itself, between two sets of a workout recorded on the wrist.
+    func start(seconds: Int, title: String, next: String) {
+        lastSentAt = .now
+        isLocal = true
+        show(MuscuRestLink.Rest(until: .now.addingTimeInterval(TimeInterval(seconds)), total: seconds, title: title, next: next))
     }
 
     func dismiss() {
         alarm?.cancel()
         alarm = nil
         rest = nil
+        isLocal = false
     }
 
     private func show(_ rest: MuscuRestLink.Rest) {
         self.rest = rest
         alarm?.cancel()
         alarm = Task { [weak self] in
+            // A tap for each of the last three seconds, so the eyes can stay off the screen.
+            for second in [3, 2, 1] {
+                let wait = rest.until.timeIntervalSinceNow - TimeInterval(second)
+                guard wait > -0.5 else { continue }
+                try? await Task.sleep(for: .seconds(max(0, wait)))
+                guard !Task.isCancelled, self?.rest == rest else { return }
+                WKInterfaceDevice.current().play(.click)
+            }
             try? await Task.sleep(for: .seconds(max(0, rest.until.timeIntervalSinceNow)))
             guard !Task.isCancelled, let self, self.rest == rest else { return }
             WKInterfaceDevice.current().play(.notification)

@@ -109,6 +109,38 @@ struct MuscuWod: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
+extension MuscuWod {
+    /// What Nuo's own watch app counts through during the Coach's workout, with each step's reps and load.
+    var intervalPlan: IntervalPlan? {
+        let steps: [IntervalPlan.Step]
+        switch kind {
+        case .emom:
+            steps = (0..<intervals).map { step(movement(at: $0), seconds: interval) }
+        case .tabata:
+            steps = (0..<tabataRounds).flatMap { round -> [IntervalPlan.Step] in
+                let work = step(movement(at: round), seconds: workSeconds)
+                guard restSeconds > 0, round < tabataRounds - 1 else { return [work] }
+                return [work, IntervalPlan.Step(work: false, seconds: restSeconds)]
+            }
+        case .amrap, .fortime:
+            let list = movements.map { [MuscuWod.amount($0.reps, unit: $0.unit), $0.name].compactMap { $0 }.joined(separator: " ") }
+            steps = [IntervalPlan.Step(work: true, seconds: duration.map { Int($0) }, name: name, detail: list.joined(separator: " · "))]
+        case nil:
+            return nil
+        }
+        return IntervalPlan(id: "wod-\(id)", name: name, format: format, steps: steps)
+    }
+
+    private func step(_ movement: MuscuWodMovement, seconds: Int) -> IntervalPlan.Step {
+        let detail = [MuscuWod.amount(movement.reps, unit: movement.unit), movement.load].compactMap { $0 }.joined(separator: " · ")
+        return IntervalPlan.Step(work: true, seconds: seconds, name: movement.name, detail: detail.isEmpty ? nil : detail)
+    }
+
+    private static func amount(_ reps: Int?, unit: String?) -> String? {
+        reps.map { reps in unit.map { "\(reps) \($0)" } ?? "\(reps)" }
+    }
+}
+
 /// One step of the Apple Watch's plan; no length is an open step, ended on the wrist.
 struct MuscuWodWatchStep: Equatable, Sendable {
     var work: Bool

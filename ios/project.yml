@@ -157,6 +157,8 @@ targets:
       properties:
         com.apple.security.application-groups: ["$(NUO_APP_GROUP)"]
         keychain-access-groups: ["$(AppIdentifierPrefix)$(NUO_BUNDLE_ID).watch"]
+        # The Coach's workouts: the watch records its own (HKWorkoutSession) and saves it to Santé.
+        com.apple.developer.healthkit: true
     info:
       path: Watch/Info.plist
       properties:
@@ -176,6 +178,10 @@ targets:
           NSAllowsLocalNetworking: true
         # Recording goes on with the screen off and the wrist down once started in front (WatchKit, "Enabling Background Sessions").
         UIBackgroundModes: [audio]
+        # A workout keeps running wrist down, like the Fitness app's.
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: "Nuo reads your heart rate and active calories during a workout you start with your Coach, to show them on the watch. The watch sends them nowhere: they stay in Health with the workout."
+        NSHealthUpdateUsageDescription: "Nuo saves the workouts you start with your Coach in Health, like the Workout app does."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "$(NUO_BUNDLE_ID).watchkitapp"
@@ -376,6 +382,7 @@ targets:
       - path: Nuo/Features/Muscu/MuscuRun.swift
       - path: Nuo/Features/Muscu/MuscuWod.swift
       - path: Shared/MuscuRestLink.swift
+      - path: Shared/WorkoutIntervals.swift
       - path: Mac/Folders/LocalFolderTools.swift
       - path: Nuo/Cards/Scan/IngredientsReader.swift
       - path: Nuo/Network/Protocol.swift

@@ -64,6 +64,7 @@ final class MuscuWodStore {
 
     /// A new list from the gateway: a saved run comes back once its WOD is known, and a score left unsent goes.
     func catalogChanged() {
+        WatchSync.shared.pushWods(wods.compactMap(\.intervalPlan))
         if run == nil {
             run = MuscuWodRun.restore(defaults.data(forKey: Keys.run), wods: wods, now: .now)
             if run == nil, !wods.isEmpty { defaults.removeObject(forKey: Keys.run) }

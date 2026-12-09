@@ -133,7 +133,7 @@ capabilities Nuo declares for paid members.
 | NFC Tag Reading (`com.apple.developer.nfc.readersession.formats`) | iPhone app | no |
 | App groups | iPhone app, widgets, share extension, Watch app and complications | yes |
 | Keychain sharing (`keychain-access-groups`) | every target | yes |
-| HealthKit | iPhone app | yes |
+| HealthKit | iPhone app, Watch app | yes |
 | Background modes, Live Activities (Info.plist keys) | iPhone app, Watch app | yes |
 | App Sandbox | Mac app | yes |
 

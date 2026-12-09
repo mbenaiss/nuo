@@ -99,9 +99,11 @@ final class PhoneLink: NSObject, WCSessionDelegate, @unchecked Sendable {
         let callback = onCredentials
         let bots = (payload[WatchLink.bots] as? Data).flatMap(WatchBotsPayload.decode)
         let botsCallback = onBots
+        let wods = (payload[WatchLink.wods] as? Data).flatMap(WatchWodsPayload.decode)
         Task { @MainActor in
             callback(credentials)
             if let bots { botsCallback(bots) }
+            if let wods { WatchWods.save(wods) }
         }
     }
 

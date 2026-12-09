@@ -119,3 +119,43 @@ date in the past (brought back to now, or a bare day read as 9 am), and more tha
 Where the plan comes from is the bot's business: `health_workouts` and `health_heart` are there so a session is built
 on what you actually run. Third-party training apps are not involved: they export their own sessions through the
 same WorkoutKit path, from their own app.
+
+## A workout recorded by Nuo's watch app
+
+The Coach's screen on the watch (the bot whose tools include the `fitness` server) offers « Commencer une séance »:
+strength, HIIT, run, ride or other. The watch app then runs its own `HKWorkoutSession` (`Watch/Workout/CoachWorkout.swift`)
+and shows the time, the heart rate and the active calories, with pause, end and a button that opens a voice
+conversation with the Coach. A banner on the home screen leads back to it while it runs, and a session left running by a
+crash or a relaunch is taken back at launch (`recoverActiveWorkoutSession`).
+
+The live screen also counts down. Intervals run on the workout's own clock, so a pause holds them; a rest runs on
+the wall clock, like the iPhone's:
+
+- Strength: the rest between two sets (« Repos »), 1:00, 1:30, 2:00 or 3:00 in one tap, the last length kept. It
+  opens the same rest screen as the iPhone's Muscu rests (`WatchRest`), with a tap for each of the last three seconds
+  and one at the end, and counts the sets.
+- HIIT: the minute (`IntervalPlan.minuteClock`), with its number and the seconds left.
+- One of the Coach's WODs, listed under the kinds: the movement under way with its reps and load, the seconds left in
+  the interval, the next movement, the minute or round. EMOM and Tabata go step by step (Tabata's rests included),
+  AMRAP and For Time are one step that lists the round. The wrist taps at each change and at 3, 2, 1, screen off
+  too, and the WOD's end does not end the workout.
+
+A rest started on the watch is not ended by the iPhone's « no rest », which the Muscu screen sends at each launch;
+the iPhone starting a rest of its own replaces it.
+
+The WODs come from the iPhone, in the same WatchConnectivity context as the bots (`WatchWodsPayload`: the steps of
+12 WODs at most, the newest first, within 12 KB so the context stays under WatchConnectivity's limit), each time the Muscu catalog changes, and the watch keeps the last list. They are training plans, not
+health data, and the watch token still reads no `/api/muscu` route.
+
+What it asks and what leaves the watch:
+
+- Santé on the watch, its own sheet: write workouts, read heart rate and active energy. Nothing else.
+- The figures stay on the watch and in Santé. No prompt carries them, the conversation button sends nothing by itself,
+  and neither the iPhone app nor the gateway receives them from the watch.
+- The finished workout is saved in Santé, which Apple syncs to the iPhone. There it is one workout among the others:
+  the Muscu recap may show it, and a bot reads it only through the existing `health_*` tools, with the iPhone's
+  consents, like a workout from Apple's app.
+- The iPhone sends the watch its bots with their tool servers removed except `fitness`, the marker that tells the
+  watch which bot is the Coach.
+
+The watch keeps the session running with the screen off (`WKBackgroundModes: workout-processing`).

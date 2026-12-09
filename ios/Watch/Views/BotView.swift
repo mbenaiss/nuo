@@ -30,6 +30,20 @@ struct BotView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
 
+                if bot.isFitnessCoach && CoachWorkout.isAvailable {
+                    Button { path.append(.workout) } label: {
+                        Label {
+                            Text(CoachWorkout.shared.isActive ? "Workout in progress" : "Start a workout")
+                        } icon: {
+                            Image(systemName: "heart.fill").foregroundStyle(.red)
+                        }
+                            .font(.footnote.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(PillPressStyle())
+                }
+
                 if !bot.quickCommands.isEmpty {
                     CommandChips(bot: bot, onRun: start)
                 }

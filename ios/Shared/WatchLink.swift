@@ -18,4 +18,6 @@ enum WatchLink {
     static let error = "error"
     /// The bots as the iPhone last loaded them (`WatchBotsPayload`), in the same context as the credentials.
     static let bots = "bots"
+    /// The Coach's WODs as steps (`WatchWodsPayload`), counted through during a workout started on the watch.
+    static let wods = "wods"
 }

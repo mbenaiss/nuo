@@ -29,6 +29,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Nuo reads your heart rate and active calories during a workout you start with your Coach, to show them on the watch. The watch sends them nowhere: they stay in Health with the workout.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Nuo saves the workouts you start with your Coach in Health, like the Workout app does.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Nuo listens to your voice so you can talk with your bots, and records your meetings when you ask it to. The audio goes to your iPhone, then your gateway, to be transcribed, and it's deleted from the Apple Watch as soon as it arrives.</string>
 	<key>NuoAppGroup</key>
@@ -45,6 +49,10 @@
 	</array>
 	<key>WKApplication</key>
 	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>$(NUO_BUNDLE_ID)</string>
 </dict>

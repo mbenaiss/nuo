@@ -8,6 +8,11 @@ struct HomeView: View {
 
     var body: some View {
         List {
+            if CoachWorkout.shared.isActive {
+                WorkoutBanner { path.append(.workout) }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
+            }
             HomeCapture(isRecording: recorder.isActive && !recorder.isTentative, isListening: recorder.isActive && recorder.isTentative) {
                 path.append(.capture)
                 // Also from the summary of the last recording.
