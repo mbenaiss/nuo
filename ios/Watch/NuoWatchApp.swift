@@ -10,6 +10,8 @@ enum WatchRoute: Hashable {
     case capture
     case answer(AskCenter.Delivery)
     case workout
+    /// The set under way in the iPhone's gym session, with its tiles.
+    case gymSet
 }
 
 /// Where Siri and the Control Center ask the app to go: the root view follows it.
@@ -80,6 +82,8 @@ struct WatchRootView: View {
                                 CaptureView(path: $path)
                             case .workout:
                                 CoachWorkoutView(coach: session.bots.first(where: \.isFitnessCoach), path: $path)
+                            case .gymSet:
+                                PhoneSetView()
                             case let .answer(delivery):
                                 if let bot = session.bot(id: delivery.botId) {
                                     ConversationView(
@@ -193,6 +197,9 @@ enum WatchDemoDirector {
         case "recorder":
             VoiceRecorder.shared.playDemo(elapsed: 754, markers: [312, 754, 1501].filter { $0 <= 754 })
             return [.capture]
+        case "gymSet", "gymSuperset":
+            WatchRest.shared.playDemo(argument("-watchScreen") == "gymSet" ? WatchDemoSeed.gymSet : WatchDemoSeed.gymSuperset)
+            return [.bot("coach"), .gymSet]
         case "recorderDone":
             VoiceRecorder.shared.playDemo(elapsed: 1862, markers: [312, 754, 1501], finished: true)
             return [.capture]

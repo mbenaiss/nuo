@@ -157,6 +157,11 @@ final class MuscuStore {
 
     func completeSet() {
         mutate { run, session in run.completeSet(in: session, loads: &loads, now: .now) }
+        setLogged()
+    }
+
+    /// After a set: its loads kept for next time, and the haptic of the set or of the session done.
+    private func setLogged() {
         if let data = try? JSONEncoder().encode(loads) { defaults.set(data, forKey: Keys.loads) }
         if let run, let session, run.allDone(in: session) { Haptics.success() } else { Haptics.send() }
     }
@@ -192,8 +197,12 @@ final class MuscuStore {
     }
 
     /// A tap on the watch, done as if on this screen.
-    func perform(_ action: MuscuRestLink.Action) {
+    func perform(_ action: MuscuRestLink.Action, done: [MuscuRestLink.Done] = []) {
         switch action {
+        case .setDone where !done.isEmpty:
+            guard running != nil else { return }
+            mutate { run, session in run.completeSet(in: session, done: done, loads: &loads, now: .now) }
+            setLogged()
         case .setDone: if running != nil { completeSet() }
         case .moreRest: addRest(MuscuRestLink.moreRestSeconds)
         case .skipRest: endRest()
@@ -384,7 +393,7 @@ final class MuscuStore {
             return
         }
         activity.update(session: session, run: run)
-        let step = run.allDone(in: session) ? nil : MuscuRestLink.Run(step: run.stepLabel(in: session), lift: run.liftLabel(in: session))
+        let step = run.watchRun(in: session, equipment: catalog?.equipment ?? [:])
         WatchSync.shared.sendMuscuRest(run.rest.map {
             MuscuRestLink.Rest(until: $0.until, total: $0.total, title: $0.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
                                next: run.stepLabel(in: session))

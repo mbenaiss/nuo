@@ -3,7 +3,7 @@ import { head } from "../text";
 import { t } from "../i18n/language";
 import { existsSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { fold, loadCatalog, type ExerciseCatalog } from "./catalog";
+import { fold, loadCatalog, type Equipment, type ExerciseCatalog } from "./catalog";
 import { formatText, movementText, normalizeWod, parseResult, parseWod, scoreText, WodInputError, wodRecap, type Wod, type WodLast } from "./wods";
 
 /**
@@ -71,6 +71,8 @@ export interface MuscuList {
   photos: Record<string, string>;
   /** Last load lifted on every exercise and replacement named in the sessions, when there is one. */
   loads: Record<string, LastLoad>;
+  /** What every exercise and replacement named in the sessions is done with, when the catalog knows. */
+  equipment: Record<string, Equipment>;
   /** The timed WODs, newest first, each with its last result. */
   wods: (Wod & { last?: WodLast })[];
 }
@@ -289,14 +291,17 @@ export class Muscu {
     const names = new Set(sessions.flatMap((s) => s.blocks.flatMap((b) => b.exercises.flatMap((e) => [e.name, ...e.alts]))));
     const photos: Record<string, string> = {};
     const loads: Record<string, LastLoad> = {};
+    const equipment: Record<string, Equipment> = {};
     const load = db.query("SELECT kg, reps, day FROM muscu_loads WHERE key = ?");
     for (const name of names) {
       const photo = this.photoOf(name);
       if (photo) photos[name] = PHOTO_PREFIX + photo;
       const last = load.get(fold(name)) as LastLoad | null;
       if (last) loads[name] = last;
+      const used = (this.catalog ??= loadCatalog(this.o.chronoDir)).equipment(name);
+      if (used) equipment[name] = used;
     }
-    return { features: MUSCU_FEATURES, sessions, photos, loads, wods: this.wods() };
+    return { features: MUSCU_FEATURES, sessions, photos, loads, equipment, wods: this.wods() };
   }
 
   private wods(): (Wod & { last?: WodLast })[] {

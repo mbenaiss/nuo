@@ -10,17 +10,30 @@ struct CoachGymSection: View {
     var body: some View {
         if let run = WatchRest.shared.phoneRun {
             VStack(spacing: 4) {
-                Text(run.step)
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                if !run.lift.isEmpty {
-                    Text(run.lift)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
+                // The set's own screen, where the crown corrects its reps and loads before « Set done ».
+                NavigationLink(value: WatchRoute.gymSet) {
+                    HStack(spacing: 6) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(run.step)
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(2)
+                            if !run.lift.isEmpty {
+                                Text(run.lift)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
+                .buttonStyle(.plain)
                 Button {
                     setDone()
                 } label: {
