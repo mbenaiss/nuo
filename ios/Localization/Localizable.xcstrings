@@ -9271,6 +9271,22 @@
         }
       }
     },
+    "Barbell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barbell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre"
+          }
+        }
+      }
+    },
     "Barcelona" : {
       "localizations" : {
         "en" : {
@@ -9527,6 +9543,22 @@
         }
       }
     },
+    "Block change %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block change %1$@ · %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changement de bloc %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Block options" : {
       "localizations" : {
         "en" : {
@@ -9603,6 +9635,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bleu"
+          }
+        }
+      }
+    },
+    "Bodyweight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bodyweight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poids du corps"
           }
         }
       }
@@ -10467,6 +10515,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CONFIRMATION"
+          }
+        }
+      }
+    },
+    "Cable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poulie"
           }
         }
       }
@@ -16971,6 +17035,22 @@
         }
       }
     },
+    "Dumbbells" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dumbbells"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haltères"
+          }
+        }
+      }
+    },
     "Duplicate" : {
       "localizations" : {
         "en" : {
@@ -17881,6 +17961,22 @@
         }
       }
     },
+    "End of the session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End of the session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fin de la séance"
+          }
+        }
+      }
+    },
     "Ended" : {
       "localizations" : {
         "en" : {
@@ -18447,6 +18543,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les séries sont faites"
+          }
+        }
+      }
+    },
+    "Every set is done. Finish the session on the iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every set is done. Finish the session on the iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les séries sont faites. Termine la séance sur l'iPhone."
           }
         }
       }
@@ -24311,6 +24423,22 @@
         }
       }
     },
+    "Kettlebell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kettlebell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kettlebell"
+          }
+        }
+      }
+    },
     "Key moments" : {
       "localizations" : {
         "en" : {
@@ -25217,6 +25345,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Télécommande du salon"
+          }
+        }
+      }
+    },
+    "Load" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge"
           }
         }
       }
@@ -29423,6 +29567,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Série suivante"
+          }
+        }
+      }
+    },
+    "Next up: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next up: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite : %@"
           }
         }
       }
@@ -39449,6 +39609,22 @@
         }
       }
     },
+    "Reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps"
+          }
+        }
+      }
+    },
     "Reps not counted" : {
       "localizations" : {
         "fr" : {
@@ -39587,6 +39763,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repos"
+          }
+        }
+      }
+    },
+    "Rest %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repos %@"
           }
         }
       }

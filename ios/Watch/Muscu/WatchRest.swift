@@ -20,7 +20,7 @@ final class WatchRest {
             guard phoneRun != oldValue else { return }
             let defaults = UserDefaults.standard
             let key = AppIdentity.local(.watchMuscuRun)
-            if let phoneRun { defaults.set([phoneRun.step, phoneRun.lift], forKey: key) } else { defaults.removeObject(forKey: key) }
+            if let phoneRun, let data = try? JSONEncoder().encode(phoneRun) { defaults.set(data, forKey: key) } else { defaults.removeObject(forKey: key) }
         }
     }
     /// Messages come live or queued, possibly out of order: an older one never undoes a newer one.
@@ -110,8 +110,17 @@ extension WatchRest {
     nonisolated static let notification = "watch.rest"
 
     private static func savedRun() -> MuscuRestLink.Run? {
-        guard let saved = UserDefaults.standard.stringArray(forKey: AppIdentity.local(.watchMuscuRun)), saved.count == 2 else { return nil }
+        let key = AppIdentity.local(.watchMuscuRun)
+        if let data = UserDefaults.standard.data(forKey: key) { return try? JSONDecoder().decode(MuscuRestLink.Run.self, from: data) }
+        // Saved by a version before the tiles.
+        guard let saved = UserDefaults.standard.stringArray(forKey: key), saved.count == 2 else { return nil }
         return MuscuRestLink.Run(step: saved[0], lift: saved[1])
+    }
+
+    /// `-watchScreen gymSet`: a set of the iPhone's session, for screenshots.
+    func playDemo(_ run: MuscuRestLink.Run) {
+        lastSentAt = .now
+        phoneRun = run
     }
 
     /// Without a workout the app sleeps wrist down and its own tap never comes: the system's notification does.

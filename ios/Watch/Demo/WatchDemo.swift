@@ -164,6 +164,22 @@ enum WatchDemoSeed {
             effort: "medium", instructions: "", toolServers: [], workdir: nil, permissionPolicy: .ask, voice: nil, commands: commands)
     }
 
+    /// The iPhone's « Haut du corps », 22 minutes in: the chest press's second set.
+    static var gymSet: MuscuRestLink.Run {
+        MuscuRestLink.Run(step: "Chest Press · set 2/3", lift: "10 × 32,5 kg",
+                          lifts: [MuscuRestLink.Lift(key: "0.0", name: "Chest Press", reps: 10, kg: 32.5, equipment: String(localized: "Machine"))],
+                          set: 2, sets: 3, startedAt: .now.addingTimeInterval(-1342), after: String(localized: "Rest \("1:15")"))
+    }
+
+    /// Its block B, the lat pulldown with dumbbell lateral raises, at the last set.
+    static var gymSuperset: MuscuRestLink.Run {
+        MuscuRestLink.Run(step: "Block B · set 3/3", lift: "Lat Pulldown 10 × 47,5 kg · Élévations latérales haltères 15 × 8 kg",
+                          lifts: [MuscuRestLink.Lift(key: "1.0", name: "Lat Pulldown", reps: 10, kg: 47.5, equipment: String(localized: "Machine")),
+                                  MuscuRestLink.Lift(key: "1.1", name: "Élévations latérales haltères", reps: 15, kg: 8,
+                                                     equipment: String(localized: "Dumbbells"))],
+                          set: 3, sets: 3, startedAt: .now.addingTimeInterval(-2105), after: String(localized: "End of the session"))
+    }
+
     /// As the iPhone would send them: an EMOM and a Tabata the Coach saved.
     static var wods: [IntervalPlan] {
         let emom = [("Wall balls", "12 · 9 kg"), ("Kettlebell swings", "15 · 20 kg"), ("Burpees", "10")]

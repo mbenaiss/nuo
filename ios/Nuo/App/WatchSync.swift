@@ -138,7 +138,8 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         if let action = MuscuRestLink.action(in: message) {
-            Task { @MainActor in MuscuStore.shared.perform(action) }
+            let done = MuscuRestLink.done(in: message)
+            Task { @MainActor in MuscuStore.shared.perform(action, done: done) }
             replyHandler([WatchLink.ok: true])
             return
         }

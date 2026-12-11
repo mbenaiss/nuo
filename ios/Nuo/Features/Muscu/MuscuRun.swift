@@ -56,6 +56,8 @@ struct MuscuCatalog: Codable, Hashable, Sendable {
     var features: [String]?
     /// Absent from a gateway without the WOD tab.
     var wods: [MuscuWod]?
+    /// Equipment code of each exercise and replacement the gateway's catalog knows; absent from an older gateway.
+    var equipment: [String: String]?
 
     func has(_ feature: Feature) -> Bool { features?.contains(feature.rawValue) ?? false }
 }
@@ -436,6 +438,35 @@ struct MuscuRun: Codable, Equatable, Sendable {
         .joined(separator: " · ")
     }
 
+    /// The set on screen for the watch: its tiles, where it stands and what comes after it. Nil once every set is done.
+    func watchRun(in session: MuscuSession, equipment: [String: String], locale: Locale = .current) -> MuscuRestLink.Run? {
+        guard !allDone(in: session) else { return nil }
+        let set = min(setNumber(current), session.sets)
+        let after: String
+        if set < session.sets {
+            after = String(localized: "Rest \(MuscuFormat.clock(session.rest))")
+        } else if let next = remainingBlocks(in: session).first {
+            after = String(localized: "Block change \(MuscuFormat.clock(session.restBlock)) · \(title(of: next, in: session))")
+        } else {
+            after = String(localized: "End of the session")
+        }
+        let lifts = exercises(of: current, in: session).map {
+            MuscuRestLink.Lift(key: $0.key, name: $0.name, reps: $0.reps, kg: $0.kg, equipment: equipment[$0.name].flatMap(MuscuFormat.equipment))
+        }
+        return MuscuRestLink.Run(step: stepLabel(in: session), lift: liftLabel(in: session, locale: locale), lifts: lifts, set: set,
+                                 sets: session.sets, startedAt: startedAt, after: after)
+    }
+
+    /// The watch's « Set done »: its tiles replace the planned reps and loads of the block on screen, then the set is logged.
+    mutating func completeSet(in session: MuscuSession, done: [MuscuRestLink.Done], loads: inout MuscuLoads, now: Date) {
+        let keys = Set(exercises(of: current, in: session).map(\.key))
+        for lifted in done where keys.contains(lifted.key) {
+            setReps(lifted.reps, key: lifted.key)
+            if let kg = lifted.kg { setKg(kg, key: lifted.key) }
+        }
+        completeSet(in: session, loads: &loads, now: now)
+    }
+
     /// Name of what is on screen: the exercise of a one-exercise block, else the block's letter.
     func title(of block: Int, in session: MuscuSession) -> String {
         let live = exercises(of: block, in: session)
@@ -621,6 +652,19 @@ enum MuscuFormat {
         let rounded = (kg * 100).rounded() / 100
         let text = rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
         return text.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+    }
+
+    /// The gateway's equipment code in words; nil for a code this app does not know.
+    static func equipment(_ code: String) -> String? {
+        switch code {
+        case "machine": String(localized: "Machine")
+        case "dumbbells": String(localized: "Dumbbells")
+        case "barbell": String(localized: "Barbell")
+        case "kettlebell": String(localized: "Kettlebell")
+        case "cable": String(localized: "Cable")
+        case "bodyweight": String(localized: "Bodyweight")
+        default: nil
+        }
     }
 
     /// 1:15, 2:00.

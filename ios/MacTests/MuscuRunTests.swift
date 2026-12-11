@@ -272,6 +272,58 @@ struct MuscuRunTests {
         #expect(MuscuRestLink.decode(MuscuRestLink.payload(.setDone)) == nil)
     }
 
+    @Test func theWatchGetsTheSetAsTilesAndItsCorrectionsAreLogged() throws {
+        var loads = MuscuLoads(gateway: ["Chest Press": MuscuLastLoad(kg: 32.5, reps: 10, day: "2026-09-01"),
+                                         "Leg Press": MuscuLastLoad(kg: 120, reps: 10, day: "2026-09-03")])
+        let equipment = ["Chest Press": "machine", "Seated Row": "machine", "Pec Fly": "machine", "Leg Press": "machine",
+                         "Lateral Raise": "dumbbells", "Lat Pulldown": "treadmill"]
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        let first = try #require(run.watchRun(in: upperBody, equipment: equipment, locale: Locale(identifier: "fr_FR")))
+        #expect(first.lifts == [MuscuRestLink.Lift(key: "0.0", name: "Chest Press", reps: 10, kg: 32.5, equipment: "Machine"),
+                                MuscuRestLink.Lift(key: "0.1", name: "Seated Row", reps: 10, kg: nil, equipment: "Machine")])
+        #expect(first.step == "Block A · set 1/3")
+        #expect(first.lift == "Chest Press 10 × 32,5 kg · Seated Row 10 reps")
+        #expect(first.set == 1 && first.sets == 3 && first.startedAt == tuesday)
+        #expect(first.after == "Rest 1:15")
+
+        // Sent and read back as WatchConnectivity carries it.
+        let message = MuscuRestLink.payload(nil, run: first, sentAt: tuesday)
+        #expect(MuscuRestLink.run(in: message) == first)
+
+        // The watch's crown: one more rep and 35 kg on the press, a first load on the row; a key of another block is
+        // not this set's.
+        let done = [MuscuRestLink.Done(key: "0.0", reps: 11, kg: 35), MuscuRestLink.Done(key: "0.1", reps: 10, kg: 40),
+                    MuscuRestLink.Done(key: "1.0", reps: 6, kg: 80)]
+        let tap = MuscuRestLink.payload(.setDone, done: done)
+        #expect(MuscuRestLink.action(in: tap) == .setDone)
+        #expect(MuscuRestLink.done(in: tap) == done)
+        #expect(MuscuRestLink.done(in: MuscuRestLink.payload(.setDone)).isEmpty)
+
+        run.completeSet(in: upperBody, done: MuscuRestLink.done(in: tap), loads: &loads, now: tuesday.addingTimeInterval(60))
+        #expect(run.log.first?.exercises == [MuscuFinishedBody.Exercise(name: "Chest Press", base: "Chest Press", reps: 11, kg: 35),
+                                             MuscuFinishedBody.Exercise(name: "Seated Row", base: "Seated Row", reps: 10, kg: 40)])
+        #expect(run.exercises(of: 1, in: upperBody).map(\.kg) == [nil, nil])
+        #expect(loads.kg(for: "Chest Press") == 35)
+
+        // The block's last set says what comes after it; the session's last set, its end.
+        run.endRest()
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(200))
+        run.endRest()
+        let third = try #require(run.watchRun(in: upperBody, equipment: equipment))
+        #expect(third.set == 3)
+        #expect(third.after == "Block change 2:00 · Block B")
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(340))
+        run.endRest()
+        for _ in 0..<2 { run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(500)) }
+        run.endRest()
+        let last = try #require(run.watchRun(in: upperBody, equipment: equipment))
+        #expect(last.after == "End of the session")
+        // A code this app does not know names nothing.
+        #expect(last.lifts.map(\.equipment) == [nil, "Dumbbells"])
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(700))
+        #expect(run.watchRun(in: upperBody, equipment: equipment) == nil)
+    }
+
     @Test func theChatShowsWhatSetDoneWillLog() {
         let loads = MuscuLoads(gateway: ["Chest Press": MuscuLastLoad(kg: 32.5, reps: 10, day: "2026-09-01"),
                                          "Leg Press": MuscuLastLoad(kg: 120, reps: 10, day: "2026-09-03")])

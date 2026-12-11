@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { effectiveInstructions } from "../src/bots/instructions";
 import { Muscu, muscuFromEnv, parseSession, recap, type MuscuOptions } from "../src/muscu/service";
+import { loadCatalog } from "../src/muscu/catalog";
 import { normalizeWod, scoreText, wodRecap } from "../src/muscu/wods";
 import { NuoTools, toolDefinitions } from "../src/mcp/nuo-server";
 import { botConfig, Socket, startTestApp, type TestApp } from "./helpers";
@@ -123,6 +124,26 @@ describe("muscu service", () => {
     // A session the coach rewrites shows at once: nothing is copied.
     db.query("UPDATE wods SET name = 'Haut du corps (léger)' WHERE id = 101").run();
     expect(m.list().sessions[1]!.name).toBe("Haut du corps (léger)");
+  });
+
+  test("lists what every exercise and replacement is done with, the name's own words first", () => {
+    const { m } = service();
+    const { equipment } = m.list();
+    expect(equipment["Chest Press"]).toBe("machine");
+    expect(equipment["Pec Fly"]).toBe("machine");
+    expect(equipment["Rowing haltère"]).toBe("dumbbells");
+    // The lat pulldown machine's entry, but the name says the cable.
+    expect(equipment["Tirage vertical poulie haute"]).toBe("cable");
+    expect(equipment["Lateral Raise"]).toBeUndefined();
+    expect(equipment["Hack Squat"]).toBeUndefined();
+
+    const f = fitnessDir();
+    cleanups.push(() => f.db.close(), () => rmSync(f.dir, { recursive: true, force: true }));
+    const catalog = loadCatalog(f.options.chronoDir);
+    expect(catalog.equipment("Kettlebell swing russe")).toBe("kettlebell");
+    expect(catalog.equipment("Développé couché barre")).toBe("barbell");
+    expect(catalog.equipment("Tractions poids du corps")).toBe("bodyweight");
+    expect(catalog.equipment("Farmer walk")).toBeNull();
   });
 
   test("a finished session becomes the coach's workout and its loads prefill the next one", () => {
