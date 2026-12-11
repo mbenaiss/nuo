@@ -134,10 +134,12 @@ final class MuscuWodStore {
     func setRx(_ rx: Bool) { act(haptic: false) { run, _, _ in run.rx = rx } }
     func setRpe(_ rpe: Int?) { act(haptic: false) { run, _, _ in run.rpe = rpe } }
 
-    /// The clock ran out while nothing was watching it (the app in the background): the run ends where it should.
+    /// The clock ran out while nothing was watching it (the app in the background): the run ends where it should, and
+    /// the timed movements that ran out meanwhile are moved past.
     func tick() {
-        guard let run, let wod, !run.isFinished, run.isOver(wod, at: .now) else { return }
-        finish()
+        guard let run, let wod, !run.isFinished else { return }
+        if run.isOver(wod, at: .now) { return finish() }
+        act(haptic: false) { run, wod, now in run.settle(wod, now: now) }
     }
 
     /// Leaves without logging.
@@ -210,7 +212,9 @@ final class MuscuWodStore {
     private func act(haptic: Bool = true, _ change: (inout MuscuWodRun, MuscuWod, Date) -> Void) {
         guard var run, let wod = wods.first(where: { $0.id == run.wodId }) else { return }
         let before = run
-        change(&run, wod, .now)
+        let now = Date.now
+        run.settle(wod, now: now)
+        change(&run, wod, now)
         guard run != before else { return }
         self.run = run
         if haptic { Haptics.tap() }
@@ -253,6 +257,7 @@ final class MuscuWodStore {
             if let duration = wod.duration, cue.at >= duration {
                 self.finish()
             } else {
+                self.tick()
                 self.armCues()
             }
         }

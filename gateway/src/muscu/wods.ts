@@ -173,6 +173,24 @@ export function formatText(w: Omit<Wod, "id">): string {
   }
 }
 
+/** EMOM: an interval of a movement done against the clock ("60 s Rower", "60 s Rest"), ticked by the app, not by hand. */
+const isTimedInterval = (w: Omit<Wod, "id">, i: number) => w.movements[i % w.movements.length]?.unit === "s";
+
+/** An EMOM interval the clock got through before the WOD stopped. */
+const reached = (w: Omit<Wod, "id">, r: WodLast, i: number) => (i + 1) * (w.every ?? 60) <= r.seconds;
+
+/** EMOM: intervals on time among the ones ticked by hand, and the timed ones reached; old app versions sent those as null. */
+function emomScore(w: Omit<Wod, "id">, r: WodLast, laps: (number | null)[]): string {
+  const intervals = w.minutes ?? laps.length;
+  const timedPlanned = Array.from({ length: intervals }, (_, i) => i).filter((i) => isTimedInterval(w, i));
+  const timed = timedPlanned.filter((i) => reached(w, r, i)).length;
+  const onTime = laps.slice(0, intervals).filter((l, i) => l !== null && !isTimedInterval(w, i)).length;
+  const clockPart = w.every === 60 ? `${timed} min on the clock` : `${timed} × ${w.every} s on the clock`;
+  const counted = intervals - timedPlanned.length;
+  if (!counted) return clockPart;
+  return `${onTime}/${counted} intervals on time${timed ? ` (+ ${clockPart})` : ""}`;
+}
+
 /** The score as one reads it on a whiteboard; English, as the coach reads it. */
 export function scoreText(w: Omit<Wod, "id">, r: WodLast): string {
   switch (w.format) {
@@ -180,7 +198,7 @@ export function scoreText(w: Omit<Wod, "id">, r: WodLast): string {
       return `${r.rounds ?? 0} rounds + ${r.reps ?? 0} reps`;
     case "emom": {
       if (!r.laps?.length) return "intervals not ticked";
-      return `${r.laps.filter((l) => l !== null).length}/${w.minutes} intervals on time`;
+      return emomScore(w, r, r.laps);
     }
     case "tabata": {
       const reps = r.roundReps ?? [];
@@ -201,7 +219,11 @@ export function wodRecap(w: Omit<Wod, "id">, r: WodResult): string {
   const laps = r.laps ?? [];
   if (laps.length) {
     const label = w.format === "emom" ? "Interval times" : "Round times";
-    lines.push(`${label}: ${laps.map((l) => (l === null ? "missed" : clock(l))).join(", ")}.`);
+    const lap = (l: number | null, i: number) =>
+      w.format !== "emom" || !isTimedInterval(w, i)
+        ? l === null ? "missed" : clock(l)
+        : reached(w, r, i) ? `${clock(l ?? w.every ?? 60)} on the clock` : "not reached";
+    lines.push(`${label}: ${laps.map(lap).join(", ")}.`);
   }
   if (r.roundReps?.length) lines.push(`Reps per round: ${r.roundReps.join(", ")}.`);
   if (r.rpe !== undefined) lines.push(`Effort felt: ${r.rpe}/10.`);

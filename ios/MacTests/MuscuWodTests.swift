@@ -33,6 +33,28 @@ private let ladder = MuscuWod(
     movements: [MuscuWodMovement(name: "Thrusters", load: "30 kg"), MuscuWodMovement(name: "Tractions")],
     minutes: 15, ladder: [21, 15, 9])
 
+/// Thursday evening's EMOM: a rower minute and a rest minute around three movements, 8 of the 20 minutes on the clock.
+private let evening = MuscuWod(
+    id: 7, name: "Moteur du soir", format: "emom", note: "",
+    movements: [
+        MuscuWodMovement(name: "Rameur", reps: 60, unit: "s"),
+        MuscuWodMovement(name: "Kettlebell swings", reps: 15, load: "20 kg"),
+        MuscuWodMovement(name: "Fentes", reps: 12),
+        MuscuWodMovement(name: "Burpees", reps: 10),
+        MuscuWodMovement(name: "Repos", reps: 60, unit: "s"),
+    ],
+    minutes: 20, every: 60)
+
+private let rowAndRest = MuscuWod(
+    id: 8, name: "Rameur et repos", format: "amrap", note: "",
+    movements: [
+        MuscuWodMovement(name: "Kettlebell swings", reps: 15, load: "20 kg"),
+        MuscuWodMovement(name: "Rameur", reps: 60, unit: "s"),
+        MuscuWodMovement(name: "Burpees", reps: 10),
+        MuscuWodMovement(name: "Repos", reps: 30, unit: "s"),
+    ],
+    minutes: 10)
+
 struct MuscuWodTests {
     /// Tuesday 1 December 2026, 18:40 in Paris: « Start » is tapped, the clock starts 10 s later.
     private let tapped = paris.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 18, minute: 40))!
@@ -87,6 +109,91 @@ struct MuscuWodTests {
         #expect(body.laps == [34, 36, nil, 41])
         let json = try #require(String(data: JSONEncoder().encode(body), encoding: .utf8))
         #expect(json.contains(#""laps":[34,36,null,41]"#))
+    }
+
+    @Test func anEmomTicksItsMinutesOnTheClockByItselfAndScoresOnlyTheRepIntervals() {
+        var run = MuscuWodRun(wod: evening, now: tapped, id: "wod-2026-12-10-1900")
+        run.markInterval(evening, now: at(30))
+        #expect(run.intervalTimes[0] == nil, "the rower minute has no Done")
+        #expect(run.intervalTime(0, of: evening, at: at(30)) == nil)
+        #expect(run.intervalTime(0, of: evening, at: at(60)) == 60, "ticked green once the minute is over")
+        let repIntervals = (0..<20).filter { !evening.isTimedInterval($0) }
+        #expect(repIntervals == [1, 2, 3, 6, 7, 8, 11, 12, 13, 16, 17, 18])
+        for i in repIntervals { run.markInterval(evening, now: at(Double(i * 60 + 42))) }
+        run.finish(evening, now: at(1300))
+        let laps = run.resultBody(of: evening, calendar: paris).laps
+        #expect(laps == (0..<20).map { evening.isTimedInterval($0) ? 60 : 42 })
+        #expect(evening.emomTally(run.resultBody(of: evening, calendar: paris).score) == (onTime: 12, counted: 12, timed: 8))
+
+        // Scored « 14/20 » by the version with a Done button: the two rower minutes ticked count no more.
+        let ticked: [Int?] = [nil, 38, 41, 44, nil, 52, 39, 43, 46, nil, nil, 40, 44, 47, nil, 55, 41, 45, 48, nil]
+        let last = MuscuWodScore(day: "2026-12-10", seconds: 1200, rx: true, laps: ticked)
+        #expect(evening.emomTally(last) == (onTime: 12, counted: 12, timed: 8))
+        #expect(MuscuWodRun.progress(of: run.resultBody(of: evening, calendar: paris).score, over: last, in: evening) == 0)
+
+        var stopped = MuscuWodRun(wod: evening, now: tapped, id: "wod-2026-12-11-1830")
+        stopped.markInterval(evening, now: at(100))
+        stopped.finish(evening, now: at(330))
+        let early = stopped.resultBody(of: evening, calendar: paris)
+        #expect(early.laps == [60, 40, nil, nil, 60, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil])
+        #expect(evening.emomTally(early.score) == (onTime: 1, counted: 12, timed: 2), "only the minutes the clock got through")
+
+        var untouched = MuscuWodRun(wod: evening, now: tapped, id: "wod-2026-12-11-1900")
+        untouched.finish(evening, now: at(1300))
+        #expect(untouched.resultBody(of: evening, calendar: paris).laps == nil, "the clock's own minutes don't make a score")
+    }
+
+    @Test func aTimedMovementIsARestOnlyByItsName() {
+        #expect(MuscuWodMovement(name: "Repos", reps: 60, unit: "s").isRest)
+        #expect(MuscuWodMovement(name: "Récupération active", reps: 90, unit: "s").isRest)
+        #expect(!MuscuWodMovement(name: "Rameur", reps: 60, unit: "s").isRest)
+        #expect(!MuscuWodMovement(name: "Repos", reps: 10).isRest)
+    }
+
+    @Test func anAmrapRunsOutItsTimedMovementsByItselfAndBeepsAtTheirEnd() throws {
+        var run = MuscuWodRun(wod: rowAndRest, now: tapped, id: "wod-2026-12-11-1830")
+        run.completeMovement(rowAndRest, now: at(40))
+        #expect(run.movement == 1)
+        run.completeMovement(rowAndRest, now: at(70))
+        #expect(run.movement == 1, "the rower minute has no Done")
+        #expect(run.settled(rowAndRest, at: at(99)).movement == 1)
+        #expect(run.nextCue(of: rowAndRest, after: at(98.5)) == .init(at: 99, strong: false))
+        #expect(run.nextCue(of: rowAndRest, after: at(99.5)) == .init(at: 100, strong: true))
+        let afterRow = run.settled(rowAndRest, at: at(100))
+        #expect(afterRow.movement == 2)
+        #expect(afterRow.movementStart == 100)
+
+        run.completeMovement(rowAndRest, now: at(130))
+        #expect(run.movement == 3, "the burpees follow the rower at 1:40, then the rest begins")
+        let afterRest = run.settled(rowAndRest, at: at(165))
+        #expect(afterRest.round == 1)
+        #expect(afterRest.movement == 0)
+        #expect(afterRest.laps == [160], "the round ends when the rest runs out")
+
+        // Paused 100 s during the next row: the rower minute holds too.
+        run.completeMovement(rowAndRest, now: at(190))
+        #expect(run.round == 1 && run.movement == 1)
+        run.pause(now: at(220))
+        run.resume(now: at(320))
+        #expect(run.settled(rowAndRest, at: at(345)).movement == 1)
+        #expect(run.settled(rowAndRest, at: at(351)).movement == 2)
+        run.finish(rowAndRest, now: at(360))
+        let body = run.resultBody(of: rowAndRest, calendar: paris)
+        #expect(body.rounds == 1)
+        #expect(body.reps == 15, "the swings count, the rower's seconds don't")
+        #expect(body.laps == [160])
+
+        let saved = try JSONEncoder().encode(run)
+        let decoded = try JSONDecoder().decode(MuscuWodRun.self, from: saved)
+        #expect(decoded == run)
+    }
+
+    @Test func aTimedMovementEndingWithTheClockStillCounts() {
+        var run = MuscuWodRun(wod: rowAndRest, now: tapped, id: "wod-2026-12-12-1830")
+        run.completeMovement(rowAndRest, now: at(540))
+        run.finish(rowAndRest, now: at(700))
+        #expect(run.endedAt == at(600))
+        #expect(run.movement == 2, "the row that ended at 10:00 is done")
     }
 
     @Test func aTabataAlternatesWorkAndRestAndKeepsTheRepsOfTheRoundsReached() {

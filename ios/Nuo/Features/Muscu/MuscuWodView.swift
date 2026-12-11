@@ -33,8 +33,13 @@ enum MuscuWodText {
         switch wod.kind {
         case .amrap: return String(localized: "\(s.rounds ?? 0) rounds + \(s.reps ?? 0) reps")
         case .emom:
-            guard let laps = s.laps else { return String(localized: "Intervals not ticked") }
-            return String(localized: "\(laps.compactMap { $0 }.count)/\(wod.intervals) intervals on time")
+            guard s.laps != nil else { return String(localized: "Intervals not ticked") }
+            let tally = wod.emomTally(s)
+            let clock = wod.interval == 60 ? String(localized: "\(tally.timed) min on the clock")
+                : String(localized: "\(tally.timed) × \(wod.interval) s on the clock")
+            guard tally.counted > 0 else { return clock }
+            guard tally.timed > 0 else { return String(localized: "\(tally.onTime)/\(tally.counted) intervals on time") }
+            return String(localized: "\(tally.onTime)/\(tally.counted) intervals on time (+ \(clock))")
         case .tabata:
             guard let lowest = s.roundReps?.min() else { return String(localized: "Reps not counted") }
             return String(localized: "Lowest round: \(lowest) reps")
@@ -262,7 +267,7 @@ struct MuscuWodRunView: View {
     private func content(_ phase: MuscuWodRun.Phase, now: Date) -> some View {
         switch phase {
         case let .amrap(left): amrap(left: left, now: now)
-        case let .emom(index, left): emom(index: index, left: left)
+        case let .emom(index, left): emom(index: index, left: left, now: now)
         case let .tabata(round, work, left): tabata(round: round, work: work, left: left)
         case let .fortime(elapsed, capLeft): fortime(elapsed: elapsed, capLeft: capLeft)
         default: EmptyView()
@@ -272,6 +277,7 @@ struct MuscuWodRunView: View {
     // MARK: AMRAP
 
     private func amrap(left: TimeInterval, now: Date) -> some View {
+        let run = self.run.settled(wod, at: now)
         let total = wod.duration ?? 1
         let roundStart = run.roundEnds.last ?? 0
         return VStack(spacing: Spacing.md) {
@@ -294,7 +300,11 @@ struct MuscuWodRunView: View {
             }
             HStack(spacing: Spacing.sm) {
                 secondaryButton(String(localized: "+1 round")) { store.completeRound() }
-                bigButton(String(localized: "\(wod.movement(at: run.movement).name) done"), symbol: "checkmark") { store.completeMovement() }
+                if let seconds = wod.timedSeconds(of: run.movement) {
+                    timedLabel(wod.movement(at: run.movement), left: (run.movementStart ?? 0) + TimeInterval(seconds) - run.elapsed(at: now))
+                } else {
+                    bigButton(String(localized: "\(wod.movement(at: run.movement).name) done"), symbol: "checkmark") { store.completeMovement() }
+                }
             }
         }
         .padding(Spacing.gutter)
@@ -302,20 +312,22 @@ struct MuscuWodRunView: View {
 
     // MARK: EMOM
 
-    private func emom(index: Int, left: TimeInterval) -> some View {
+    private func emom(index: Int, left: TimeInterval, now: Date) -> some View {
         let done = index < run.intervalTimes.count ? run.intervalTimes[index] : nil
         let movement = wod.movement(at: index)
+        let timed = wod.isTimedInterval(index)
+        let resting = done != nil || movement.isRest
         return VStack(spacing: Spacing.md) {
             Text("Interval \(index + 1) of \(wod.intervals)").font(.subheadline.weight(.semibold)).foregroundStyle(Self.dim)
             ZStack {
                 Circle().stroke(Self.panel, lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: min(1, max(0, left / TimeInterval(wod.interval))))
-                    .stroke(done == nil ? Self.orange : Self.blue, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(resting ? Self.blue : Self.orange, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 2) {
-                    Text(done == nil ? String(localized: "GO") : String(localized: "REST"))
-                        .font(.footnote.weight(.heavy)).tracking(1.5).foregroundStyle(done == nil ? Self.orange : Self.blue)
+                    Text(resting ? String(localized: "REST") : String(localized: "GO"))
+                        .font(.footnote.weight(.heavy)).tracking(1.5).foregroundStyle(resting ? Self.blue : Self.orange)
                     bigClock(left, size: 72)
                 }
             }
@@ -331,6 +343,7 @@ struct MuscuWodRunView: View {
                 } else {
                     Text(MuscuWodText.line(movement)).font(.title2.weight(.heavy))
                     if let load = movement.load { Text(load).font(.subheadline).foregroundStyle(Self.dim) }
+                    if timed { Text("Ticked by itself at the end of the interval").font(.subheadline).foregroundStyle(Self.dim) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,7 +351,7 @@ struct MuscuWodRunView: View {
             .background(Self.panel, in: RoundedRectangle(cornerRadius: Radius.lg))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
                 ForEach(0..<wod.intervals, id: \.self) { i in
-                    let time = i < run.intervalTimes.count ? run.intervalTimes[i] : nil
+                    let time = run.intervalTime(i, of: wod, at: now)
                     VStack(spacing: 1) {
                         Text("\(i + 1)").font(.caption2).foregroundStyle(Self.dim)
                         Text(time.map { MuscuFormat.clock(Int($0.rounded())) } ?? (i < index ? "×" : " "))
@@ -351,9 +364,13 @@ struct MuscuWodRunView: View {
                 }
             }
             Spacer(minLength: 0)
-            bigButton(String(localized: "Interval done"), symbol: "checkmark") { store.markInterval() }
-                .disabled(done != nil)
-                .opacity(done != nil ? 0.4 : 1)
+            if timed {
+                timedLabel(movement, left: left)
+            } else {
+                bigButton(String(localized: "Interval done"), symbol: "checkmark") { store.markInterval() }
+                    .disabled(done != nil)
+                    .opacity(done != nil ? 0.4 : 1)
+            }
         }
         .padding(Spacing.gutter)
     }
@@ -545,6 +562,23 @@ struct MuscuWodRunView: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(run.isPaused)
+    }
+
+    /// Where the button would be, for a movement the clock ticks off: nothing to tap, the seconds it has left.
+    private func timedLabel(_ movement: MuscuWodMovement, left: TimeInterval) -> some View {
+        let tint = movement.isRest ? Self.blue : Self.orange
+        return HStack(spacing: Spacing.sm) {
+            Label(movement.isRest ? String(localized: "Rest") : String(localized: "Under way"), systemImage: movement.isRest ? "pause.fill" : "timer")
+            Spacer(minLength: 0)
+            Text(verbatim: MuscuFormat.clock(Int(max(0, left).rounded(.up)))).monospacedDigit()
+        }
+        .font(.headline.weight(.heavy))
+        .foregroundStyle(tint)
+        .padding(.horizontal, Spacing.md)
+        .frame(maxWidth: .infinity)
+        .frame(height: 64)
+        .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
     }
 
     private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
