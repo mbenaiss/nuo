@@ -2553,6 +2553,16 @@
         }
       }
     },
+    "%lld min on the clock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min au chrono"
+          }
+        }
+      }
+    },
     "%lld models" : {
       "localizations" : {
         "en" : {
@@ -3619,12 +3629,32 @@
         }
       }
     },
+    "%lld × %lld s on the clock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld × %2$lld s au chrono"
+          }
+        }
+      }
+    },
     "%lld/%lld intervals on time" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld/%2$lld intervalles à l'heure"
+          }
+        }
+      }
+    },
+    "%lld/%lld intervals on time (+ %@)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld intervalles à l'heure (+ %3$@)"
           }
         }
       }
@@ -49901,6 +49931,16 @@
         }
       }
     },
+    "Ticked by itself at the end of the interval" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Validé tout seul à la fin de l'intervalle"
+          }
+        }
+      }
+    },
     "Ticket ORD-2026-%@ · car 12 · seats 64 and 65" : {
       "localizations" : {
         "en" : {
@@ -51981,6 +52021,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décocher"
+          }
+        }
+      }
+    },
+    "Under way" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours"
           }
         }
       }

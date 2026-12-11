@@ -429,6 +429,39 @@ describe("timed WODs", () => {
     );
   });
 
+  test("an EMOM's minutes on the clock are neither scored nor missed", () => {
+    const evening = normalizeWod({
+      name: "Moteur du soir",
+      format: "emom",
+      minutes: 20,
+      movements: [
+        { name: "Rameur", reps: 60, unit: "s" },
+        { name: "Kettlebell swings", reps: 15, load: "20 kg" },
+        { name: "Fentes", reps: 12 },
+        { name: "Burpees", reps: 10 },
+        { name: "Repos", reps: 60, unit: "s" },
+      ],
+    });
+    // Sent by an app that still had a Done button on them: two rower minutes ticked, the others left at null.
+    const ticked = [null, 38, 41, 44, null, 52, 39, 43, 46, null, null, 40, 44, 47, null, 55, 41, 45, 48, null];
+    expect(scoreText(evening, { day: "2026-12-10", seconds: 1200, rx: true, laps: ticked })).toBe("12/12 intervals on time (+ 8 min on the clock)");
+    const laps = ticked.map((l, i) => ([0, 4].includes(i % 5) ? 60 : l));
+    const recap = wodRecap(evening, { runId: "wod-2026-12-10-1900", wodId: 7, day: "2026-12-10", seconds: 1200, rx: true, laps });
+    expect(recap).not.toContain("missed");
+    expect(recap.split("\n")[2]).toBe(
+      "Interval times: 1:00 on the clock, 0:38, 0:41, 0:44, 1:00 on the clock, 1:00 on the clock, 0:39, 0:43, 0:46, 1:00 on the clock, " +
+        "1:00 on the clock, 0:40, 0:44, 0:47, 1:00 on the clock, 1:00 on the clock, 0:41, 0:45, 0:48, 1:00 on the clock.",
+    );
+    // Stopped after 5:30: two minutes on the clock were reached, the rower minute at 5:00 was not over.
+    const stopped = { runId: "wod-2026-12-11-1900", wodId: 7, day: "2026-12-11", seconds: 330, rx: true, laps: [60, 38, 41, 44, 60, null, null, null] };
+    expect(scoreText(evening, stopped)).toBe("3/12 intervals on time (+ 2 min on the clock)");
+    expect(wodRecap(evening, stopped).split("\n")[2]).toBe(
+      "Interval times: 1:00 on the clock, 0:38, 0:41, 0:44, 1:00 on the clock, not reached, missed, missed.",
+    );
+    const restOnly = normalizeWod({ name: "Récup", format: "emom", minutes: 3, every: 90, movements: [{ name: "Repos", reps: 90, unit: "s" }] });
+    expect(scoreText(restOnly, { day: "2026-12-10", seconds: 270, rx: true, laps: [90, 90, 90] })).toBe("3 × 90 s on the clock");
+  });
+
   test("only the coach is offered the WOD tools, and they need the gateway's muscu routes", async () => {
     const names = (muscu?: boolean) => toolDefinitions(Date.now(), { muscu }).map((d) => d.name);
     expect(names(true)).toEqual(expect.arrayContaining(["timed_wod_save", "timed_wod_list", "timed_wod_delete"]));

@@ -13,6 +13,17 @@ struct MuscuWodMovement: Codable, Hashable, Sendable {
 
     /// Reps that add up on a whiteboard score: a row's meters or a hold's seconds don't.
     var countedReps: Int { unit == nil || unit == "cal" ? reps ?? 0 : 0 }
+
+    /// Done against the clock ("60 s Rameur", "60 s Repos"): the clock ticks it off, not a tap.
+    var isTimed: Bool { unit == "s" }
+
+    /// A timed rest, told by its name: the screen says "Rest" rather than "Under way".
+    var isRest: Bool {
+        guard isTimed else { return false }
+        let word = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split(whereSeparator: { !$0.isLetter }).first.map(String.init) ?? ""
+        return ["rest", "repos", "recup", "recuperation", "recovery", "pause"].contains(word)
+    }
 }
 
 /// The last result of a WOD, as the gateway keeps it.
@@ -80,6 +91,26 @@ struct MuscuWod: Codable, Hashable, Sendable, Identifiable {
         let m = movements[movement]
         guard m.unit == nil || m.unit == "cal" else { return 0 }
         return (kind == .fortime ? reps(of: movement, round: round) : m.reps) ?? 0
+    }
+
+    /// EMOM: an interval of a timed movement, ticked by the clock once it is over.
+    func isTimedInterval(_ index: Int) -> Bool { kind == .emom && movement(at: index).isTimed }
+
+    var timedIntervals: Int { (0..<intervals).filter(isTimedInterval).count }
+
+    /// EMOM: intervals on time among those ticked by hand, out of how many, and the timed ones the clock got through.
+    /// By the score's time, not its laps: an older version sent a timed interval as missed.
+    func emomTally(_ score: MuscuWodScore) -> (onTime: Int, counted: Int, timed: Int) {
+        let laps = score.laps ?? []
+        let onTime = laps.prefix(intervals).enumerated().filter { !isTimedInterval($0.offset) && $0.element != nil }.count
+        let timed = (0..<intervals).filter { isTimedInterval($0) && ($0 + 1) * interval <= score.seconds }.count
+        return (onTime, intervals - timedIntervals, timed)
+    }
+
+    /// AMRAP: the seconds of a timed movement, which runs out by itself; nil for one ticked by hand.
+    func timedSeconds(of movement: Int) -> Int? {
+        guard kind == .amrap, movements.indices.contains(movement), movements[movement].isTimed else { return nil }
+        return movements[movement].reps.map { max(1, $0) }
     }
 
     /// AMRAP: reps of one whole round, to compare two scores.
@@ -226,6 +257,8 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
     /// AMRAP and For Time: complete rounds, and the next movement of the round under way.
     var round = 0
     var movement = 0
+    /// AMRAP: elapsed time when the movement under way began, for a timed one to run out; nil is the start.
+    var movementStart: TimeInterval?
     /// Elapsed time at the end of each complete round.
     var roundEnds: [TimeInterval] = []
     /// For Time: elapsed time at each movement done, and the reps counted on the one under way.
@@ -324,11 +357,20 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
         return cues
     }
 
-    /// The next beep after `now`, or nil.
+    /// The next beep after `now`, or nil; the end of a timed AMRAP movement beeps too.
     func nextCue(of wod: MuscuWod, after now: Date) -> Cue? {
         guard !isFinished, !isPaused else { return nil }
         let t = elapsed(at: now)
-        return Self.cues(of: wod).first { $0.at > t }
+        let cues = Self.cues(of: wod) + settled(wod, at: now).timedMovementCues(of: wod)
+        return cues.filter { $0.at > t }.min { ($0.at, $0.strong ? 0 : 1) < ($1.at, $1.strong ? 0 : 1) }
+    }
+
+    private func timedMovementCues(of wod: MuscuWod) -> [Cue] {
+        guard let seconds = wod.timedSeconds(of: movement) else { return [] }
+        let start = movementStart ?? 0
+        let end = start + TimeInterval(seconds)
+        guard end < wod.duration ?? .infinity else { return [] }
+        return [3.0, 2.0, 1.0].filter { end - $0 > start }.map { Cue(at: end - $0, strong: false) } + [Cue(at: end, strong: true)]
     }
 
     // MARK: Actions
@@ -347,6 +389,7 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
     /// Ends the clock: at once, or when the WOD's own time ran out if that came first.
     mutating func finish(_ wod: MuscuWod, now: Date) {
         guard !isFinished else { return }
+        settle(wod, now: now)
         let stop = pausedAt ?? now
         if let duration = wod.duration { endedAt = min(stop, date(ofElapsed: duration)) } else { endedAt = stop }
         pausedAt = nil
@@ -355,27 +398,54 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
     /// The clock runs: not in the countdown, not paused, not over.
     func canAct(_ wod: MuscuWod, now: Date) -> Bool { !isPaused && elapsed(at: now) >= 0 && !isOver(wod, at: now) }
 
-    /// AMRAP and For Time: the movement under way is done.
+    /// AMRAP and For Time: the movement under way is done. A timed one isn't ticked: it runs out by itself.
     mutating func completeMovement(_ wod: MuscuWod, now: Date) {
         guard canAct(wod, now: now), !wod.movements.isEmpty else { return }
-        let t = elapsed(at: now)
-        if wod.kind == .fortime { stepTimes.append(t) }
-        currentReps = 0
-        movement += 1
-        if movement >= wod.movements.count {
-            movement = 0
-            round += 1
-            roundEnds.append(t)
-        }
+        settle(wod, now: now)
+        guard wod.timedSeconds(of: movement) == nil else { return }
+        advance(wod, at: elapsed(at: now))
         if wod.kind == .fortime, round >= wod.forTimeRounds { endedAt = now }
     }
 
     /// AMRAP: a whole round, for who doesn't tick each movement.
     mutating func completeRound(_ wod: MuscuWod, now: Date) {
         guard wod.kind == .amrap, canAct(wod, now: now) else { return }
+        settle(wod, now: now)
+        let t = elapsed(at: now)
         movement = 0
+        movementStart = t
         round += 1
-        roundEnds.append(elapsed(at: now))
+        roundEnds.append(t)
+    }
+
+    /// AMRAP: moves past every timed movement that ran out by `now`, at the second it did, as a tap would have.
+    mutating func settle(_ wod: MuscuWod, now: Date) {
+        guard wod.kind == .amrap, !wod.movements.isEmpty else { return }
+        let t = min(elapsed(at: now), wod.duration ?? .infinity)
+        while let seconds = wod.timedSeconds(of: movement) {
+            let end = (movementStart ?? 0) + TimeInterval(seconds)
+            guard end <= t else { return }
+            advance(wod, at: end)
+        }
+    }
+
+    /// The run as it stands at `now`, the timed movements that ran out moved past.
+    func settled(_ wod: MuscuWod, at now: Date) -> MuscuWodRun {
+        var run = self
+        run.settle(wod, now: now)
+        return run
+    }
+
+    private mutating func advance(_ wod: MuscuWod, at t: TimeInterval) {
+        if wod.kind == .fortime { stepTimes.append(t) }
+        currentReps = 0
+        movement += 1
+        movementStart = t
+        if movement >= wod.movements.count {
+            movement = 0
+            round += 1
+            roundEnds.append(t)
+        }
     }
 
     /// For Time: one rep of the movement under way.
@@ -385,10 +455,18 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
         currentReps = min(currentReps + 1, max(0, target - 1))
     }
 
-    /// EMOM: the interval under way is done.
+    /// EMOM: the interval under way is done. A timed one isn't ticked: it counts once its interval is over.
     mutating func markInterval(_ wod: MuscuWod, now: Date) {
-        guard !isPaused, case let .emom(index, left) = phase(of: wod, at: now), index < intervalTimes.count, intervalTimes[index] == nil else { return }
+        guard !isPaused, case let .emom(index, left) = phase(of: wod, at: now), index < intervalTimes.count, intervalTimes[index] == nil,
+              !wod.isTimedInterval(index) else { return }
         intervalTimes[index] = TimeInterval(wod.interval) - left
+    }
+
+    /// EMOM: the time an interval took, nil while not done; a timed one takes its whole interval once it is over.
+    func intervalTime(_ index: Int, of wod: MuscuWod, at now: Date) -> TimeInterval? {
+        guard wod.isTimedInterval(index) else { return index < intervalTimes.count ? intervalTimes[index] : nil }
+        // The clock stops on the last second with a rounding error, which must not leave the last interval out.
+        return elapsed(at: now) + 0.001 >= TimeInterval((index + 1) * wod.interval) ? TimeInterval(wod.interval) : nil
     }
 
     mutating func unmarkInterval(_ index: Int) {
@@ -439,8 +517,10 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
             body.reps = reportedPartialReps(of: wod)
             body.laps = laps
         case .emom:
-            // Nothing ticked is nothing known, not ten missed intervals.
-            if intervalTimes.contains(where: { $0 != nil }) { body.laps = intervalTimes.map { $0.map { Int($0.rounded()) } } }
+            let laps = (0..<wod.intervals).map { intervalTime($0, of: wod, at: endedAt ?? startsAt).map { Int($0.rounded()) } }
+            // Nothing ticked is nothing known, not ten missed intervals: the timed ones tick themselves, so they don't tell.
+            let ticked = laps.indices.contains { !wod.isTimedInterval($0) && laps[$0] != nil }
+            if ticked || (wod.timedIntervals == wod.intervals && laps.contains { $0 != nil }) { body.laps = laps }
         case .tabata:
             let reached = Int((max(0, seconds) / TimeInterval(wod.workSeconds + wod.restSeconds)).rounded(.up))
             if roundReps.contains(where: { $0 > 0 }) { body.roundReps = Array(roundReps.prefix(max(1, min(reached, roundReps.count)))) }
@@ -459,15 +539,15 @@ struct MuscuWodRun: Codable, Equatable, Sendable {
     }
 
     /// How this score compares with the last one: positive is better. Reps for AMRAP and Tabata (lowest round),
-    /// intervals on time for EMOM, seconds saved for a For Time finished both times.
+    /// intervals ticked on time for EMOM, seconds saved for a For Time finished both times.
     static func progress(of score: MuscuWodScore, over last: MuscuWodScore, in wod: MuscuWod) -> Int? {
         switch wod.kind {
         case .amrap:
             let total: (MuscuWodScore) -> Int = { ($0.rounds ?? 0) * wod.repsPerRound + ($0.reps ?? 0) }
             return total(score) - total(last)
         case .emom:
-            guard let now = score.laps, let then = last.laps else { return nil }
-            return now.compactMap { $0 }.count - then.compactMap { $0 }.count
+            guard score.laps != nil, last.laps != nil else { return nil }
+            return wod.emomTally(score).onTime - wod.emomTally(last).onTime
         case .tabata:
             guard let now = score.roundReps?.min(), let then = last.roundReps?.min() else { return nil }
             return now - then
