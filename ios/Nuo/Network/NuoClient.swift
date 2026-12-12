@@ -52,6 +52,9 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func deleteAlert(id: String) async throws
     /// Deletes the alerts already read, or all of them when `readOnly` is false.
     func deleteAlerts(readOnly: Bool) async throws
+    /// The alert with the conversation that now holds it: the one it came from, else a new one (of `botId`, else the
+    /// gateway's pick) the gateway opens for it.
+    func openAlert(id: String, botId: String?) async throws -> AlertItem
     func memory(botId: String) async throws -> BotMemory
     /// Replaces the whole memory (64 KB max).
     func writeMemory(botId: String, content: String) async throws -> BotMemory
@@ -240,6 +243,11 @@ struct NuoClient: NuoAPI {
     func deleteAlert(id: String) async throws { try await send("DELETE", "/api/alerts/\(id)") }
 
     func deleteAlerts(readOnly: Bool) async throws { try await send("DELETE", readOnly ? "/api/alerts?read=1" : "/api/alerts") }
+
+    func openAlert(id: String, botId: String?) async throws -> AlertItem {
+        struct Body: Encodable { let botId: String? }
+        return try await request("POST", "/api/alerts/\(id)/conversation", body: Body(botId: botId))
+    }
 
     func memory(botId: String) async throws -> BotMemory { try await request("GET", "/api/bots/\(botId)/memory") }
 

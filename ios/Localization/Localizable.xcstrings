@@ -33391,6 +33391,22 @@
         }
       }
     },
+    "Open in a Conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in a Conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans une conversation"
+          }
+        }
+      }
+    },
     "Open It" : {
       "localizations" : {
         "en" : {

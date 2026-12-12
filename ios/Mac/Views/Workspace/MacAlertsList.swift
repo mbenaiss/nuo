@@ -13,8 +13,9 @@ struct MacAlertsList: View {
                 AlertRow(alert: alert)
                     .tag(alert.id)
                     .contextMenu {
-                        Button("Open") { NotificationRouter.open(NotificationDestination(alert.destination)) }
-                            .disabled(alert.destination.kind == "home")
+                        Button(alert.opensInConversation ? String(localized: "Open in a Conversation") : String(localized: "Open")) {
+                            Task { NotificationRouter.open(await store.open(alert)) }
+                        }
                         Divider()
                         Button("Delete", role: .destructive) { delete(alert.id) }
                     }

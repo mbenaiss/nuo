@@ -15,6 +15,8 @@ final class AlertsStore {
 
     @ObservationIgnored private var api: (any NuoAPI)?
     @ObservationIgnored private var listener: Task<Void, Never>?
+    /// A notification tapped before the app was paired or unlocked: opened once the gateway is reachable.
+    @ObservationIgnored private var pendingOpen: String?
 
     private init() {}
 
@@ -27,6 +29,36 @@ final class AlertsStore {
                 if case let .alert(alert) = event { self?.insert(alert) }
             }
         }
+        if let id = pendingOpen {
+            pendingOpen = nil
+            Task { NotificationRouter.open(await open(id: id)) }
+        }
+    }
+
+    /// Where `alert` leads: the conversation that holds it, opened by the gateway on the first tap when it came from
+    /// no conversation, so the user can read it and answer. `botId`: the bot to open it with, else the gateway's pick.
+    func open(_ alert: AlertItem, botId: String? = nil) async -> NotificationDestination {
+        guard alert.opensInConversation, let api else { return NotificationDestination(alert.destination) }
+        do {
+            let opened = try await api.openAlert(id: alert.id, botId: botId)
+            insert(opened)
+            return NotificationDestination(opened.destination)
+        } catch {
+            return NotificationDestination(alert.destination)
+        }
+    }
+
+    /// The tap on a push that led to no conversation: the alert is read, as when tapped in the list.
+    func open(id: String) async -> NotificationDestination {
+        guard let api else {
+            pendingOpen = id
+            return .home
+        }
+        await markRead(ids: [id])
+        if let alert = items.first(where: { $0.id == id }) { return await open(alert) }
+        guard let opened = try? await api.openAlert(id: id, botId: nil) else { return .home }
+        insert(opened)
+        return NotificationDestination(opened.destination)
     }
 
     func load() async {
@@ -60,8 +92,12 @@ final class AlertsStore {
         try? await api?.deleteAlerts(readOnly: readOnly)
     }
 
+    /// A new alert goes on top; one already listed (now opened in a conversation) keeps its place.
     func insert(_ alert: AlertItem) {
-        items.removeAll { $0.id == alert.id }
-        items.insert(alert, at: 0)
+        if let index = items.firstIndex(where: { $0.id == alert.id }) {
+            items[index] = alert
+        } else {
+            items.insert(alert, at: 0)
+        }
     }
 }
