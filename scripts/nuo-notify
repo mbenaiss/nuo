@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Usage: nuo-notify "title" "body" [botId]
 # Pushes a notification to the Nuo app through the local gateway.
+# Run from a bot's shell (NUO_BOT_ID and NUO_CONVERSATION_ID set), even by a script it left in the background,
+# the notification opens that conversation and is kept in it.
 set -euo pipefail
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
@@ -23,11 +25,18 @@ if [[ -z "$token" ]]; then
   exit 1
 fi
 
-body="$(TITLE="$1" BODY="$2" BOT_ID="${3:-}" python3 -c '
+# Another bot named as argument: the conversation of the bot that runs the script is not its own.
+bot_id="${3:-${NUO_BOT_ID:-}}"
+conversation_id=""
+[[ "$bot_id" == "${NUO_BOT_ID:-}" ]] && conversation_id="${NUO_CONVERSATION_ID:-}"
+
+body="$(TITLE="$1" BODY="$2" BOT_ID="$bot_id" CONVERSATION_ID="$conversation_id" python3 -c '
 import json, os
 d = {"title": os.environ["TITLE"], "body": os.environ["BODY"]}
 if os.environ["BOT_ID"]:
     d["botId"] = os.environ["BOT_ID"]
+if os.environ["CONVERSATION_ID"]:
+    d["conversationId"] = os.environ["CONVERSATION_ID"]
 print(json.dumps(d, ensure_ascii=False))
 ')"
 

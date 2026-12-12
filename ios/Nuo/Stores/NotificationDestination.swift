@@ -19,6 +19,8 @@ enum NotificationDestination: Equatable, Sendable {
     case browser(computer: String?)
     case settings
     case link(URL)
+    /// A pushed alert that led to no conversation: the gateway opens one holding it (`AlertsStore.open(id:)`).
+    case alert(id: String)
     case home
 
     static let meetingCategory = AppIdentity.local(.meetingCategory)
@@ -29,6 +31,12 @@ enum NotificationDestination: Equatable, Sendable {
             self = typed
         } else {
             self = Self.legacy(userInfo, category: category)
+        }
+        if let alertId = (userInfo["alertId"] as? String).flatMap({ $0.isEmpty ? nil : $0 }) {
+            switch self {
+            case .home, .bot: self = .alert(id: alertId)
+            default: break
+            }
         }
     }
 

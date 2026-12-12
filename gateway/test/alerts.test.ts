@@ -131,3 +131,76 @@ describe("alert history", () => {
     expect(listed[0]!.title).toBe("Colis 509");
   });
 });
+
+describe("opening an alert in a conversation", () => {
+  const migration = { title: "Migration de jellyfin en échec", body: "Étape : start. Journal : /var/log/upgrade-jellyfin-noble.log sur pve." };
+
+  async function publishedBot(name: string, extra: Record<string, unknown> = {}) {
+    const bot = (await t.api("POST", "/api/bots", { name })).data;
+    await t.api("PUT", `/api/bots/${bot.id}/draft`, botConfig({ name, ...extra }));
+    await t.api("POST", `/api/bots/${bot.id}/publish`, {});
+    return bot;
+  }
+
+  test("a script's alert opens in a new conversation of the overview bot, once, on every device", async () => {
+    t = await startTestApp({ localToken: LOCAL });
+    await publishedBot("Homelab");
+    const general = await publishedBot("Général", { overview: true });
+    await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "production" });
+    await t.api("POST", "/api/notify", migration, LOCAL);
+    const [alert] = (await t.api("GET", "/api/alerts")).data;
+    expect(alert.destination).toEqual({ kind: "home" });
+    // The tap on the notification names the alert, so the app can open it in a conversation too.
+    expect(t.pusher.sent.at(-1)!.payload).toMatchObject({ alertId: alert.id });
+    sock = await Socket.open(t);
+
+    const res = await t.api("POST", `/api/alerts/${alert.id}/conversation`, {});
+    expect(res.status).toBe(200);
+    const opened = res.data;
+    const conversationId: string = opened.destination.id;
+    expect(opened).toEqual({ ...alert, botId: general.id, destination: { kind: "conversation", id: conversationId, botId: general.id } });
+    expect((await sock.next("alert")).alert).toEqual(opened);
+    const conv = (await t.api("GET", `/api/conversations/${conversationId}`)).data;
+    expect(conv).toMatchObject({ botId: general.id, title: migration.title });
+    const messages = (await t.api("GET", `/api/conversations/${conversationId}/messages`)).data;
+    expect(messages).toEqual([expect.objectContaining({ role: "assistant", text: expect.stringContaining("/var/log/upgrade-jellyfin-noble.log") })]);
+
+    // Another device, or a second tap: the same conversation.
+    expect((await t.api("POST", `/api/alerts/${alert.id}/conversation`, {})).data).toEqual(opened);
+    expect((await t.api("GET", "/api/alerts")).data[0]).toEqual(opened);
+  });
+
+  test("the bot the user picked, else the alert's own, else none", async () => {
+    t = await startTestApp({ localToken: LOCAL });
+    expect((await t.api("POST", "/api/alerts/inconnue/conversation", {})).status).toBe(404);
+    await t.api("POST", "/api/notify", migration, LOCAL);
+    const [orphan] = (await t.api("GET", "/api/alerts")).data;
+    expect((await t.api("POST", `/api/alerts/${orphan.id}/conversation`, {})).status).toBe(400);
+
+    const homelab = await publishedBot("Homelab");
+    const achats = await publishedBot("Achats");
+    expect((await t.api("POST", `/api/alerts/${orphan.id}/conversation`, { botId: homelab.id })).data.destination).toMatchObject({ kind: "conversation", botId: homelab.id });
+
+    await t.api("POST", "/api/notify", { title: "📦 Colis Northline", body: "Ton colis est disponible au relais Pickup.", botId: achats.id }, LOCAL);
+    const [parcel] = (await t.api("GET", "/api/alerts")).data;
+    expect(parcel.destination).toEqual({ kind: "bot", id: achats.id });
+    expect((await t.api("POST", `/api/alerts/${parcel.id}/conversation`, {})).data.destination).toMatchObject({ kind: "conversation", botId: achats.id });
+  });
+
+  test("nuo-notify run from a bot's shell sends the alert to that conversation", async () => {
+    t = await startTestApp({ localToken: LOCAL });
+    const homelab = await publishedBot("Homelab");
+    const conv = (await t.api("POST", "/api/conversations", { botId: homelab.id })).data;
+    const script = new URL("../../scripts/nuo-notify", import.meta.url).pathname;
+    const envFile = `${process.env.TMPDIR ?? "/tmp"}/nuo-notify-${Date.now()}.env`;
+    await Bun.write(envFile, `NUO_LOCAL_TOKEN=${LOCAL}\n`);
+    const env = { PATH: process.env.PATH!, HOME: "/nonexistent", NUO_URL: t.base, NUO_ENV_FILE: envFile, NUO_BOT_ID: homelab.id, NUO_CONVERSATION_ID: conv.id };
+    // Async: the gateway answers the script from this same process.
+    const run = Bun.spawn(["bash", script, "dev migré en Debian 13", "Services en échec : aucun."], { env, stderr: "pipe" });
+    expect(await run.exited).toBe(0);
+    const [alert] = (await t.api("GET", "/api/alerts")).data;
+    expect(alert.destination).toEqual({ kind: "conversation", id: conv.id, botId: homelab.id });
+    const messages = (await t.api("GET", `/api/conversations/${conv.id}/messages`)).data;
+    expect(messages.at(-1).text).toContain("dev migré en Debian 13");
+  });
+});

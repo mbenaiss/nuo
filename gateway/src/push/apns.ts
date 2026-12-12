@@ -35,6 +35,8 @@ export interface PushPayload {
   bookingId?: string;
   /** `nuo://` link read by app versions that predate `destination`. */
   url?: string;
+  /** The alert history entry kept for this push. */
+  alertId?: string;
   /** Notification category of the app; defaults to nuo.answer with a conversation, nuo.alert (no reply) without. */
   category?: string;
   /** Background work the user did not just ask for: held during the quiet hours, then summed up in one digest. Never reaches APNs. */
@@ -315,6 +317,7 @@ export function apnsBody(p: PushPayload, appName = APP_NAME): Record<string, unk
     ...(p.reminderId ? { reminderId: p.reminderId } : {}),
     ...(p.bookingId ? { bookingId: p.bookingId } : {}),
     ...(p.url ? { url: appLink(p.url, appName) } : {}),
+    ...(p.alertId ? { alertId: p.alertId } : {}),
   };
 }
 

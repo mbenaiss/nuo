@@ -213,7 +213,7 @@ struct MainSplitView: View {
             ReminderInspector()
         case .alerts?:
             if let id = navigator.alert, let alert = AlertsStore.shared.items.first(where: { $0.id == id }) {
-                AlertDetailView(alert: alert) { NotificationRouter.open(NotificationDestination(alert.destination)) }
+                AlertDetailView(alert: alert) { Task { NotificationRouter.open(await AlertsStore.shared.open(alert)) } }
                     .id(id)
             } else {
                 ContentUnavailableView("No alert", systemImage: "bell", description: Text("Choose an alert."))
