@@ -48,12 +48,13 @@ final class AlertsStore {
         }
     }
 
-    /// The tap on a push that led to no conversation.
+    /// The tap on a push that led to no conversation: the alert is read, as when tapped in the list.
     func open(id: String) async -> NotificationDestination {
         guard let api else {
             pendingOpen = id
             return .home
         }
+        await markRead(ids: [id])
         if let alert = items.first(where: { $0.id == id }) { return await open(alert) }
         guard let opened = try? await api.openAlert(id: id, botId: nil) else { return .home }
         insert(opened)
