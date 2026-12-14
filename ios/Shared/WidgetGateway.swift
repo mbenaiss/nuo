@@ -138,11 +138,13 @@ struct AgendaWireItem: Codable, Hashable, Sendable {
     var travelTimeSec: Int?
 }
 
-/// `nuo://` links opened by widgets, the Live Activity and notifications.
+/// `nuo://` links opened by widgets, the Live Activity, notifications and the share sheet.
 enum NuoLink: Hashable, Sendable {
     case conversation(id: String, botId: String?)
     case newConversation(botId: String)
     case voice(botId: String)
+    /// A share the sheet left in the app group for the app to send (`ShareHandoff`).
+    case share(id: String)
 
     init?(url: URL) {
         guard AppIdentity.isAppScheme(url.scheme), let host = url.host() else { return nil }
@@ -155,6 +157,8 @@ enum NuoLink: Hashable, Sendable {
             self = .newConversation(botId: parts[0])
         case ("bot", 2) where parts[1] == "voice":
             self = .voice(botId: parts[0])
+        case ("share", 1):
+            self = .share(id: parts[0])
         default:
             return nil
         }
@@ -174,6 +178,9 @@ enum NuoLink: Hashable, Sendable {
         case let .voice(botId):
             components.host = "bot"
             components.path = "/\(botId)/voice"
+        case let .share(id):
+            components.host = "share"
+            components.path = "/\(id)"
         }
         return components.url!
     }

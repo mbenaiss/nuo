@@ -146,6 +146,13 @@ private struct ComposerView: View {
                 .background(Palette.bad.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if model.sendsThroughApp, model.errorMessage == nil, let config = model.selectedBot?.config {
+                Text("\(config.name) has full access: Nuo opens to send it.")
+                    .font(.caption)
+                    .foregroundStyle(Palette.text3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 6)
+            }
             SendButton(model: model)
         }
         .padding(.horizontal, 20)
@@ -296,6 +303,7 @@ private struct SendButton: View {
         guard let config = model.selectedBot?.config else { return String(localized: "Pick a bot") }
         if !model.hasSendableContent { return String(localized: "Nothing to send") }
         if case .failed = model.phase { return String(localized: "Try again") }
+        if model.sendsThroughApp { return String(localized: "Send from Nuo to \(config.emoji) \(config.name)") }
         return String(localized: "Send to \(config.emoji) \(config.name)")
     }
 }

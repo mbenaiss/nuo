@@ -29,11 +29,13 @@ struct ChatView: View {
 
     @State private var initialPrompt: String?
     @State private var initialDraft: String?
+    @State private var shareHandoff: String?
 
-    init(store: ConversationStore, initialPrompt: String? = nil, initialDraft: String? = nil) {
+    init(store: ConversationStore, initialPrompt: String? = nil, initialDraft: String? = nil, shareHandoff: String? = nil) {
         _store = State(initialValue: store)
         _initialPrompt = State(initialValue: initialPrompt)
         _initialDraft = State(initialValue: initialDraft)
+        _shareHandoff = State(initialValue: shareHandoff)
     }
 
     var body: some View {
@@ -125,6 +127,10 @@ struct ChatView: View {
                     initialDraft = nil
                     if store.draft.isEmpty { store.draft = draft }
                     composerFocused = true
+                }
+                if let id = shareHandoff {
+                    shareHandoff = nil
+                    Task { await sendShare(id) }
                 }
                 if let prompt = initialPrompt {
                     initialPrompt = nil
@@ -383,6 +389,26 @@ struct ChatView: View {
             }
             .accessibilityLabel("Options")
         }
+    }
+
+    /// Sends what the share sheet handed over (`ShareHandoff`) like a typed message, once the history is loaded.
+    private func sendShare(_ id: String) async {
+        await store.reload()
+        guard let shared = await Task.detached(priority: .userInitiated, operation: { ShareHandoff.take(id) }).value else { return }
+        let attachments = shared.files.map { item in
+            item.file.kind == "image"
+                ? PendingAttachment(jpeg: item.data)
+                : PendingAttachment(file: item.data, name: item.file.name, mime: item.file.mime)
+        }
+        // What was being typed in this chat waits aside while the share goes out.
+        let keptDraft = store.draft, keptAttachments = store.attachments
+        store.draft = shared.handoff.text
+        store.attachments = attachments
+        store.send()
+        // Not sent (too large): the share stays in the composer for the user to fix.
+        guard store.attachments.isEmpty, store.draft.isEmpty else { return }
+        store.draft = keptDraft
+        store.attachments = keptAttachments
     }
 
     private func handle(_ command: LocalCommand) {

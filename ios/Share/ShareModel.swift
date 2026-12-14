@@ -109,6 +109,14 @@ final class ShareModel {
         }
     }
 
+    /// The selected bot refuses the share token: the app sends the share instead.
+    var sendsThroughApp: Bool { selectedBot.map(Self.needsApp) ?? false }
+
+    /// The gateway lets only the app itself prompt a bot with full access or one that reaches every bot.
+    static func needsApp(_ bot: Bot) -> Bool {
+        bot.config?.permissionPolicy == .auto || bot.config?.overview == true
+    }
+
     var canSend: Bool { isPaired && selectedBot != nil && !isLoadingItems && hasSendableContent && !isBusy }
 
     var errorMessage: String? {
@@ -184,6 +192,10 @@ final class ShareModel {
 
     func send() {
         guard canSend, let gateway, let bot = selectedBot else { return }
+        if Self.needsApp(bot) {
+            handOff(to: bot)
+            return
+        }
         let text = composedText
         let attachments = outgoingAttachments
         let reuse = continueLast
@@ -212,6 +224,29 @@ final class ShareModel {
                 scheduleDismiss()
             } catch {
                 phase = .failed(Self.describe(error))
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+            }
+        }
+    }
+
+    /// Leaves the share in the app group and opens the app, which sends it to the bot with its own token.
+    private func handOff(to bot: Bot) {
+        let text = composedText
+        let files = outgoingAttachments.enumerated().map { index, attachment in
+            (url: attachment.fileURL, kind: attachment.kind, mime: attachment.mime, name: attachment.name ?? "image-\(index + 1).jpg")
+        }
+        let reuse = continueLast
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        phase = .sending(0.5)
+        Task {
+            do {
+                let id = try await Task.detached(priority: .userInitiated) {
+                    try ShareHandoff.save(botId: bot.id, text: text, continueLast: reuse, files: files)
+                }.value
+                if let url = URL(string: "nuo://share/\(id)") { onOpenURL(url) }
+                onFinish()
+            } catch {
+                phase = .failed(String(localized: "Could not hand the share to Nuo. Try again."))
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
             }
         }

@@ -11,6 +11,8 @@ struct ChatTarget: Hashable {
     var initialPrompt: String?
     /// Put in the composer once the chat opens, for the user to finish (the Muscu screen's « Ask the Coach »).
     var initialDraft: String?
+    /// A share from the share sheet, sent once the chat opens (`ShareHandoff`).
+    var shareHandoff: String?
     /// Distinguishes two "new conversation" pushes of the same bot.
     var token = UUID()
 }
@@ -118,6 +120,14 @@ final class AppRouter {
             else { return }
             path = []
             voice = VoiceTarget(bot: bot, conversationId: conversation.id)
+            #endif
+        case let .share(id):
+            #if os(iOS)
+            guard let handoff = ShareHandoff.peek(id), bots.contains(where: { $0.id == handoff.botId }) else { return }
+            voice = nil
+            // The list comes newest first, as the share sheet reads it.
+            let latest = handoff.continueLast ? (try? await api.conversations(botId: handoff.botId))?.first?.id : nil
+            path = [.chat(ChatTarget(botId: handoff.botId, conversationId: latest, shareHandoff: id))]
             #endif
         }
     }
