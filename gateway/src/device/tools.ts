@@ -229,7 +229,7 @@ export const DEVICE_TOOLS = [
   {
     name: "health_workouts",
     description:
-      "Workouts recorded in Health (Apple Watch included): type, start, duration, distance, average pace, energy, average and maximum heart rate, elevation gain, and the app that recorded it.",
+      "Workouts recorded in Health (Apple Watch included): id, type, start, duration, distance, average pace, energy, average and maximum heart rate, elevation gain, and the app that recorded it. These are totals only: for what happened inside one workout, call health_workout with its id.",
     inputSchema: {
       type: "object",
       properties: {
@@ -238,6 +238,22 @@ export const DEVICE_TOOLS = [
         end: when("Last day included (YYYY-MM-DD)"),
         type: { type: "string", description: "Keep a single type of workout: running, cycling, walking, swimming, strength, hiit… (the French names course, vélo, marche work too)." },
         max: { type: "number", description: "Maximum number of workouts, the most recent ones (1 to 200, 30 by default)." },
+      },
+    },
+  },
+  {
+    name: "health_workout",
+    description:
+      "One workout of Health in full detail, the way a coach reads it: moving time and pauses; splits (every km by default, 5 km on a ride, 100 m in the water) with pace or speed, average/max/min heart rate, cadence, power, stride, vertical oscillation, ground contact time and elevation; the steps of the plan the watch guided (warm-up, each repetition of each block, recovery, cool-down) with the same figures, taken from the watch's segments or else laid out from the plan's time and distance goals; the watch's segments, laps and markers; the peak heart rate with when it happened and in which step, split and segment; time per heart rate zone; a timeline (heart rate, pace or speed, power, altitude) in equal slices; effort rated by the user and estimated by the watch, heart rate recovery one minute after; Health's own totals and every metadata field (weather, METs, indoor, lap length…). Call it after every workout you comment on, before saying something the totals cannot tell (which block, which km). Without id: the latest workout, of `type` if given.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The workout's id, as health_workouts gives it. The latest workout when left out." },
+        type: { type: "string", description: "Without id: the latest workout of this type (running, cycling, swimming, strength… or course, vélo…)." },
+        split_km: { type: "number", description: "Split length in km (0.05 to 100): 1 by default, 5 on a ride, 0.1 swimming." },
+        zones: { type: "array", items: { type: "number" }, description: "Upper bounds of the heart rate zones in bpm, lowest first, e.g. [130, 145, 160, 175] for 5 zones. Use the zones you gave the user." },
+        max_bpm: { type: "number", description: "Maximum heart rate, for 5 zones at 60/70/80/90 % of it, when zones is not given. Without either, time is counted in 10 bpm bands." },
+        timeline_rows: { type: "number", description: "Most rows of the timeline (20 to 600, 150 by default): more rows, shorter slices." },
       },
     },
   },

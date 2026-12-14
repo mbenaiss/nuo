@@ -200,6 +200,7 @@ enum ToolRuleLabel {
         "health_heart": (String(localized: "Read heart data"), String(localized: "Health")),
         "health_sleep": (String(localized: "Read sleep"), String(localized: "Health")),
         "health_workouts": (String(localized: "Read workouts"), String(localized: "Health")),
+        "health_workout": (String(localized: "Read a workout in detail"), String(localized: "Health")),
         "health_trends": (String(localized: "Compare health over the years"), String(localized: "Health")),
         "workout_schedule": (String(localized: "Schedule a workout"), "Apple Watch"),
         "workout_scheduled": (String(localized: "View scheduled workouts"), "Apple Watch"),

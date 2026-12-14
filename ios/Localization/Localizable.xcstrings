@@ -7095,6 +7095,22 @@
         }
       }
     },
+    "Allow the workout details too: route, power, running form, effort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow the workout details too: route, power, running form, effort."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorise aussi le détail des entraînements : parcours, puissance, foulée, effort."
+          }
+        }
+      }
+    },
     "Allura Red AC" : {
       "localizations" : {
         "en" : {
@@ -37313,6 +37329,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire un fichier"
+          }
+        }
+      }
+    },
+    "Read a workout in detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read a workout in detail"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire un entraînement en détail"
           }
         }
       }

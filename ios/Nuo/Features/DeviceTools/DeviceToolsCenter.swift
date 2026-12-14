@@ -24,7 +24,7 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .location: ["device_location"]
         case .weather: ["weather"]
         case .maps: ["maps_search", "maps_route"]
-        case .health: ["health_summary", "health_activity", "health_heart", "health_sleep", "health_workouts", "health_body", "health_trends"]
+        case .health: ["health_summary", "health_activity", "health_heart", "health_sleep", "health_workouts", "health_workout", "health_body", "health_trends"]
         case .workouts: ["workout_schedule", "workout_scheduled", "workout_cancel"]
         case .nfc: ["nfc_read", "nfc_write"]
         case .folders: ["mac_folders", "mac_files_list", "mac_files_search", "mac_file_read", "mac_file_write"]
@@ -119,6 +119,8 @@ final class DeviceToolsCenter {
     @ObservationIgnored private var isDemo = false
     /// Santé and WorkoutKit only answer about their permissions asynchronously; what the last check said.
     private(set) var healthAsked = false
+    /// The workout detail's own Santé types (route, power, running form…) were asked too.
+    private(set) var healthDetailsAsked = false
     private(set) var workoutsAllowed = false
 
     static var platform: String {
@@ -196,9 +198,11 @@ final class DeviceToolsCenter {
     private func refreshAsyncPermissions() async {
         #if os(iOS)
         let asked = await AppleHealthTools.wasAsked()
+        let details = await AppleHealthTools.detailsAsked()
         let allowed = AppleWorkoutTools.isSupported ? await AppleWorkoutTools.isAllowed() : false
-        guard asked != healthAsked || allowed != workoutsAllowed else { return }
+        guard asked != healthAsked || details != healthDetailsAsked || allowed != workoutsAllowed else { return }
         healthAsked = asked
+        healthDetailsAsked = details
         workoutsAllowed = allowed
         revision += 1
         await register()

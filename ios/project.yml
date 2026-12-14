@@ -377,6 +377,7 @@ targets:
       - path: Mac/App/QuitPrompt.swift
       - path: Nuo/Features/DeviceTools/DeviceToolArgs.swift
       - path: Nuo/Features/DeviceTools/HealthReport.swift
+      - path: Nuo/Features/DeviceTools/WorkoutDetail.swift
       - path: Nuo/Features/DeviceTools/NFCRecords.swift
       - path: Nuo/Features/DeviceTools/WorkoutPlanDraft.swift
       - path: Nuo/Features/Muscu/MuscuRun.swift

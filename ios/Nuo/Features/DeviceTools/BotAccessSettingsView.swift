@@ -88,6 +88,9 @@ struct BotAccessSettingsView: View {
         case .folders, .nfc:
             return nil
         case .health:
+            if center.isAuthorized(.health), !center.healthDetailsAsked {
+                return Status(text: String(localized: "Allow the workout details too: route, power, running form, effort."), action: String(localized: "Allow"))
+            }
             return center.isAuthorized(.health)
                 ? Status(text: String(localized: "Choose the shared data in Settings › Privacy › Health."), action: String(localized: "Open Settings"))
                 : Status(text: String(localized: "Health not authorized yet: you choose each piece of shared data."), action: String(localized: "Allow"))
@@ -107,7 +110,7 @@ struct BotAccessSettingsView: View {
 
     private func authorize(_ group: DeviceToolGroup) {
         switch group {
-        case .health where center.isAuthorized(.health):
+        case .health where center.isAuthorized(.health) && center.healthDetailsAsked:
             openHealthSettings()
         case .health, .workouts:
             Task { await center.requestAccess(group) }
