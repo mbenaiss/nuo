@@ -318,7 +318,7 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/metrics/latency?days=7&scheduled=` | | `LatencyReport` — how fast each bot answered over the last `days` local days (1–90, today included); see [Bot latency](#bot-latency) |
 | `POST /api/devices` | `{apnsToken, environment: "development"\|"production", pushRelay?}` | `204` (the same APNs token is cleared from any other device row). `pushRelay`: the https base URL of the push relay the app's publisher runs, used when the gateway has no APNs key ([push-relay.md](push-relay.md)) |
 | `POST /api/live-activities` | `{conversationId, pushToken, environment, pushRelay?}` | `204`: push token of the Live Activity the app started for the running turn; the gateway updates it while tools run and ends it with an alert when the answer is ready (instead of the regular push for that device) |
-| `POST /api/notify` | `{title, body, botId?, url?, key?, repeatHours?}` | `204` — pushes to devices and the live socket; a tap opens `url` (a `nuo://` link), else the bot, else the app. With `key`, the same bot and key push once per `repeatHours` (24 by default): `200 {sent: false, lastSentAt}` meanwhile. Bots reach it with the `notify_user` tool |
+| `POST /api/notify` | `{title, body, botId?, conversationId?, url?, key?, repeatHours?}` | `204` — pushes to devices and the live socket; a tap opens `url` (a `nuo://` link), else the conversation (`conversationId` of `botId`, which then keeps the alert as a message), else, on tap, a new conversation holding the alert (see Push notifications). With `key`, the same bot and key push once per `repeatHours` (24 by default): `200 {sent: false, lastSentAt}` meanwhile. Bots reach it with the `notify_user` tool |
 | `GET /api/media/:id` | | binary (images produced by tools) |
 | `GET /api/browser` | | `{running, endpoint, viewers, idleStopAt?, logins: LoginRequest[]}` — shared browser (below) |
 | `POST /api/browser/start` | | same, once the browser answers (starts `nuo-browser.service` when needed) |
@@ -368,6 +368,15 @@ Every APNs alert carries a `destination` object, the screen the app opens on tap
 
 The flat `botId`, `conversationId`, `taskId`, `reminderId`, `bookingId` and `url` keys stay next to it for inline
 replies and older app versions. An app that does not know a `kind` falls back to those keys, then to the app's home.
+
+Every alert pushed is also kept in the alert history (« Alertes », `GET /api/alerts`, 500 alerts over 60 days at most).
+A `home` or `bot` alert also carries `alertId`: its tap, or one in the history, calls
+`POST /api/alerts/:id/conversation` `{botId?}`, which opens a conversation holding the alert (titled after it, the
+alert as its first message) so the user can read it and answer, then returns the alert, now with a `conversation`
+destination, and sends it again as an `alert` event to every app. The bot is `botId`, else the alert's own, else the
+published overview bot, else the published bot used last; `400` with none. Called again, it returns the same
+conversation. `scripts/nuo-notify` run from a bot's shell (even by a script it left in the background) passes the
+bot's `NUO_BOT_ID` and `NUO_CONVERSATION_ID`: its alert then opens, and is kept in, that conversation.
 
 #### Quiet hours
 

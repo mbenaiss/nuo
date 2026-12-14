@@ -127,15 +127,18 @@ export class Store {
 
   alerts(limit = 200): Alert[] {
     const rows = this.db.query("SELECT * FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT ?").all(limit) as Row[];
-    return rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      body: r.body,
-      ...(r.bot_id ? { botId: r.bot_id } : {}),
-      destination: JSON.parse(r.destination) as PushDestination,
-      createdAt: r.created_at,
-      ...(r.read_at ? { readAt: r.read_at } : {}),
-    }));
+    return rows.map(toAlert);
+  }
+
+  alert(id: string): Alert | undefined {
+    const r = this.db.query("SELECT * FROM alerts WHERE id = ?").get(id) as Row | null;
+    return r ? toAlert(r) : undefined;
+  }
+
+  /** The alert now leads to the conversation opened for it, on every device. */
+  setAlertDestination(id: string, destination: PushDestination, botId?: string): Alert | undefined {
+    this.db.query("UPDATE alerts SET destination = ?, bot_id = COALESCE(bot_id, ?) WHERE id = ?").run(JSON.stringify(destination), botId ?? null, id);
+    return this.alert(id);
   }
 
   /** Without `ids`, every unread alert. */
@@ -680,6 +683,16 @@ const toVersion = (r: Row): BotVersion => ({
   config: JSON.parse(r.config),
   note: opt(r.note),
   publishedAt: r.published_at,
+});
+
+const toAlert = (r: Row): Alert => ({
+  id: r.id,
+  title: r.title,
+  body: r.body,
+  ...(r.bot_id ? { botId: r.bot_id } : {}),
+  destination: JSON.parse(r.destination) as PushDestination,
+  createdAt: r.created_at,
+  ...(r.read_at ? { readAt: r.read_at } : {}),
 });
 
 const toConversation = (r: Row): StoredConversation => ({

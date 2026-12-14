@@ -425,6 +425,21 @@ actor DemoBackend: NuoAPI {
 
     func deleteAlerts(readOnly: Bool) async throws { alertList = readOnly ? alertList.unread : [] }
 
+    func openAlert(id: String, botId: String?) async throws -> AlertItem {
+        guard let index = alertList.firstIndex(where: { $0.id == id }) else { throw NuoError.notFound }
+        let alert = alertList[index]
+        guard alert.opensInConversation, let bot = botId ?? alert.botId ?? botList.first?.id else { return alert }
+        var conversation = try await createConversation(botId: bot, useDraft: false)
+        conversation.title = alert.title
+        if let at = conversationList.firstIndex(where: { $0.id == conversation.id }) { conversationList[at] = conversation }
+        messagesByConversation[conversation.id] = [
+            Message(id: "m-\(alert.id)", conversationId: conversation.id, role: .assistant, text: "**\(alert.title)**\n\n\(alert.body)", stopReason: .endTurn, createdAt: alert.createdAt),
+        ]
+        alertList[index].botId = bot
+        alertList[index].destination = AlertDestination(kind: "conversation", id: conversation.id, botId: bot)
+        return alertList[index]
+    }
+
     // MARK: - Latency
 
     /// A few slow mornings and steady days per bot, the same on every launch so screenshots match.

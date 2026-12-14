@@ -79,11 +79,12 @@ struct AlertDetailView: View {
                         .foregroundStyle(Color.ink)
                         .textSelection(.enabled)
                 }
-                if alert.destination.kind != "home" {
-                    Button("Open", systemImage: "arrow.up.forward", action: open)
-                        .buttonStyle(.borderedProminent)
-                        .padding(.top, 6)
-                }
+                Button(
+                    alert.opensInConversation ? String(localized: "Open in a Conversation") : String(localized: "Open"),
+                    systemImage: "arrow.up.forward", action: open
+                )
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
@@ -104,9 +105,12 @@ struct AlertsView: View {
             ForEach(store.items) { alert in
                 Button {
                     Haptics.tap()
-                    Task { await store.markRead(ids: [alert.id]) }
-                    dismiss()
-                    NotificationRouter.open(NotificationDestination(alert.destination))
+                    Task {
+                        await store.markRead(ids: [alert.id])
+                        let destination = await store.open(alert)
+                        dismiss()
+                        NotificationRouter.open(destination)
+                    }
                 } label: {
                     AlertRow(alert: alert)
                 }

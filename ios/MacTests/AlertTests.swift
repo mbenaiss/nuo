@@ -37,6 +37,25 @@ struct AlertTests {
         #expect(NotificationDestination(AlertDestination(kind: "conversation")) == .home)
     }
 
+    @Test func aScriptsPushOpensItsAlertInAConversation() {
+        let migration: [AnyHashable: Any] = ["destination": ["kind": "home"], "alertId": "alert-jellyfin-noble"]
+        #expect(NotificationDestination(userInfo: migration, category: "nuo.alert") == .alert(id: "alert-jellyfin-noble"))
+        let parcel: [AnyHashable: Any] = ["destination": ["kind": "bot", "id": "bot-achats"], "botId": "bot-achats", "alertId": "alert-colis"]
+        #expect(NotificationDestination(userInfo: parcel, category: "nuo.alert") == .alert(id: "alert-colis"))
+        // Already in its conversation: the alert id changes nothing.
+        let answer: [AnyHashable: Any] = ["destination": ["kind": "conversation", "id": "conv-pve2", "botId": "bot-homelab"], "alertId": "alert-pve2"]
+        #expect(NotificationDestination(userInfo: answer, category: "nuo.answer") == .conversation(id: "conv-pve2", botId: "bot-homelab"))
+    }
+
+    @Test func onlyAnAlertWithNoConversationIsOpenedInANewOne() {
+        let alert = { (kind: String) in AlertItem(id: "alert-dev-trixie", title: "dev migré en Debian 13", body: "", destination: AlertDestination(kind: kind), createdAt: Date()) }
+        #expect(alert("home").opensInConversation)
+        #expect(alert("bot").opensInConversation)
+        #expect(!alert("conversation").opensInConversation)
+        #expect(!alert("task").opensInConversation)
+        #expect(!alert("settings").opensInConversation)
+    }
+
     @Test func aSignInNeededOnAComputerOpensThatComputersBrowser() {
         #expect(NotificationDestination(AlertDestination(kind: "browser")) == .browser(computer: nil))
         let push: [AnyHashable: Any] = ["destination": ["kind": "browser", "id": "mac-julie"]]

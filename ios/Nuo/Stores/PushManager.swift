@@ -134,6 +134,9 @@ enum NotificationRouter {
             router.path = [.settings]
         case let .link(url):
             if !workspace.open(url: url) { router.open(url: url) }
+        case let .alert(id):
+            workspace.tab = .bots
+            Task { open(await AlertsStore.shared.open(id: id)) }
         case .home:
             workspace.tab = .bots
             router.path = []

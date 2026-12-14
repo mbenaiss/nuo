@@ -146,7 +146,7 @@ describe("held pushes", () => {
   test("with the setting off, deferrable pushes go out at once and without the hint", async () => {
     await setup();
     await owner().pusher.send(iphone(), { title: "Julie", body: "Devis", defer: "mail", destination: { kind: "bot", id: "cobot" } });
-    expect(t.pusher.sent.map((s) => s.payload)).toEqual([{ title: "Julie", body: "Devis", destination: { kind: "bot", id: "cobot" } }]);
+    expect(t.pusher.sent.map((s) => s.payload)).toEqual([{ title: "Julie", body: "Devis", destination: { kind: "bot", id: "cobot" }, alertId: expect.any(String) }]);
   });
 
   test("a bot push through /api/notify is held at night", async () => {

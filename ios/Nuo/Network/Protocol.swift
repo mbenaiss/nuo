@@ -488,6 +488,9 @@ struct AlertItem: Codable, Hashable, Sendable, Identifiable {
     var destination: AlertDestination
     var createdAt: Date
     var readAt: Date?
+
+    /// Sent by a script, or by a bot outside of any conversation: the gateway opens one for it on the first tap.
+    var opensInConversation: Bool { destination.kind == "home" || destination.kind == "bot" }
 }
 
 struct TaskRun: Codable, Hashable, Sendable, Identifiable {

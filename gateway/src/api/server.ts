@@ -499,6 +499,29 @@ function profileApi(d: ProfileDeps) {
     ],
     [
       "POST",
+      /^\/api\/alerts\/([^/]+)\/conversation$/,
+      async ({ req, params }) => {
+        const alert = d.store.alert(params[0]!);
+        if (!alert) throw new HttpError(404, "alert not found");
+        const current = alert.destination.kind === "conversation" ? d.store.conversation(alert.destination.id) : undefined;
+        if (current) return alert;
+        const b = await body<{ botId?: unknown }>(req);
+        const asked = typeof b.botId === "string" && b.botId ? d.bots.get(b.botId) : undefined;
+        const own = alert.botId ?? (alert.destination.kind === "bot" ? alert.destination.id : undefined);
+        // A script's alert names no bot: the overview bot reads every other one, else the bot used last.
+        const published = d.store.bots().filter((bot) => bot.published);
+        const bot = asked ?? (own ? d.store.bot(own) : undefined) ?? published.find((bot) => bot.published?.config.overview) ?? published[0];
+        if (!bot || (!bot.published && !bot.draft)) throw new HttpError(400, "no bot to open the alert with");
+        const conv = d.store.createConversation(bot.id, !bot.published, alert.title);
+        d.store.recordAlert(conv.id, alert.title, alert.body);
+        const opened = d.store.setAlertDestination(alert.id, { kind: "conversation", id: conv.id, botId: bot.id }, bot.id)!;
+        d.threads.changed(conv.id);
+        d.hub.broadcast({ type: "alert", alert: opened });
+        return opened;
+      },
+    ],
+    [
+      "POST",
       /^\/api\/alerts\/read$/,
       async ({ req }) => {
         const raw = (await req.text()).trim();
