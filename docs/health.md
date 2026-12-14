@@ -57,7 +57,19 @@ WorkoutKit needs no entitlement, no account and no key of its own.
 Read-only, declared once in `AppleHealthTools.readTypes`: steps, walking/running and cycling distance, active and
 resting energy, exercise and stand minutes, flights climbed; heart rate with its daily minimum and maximum, resting
 heart rate, HRV (SDNN), walking heart rate average, respiratory rate, VO2max; sleep analysis; workouts; body mass,
-height, body fat, lean mass.
+height, body fat, lean mass. `AppleHealthTools.detailReadTypes` adds what only `health_workout` reads: the workout
+route (its altitudes and times only, never the coordinates), running speed, power, stride length, vertical
+oscillation and ground contact time, cycling power, cadence and speed, swimming distance and strokes, heart rate
+recovery, and workout effort (rated and estimated). They came after the first set, so a user who had allowed Santé is
+offered them once from Réglages › Accès des bots; the other tools are registered on the first set alone and keep
+working meanwhile, and `health_workout` says what is missing.
+
+`health_workout` reads every series of the workout's time span unrolled (`HKQuantitySeriesSampleQueryDescriptor`),
+keeping the workout's own source, or else the fullest one, so the iPhone's steps never add to the watch's. Santé has
+no API for the steps of a WorkoutKit custom workout once done, so the steps come from `HKWorkout.workoutPlan`: laid on
+the watch's segment events when there is one per step, otherwise walked on the moving clock from each step's time or
+distance goal, which stops at an open step that is not the last one; the answer says which. `WorkoutDetailReport`
+does the shaping and is tested like the rest.
 
 | Tool | |
 |---|---|
@@ -66,6 +78,7 @@ height, body fat, lean mass.
 | `health_heart` | Day by day: resting bpm, HRV in ms, walking average, the day's low and high, breaths per minute, and the latest VO2max. |
 | `health_sleep` | Night by night: when sleep started and ended, time asleep, deep / REM / core phases, minutes awake. |
 | `health_workouts` | Sessions: type, start, duration, distance, average pace, energy, average and maximum heart rate, elevation, and the app that recorded it. Filter by `type`, English or French. |
+| `health_workout` | One session in full (by `id`, or the latest, of `type` if given): moving time and pauses, splits (`split_km`), the steps of the plan the watch guided with each repetition, the watch's segments, laps and markers, the peak heart rate and where it fell, time per zone (`zones` or `max_bpm`, else 10 bpm bands), a timeline in equal slices (`timeline_rows`), cadence, power, stride, vertical oscillation, ground contact, altitude, effort, one-minute recovery, Health's totals and the workout's metadata. |
 | `health_body` | Every weighing of the period, day by day (weight, body fat, lean mass); the figures as of the end of the period (weight, height, BMI, body fat, lean mass, VO2max, each dated); the first weighing of the period and the change since it. |
 | `health_trends` | Calendar years side by side, up to six, optionally month by month: weight and body composition, daily activity, heart, sleep and workouts per type, each period with the days, nights, weighings and sessions it rests on. |
 
