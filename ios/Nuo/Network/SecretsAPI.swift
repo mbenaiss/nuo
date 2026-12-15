@@ -45,7 +45,8 @@ extension NuoClient: NuoSecretsAPI {
     }
 
     /// Signs then sends; the first time, or after the biometry changed, sets the action key up (step-up) and retries.
-    private func signed<Reply: Decodable, Body: Encodable>(_ method: String, _ path: String, body: Body?, reason: String) async throws -> Reply {
+    /// Also what opens and joins a terminal away from home (`ComputersAPI`).
+    func signed<Reply: Decodable, Body: Encodable>(_ method: String, _ path: String, body: Body?, reason: String) async throws -> Reply {
         guard let auth else { throw NuoError.unauthorized }
         let data = try body.map { try NuoJSON.encoder().encode($0) } ?? Data()
         for attempt in 0..<2 {
@@ -72,7 +73,7 @@ extension NuoClient: NuoSecretsAPI {
         throw NuoError.server(status: 403, message: String(localized: "The gateway rejects this device's Face ID key."))
     }
 
-    private func actionKey(fresh: Bool) async throws -> ActionKey {
+    func actionKey(fresh: Bool) async throws -> ActionKey {
         if !fresh, let key = ActionKey.load() { return key }
         let key = try ActionKey.create()
         try await send("POST", "/api/auth/action-key", body: ActionKeyBody(publicKey: try key.publicKeySPKI.base64EncodedString()))

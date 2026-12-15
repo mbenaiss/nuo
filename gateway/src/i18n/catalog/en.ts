@@ -237,6 +237,8 @@ export const en = {
   "browser.loginNeededBody": "An agent is waiting for you to log in in Nuo's browser. Tap to open it, then Done.",
   "companion.pairedTitle": "Nuo · new computer",
   "companion.paired": "\"{name}\" was just linked to Nuo. Nothing is allowed on it until you turn it on in Settings > Computers.",
+  "terminal.remoteTitle": "Nuo · terminal opened away from home",
+  "terminal.remoteBody": "{device} just opened a terminal on {name} from the internet ({ip}). Not you? Revoke that device in Settings > Security.",
   "companion.loginNeededBody": "An agent is waiting for you to log in in Chrome on {name}. Do it there, or tap to open it here, then Done.",
   "bots.toolRuleAllowed": "Tool rule: {tool} always allowed",
   "bots.toolRuleBlocked": "Tool rule: {tool} blocked",

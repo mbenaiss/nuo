@@ -116,7 +116,10 @@ export class Gate {
     if (!p) return respond(this.refuse(origin, { status: 401, error: "unauthorized", reauth: false }));
     if (!scopeAllows(ctx.scope, req.method, path)) return respond(json({ error: internet ? "forbidden" : `a ${ctx.scope} token cannot call ${req.method} ${path}` }, 403), ctx);
     const reason = stepUpRequired(req.method, path, needsBody(req.method, path) ? await req.clone().json().catch(() => undefined) : undefined, p.lookups);
-    if (reason && (!p.auth.stepUpFresh(ctx) || (SINGLE_USE_STEP_UP.has(reason) && !p.auth.consumeStepUp(req, BOUND_STEP_UP.has(reason) ? reason : undefined)))) {
+    // Away from home a terminal takes more than a step-up, which the device key signs without a face: the Face ID
+    // key signs that very call, and the route checks it (src/companion/routes.ts).
+    const faceSigned = reason === "terminal" && internet;
+    if (reason && !faceSigned && (!p.auth.stepUpFresh(ctx) || (SINGLE_USE_STEP_UP.has(reason) && !p.auth.consumeStepUp(req, BOUND_STEP_UP.has(reason) ? reason : undefined)))) {
       return respond(json({ error: "this action needs a recent biometric confirmation (step-up)", stepUp: true, reason }, 403), ctx);
     }
     if (ctx.scope === "app") {

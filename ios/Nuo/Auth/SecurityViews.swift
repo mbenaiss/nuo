@@ -274,7 +274,10 @@ private struct EventRow: View {
         case ("companion_access", _): String(localized: "Computer access changed")
         case ("companion_remove", _): String(localized: "Computer removed")
         case ("companion_exec", _): String(localized: "Command run on a computer")
-        case ("terminal_open", _): String(localized: "Terminal opened")
+        case ("terminal_open", true): String(localized: "Terminal opened")
+        case ("terminal_open", false): String(localized: "Terminal refused")
+        case ("terminal_attach", true): String(localized: "Terminal joined away from home")
+        case ("terminal_attach", false): String(localized: "Terminal access refused")
         default: event.type
         }
     }

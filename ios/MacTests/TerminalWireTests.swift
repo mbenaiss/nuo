@@ -18,6 +18,12 @@ struct TerminalWireTests {
         #expect(sent["rows"] as? Int == 40)
     }
 
+    @Test func sendsTheRefreshedTokenAsText() throws {
+        let sent = try #require(try JSONSerialization.jsonObject(with: Data(TerminalWire.auth(#"to"ken-_1"#).utf8)) as? [String: Any])
+        #expect(sent["type"] as? String == "auth")
+        #expect(sent["accessToken"] as? String == #"to"ken-_1"#)
+    }
+
     @Test func onlyTheReplayIsMuted() {
         var replay = TerminalReplay()
         replay.begin(6)

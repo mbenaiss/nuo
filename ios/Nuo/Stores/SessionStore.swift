@@ -167,7 +167,11 @@ final class SessionStore {
     }
 
     func makeTerminalTransport(_ info: TerminalInfo) -> any TerminalTransport {
-        if !isDemo, let authSession { return LiveTerminalTransport(id: info.id, auth: authSession) }
+        if !isDemo, let authSession {
+            var ticket: LiveTerminalTransport.Ticket?
+            if let client = api as? NuoClient { ticket = { id in try await client.terminalTicket(id: id) } }
+            return LiveTerminalTransport(id: info.id, auth: authSession, ticket: ticket)
+        }
         return DemoTerminalTransport(info: info)
     }
 

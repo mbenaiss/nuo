@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { Database } from "bun:sqlite";
+import { cfAccessFromEnv } from "../auth/cfaccess";
 import { normalizePublicKey, sha256, verifyP256 } from "../auth/keys";
 import type { AuthEventType } from "../auth/service";
 import { HttpError } from "../bots/service";
@@ -313,5 +314,12 @@ export class Companions {
 }
 
 export function companionOptionsFromEnv(env: Record<string, string | undefined> = process.env): CompanionOptions {
-  return { tunnelPort: Number(env.NUO_COMPANION_CDP_PORT) || undefined, terminalsRemote: env.NUO_TERMINAL_REMOTE === "1" };
+  let terminalsRemote = env.NUO_TERMINAL_REMOTE === "1";
+  // A shell from the internet is not left to the tunnel's settings alone: the gateway itself checks that each request
+  // passed Cloudflare Access, or terminals stay home.
+  if (terminalsRemote && !cfAccessFromEnv(env)) {
+    console.warn("[nuo] NUO_TERMINAL_REMOTE=1 is ignored: set NUO_CF_ACCESS_TEAM and NUO_CF_ACCESS_AUD first, so that the gateway checks Cloudflare Access itself (docs/companion.md)");
+    terminalsRemote = false;
+  }
+  return { tunnelPort: Number(env.NUO_COMPANION_CDP_PORT) || undefined, terminalsRemote };
 }

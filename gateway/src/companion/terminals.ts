@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { HttpError } from "../bots/service";
 import { newId, now as isoNow } from "../store/store";
 import { openPty } from "./pty";
@@ -20,6 +21,10 @@ const MAX_TERMINALS = 12;
 const DETACHED_TTL_MS = 12 * 3600 * 1000;
 const SWEEP_MS = 60_000;
 export const GATEWAY_TARGET = "gateway";
+/** Long enough to open the socket after the Face ID, too short to be worth stealing. */
+export const TICKET_TTL_MS = 30_000;
+const MAX_TICKETS = 64;
+const ticketHash = (ticket: string) => createHash("sha256").update(ticket).digest("hex");
 
 export interface TerminalInfo {
   id: string;
@@ -55,6 +60,7 @@ const publicInfo = ({ id, target, targetName, cols, rows, createdAt }: Session):
  */
 export class Terminals {
   private sessions = new Map<string, Session>();
+  private tickets = new Map<string, { id: string; deviceId: string; expires: number }>();
   private sweeper?: ReturnType<typeof setInterval>;
   private readonly now: () => number;
 
@@ -113,6 +119,30 @@ export class Terminals {
 
   has(id: string, deviceId: string): boolean {
     return this.sessions.get(id)?.deviceId === deviceId;
+  }
+
+  /**
+   * What lets one socket join this terminal from the internet: given for a Face ID (the route checks it), used once.
+   * An access token alone, stolen or not, joins nothing from there.
+   */
+  ticket(id: string, deviceId: string): { ticket: string; expiresAt: string } {
+    this.own(id, deviceId);
+    const t = this.now();
+    for (const [h, k] of this.tickets) if (k.expires < t) this.tickets.delete(h);
+    while (this.tickets.size >= MAX_TICKETS) this.tickets.delete(this.tickets.keys().next().value!);
+    const ticket = randomBytes(32).toString("base64url");
+    this.tickets.set(ticketHash(ticket), { id, deviceId, expires: t + TICKET_TTL_MS });
+    return { ticket, expiresAt: new Date(t + TICKET_TTL_MS).toISOString() };
+  }
+
+  /** True once, for the terminal and the device the ticket was given to. */
+  useTicket(id: string, deviceId: string, ticket: string | undefined): boolean {
+    if (!ticket) return false;
+    const h = ticketHash(ticket);
+    const k = this.tickets.get(h);
+    if (!k || k.id !== id || k.deviceId !== deviceId) return false;
+    this.tickets.delete(h);
+    return k.expires >= this.now();
   }
 
   kill(id: string, deviceId: string) {
@@ -195,6 +225,7 @@ export class Terminals {
     const s = this.sessions.get(id);
     if (!s) return;
     this.sessions.delete(id);
+    for (const [h, k] of this.tickets) if (k.id === id) this.tickets.delete(h);
     for (const sink of s.viewers.keys()) {
       sink.send(JSON.stringify({ type: "exit", ...end }));
       sink.close(1000, "terminal closed");

@@ -847,12 +847,24 @@ ways. Text messages are JSON:
 // client → server
 {"type": "resize", "cols": 80, "rows": 24}
 {"type": "ping"}
+{"type": "auth", "accessToken": "…"}                           // the refreshed token of the same device: the socket stays open past the first one's expiry
 ```
 
 A terminal outlives its socket: the gateway keeps its last 512 KB and sends them after `reset`, when the app connects
 and when a viewer too slow to follow has caught up. The app must not answer the questions (cursor position, colours)
 found in those `replay` bytes: a program asked them once already. A terminal nobody looks at for 12 hours ends. From the
 internet, opening one and its socket answer `403 {lanOnly: true}` unless `NUO_TERMINAL_REMOTE=1`.
+
+**Terminals from the internet** (`NUO_TERMINAL_REMOTE=1`, which also needs `NUO_CF_ACCESS_TEAM` and `NUO_CF_ACCESS_AUD`).
+A step-up does not do there. `POST /api/terminals` carries `X-Nuo-Action-Nonce` and `X-Nuo-Action-Signature`, the
+[Face ID key](#secrets-face-idsigned-actions-from-home-only)'s signature of that very call (method, path, body), like a secret; without them it answers
+`403 {action: true}`, and `403 {actionKey: true}` for a device that has no such key yet (it is set up from home). The
+socket takes a ticket: `POST /api/terminals/:id/tickets`, signed the same way with an empty body, answers
+`201 {ticket, expiresAt}`, good for 30 seconds and one `GET /api/terminals/:id/ws` of that device, in
+`X-Nuo-Terminal-Ticket`; without it the socket answers `403 {ticket: true}`. An app asks each route once without a
+signature to learn whether a face is needed before it shows the prompt. Every terminal opened from the internet is
+pushed to all the owner's devices; forged signatures and tickets given are `auth_events` rows (`terminal_open`,
+`terminal_attach`). From home and the VPN nothing of this applies.
 
 **Browser of a computer.** `GET /api/browser/ws?companion=<id>` and `GET|POST /api/browser…?companion=<id>` (status,
 `start`, `stop`, `done`) are the [shared browser](#shared-browser-get-apibrowserws) routes and messages, for that
