@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		EC3F65AB04C775355EF295F8 /* CustomWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30931F9E6F26F230486F37D7 /* CustomWidget.swift */; };
+		9722F19EB9BB1D663A2FAAAA /* CustomWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */; };
 		001540EFC19567E5595A21FB /* PendingAttachmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21352EE17787CC21123455BE /* PendingAttachmentTests.swift */; };
 		0075D7E63E9483892F3EB2BB /* RepeatText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD27F1B01EB55FCBCD88E6 /* RepeatText.swift */; };
 		007BDB835FE5DE9CAC0087D3 /* AppleNFCTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8EEE22A80535A1800DF850 /* AppleNFCTools.swift */; };
@@ -1261,6 +1263,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		30931F9E6F26F230486F37D7 /* CustomWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidget.swift; sourceTree = "<group>"; };
+		A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetViews.swift; sourceTree = "<group>"; };
 		011A48DC3CD92A186727F5B7 /* MacSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsView.swift; sourceTree = "<group>"; };
 		017A202766240262F285F502 /* NFCRecordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCRecordsTests.swift; sourceTree = "<group>"; };
 		018C1D592BDED2748FB70DBA /* WidgetStopTurnIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStopTurnIntent.swift; sourceTree = "<group>"; };
@@ -2483,6 +2487,8 @@
 			children = (
 				CD2FDA4BA9DF8FEA49DBD0BF /* AgendaWidgets.swift */,
 				CAE24E84E37A9869E8ED854B /* BotActivityWidget.swift */,
+				30931F9E6F26F230486F37D7 /* CustomWidget.swift */,
+				A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */,
 				5DE003534EA8433AAEBDE3BA /* HomeWidgets.swift */,
 				2D5129E9566738B729DCA709 /* Info.plist */,
 				69AC5A01809C334A9CFCF207 /* MuscuActivityWidget.swift */,
@@ -4737,6 +4743,8 @@
 				DF96D91A2D948890BF5F24A1 /* AppIdentity.swift in Sources */,
 				8A90831785C839BCCEC1A8C4 /* BotActivityWidget.swift in Sources */,
 				0BEC49946496115C2999631D /* GatewayLanguage.swift in Sources */,
+				EC3F65AB04C775355EF295F8 /* CustomWidget.swift in Sources */,
+				9722F19EB9BB1D663A2FAAAA /* CustomWidgetViews.swift in Sources */,
 				A7C5E379977B0AC6BE4F1A9B /* HomeWidgets.swift in Sources */,
 				7DE33B2DC3E3C3E27F0E0FEF /* ISO8601Wire.swift in Sources */,
 				40B1121A76B390892B5EF2E3 /* MascotView.swift in Sources */,

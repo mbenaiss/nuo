@@ -158,7 +158,7 @@ the device key or the app's access token.
 | scope | allowed |
 |---|---|
 | `share` | `GET /api/bots`, `GET /api/conversations`, `POST /api/conversations`, `POST /api/conversations/:id/prompt` |
-| `widgets` | `GET /api/bots`, `GET /api/conversations`, `GET /api/reminders`, `GET /api/reminders/lists`, `GET /api/calendar/events`, `POST /api/reminders/:id/done` and `/undone` (no other write, no socket) |
+| `widgets` | `GET /api/bots`, `GET /api/conversations`, `GET /api/reminders`, `GET /api/reminders/lists`, `GET /api/calendar/events`, `GET /api/home-widgets` and `/:id`, `POST /api/reminders/:id/done` and `/undone` (no other write, no socket) |
 | `watch` | widgets + `GET /api/conversations/:id/messages`, `POST /api/conversations`, `POST /api/conversations/:id/prompt`, WebSocket with `ping`, `prompt`, `cancel` only |
 
 The app's notification reply and Live Activity stop fallbacks (one-shot socket when the app's socket is closed,
@@ -449,6 +449,25 @@ calendars through EventKit, iCloud included (`apple_calendars`, `apple_events`, 
 (`mime: "application/vnd.apple.pkpass"`, `url: "/api/media/<id>.pkpass"`) that the bot copies; the iPhone opens it in
 Apple's sheet to add a card. 400: the card cannot be made as asked; 503: no certificate, or one that cannot sign
 ([nfc-wallet.md](nfc-wallet.md#the-certificate)).
+
+### Home Screen widgets made by the bots
+
+A bot makes a widget from what the user describes with `widget_save` of the `nuo` MCP server (`widget_list`,
+`widget_delete` beside it), forwarded to `POST /api/widgets/tools/:name?bot=<bot id>` (local token); the code is in
+`gateway/src/widgets/`. A widget is a small layout: `title`, `tint`, `background` (one color or two for a gradient),
+`link`, and `blocks` (header, text, metric, list, progress, countdown, chart, row, button, divider, spacer), with
+`small`, `large` and `lock` (Lock Screen) to replace them in that size. They are kept in `data/home-widgets.json`.
+
+Three things keep one current: a block with `sql` (text, metric, list, progress, countdown, chart) is filled from a
+read-only query of data.db each time the phone asks, with the dashboards' limits; a `countdown` counts on the phone;
+`refresh: {cron, prompt, timezone?}` gives the bot a scheduled task (`createdBy: "bot"`, no notification, every 15
+minutes at most) in which it gathers the news and calls `widget_save` again. Saving without `refresh` keeps the task,
+`refresh: null` removes it, and deleting the widget deletes it too.
+
+`GET /api/home-widgets` → `[{id, title, description?, tint?, botId, updatedAt}]`; `GET /api/home-widgets/:id` → the
+widget with its queries run (no SQL in it; a failed query leaves `error` on its block); `DELETE /api/home-widgets/:id`
+(app only). The iPhone's « My widget » (`ios/Widgets/CustomWidget*.swift`) lets the user pick one by title in the
+widget's settings and asks for it again about every 15 minutes.
 
 ### Scanning and parcels
 

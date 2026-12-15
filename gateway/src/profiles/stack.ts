@@ -38,6 +38,8 @@ import { SecretStore, type SecretsOptions } from "../secrets/store";
 import { createScanServices, type ScanOptions, type ScanServices } from "../scan/service";
 import { TrackerChain } from "../scan/tracking";
 import { Wallet, type WalletOptions } from "../wallet/service";
+import { HomeWidgets } from "../widgets/service";
+import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
@@ -133,6 +135,7 @@ export class ProfileStack {
   readonly secrets?: SecretStore;
   readonly scan: ScanServices;
   readonly wallet: Wallet;
+  readonly homeWidgets: HomeWidgets;
   readonly muscu?: Muscu;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
@@ -313,6 +316,12 @@ export class ProfileStack {
       },
     });
     this.wallet = new Wallet(this.media, o.wallet);
+    this.homeWidgets = new HomeWidgets(join(layout.data, "home-widgets.json"), {
+      query: (sql) => this.data.dashboards.query(sql),
+      scheduler: this.scheduler,
+      parseAt,
+      now: o.scheduler?.now,
+    });
     if (this.owner && o.muscu) this.muscu = new Muscu(o.muscu);
     this.lookups = {
       isFinanceCollection: (id) => FINANCE_COLLECTIONS.has(id) || !!this.data.db.query("SELECT 1 FROM _columns WHERE collection_id = ? AND type = 'money' LIMIT 1").get(id),

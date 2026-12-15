@@ -33,6 +33,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   git repositories they all get.
 - **Native apps.** SwiftUI apps for iPhone, Mac and Apple Watch, with widgets, a share extension, dictation and
   meeting transcription, Face ID lock.
+- **Widgets your bots make.** Ask a bot « make me a widget that shows… » and it builds a Home Screen widget, kept
+  current from your data, by countdowns or by a scheduled run of the bot.
 - **Calendar and booking.** One merged agenda of every calendar on your devices, event creation, travel time alerts,
   and public booking pages for others to pick a slot.
 - **Reminders, projects and places.** Time and location reminders, areas and projects, pushed by the gateway.

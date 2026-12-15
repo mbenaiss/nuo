@@ -4831,6 +4831,22 @@
         }
       }
     },
+    "A widget a bot made for you. Ask one: « Make me a widget that shows… », then choose it here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A widget a bot made for you. Ask one: « Make me a widget that shows… », then choose it here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un widget qu'un bot a fait pour vous. Demandez-le : « Fais-moi un widget qui affiche… », puis choisissez-le ici."
+          }
+        }
+      }
+    },
     "A word, an idea, a decision… in any order.\nYour notes stay as they are in the summary; the transcript fills in the rest." : {
       "localizations" : {
         "en" : {
@@ -11777,6 +11793,22 @@
         }
       }
     },
+    "Choose a widget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a widget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un widget"
+          }
+        }
+      }
+    },
     "Choose an alert." : {
       "localizations" : {
         "en" : {
@@ -15613,6 +15645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer une tâche planifiée"
+          }
+        }
+      }
+    },
+    "Delete a widget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete a widget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer un widget"
           }
         }
       }
@@ -26351,6 +26399,22 @@
         }
       }
     },
+    "Make a Home Screen widget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a Home Screen widget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un widget d'écran d'accueil"
+          }
+        }
+      }
+    },
     "Make a Wallet card" : {
       "localizations" : {
         "en" : {
@@ -27999,6 +28063,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mes prochains vols réservés"
+          }
+        }
+      }
+    },
+    "My widget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My widget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon widget"
           }
         }
       }
@@ -31821,6 +31901,22 @@
         }
       }
     },
+    "Nothing for now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing for now"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien pour l'instant"
+          }
+        }
+      }
+    },
     "Nothing for someday" : {
       "localizations" : {
         "en" : {
@@ -33107,6 +33203,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une seule notification par panne, puis une quand ça refonctionne."
+          }
+        }
+      }
+    },
+    "One of the widgets your bots made. Ask a bot to make one: « Make me a widget that shows… »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One of the widgets your bots made. Ask a bot to make one: « Make me a widget that shows… »"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un des widgets que vos bots ont faits. Demandez-en un à un bot : « Fais-moi un widget qui affiche… »"
           }
         }
       }
@@ -39125,6 +39237,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer l'image"
+          }
+        }
+      }
+    },
+    "Remove it, or ask a bot to make it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove it, or ask a bot to make it again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirez-le, ou demandez à un bot de le refaire."
           }
         }
       }
@@ -49113,6 +49241,22 @@
         }
       }
     },
+    "The widget shows up once Nuo reaches your gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The widget shows up once Nuo reaches your gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le widget s'affiche dès que Nuo joint votre passerelle."
+          }
+        }
+      }
+    },
     "The workout didn't start: allow Nuo in Health, then try again." : {
       "localizations" : {
         "fr" : {
@@ -50151,6 +50295,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan d'entraînement de la semaine"
+          }
+        }
+      }
+    },
+    "This widget was deleted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This widget was deleted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce widget a été supprimé"
           }
         }
       }
@@ -51237,6 +51397,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total"
+          }
+        }
+      }
+    },
+    "Touch and hold, Edit Widget, then pick one your bots made." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold, Edit Widget, then pick one your bots made."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez longuement, Modifier le widget, puis choisissez-en un fait par vos bots."
           }
         }
       }
@@ -53355,6 +53531,22 @@
         }
       }
     },
+    "View your widgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View your widgets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir vos widgets"
+          }
+        }
+      }
+    },
     "Visual editor" : {
       "localizations" : {
         "en" : {
@@ -54709,6 +54901,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toute la branche"
+          }
+        }
+      }
+    },
+    "Widget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget"
+          }
+        }
+      }
+    },
+    "Widgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets"
           }
         }
       }

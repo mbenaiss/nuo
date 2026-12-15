@@ -186,6 +186,11 @@ export class Dashboards {
     return entry.value;
   }
 
+  /** One read-only query on data.db, with the dashboards' limits (Home Screen widgets' `sql` blocks). */
+  query(sql: string): Promise<QueryResult> {
+    return this.worker.query(sql, this.timeoutMs);
+  }
+
   close() {
     this.worker.close();
   }
