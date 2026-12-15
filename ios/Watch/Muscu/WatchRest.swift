@@ -88,8 +88,9 @@ final class WatchRest {
     private func show(_ rest: MuscuRestLink.Rest) {
         self.rest = rest
         alarm?.cancel()
-        // A workout keeps the app running wrist down, so its own taps come: a notification would buzz twice.
-        if isLocal && !CoachWorkout.shared.isActive { Self.notify(rest) } else { Self.cancelNotification() }
+        // A workout keeps the app running wrist down, so its own taps come: a notification would buzz twice. So would
+        // one when the iPhone, in the pocket, rings the end itself.
+        if !rest.phoneRings && !CoachWorkout.shared.isActive { Self.notify(rest) } else { Self.cancelNotification() }
         alarm = Task { [weak self] in
             // A tap for each of the last three seconds, so the eyes can stay off the screen.
             for second in [3, 2, 1] {
@@ -127,7 +128,8 @@ extension WatchRest {
         phoneRun = run
     }
 
-    /// Without a workout the app sleeps wrist down and its own tap never comes: the system's notification does.
+    /// Without a Nuo workout the app sleeps wrist down, or behind Apple's Workout app, and its own tap never comes: the
+    /// system's notification does.
     private static func notify(_ rest: MuscuRestLink.Rest) {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [notification])

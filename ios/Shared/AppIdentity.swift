@@ -131,6 +131,8 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case watchRestSeconds = "watch.restSeconds"
     case watchMuscuRun = "watch.muscuRun"
     case watchWorkoutFromPhone = "watch.workoutFromPhone"
+    /// The iPhone's choice: a gym session opens Nuo on the watch with its own workout.
+    case muscuWatchWorkout = "muscu.watchWorkout"
     case complicationBots = "complication.bots"
     case complicationLastReply = "complication.lastReply"
 

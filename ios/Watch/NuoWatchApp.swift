@@ -1,6 +1,7 @@
 import HealthKit
 import SwiftUI
 import UserNotifications
+import WatchConnectivity
 import WatchKit
 
 enum WatchRoute: Hashable {
@@ -53,6 +54,14 @@ struct NuoWatchApp: App {
                 .environment(session)
                 .environment(speaker)
                 .tint(.accent)
+        }
+        // A rest from the iPhone while Nuo sleeps (Apple's Workout app in front): watchOS wakes it with the queued
+        // message, which schedules the rest's end on the wrist. The wake lasts until it is delivered.
+        .backgroundTask(.watchConnectivity) {
+            let deadline = Date.now.addingTimeInterval(10)
+            while WCSession.default.hasContentPending, Date.now < deadline {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
         }
     }
 }

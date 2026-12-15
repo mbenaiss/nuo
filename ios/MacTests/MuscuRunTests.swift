@@ -253,6 +253,18 @@ struct MuscuRunTests {
         #expect(MuscuRestLink.decode(["kind": "segment", "recordingId": "r1"]) == nil)
     }
 
+    /// The iPhone in the pocket rings the rest's end on the wrist itself: the watch is told, so it adds no second buzz.
+    @Test func theWatchKnowsWhenTheIPhoneRingsTheRest() {
+        var rest = MuscuRestLink.Rest(until: tuesday.addingTimeInterval(75), total: 75, title: "Rest", next: "Block A · set 2/3")
+        rest.phoneRings = true
+        #expect(MuscuRestLink.decode(MuscuRestLink.payload(rest, sentAt: tuesday)) == .start(rest, sentAt: tuesday))
+        // An iPhone from before the flag: the watch rings it.
+        var older = MuscuRestLink.payload(rest, sentAt: tuesday)
+        older["phoneRings"] = nil
+        rest.phoneRings = false
+        #expect(MuscuRestLink.decode(older) == .start(rest, sentAt: tuesday))
+    }
+
     @Test func theWatchSeesTheSetUnderWayAndTicksItOnTheIPhone() {
         let rest = MuscuRestLink.Rest(until: tuesday.addingTimeInterval(75), total: 75, title: "Rest", next: "Block A · set 2/3")
         let run = MuscuRestLink.Run(step: "Block A · set 2/3", lift: "Chest Press 10 × 30 kg · Seated Row 10 reps")

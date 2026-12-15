@@ -121,6 +121,13 @@ final class WatchSync: NSObject, WCSessionDelegate, @unchecked Sendable {
         session.sendMessage(payload, replyHandler: nil) { _ in WCSession.default.transferUserInfo(payload) }
     }
 
+    /// A watch paired with Nuo installed on it.
+    var hasWatchApp: Bool {
+        guard WCSession.isSupported(), !Self.isDemo else { return false }
+        let session = WCSession.default
+        return session.activationState == .activated && session.isPaired && session.isWatchAppInstalled
+    }
+
     /// A gym session starts: Nuo opens on the watch with a strength workout, which keeps it running wrist down, so the
     /// rests sent next show there and buzz when they end, iPhone screen on or not. A workout already under way on the
     /// watch is kept.

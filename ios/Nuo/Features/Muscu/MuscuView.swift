@@ -130,6 +130,7 @@ struct MuscuScreen: View {
 private struct MuscuStart: View {
     let store: MuscuStore
     let session: MuscuSession
+    @AppStorage(AppIdentity.local(.muscuWatchWorkout)) private var watchWorkout = false
 
     var body: some View {
         ScrollView {
@@ -182,9 +183,22 @@ private struct MuscuStart: View {
             .padding(Spacing.gutter)
         }
         .safeAreaInset(edge: .bottom) {
-            MuscuPrimaryButton(title: String(localized: "Start"), symbol: "play.fill") { store.start() }
-                .padding(Spacing.gutter)
-                .background(Color.canvas)
+            VStack(spacing: Spacing.sm) {
+                // Off, Apple's Workout app records the session and the rests reach the wrist as notifications.
+                if WatchSync.shared.hasWatchApp {
+                    Toggle(isOn: $watchWorkout) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Nuo workout on the watch").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                            Text("Opens Nuo on the watch with a Strength workout, so each rest shows there. It replaces a workout of Apple's Workout app.")
+                                .font(.caption).foregroundStyle(Color.text2)
+                        }
+                    }
+                    .tint(Color.accent)
+                }
+                MuscuPrimaryButton(title: String(localized: "Start"), symbol: "play.fill") { store.start() }
+            }
+            .padding(Spacing.gutter)
+            .background(Color.canvas)
         }
     }
 

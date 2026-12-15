@@ -153,7 +153,8 @@ final class MuscuStore {
         upload = .idle
         freeRest = nil
         changed()
-        WatchSync.shared.startWatchWorkout()
+        // Off by default: Apple's Workout app may be recording, and the watch keeps one workout at a time.
+        if defaults.bool(forKey: AppIdentity.local(.muscuWatchWorkout)) { WatchSync.shared.startWatchWorkout() }
     }
 
     func completeSet() {
@@ -317,6 +318,8 @@ final class MuscuStore {
     func scenePhaseChanged(active: Bool) {
         appActive = active
         scheduleRestNotification()
+        // The watch rings the rest's end itself only while this one does not: no double buzz.
+        sendRestToWatch()
     }
 
     /// Also run on every change: a rest started from the watch while the app is in the background is announced too.
@@ -382,23 +385,29 @@ final class MuscuStore {
         }
         armRestAlarm()
         scheduleRestNotification()
+        sendRestToWatch()
         guard let run, let session = sessions.first(where: { $0.id == run.sessionId }), running else {
-            if let freeRest {
-                activity.update(freeRest: freeRest)
-                WatchSync.shared.sendMuscuRest(MuscuRestLink.Rest(until: freeRest.until, total: freeRest.total, title: String(localized: "Rest"),
-                                                                  next: String(localized: "Next set")))
-            } else {
-                activity.end()
-                WatchSync.shared.sendMuscuRest(nil)
-            }
+            if let freeRest { activity.update(freeRest: freeRest) } else { activity.end() }
             return
         }
         activity.update(session: session, run: run)
-        let step = run.watchRun(in: session, equipment: catalog?.equipment ?? [:])
-        WatchSync.shared.sendMuscuRest(run.rest.map {
-            MuscuRestLink.Rest(until: $0.until, total: $0.total, title: $0.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
-                               next: run.stepLabel(in: session))
-        }, run: step)
+    }
+
+    /// The rest and the set under way, for the watch. `phoneRings`: this iPhone's notification ends the rest (app not
+    /// in front, so the iPhone is likely locked and the system hands it to the wrist).
+    private func sendRestToWatch() {
+        let rings = !(appActive && UIApplication.shared.applicationState == .active)
+        if case let (run, session)? = running {
+            WatchSync.shared.sendMuscuRest(run.rest.map {
+                MuscuRestLink.Rest(until: $0.until, total: $0.total, title: $0.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
+                                   next: run.stepLabel(in: session), phoneRings: rings)
+            }, run: run.watchRun(in: session, equipment: catalog?.equipment ?? [:]))
+        } else if let freeRest {
+            WatchSync.shared.sendMuscuRest(MuscuRestLink.Rest(until: freeRest.until, total: freeRest.total, title: String(localized: "Rest"),
+                                                              next: String(localized: "Next set"), phoneRings: rings))
+        } else {
+            WatchSync.shared.sendMuscuRest(nil)
+        }
     }
 
     private func armRestAlarm() {
