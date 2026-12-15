@@ -19,6 +19,8 @@ final class TerminalSession: Identifiable {
     enum Phase: Equatable {
         case connecting, ready
         case offline, away
+        /// Waiting for the user to ask again, with their face (away from home).
+        case locked
         case ended(String)
     }
 
@@ -47,6 +49,7 @@ final class TerminalSession: Identifiable {
 
     func start() {
         guard loop == nil, !hasEnded else { return }
+        if phase == .locked { phase = .connecting }
         loop = Task { [weak self] in await self?.run() }
     }
 
@@ -71,10 +74,15 @@ final class TerminalSession: Identifiable {
             var opened = false
             var refused = false
             for await event in transport.connect() {
-                if event == .away { refused = true } else { opened = true }
+                if event == .away || event == .locked { refused = true } else { opened = true }
                 apply(event)
             }
             guard !Task.isCancelled, !hasEnded else { return }
+            // A face was asked for and not given: asking again is the user's move, not a retry's.
+            if phase == .locked {
+                loop = nil
+                return
+            }
             attempt = opened ? 0 : attempt + 1
             // An expired token closes the socket every quarter of an hour: that one comes back at once, unseen.
             if attempt > 0, !refused { phase = .offline }
@@ -94,6 +102,8 @@ final class TerminalSession: Identifiable {
             phase = .ended(Self.ending(code: code, error: error))
         case .away:
             phase = .away
+        case .locked:
+            phase = .locked
         }
     }
 
@@ -104,17 +114,24 @@ final class TerminalSession: Identifiable {
     }
 }
 
-/// `GET /api/terminals/:id/ws` with the device's access token, on the route the app uses.
+/// `GET /api/terminals/:id/ws` with the device's access token, on the route the app uses. On the internet route the
+/// gateway also takes a ticket, given for a Face ID and used once (`NuoClient.terminalTicket`).
 @MainActor
 final class LiveTerminalTransport: TerminalTransport {
+    typealias Ticket = @Sendable (String) async throws -> String
+
     private let id: String
     private let auth: AuthSession
+    private let ticket: Ticket?
     private let session = URLSession(configuration: .default)
     private var task: URLSessionWebSocketTask?
+    /// The token the gateway last got for the open socket.
+    private var sentToken: String?
 
-    init(id: String, auth: AuthSession) {
+    init(id: String, auth: AuthSession, ticket: Ticket? = nil) {
         self.id = id
         self.auth = auth
+        self.ticket = ticket
     }
 
     func connect() -> AsyncStream<TerminalEvent> {
@@ -129,7 +146,17 @@ final class LiveTerminalTransport: TerminalTransport {
 
     func send(_ input: Data) { task?.send(.data(input)) { _ in } }
     func resize(cols: Int, rows: Int) { task?.send(.string(TerminalWire.resize(cols: cols, rows: rows))) { _ in } }
-    func ping() { task?.send(.string(TerminalWire.ping)) { _ in } }
+    func ping() {
+        task?.send(.string(TerminalWire.ping)) { _ in }
+        Task { await renewToken() }
+    }
+
+    /// Each new socket costs a Face ID away from home: the refreshed token goes on the one that is open instead.
+    private func renewToken() async {
+        guard let task, let token = try? await auth.token(), token != sentToken, self.task === task else { return }
+        sentToken = token
+        task.send(.string(TerminalWire.auth(token))) { _ in }
+    }
 
     func disconnect() {
         task?.cancel(with: .goingAway, reason: nil)
@@ -145,6 +172,27 @@ final class LiveTerminalTransport: TerminalTransport {
         var request = URLRequest(url: url)
         for (name, value) in route.headers { request.setValue(value, forHTTPHeaderField: name) }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var ticketed = false
+        if route.isInternet, let ticket {
+            do {
+                request.setValue(try await ticket(id), forHTTPHeaderField: "X-Nuo-Terminal-Ticket")
+                ticketed = true
+            } catch NuoError.notFound {
+                // The terminal is gone, which the socket will say; or a gateway that knows no tickets and takes none.
+            } catch let NuoError.server(status, message) where status == 403 && message.contains("home or the VPN") {
+                continuation.yield(.away)
+                return
+            } catch NuoError.offline {
+                return
+            } catch is CancellationError {
+                return
+            } catch {
+                continuation.yield(.locked)
+                return
+            }
+            guard !Task.isCancelled else { return }
+        }
+        sentToken = token
         let task = session.webSocketTask(with: request)
         task.maximumMessageSize = 4 << 20
         self.task = task
@@ -161,8 +209,9 @@ final class LiveTerminalTransport: TerminalTransport {
             return
         }
         guard !Task.isCancelled else { return }
-        if status == 403 { continuation.yield(.away) }
         if SocketRefusal.doubtsToken(status: status) { await auth.invalidate(token) }
+        // The ticket is spent: another try would ask for the face again, so the user decides.
+        if ticketed { continuation.yield(.locked) } else if status == 403 { continuation.yield(.away) }
         _ = await auth.router.alternative(to: route)
     }
 

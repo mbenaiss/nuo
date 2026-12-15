@@ -160,6 +160,7 @@ struct TerminalScreen: View {
         case .ready: Text(terminal.title == terminal.info.targetName ? String(localized: "Online") : terminal.info.targetName).font(.caption2).foregroundStyle(Color.text2).lineLimit(1)
         case .offline: Text("Connection lost, retrying…").font(.caption2).foregroundStyle(Color.bad)
         case .away: Text("Available at home or on the VPN").font(.caption2).foregroundStyle(Color.bad)
+        case .locked: Text("Confirm it's you to reconnect").font(.caption2).foregroundStyle(Color.bad)
         case .ended: Text("Ended").font(.caption2).foregroundStyle(Color.text2)
         }
     }
@@ -204,6 +205,13 @@ struct TerminalScreen: View {
                     Text(message)
                         .font(.callout)
                         .foregroundStyle(Color.text2)
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
+                        .background(Color.card)
+                } else if terminal.phase == .locked {
+                    // Away from home each connection takes a Face ID: after a refusal, only this button asks again.
+                    Button("Reconnect") { terminal.start() }
+                        .buttonStyle(.borderedProminent)
                         .frame(maxWidth: .infinity)
                         .padding(12)
                         .background(Color.card)

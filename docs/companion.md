@@ -93,7 +93,7 @@ command's code; it stops the command after 10 minutes unless `--timeout <seconds
 
 | Variable | Default | |
 |---|---|---|
-| `NUO_TERMINAL_REMOTE` | off | `1` lets the apps open and use terminals from the internet address too, not only from home or the VPN |
+| `NUO_TERMINAL_REMOTE` | off | `1` lets the apps open and use terminals from the internet address too, not only from home or the VPN. Ignored unless `NUO_CF_ACCESS_TEAM` and `NUO_CF_ACCESS_AUD` are set. From the internet each terminal opened and each connection to one takes a Face ID signed by the device's Face ID key (the one of the secrets, set up from home: the app does it the first time a terminal is opened at home), never the passcode, and every device gets a push ([security.md](security.md#your-computers)) |
 | `NUO_COMPANION_CDP_PORT` | `9333` | first loopback port on which the gateway exposes the computers' browsers, one port per computer (8 at most) |
 
 Adding a computer, and its link to the gateway, are refused from the internet address whatever these say: a Mac away

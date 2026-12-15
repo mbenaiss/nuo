@@ -235,6 +235,8 @@ export const fr: Record<MessageKey, string> = {
   "browser.loginNeededBody": "Un agent attend que tu te connectes dans le navigateur de Nuo. Touche pour l'ouvrir, puis « Terminé ».",
   "companion.pairedTitle": "Nuo · nouvel ordinateur",
   "companion.paired": "« {name} » vient d'être relié à Nuo. Rien n'y est permis tant que tu ne l'actives pas dans Réglages > Ordinateurs.",
+  "terminal.remoteTitle": "Nuo · terminal ouvert hors de la maison",
+  "terminal.remoteBody": "{device} vient d'ouvrir un terminal sur {name} depuis internet ({ip}). Ce n'est pas toi ? Révoque cet appareil dans Réglages > Sécurité.",
   "companion.loginNeededBody": "Un agent attend que tu te connectes dans Chrome sur {name}. Fais-le là-bas, ou touche pour l'ouvrir ici, puis « Terminé ».",
   "bots.toolRuleAllowed": "Règle d'outil : {tool} toujours autorisé",
   "bots.toolRuleBlocked": "Règle d'outil : {tool} bloqué",

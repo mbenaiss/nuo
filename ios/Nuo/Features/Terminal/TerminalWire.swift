@@ -7,6 +7,9 @@ enum TerminalEvent: Equatable, Sendable {
     case exit(code: Int?, error: String?)
     /// The gateway does not serve terminals on this network; the shell keeps running.
     case away
+    /// Away from home, joining takes a Face ID that was not given, or whose socket was refused: the shell keeps
+    /// running, and nothing asks again until the user does.
+    case locked
 }
 
 /// What a refused socket says: each needless refresh of the token is a line of the security activity.
@@ -38,6 +41,11 @@ enum TerminalWire {
 
     static func resize(cols: Int, rows: Int) -> String { #"{"type":"resize","cols":\#(cols),"rows":\#(rows)}"# }
     static let ping = #"{"type":"ping"}"#
+    /// The refreshed access token, sent on the open socket so that the gateway does not hang up when the first one expires.
+    static func auth(_ token: String) -> String {
+        let quoted = (try? JSONEncoder().encode(token)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+        return #"{"type":"auth","accessToken":\#(quoted)}"#
+    }
 }
 
 /// Counts down the bytes of a replay: while some are left, the emulator's own answers must not reach the shell, which
