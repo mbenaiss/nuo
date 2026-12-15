@@ -12,6 +12,7 @@ import { GOOGLE_TOOL_NAMES, GOOGLE_TOOLS } from "../google/tools";
 import { DEVICE_TOOL_NAMES, DEVICE_TOOLS, MAX_MAC_FILE_BYTES } from "../device/tools";
 import { SCAN_TOOL_NAMES, SCAN_TOOLS } from "../scan/tools";
 import { WALLET_TOOL_NAMES, WALLET_TOOLS } from "../wallet/tools";
+import { WIDGET_TOOL_NAMES, WIDGET_TOOLS } from "../widgets/tools";
 import { parseDotenv } from "../bots/catalog";
 import { CALLER_HEADER, callOverviewTool, OVERVIEW_TOOL_NAMES, OVERVIEW_TOOLS, OverviewToolError } from "./overview-tools";
 import { RELAY_ADD_TOOL_NAMES, RELAY_ADD_TOOLS } from "../relay/tools";
@@ -291,6 +292,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     ...DEVICE_TOOLS,
     ...SCAN_TOOLS,
     ...WALLET_TOOLS,
+    ...WIDGET_TOOLS,
     ...(opts.overview ? OVERVIEW_TOOLS : []),
     ...(opts.muscu ? WOD_TOOLS : []),
   ];
@@ -375,6 +377,7 @@ export class NuoTools {
     if (DEVICE_TOOL_NAMES.has(name)) return this.forward(`/api/device/tools/${name}`, name === "mac_file_write" ? await withFileContent(a) : a);
     if (SCAN_TOOL_NAMES.has(name)) return this.forward(`/api/scan/tools/${name}`, a);
     if (WALLET_TOOL_NAMES.has(name)) return this.forward(`/api/wallet/tools/${name}`, a);
+    if (WIDGET_TOOL_NAMES.has(name)) return this.forward(`/api/widgets/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
     if (WOD_TOOL_NAMES.has(name)) {
       if (!this.env.muscu) throw new ToolError(`${name} is reserved for the coach, the bot with the fitness tool server`);
       return this.forward(`/api/muscu/tools/${name}`, a);

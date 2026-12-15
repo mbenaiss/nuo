@@ -30,6 +30,11 @@ const REMINDER_DONE: Rule[] = [
   ["POST", /^\/api\/reminders\/[^/]+\/done$/],
   ["POST", /^\/api\/reminders\/[^/]+\/undone$/],
 ];
+/** The Home Screen widgets the bots make, as the widget extension draws them. */
+const HOME_WIDGETS: Rule[] = [
+  ["GET", /^\/api\/home-widgets$/],
+  ["GET", /^\/api\/home-widgets\/[^/]+$/],
+];
 const PROMPT: Rule[] = [
   ["POST", /^\/api\/conversations$/],
   ["POST", /^\/api\/conversations\/[^/]+\/prompt$/],
@@ -67,7 +72,7 @@ export const RELAY_RULES: Rule[] = [
 
 export const SCOPE_RULES: Record<ExtensionScope, Rule[]> = {
   share: [["GET", /^\/api\/bots$/], ["GET", /^\/api\/conversations$/], ...PROMPT],
-  widgets: [...READ_ONLY, ...REMINDER_DONE],
+  widgets: [...READ_ONLY, ...REMINDER_DONE, ...HOME_WIDGETS],
   watch: [...READ_ONLY, ...REMINDER_DONE, ["GET", /^\/api\/conversations\/[^/]+\/messages$/], ...PROMPT],
 };
 

@@ -14,6 +14,7 @@ struct NuoWidgetsBundle: WidgetBundle {
         MonthWidget()
         RemindersWidget()
         RemindersAccessoryWidget()
+        CustomWidget()
         NuoBotActivity()
         MuscuSessionActivity()
     }

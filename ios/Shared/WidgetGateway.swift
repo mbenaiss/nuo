@@ -78,7 +78,8 @@ struct WidgetGateway: Sendable {
         }
     }
 
-    private func get<Reply: Decodable>(_ path: String) async throws -> Reply {
+    /// Any read the token's scope allows (`src/auth/policy.ts`), home address first.
+    func get<Reply: Decodable>(_ path: String) async throws -> Reply {
         try await firstReachable { try await get(path, route: $0) }
     }
 
