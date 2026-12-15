@@ -1,5 +1,7 @@
+import HealthKit
 import SwiftUI
 import UserNotifications
+import WatchKit
 
 enum WatchRoute: Hashable {
     case bot(String)
@@ -25,8 +27,16 @@ final class WatchRouter {
     func openReminders() { pending = .reminders }
 }
 
+/// The iPhone's gym session opens the app with a strength workout (`HKHealthStore.startWatchApp`).
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        Task { @MainActor in await CoachWorkout.shared.startForPhone() }
+    }
+}
+
 @main
 struct NuoWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var appDelegate
     @State private var session = WatchSession(demo: ProcessInfo.processInfo.arguments.contains("-demo"))
     @State private var speaker = Speaker()
 

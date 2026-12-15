@@ -41,6 +41,10 @@ final class WatchRest {
         default:
             if !isLocal { dismiss() }
         }
+        // No rest and no set left: the iPhone's session is over, and so is the workout it started here.
+        if phoneRun == nil, case let .stop(sentAt) = message {
+            Task { await CoachWorkout.shared.phoneSessionEnded(sentAt: sentAt) }
+        }
         return true
     }
 

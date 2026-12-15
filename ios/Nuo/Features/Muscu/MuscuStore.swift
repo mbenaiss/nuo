@@ -153,6 +153,7 @@ final class MuscuStore {
         upload = .idle
         freeRest = nil
         changed()
+        WatchSync.shared.startWatchWorkout()
     }
 
     func completeSet() {
