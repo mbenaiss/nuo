@@ -88,7 +88,9 @@ struct ShareGateway: Sendable {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
         case 200..<300: return
-        case 401, 403: throw Failure.unauthorized
+        // A 403 is a refusal (Cloudflare Access, a route the share token may not use), not an expired session:
+        // it goes out with the gateway's reason.
+        case 401: throw Failure.unauthorized
         case 413: throw Failure.tooLarge
         default:
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String

@@ -363,6 +363,22 @@
         }
       }
     },
+    "%@ has full access: Nuo opens to send it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has full access: Nuo opens to send it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a un accès complet : Nuo s'ouvre pour l'envoyer."
+          }
+        }
+      }
+    },
     "%@ in total, folders included. Everything goes to your documents' trash; the history keeps their content." : {
       "localizations" : {
         "en" : {
@@ -13947,6 +13963,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de récupérer « %@ »."
+          }
+        }
+      }
+    },
+    "Could not hand the share to Nuo. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not hand the share to Nuo. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de passer le partage à Nuo. Réessaie."
           }
         }
       }
@@ -33423,22 +33455,6 @@
         }
       }
     },
-    "Open in a Conversation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open in a Conversation"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir dans une conversation"
-          }
-        }
-      }
-    },
     "Open It" : {
       "localizations" : {
         "en" : {
@@ -33759,6 +33775,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir dans Rappels"
+          }
+        }
+      }
+    },
+    "Open in a Conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in a Conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans une conversation"
           }
         }
       }
@@ -42209,6 +42241,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer le fichier"
+          }
+        }
+      }
+    },
+    "Send from Nuo to %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send from Nuo to %@ %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer depuis Nuo à %@ %@"
           }
         }
       }

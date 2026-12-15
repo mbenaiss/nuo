@@ -241,6 +241,7 @@ targets:
       - path: Shared/AppIdentity.swift
       - path: Shared/WidgetCredentials.swift
       - path: Shared/GatewayLanguage.swift
+      - path: Shared/ShareHandoff.swift
     info:
       path: Share/Info.plist
       properties:
