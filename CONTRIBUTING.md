@@ -49,4 +49,12 @@ fails if the bundle does not match the sources.
 Short, imperative commit messages (`fix: Keep the pairing code valid after a restart`). Describe in the pull request
 what changes for the user, how you tested it, and include screenshots for visible changes in the apps.
 
+Some words never go in a branch name, a commit message (trailers and attribution lines included) or a pull request's
+title and body: the list is `NUO_FORBIDDEN_WORDS` in [scripts/check-forbidden-words.sh](scripts/check-forbidden-words.sh).
+Three checks enforce it:
+
+- `make hooks` turns on the git hooks in `.githooks/`, which refuse such a commit or push;
+- agent sessions get the same hooks, plus a check of `gh` and GitHub calls before they run, from `.claude/settings.json`;
+- the « Forbidden words » workflow fails a pull request whose branch, title, body or commits hold one.
+
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).

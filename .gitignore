@@ -7,7 +7,10 @@ build/
 .env.*
 !.env.example
 CLAUDE.md
-.claude/
+.claude/*
+# Shared agent settings: the hook that keeps forbidden words out of branches, commits and PRs.
+!.claude/settings.json
+!.claude/hooks/
 docs/design/polish/
 
 # Private overlay: files that mirror the repository tree and are copied over it at deploy (docs/private-overlay.md).

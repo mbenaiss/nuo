@@ -1,6 +1,10 @@
-.PHONY: all gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test deploy local-setup local-run local-pair
+.PHONY: all hooks gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test deploy local-setup local-run local-pair
 
 all: gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test
+
+# Git hooks that refuse forbidden words in branch names and commit messages (.githooks).
+hooks:
+	git config core.hooksPath .githooks
 
 gateway-check:
 	cd gateway && bun install && bun run typecheck && bun test

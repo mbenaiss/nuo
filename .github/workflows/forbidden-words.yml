@@ -1,0 +1,41 @@
+name: Forbidden words
+
+# Fails a pull request whose branch name, title, body or commit messages (trailers and attribution
+# lines included) hold a word listed in scripts/check-forbidden-words.sh. Runs again when the title
+# or body is edited, so fixing them turns the check green without a new push.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  forbidden-words:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check branch, title, body and commits
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The base branch's copy of the script, so a pull request cannot loosen its own check.
+          git show "$BASE_SHA:scripts/check-forbidden-words.sh" > "$RUNNER_TEMP/check.sh" 2>/dev/null \
+            || cp scripts/check-forbidden-words.sh "$RUNNER_TEMP/check.sh"
+          check() { sh "$RUNNER_TEMP/check.sh" "$@"; }
+          status=0
+          printf '%s\n' "$HEAD_REF" | check "Nom de branche" || status=1
+          printf '%s\n' "$TITLE" | check "Titre de la PR" || status=1
+          printf '%s\n' "$BODY" | check "Description de la PR" || status=1
+          git log --format='--- %h%n%B' "$BASE_SHA..$HEAD_SHA" | check "Messages de commit" || status=1
+          exit $status
