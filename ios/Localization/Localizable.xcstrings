@@ -32493,6 +32493,22 @@
         }
       }
     },
+    "Nuo workout on the watch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo workout on the watch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séance Nuo sur la montre"
+          }
+        }
+      }
+    },
     "Nutri-Score %@" : {
       "localizations" : {
         "en" : {
@@ -33935,6 +33951,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre Nuo sur une nouvelle conversation avec un bot."
+          }
+        }
+      }
+    },
+    "Opens Nuo on the watch with a Strength workout, so each rest shows there. It replaces a workout of Apple's Workout app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Nuo on the watch with a Strength workout, so each rest shows there. It replaces a workout of Apple's Workout app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre Nuo sur la montre avec un entraînement Force, pour y voir chaque repos. Il remplace un entraînement de l'app Exercice d'Apple."
           }
         }
       }

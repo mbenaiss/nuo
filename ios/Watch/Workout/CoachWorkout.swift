@@ -69,6 +69,12 @@ final class CoachWorkout: NSObject {
     private(set) var sets = 0
     private(set) var restSeconds: Int
 
+    /// Started by the iPhone's gym session (`HKHealthStore.startWatchApp`): it ends with that session. Kept across a
+    /// relaunch, as the session itself is.
+    private(set) var fromPhone = UserDefaults.standard.bool(forKey: AppIdentity.local(.watchWorkoutFromPhone)) {
+        didSet { defaults.set(fromPhone, forKey: AppIdentity.local(.watchWorkoutFromPhone)) }
+    }
+
     /// Not while starting: Santé's sheet may still refuse, so the picker stays.
     var isActive: Bool { phase != .idle && phase != .starting }
 
@@ -129,6 +135,22 @@ final class CoachWorkout: NSObject {
             reset()
             failure = String(localized: "The workout didn't start: allow Nuo in Health, then try again.")
         }
+    }
+
+    /// The iPhone's gym session started: a strength workout keeps Nuo running wrist down, so its rests show and buzz
+    /// on time. One already under way is kept as it is.
+    func startForPhone() async {
+        guard phase == .idle else { return }
+        WatchRouter.shared.pending = .workout
+        await start(.strength)
+        fromPhone = isActive
+    }
+
+    /// The iPhone's session is over (every set done, finished or left): the workout it started ends and is saved.
+    func phoneSessionEnded(sentAt: Date) async {
+        // A message queued before this workout began is about an earlier session.
+        guard fromPhone, isActive, let startDate, sentAt > startDate else { return }
+        await end()
     }
 
     func pause() { session?.pause() }
@@ -218,6 +240,7 @@ final class CoachWorkout: NSObject {
         cues = nil
         plan = nil
         sets = 0
+        fromPhone = false
         defaults.removeObject(forKey: AppIdentity.local(.watchWorkoutPlan))
         session = nil
         builder = nil

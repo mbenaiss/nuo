@@ -1,5 +1,8 @@
+import HealthKit
 import SwiftUI
 import UserNotifications
+import WatchConnectivity
+import WatchKit
 
 enum WatchRoute: Hashable {
     case bot(String)
@@ -25,8 +28,16 @@ final class WatchRouter {
     func openReminders() { pending = .reminders }
 }
 
+/// The iPhone's gym session opens the app with a strength workout (`HKHealthStore.startWatchApp`).
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        Task { @MainActor in await CoachWorkout.shared.startForPhone() }
+    }
+}
+
 @main
 struct NuoWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var appDelegate
     @State private var session = WatchSession(demo: ProcessInfo.processInfo.arguments.contains("-demo"))
     @State private var speaker = Speaker()
 
@@ -43,6 +54,14 @@ struct NuoWatchApp: App {
                 .environment(session)
                 .environment(speaker)
                 .tint(.accent)
+        }
+        // A rest from the iPhone while Nuo sleeps (Apple's Workout app in front): watchOS wakes it with the queued
+        // message, which schedules the rest's end on the wrist. The wake lasts until it is delivered.
+        .backgroundTask(.watchConnectivity) {
+            let deadline = Date.now.addingTimeInterval(10)
+            while WCSession.default.hasContentPending, Date.now < deadline {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
         }
     }
 }

@@ -114,7 +114,10 @@ struct CoachWorkoutView: View {
                 metric(symbol: "heart.fill", tint: .red, value: workout.heartRate.map { "\(Int($0.rounded()))" } ?? "--", unit: String(localized: "bpm"))
                 metric(symbol: "flame.fill", tint: .accent, value: "\(Int(workout.activeCalories.rounded()))", unit: String(localized: "kcal"))
             }
-            if workout.kind == .strength {
+            // The iPhone's gym session drives the sets and rests: its set and « Set done », not the watch's own rests.
+            if WatchRest.shared.phoneRun != nil {
+                CoachGymSection()
+            } else if workout.kind == .strength {
                 rests
             }
             HStack(spacing: 6) {

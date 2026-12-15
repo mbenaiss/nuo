@@ -8,6 +8,7 @@ enum MuscuRestLink {
     private static let total = "total"
     private static let title = "title"
     private static let next = "next"
+    private static let phoneRings = "phoneRings"
     private static let sentAt = "sentAt"
     private static let step = "step"
     private static let lift = "lift"
@@ -27,6 +28,9 @@ enum MuscuRestLink {
         var title: String
         /// What comes after: "Block B · set 2/3".
         var next: String
+        /// The iPhone's own notification ends this rest (the app is not in front there): the watch adds none of its
+        /// own, or the wrist would buzz twice.
+        var phoneRings = false
     }
 
     /// The session under way on the iPhone, while a set is left to do.
@@ -92,6 +96,7 @@ enum MuscuRestLink {
             payload[total] = rest.total
             payload[title] = rest.title
             payload[next] = rest.next
+            payload[phoneRings] = rest.phoneRings
         }
         if let run {
             payload[step] = run.step
@@ -157,7 +162,7 @@ enum MuscuRestLink {
         case "start":
             guard let end = payload[until] as? Double, let length = payload[total] as? Int else { return nil }
             return .start(Rest(until: Date(timeIntervalSince1970: end), total: length, title: payload[title] as? String ?? String(localized: "Rest"),
-                               next: payload[next] as? String ?? ""), sentAt: at)
+                               next: payload[next] as? String ?? "", phoneRings: payload[phoneRings] as? Bool ?? false), sentAt: at)
         default:
             return nil
         }
