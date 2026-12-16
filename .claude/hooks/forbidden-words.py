@@ -2,8 +2,8 @@
 """PreToolUse hook: refuses a tool call that would put a forbidden word in a branch name,
 a commit message or a pull request (title, body, comment), before git or GitHub ever sees it.
 
-The git hooks in .githooks and the « Forbidden words » workflow check the same things after
-the fact; this one also covers what never goes through git, such as `gh api` and GitHub MCP tools.
+The git hooks in .githooks check commits and pushes; this one also covers what never goes
+through git, such as `gh api` and GitHub MCP tools.
 """
 import json
 import os
