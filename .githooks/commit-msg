@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuses a commit whose message, or whose branch name, holds a forbidden word.
+# Enabled by `make hooks` (git config core.hooksPath .githooks), and in agent sessions by .claude/settings.json.
+set -eu
+root=$(git rev-parse --show-toplevel)
+check="$root/scripts/check-forbidden-words.sh"
+
+# Lines starting with « # » are git's template, dropped from the message.
+grep -v '^#' "$1" | sh "$check" "Message de commit"
+git symbolic-ref --quiet --short HEAD | sh "$check" "Nom de branche"
+
+# Still run a global hook of the same name, which core.hooksPath would otherwise hide.
+global=$(git config --global core.hooksPath || true)
+if [ -n "$global" ] && [ -x "$global/commit-msg" ]; then exec "$global/commit-msg" "$@"; fi

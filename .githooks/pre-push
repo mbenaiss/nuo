@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuses a push of a branch, or of commits, holding a forbidden word.
+set -eu
+root=$(git rev-parse --show-toplevel)
+check="$root/scripts/check-forbidden-words.sh"
+zero=0000000000000000000000000000000000000000
+
+stdin=$(cat)
+printf '%s\n' "$stdin" | while read -r local_ref local_sha remote_ref remote_sha; do
+	[ -n "${local_ref:-}" ] || continue
+	printf '%s\n%s\n' "$local_ref" "$remote_ref" | sh "$check" "Nom de branche"
+	[ "$local_sha" = "$zero" ] && continue # deletion
+	if [ "$remote_sha" = "$zero" ]; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+	# shellcheck disable=SC2086
+	git log --format='%B' $range | sh "$check" "Messages de commit ($remote_ref)"
+done
+
+global=$(git config --global core.hooksPath || true)
+if [ -n "$global" ] && [ -x "$global/pre-push" ]; then printf '%s\n' "$stdin" | exec "$global/pre-push" "$@"; fi
