@@ -368,6 +368,52 @@ export const DEVICE_TOOLS = [
     },
   },
   {
+    name: "obd_read",
+    description:
+      "Reads every sensor of the user's car's engine live, through the Bluetooth OBD adapter plugged into it (OBDLink CX or ELM327) and the iPhone, which must be in the car with the ignition on: engine speed and torque, speed, coolant, oil, intake, outside, charge air, catalyst and exhaust temperatures, load, throttle and pedals, intake, boost, exhaust and barometric pressure, air flow, injection timing, fuel trims, fuel and rail pressures, fuel level and rate, lambda and every oxygen sensor, EGR, particle filter (pressure drop, temperatures), NOx sensor, AdBlue level, module voltage, run times, distances and time since the codes were cleared or with the light on, mileage when the car gives it, plus the battery voltage at the socket. Without pids: every one the car supports, once. With samples: a short recording (15 s at most) of the pids given, e.g. while the user revs the engine. The first time, the iPhone looks for the adapter, which needs Nuo open on the iPhone. For what the car said earlier, use car_history.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pids: {
+          type: "array",
+          items: { type: "string" },
+          description: "Figures to read, by name (rpm, coolant_temp_c, fuel_level_pct, module_voltage_v, short_fuel_trim_b1_pct, o2_s1_v, dpf_delta_pressure_kpa, boost_actual_kpa, odometer_km…) or mode 01 PID in hex (\"0C\"). All supported ones by default.",
+        },
+        samples: { type: "number", description: "Number of readings in a row (1 to 30, 1 by default)." },
+        interval_s: { type: "number", description: "Seconds between two readings (0.5 to 10, 1 by default)." },
+      },
+    },
+  },
+  {
+    name: "obd_codes",
+    description:
+      "The engine's diagnosis through the Bluetooth OBD adapter and the iPhone, which must be in the car with the ignition on: whether the check engine light is on, the stored, pending and permanent codes (P0301…), the freeze frame (every figure the car kept when it stored the code that lit the light), the readiness of each self-test (catalyst, oxygen sensors, EGR, particle filter…), the distance driven with the light on and since the codes were cleared, the VIN and the battery voltage. Explain each code to the user in plain words: the part concerned, how serious, and whether they can keep driving. For the car's other computers, use obd_modules.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "obd_modules",
+    description:
+      "Reads the fault codes of every computer of the user's car, not only the engine: body computer (BSI), ABS / ESP, airbag, gearbox, instrument cluster, steering, AdBlue (SCR), particle filter additive, telematics. Peugeot, Citroën, DS and Opel since 2017 only, whose diagnostic addresses are known; read only, nothing is written to any computer. Through the Bluetooth OBD adapter and the iPhone in the car, ignition on. Each code is the computer's own (e.g. U1208-00, the part after the dash being the kind of failure), with whether it is failing right now; \"answered\": false means no computer at that address on this car. Explain the codes in plain words; PSA's own codes may need a search to be sure.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        modules: { type: "array", items: { type: "string" }, description: "Only these computers, by name (BSI, Airbag, ABS…). All by default." },
+      },
+    },
+  },
+  {
+    name: "obd_tests",
+    description:
+      "The results of the engine's own tests (OBD mode 06), through the adapter and the iPhone in the car, ignition on: catalyst, each oxygen sensor and its heater, EGR, boost pressure, NOx, particle filter, misfires per cylinder… each with its value and limits, in the test's own units, and whether it passed. The way to spot a part that wears before it sets a code. CAN cars only (every car since 2008).",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "obd_clear_codes",
+    description:
+      "Clears the engine's fault codes and turns the check engine light off (OBD mode 04), through the adapter and the iPhone in the car, ignition on and engine off. It also resets the readiness monitors: the car may then fail a roadworthiness test until it has been driven a while, and a fault that is still there comes back. ONLY after the user's explicit request in this conversation, once they know the codes; never from a scheduled task.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
     name: "mac_folders",
     description:
       "Lists the folders of the Mac that the user shared with the bots in Nuo (name and absolute path). The mac_files_* and mac_file_* tools only touch these folders.",
@@ -437,6 +483,9 @@ export const DEVICE_TOOLS = [
  * screen do so, a silent push cannot.
  */
 export const ON_SCREEN_TOOLS: ReadonlySet<string> = new Set(["nfc_read", "nfc_write"]);
+
+/** Tools that talk to the car through the OBD adapter: connecting and finding the car's protocol take seconds. */
+export const SLOW_TOOLS: ReadonlySet<string> = new Set(["obd_read", "obd_codes", "obd_modules", "obd_tests", "obd_clear_codes"]);
 
 /** Largest file a bot copies to the Mac with `mac_file_write` `from` (base64 in the request: ~40 MB). */
 export const MAX_MAC_FILE_BYTES = 30 * 1024 * 1024;

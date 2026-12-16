@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Réglages › Accès des bots: which of this device's position, weather, maps, Santé data and workout scheduling the
+/// Réglages › Accès des bots: which of this device's position, weather, maps, Santé data, workout scheduling and car the
 /// bots may use. Calendars are set in Réglages › Calendrier, next to the access they share with the calendar tab.
 struct BotAccessSettingsView: View {
     @State private var center = DeviceToolsCenter.shared
@@ -69,9 +69,11 @@ struct BotAccessSettingsView: View {
                 HStack {
                     Text(status.text).font(.footnote).foregroundStyle(Color.text3)
                     Spacer()
-                    Button(status.action) { authorize(group) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                    if let action = status.action {
+                        Button(action) { authorize(group) }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                    }
                 }
             }
         }
@@ -79,7 +81,7 @@ struct BotAccessSettingsView: View {
 
     private struct Status {
         let text: String
-        let action: String
+        let action: String?
     }
 
     private func status(_ group: DeviceToolGroup) -> Status? {
@@ -94,6 +96,15 @@ struct BotAccessSettingsView: View {
             return center.isAuthorized(.health)
                 ? Status(text: String(localized: "Choose the shared data in Settings › Privacy › Health."), action: String(localized: "Open Settings"))
                 : Status(text: String(localized: "Health not authorized yet: you choose each piece of shared data."), action: String(localized: "Allow"))
+        case .car:
+            #if os(iOS)
+            if center.bluetoothDenied { return Status(text: String(localized: "Bluetooth denied."), action: String(localized: "Open Settings")) }
+            if !center.isAuthorized(.car) { return Status(text: String(localized: "Bluetooth not authorized yet."), action: String(localized: "Allow")) }
+            if let name = center.carAdapterName { return Status(text: String(localized: "Adapter: \(name)"), action: String(localized: "Forget")) }
+            return Status(text: String(localized: "No adapter yet: in the car, adapter plugged in and ignition on, ask a bot to read it with Nuo open."), action: nil)
+            #else
+            return nil
+            #endif
         case .workouts:
             return center.isAuthorized(.workouts) ? nil : Status(text: String(localized: "Scheduling workouts not authorized yet."), action: String(localized: "Allow"))
         case .weather, .maps, .calendars:
@@ -115,6 +126,17 @@ struct BotAccessSettingsView: View {
         case .health, .workouts:
             Task { await center.requestAccess(group) }
             return
+        case .car:
+            #if os(iOS)
+            if center.bluetoothDenied { openSystemSettings() }
+            else if center.isAuthorized(.car) { center.forgetCarAdapter() }
+            else {
+                Task { await center.requestAccess(.car) }
+                return
+            }
+            #else
+            break
+            #endif
         default:
             let locator = DeviceLocator.shared
             if locator.isDenied { openSystemSettings() } else { locator.requestAccess() }

@@ -39,6 +39,7 @@ import { createScanServices, type ScanOptions, type ScanServices } from "../scan
 import { TrackerChain } from "../scan/tracking";
 import { Wallet, type WalletOptions } from "../wallet/service";
 import { HomeWidgets } from "../widgets/service";
+import { CarLog } from "../car/log";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
@@ -136,6 +137,7 @@ export class ProfileStack {
   readonly scan: ScanServices;
   readonly wallet: Wallet;
   readonly homeWidgets: HomeWidgets;
+  readonly car: CarLog;
   readonly muscu?: Muscu;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
@@ -316,6 +318,7 @@ export class ProfileStack {
       },
     });
     this.wallet = new Wallet(this.media, o.wallet);
+    this.car = new CarLog(join(layout.data, "car-log.json"));
     this.homeWidgets = new HomeWidgets(join(layout.data, "home-widgets.json"), {
       query: (sql) => this.data.dashboards.query(sql),
       scheduler: this.scheduler,

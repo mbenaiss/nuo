@@ -50,6 +50,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   sessions on the Apple Watch.
 - **NFC tags and Wallet cards.** A bot writes or reads an NFC sticker with the iPhone, and makes cards with a code to
   add to Apple Wallet ([how](docs/nfc-wallet.md)).
+- **Your car.** With a Bluetooth OBD adapter in the car, the iPhone takes a reading each time you get in (fault codes,
+  check engine light, battery, temperatures, fuel, mileage), and your bots read them, or the car live ([how](docs/car-obd.md)).
 - **Profiles.** A few friends can share one gateway, each isolated in their own profile and Linux user.
 - **Security first.** Device keys in the Secure Enclave, short bound tokens, TOTP enrolment, network zones,
   step-up with Face ID for dangerous actions ([security model](docs/security.md)).
@@ -128,7 +130,7 @@ the code of your authenticator app. Step by step, and how to reach the gateway a
 | [Distribution](docs/distribution.md) | Ad Hoc iPhone builds and notarized Mac builds of your own |
 | [Protocol](docs/protocol.md) | REST and WebSocket API between apps and gateway |
 | [Files on the gateway](docs/layout.md) | what lives where under `~/nuo` |
-| [Data](docs/data.md), [Documents](docs/documents.md), [Calendar](docs/calendar.md), [Health](docs/health.md), [NFC and Wallet](docs/nfc-wallet.md) | feature references |
+| [Data](docs/data.md), [Documents](docs/documents.md), [Calendar](docs/calendar.md), [Health](docs/health.md), [NFC and Wallet](docs/nfc-wallet.md), [Car](docs/car-obd.md) | feature references |
 
 ## Repository layout
 

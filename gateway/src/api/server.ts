@@ -44,6 +44,7 @@ import { scanLocalRoutes, scanRoutes } from "../scan/routes";
 import type { ScanServices } from "../scan/service";
 import { walletLocalRoutes } from "../wallet/routes";
 import { widgetLocalRoutes, widgetRoutes } from "../widgets/routes";
+import { carAlert, type CarLog, type CarSignal } from "../car/log";
 import type { HomeWidgets } from "../widgets/service";
 import type { Wallet } from "../wallet/service";
 import { muscuLocalRoutes, muscuRoutes } from "../muscu/routes";
@@ -105,6 +106,8 @@ export interface ProfileDeps {
   secrets?: SecretStore;
   scan?: ScanServices;
   wallet?: Wallet;
+  /** The car's OBD readings, sent by the iPhone (src/car). */
+  car?: CarLog;
   /** Home Screen widgets the bots make (src/widgets). */
   homeWidgets?: HomeWidgets;
   /** Owner only, when the fitness coach is installed: the Muscu screen. */
@@ -639,8 +642,14 @@ function profileApi(d: ProfileDeps) {
     if (caller && !(await d.runner.confirmGoalAction(caller, name, input, draft))) throw new HttpError(403, GOAL_REFUSAL);
   };
   const googleLocalApi = d.google ? googleLocalRoutes(d.google, goalGuard, d.gogDrafts) : undefined;
-  const deviceApi = d.device ? deviceRoutes(d.device) : undefined;
-  const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard) : undefined;
+  /** A new fault code or the check engine light coming on rings every device of the profile. */
+  const ringCar = (signal: CarSignal) => {
+    const { title, body } = carAlert(signal, d.store.uiLanguage());
+    d.hub.broadcast({ type: "notification", title, body });
+    for (const dev of d.store.devices()) void d.pusher.send(dev, { title, body, destination: { kind: "home" } }).catch(() => {});
+  };
+  const deviceApi = d.device ? deviceRoutes(d.device, d.car, ringCar) : undefined;
+  const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard, d.car) : undefined;
   const secretsApi = d.secrets ? secretsRoutes(d.secrets, d.auth) : undefined;
   const scanApi = d.scan ? scanRoutes(d.scan) : undefined;
   const scanLocalApi = d.scan ? scanLocalRoutes(d.scan) : undefined;
