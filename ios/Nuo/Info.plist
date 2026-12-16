@@ -36,6 +36,8 @@
 	<string>1</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>To read your car's engine data and fault codes through the OBD adapter plugged into it, when you get in the car or when a bot asks.</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>To read or write an NFC tag when you ask a bot to, with the tag held near the iPhone.</string>
 	<key>NSAppTransportSecurity</key>
@@ -84,6 +86,7 @@
 		<string>remote-notification</string>
 		<string>audio</string>
 		<string>fetch</string>
+		<string>bluetooth-central</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

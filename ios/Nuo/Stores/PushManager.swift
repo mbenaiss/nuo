@@ -150,6 +150,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
         UNUserNotificationCenter.current().delegate = self
         AnswerNotifier.registerCategories()
         CalendarBridge.registerBackgroundTask()
+        // Before anything else: iOS may have relaunched Nuo only because the car's OBD adapter connected.
+        DeviceToolsCenter.shared.watchCar()
         return true
     }
 

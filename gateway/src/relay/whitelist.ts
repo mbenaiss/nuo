@@ -79,6 +79,13 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   nfc_read: "refused",
   nfc_write: "refused",
   wallet_pass_create: "refused",
+  // The car: live on the iPhone, or its history; clearing the codes is no "add".
+  obd_read: "refused",
+  obd_codes: "refused",
+  obd_modules: "refused",
+  obd_tests: "refused",
+  obd_clear_codes: "refused",
+  car_history: "refused",
   widget_save: "refused",
   widget_list: "refused",
   widget_delete: "refused",

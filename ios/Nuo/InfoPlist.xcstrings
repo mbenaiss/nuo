@@ -19,6 +19,24 @@
         }
       }
     },
+    "NSBluetoothAlwaysUsageDescription": {
+      "comment": "Privacy - NSBluetoothAlwaysUsageDescription",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "To read your car's engine data and fault codes through the OBD adapter plugged into it, when you get in the car or when a bot asks."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour lire les données moteur et les codes défaut de ta voiture avec le boîtier OBD branché dessus, quand tu montes dans la voiture ou quand un bot le demande."
+          }
+        }
+      }
+    },
     "NSCalendarsFullAccessUsageDescription": {
       "comment": "Privacy - NSCalendarsFullAccessUsageDescription",
       "extractionState": "extracted_with_value",

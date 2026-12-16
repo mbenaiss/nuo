@@ -3,7 +3,7 @@ import { HttpError } from "../bots/service";
 import type { Pusher } from "../push/apns";
 import type { Hub, SocketData } from "../runner/hub";
 import type { Device, Store } from "../store/store";
-import { DEVICE_TOOL_NAMES, ON_SCREEN_TOOLS, type DevicePlatform } from "./tools";
+import { DEVICE_TOOL_NAMES, ON_SCREEN_TOOLS, SLOW_TOOLS, type DevicePlatform } from "./tools";
 
 export interface DeviceCapabilities {
   platform: DevicePlatform;
@@ -24,9 +24,11 @@ export interface BridgeOptions {
   fallbackMs: number;
   /** The same wait for a tool that needs a gesture: an NFC session lasts 60 s, and the server cuts a silent request at 120 s. */
   onScreenTimeoutMs?: number;
+  /** The wait for the car's OBD adapter: a Bluetooth connection, the car's protocol, then every computer or figure in turn. */
+  slowTimeoutMs?: number;
 }
 
-export const DEFAULT_BRIDGE_OPTIONS: BridgeOptions = { timeoutMs: 30_000, fallbackMs: 8_000, onScreenTimeoutMs: 80_000 };
+export const DEFAULT_BRIDGE_OPTIONS: BridgeOptions = { timeoutMs: 30_000, fallbackMs: 8_000, onScreenTimeoutMs: 80_000, slowTimeoutMs: 90_000 };
 
 interface Pending {
   tool: string;
@@ -40,7 +42,7 @@ const metaKey = (deviceId: string) => `device.capabilities.${deviceId}`;
 
 /**
  * Hands a bot's tool call to the user's iPhone, or to a Mac when no iPhone takes it: the device runs it with EventKit,
- * CoreLocation, WeatherKit, MapKit or CoreNFC and posts the answer back. A device whose app is on screen (or a Mac, which keeps
+ * CoreLocation, WeatherKit, MapKit, CoreNFC or CoreBluetooth and posts the answer back. A device whose app is on screen (or a Mac, which keeps
  * its socket) gets the request on its socket; the others are woken by a silent push and claim it over HTTP.
  */
 export class DeviceBridge {
@@ -122,7 +124,8 @@ export class DeviceBridge {
       if (dispatch()) timers.push(setTimeout(fallback, this.o.fallbackMs));
     };
     timers.push(setTimeout(fallback, this.o.fallbackMs));
-    timers.push(setTimeout(() => this.settle(id, { ok: false, error: "timeout" }), (onScreen && this.o.onScreenTimeoutMs) || this.o.timeoutMs));
+    const wait = (onScreen && this.o.onScreenTimeoutMs) || (SLOW_TOOLS.has(tool) && this.o.slowTimeoutMs) || this.o.timeoutMs;
+    timers.push(setTimeout(() => this.settle(id, { ok: false, error: "timeout" }), wait));
     try {
       const a = await answer;
       if (a.ok) return a.result ?? null;

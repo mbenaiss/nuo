@@ -5411,6 +5411,22 @@
         }
       }
     },
+    "Adapter: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapter: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boîtier : %@"
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "en" : {
@@ -9687,6 +9703,38 @@
         }
       }
     },
+    "Bluetooth denied." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth denied."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth refusé."
+          }
+        }
+      }
+    },
+    "Bluetooth not authorized yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth not authorized yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth pas encore autorisé."
+          }
+        }
+      }
+    },
     "Bodyweight" : {
       "localizations" : {
         "en" : {
@@ -11185,6 +11233,22 @@
         }
       }
     },
+    "Car (OBD)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Car (OBD)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voiture (OBD)"
+          }
+        }
+      }
+    },
     "Carboxymethylcellulose" : {
       "localizations" : {
         "en" : {
@@ -12061,6 +12125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer la date"
+          }
+        }
+      }
+    },
+    "Clear the car's fault codes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the car's fault codes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les codes défaut de la voiture"
           }
         }
       }
@@ -20199,6 +20279,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour toi seulement : ouvre un shell sur cet ordinateur depuis tes appareils, avec Face ID à chaque fois."
+          }
+        }
+      }
+    },
+    "Forget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier"
           }
         }
       }
@@ -30013,6 +30109,22 @@
         }
       }
     },
+    "No adapter yet: in the car, adapter plugged in and ignition on, ask a bot to read it with Nuo open." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No adapter yet: in the car, adapter plugged in and ignition on, ask a bot to read it with Nuo open."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun boîtier pour l'instant : dans la voiture, boîtier branché et contact mis, demande à un bot de la lire, Nuo ouvert."
+          }
+        }
+      }
+    },
     "No additives" : {
       "localizations" : {
         "en" : {
@@ -37717,6 +37829,22 @@
         }
       }
     },
+    "Read every computer's fault codes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read every computer's fault codes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les codes défaut de tous les calculateurs"
+          }
+        }
+      }
+    },
     "Read files" : {
       "localizations" : {
         "en" : {
@@ -37841,6 +37969,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire le sommeil"
+          }
+        }
+      }
+    },
+    "Read the car's fault codes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the car's fault codes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les codes défaut de la voiture"
+          }
+        }
+      }
+    },
+    "Read the car's history" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the car's history"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire l'historique de la voiture"
+          }
+        }
+      }
+    },
+    "Read the car's live data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the car's live data"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire la voiture en direct"
+          }
+        }
+      }
+    },
+    "Read the engine's figures and fault codes through a Bluetooth OBD adapter plugged into the car. Each time the iPhone gets in the car, Nuo takes a reading by itself and sends it to the gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the engine's figures and fault codes through a Bluetooth OBD adapter plugged into the car. Each time the iPhone gets in the car, Nuo takes a reading by itself and sends it to the gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les valeurs du moteur et les codes défaut avec un boîtier OBD Bluetooth branché dans la voiture. Chaque fois que l'iPhone monte dans la voiture, Nuo fait un relevé tout seul et l'envoie à la passerelle."
+          }
+        }
+      }
+    },
+    "Read the engine's self-tests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the engine's self-tests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les tests embarqués du moteur"
           }
         }
       }
