@@ -622,7 +622,7 @@ function profileApi(d: ProfileDeps) {
   const browserApi = d.browser ? browserRoutes(d.browser) : undefined;
   const browserLocalApi = d.browser ? browserLocalRoutes(d.browser) : undefined;
   const audit: AuthService["event"] = (type, ok, info) => d.auth.event(type, ok, info);
-  const companionApi = d.companions && d.terminals ? companionRoutes(d.companions, d.terminals, d.terminalsRemote ?? false, audit) : undefined;
+  const companionApi = d.companions && d.terminals ? companionRoutes(d.companions, d.terminals, d.terminalsRemote ?? false, audit, d.auth) : undefined;
   const companionLocalApi = d.companions ? companionLocalRoutes(d.companions, (detail) => audit("companion_exec", true, { detail })) : undefined;
   const codeApi = d.code
     ? codeRoutes(d.code, (id) => {
@@ -889,12 +889,16 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
       if (origin.zone === "internet" && !a.d.terminalsRemote) return { res: json({ error: "a terminal can only be used from home or the VPN", lanOnly: true }, 403), ...ids };
       if (!a.d.terminals.has(shell, device.id)) return { res: fail(404, "terminal not found"), ...ids };
+      // From the internet an access token joins nothing: the socket takes a ticket given for a Face ID, once.
+      if (origin.zone === "internet" && !a.d.terminals.useTicket(shell, device.id, appHeader(req.headers, "terminal-ticket")?.value)) {
+        return { res: json({ error: "away from home, joining a terminal takes a ticket given for a Face ID", ticket: true }, 403), ...ids };
+      }
       if (server.upgrade(req, { data: { ...data, channel: "terminal", subject: shell } })) return ids;
       return { res: fail(400, "expected a WebSocket upgrade"), ...ids };
     }
     if (a.companionApi && COMPANIONS_PATH.test(path)) {
       if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
-      return { res: (await dispatch(a.companionApi, path, req.method, { req, url, device, ip: origin.ip, zone: origin.zone })) ?? fail(404, "not found"), ...ids };
+      return { res: (await dispatch(a.companionApi, path, req.method, { req, url, device, ip: origin.ip, zone: origin.zone, auth: ctx })) ?? fail(404, "not found"), ...ids };
     }
     if (a.codeApi && CODE_PATH.test(path)) {
       if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
@@ -995,7 +999,19 @@ export function startServer(s: ServerDeps): Server<SocketData> {
     const link = links.get(ws);
     if (link) return link.receive(raw);
     const shell = shells.get(ws);
-    if (shell) return apiOf(ws.data.profileId)?.d.terminals?.receive(ws.data.subject!, raw, shell);
+    if (shell) {
+      // The app sends its refreshed token rather than hang up every quarter of an hour: from the internet each new
+      // socket costs a Face ID. Only a token of the same device keeps the socket open.
+      const renewed = typeof raw === "string" && raw.includes('"auth"') ? terminalAuth(raw) : undefined;
+      if (renewed !== undefined) {
+        const ctx = gate.socketToken(renewed, { zone: ws.data.zone ?? "internet", ip: ws.data.ip ?? "?" });
+        if (!ctx || ctx.scope !== "app" || ctx.profileId !== ws.data.profileId || ctx.deviceId !== ws.data.deviceId) return ws.close(4401, "unauthorized");
+        ws.data.expiresAt = ctx.expiresAt;
+        armExpiry(ws);
+        return;
+      }
+      return apiOf(ws.data.profileId)?.d.terminals?.receive(ws.data.subject!, raw, shell);
+    }
     if (ws.data.channel) return;
     const send = (e: ServerEvent) => void ws.send(JSON.stringify(e));
     let e: ClientEvent;
@@ -1136,6 +1152,16 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       },
     },
   });
+}
+
+/** The access token of a terminal socket's `{type: "auth", accessToken}` message; undefined for any other message. */
+function terminalAuth(raw: string): string | undefined {
+  try {
+    const m = JSON.parse(raw) as { type?: unknown; accessToken?: unknown };
+    return m?.type === "auth" && typeof m.accessToken === "string" ? m.accessToken : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

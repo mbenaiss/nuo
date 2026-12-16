@@ -10599,6 +10599,22 @@
         }
       }
     },
+    "Confirm it's you to reconnect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm it's you to reconnect"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirme que c'est toi pour te reconnecter"
+          }
+        }
+      }
+    },
     "CONFIRMATION" : {
       "localizations" : {
         "en" : {
@@ -33615,6 +33631,22 @@
         }
       }
     },
+    "Open a terminal away from home" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a terminal away from home"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un terminal hors de la maison"
+          }
+        }
+      }
+    },
     "Open Beauty Facts isn't responding" : {
       "localizations" : {
         "en" : {
@@ -37479,6 +37511,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RECETTE"
+          }
+        }
+      }
+    },
+    "Reconnect to the terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to the terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter au terminal"
           }
         }
       }
@@ -46283,6 +46331,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Système"
+          }
+        }
+      }
+    },
+    "Terminal access refused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal access refused"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès au terminal refusé"
+          }
+        }
+      }
+    },
+    "Terminal joined away from home" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal joined away from home"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal rejoint hors de la maison"
+          }
+        }
+      }
+    },
+    "Terminal refused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal refused"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal refusé"
           }
         }
       }

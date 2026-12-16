@@ -1,5 +1,8 @@
 import type { Zone } from "../auth/network";
+import type { AuthContext, AuthService } from "../auth/service";
 import { HttpError } from "../bots/service";
+import { appHeader } from "../compat/app-names";
+import { t as i18n } from "../i18n/language";
 import { safeUrl } from "../browser/manager";
 import type { Device } from "../store/store";
 import type { Channel } from "./link";
@@ -7,7 +10,7 @@ import type { CompanionDeps, Companions } from "./service";
 import type { Terminals } from "./terminals";
 import { programName, STDERR } from "./wire";
 
-type Ctx = { req: Request; params: string[]; url: URL; device: Device; ip: string; zone: Zone };
+type Ctx = { req: Request; params: string[]; url: URL; device: Device; ip: string; zone: Zone; auth: AuthContext };
 type LocalCtx = { req: Request; params: string[]; url: URL };
 export type CompanionRoute = [string, RegExp, (ctx: Ctx) => unknown];
 export type CompanionLocalRoute = [string, RegExp, (ctx: LocalCtx) => unknown];
@@ -20,24 +23,44 @@ const HIGH_WATER = 1024 * 1024;
 const DEFAULT_TIMEOUT_SEC = 600;
 const MAX_TIMEOUT_SEC = 24 * 3600;
 
-async function body(req: Request): Promise<Record<string, unknown>> {
+function parse(text: string): Record<string, unknown> {
   try {
-    const b = await req.json();
+    const b = JSON.parse(text);
     if (b && typeof b === "object" && !Array.isArray(b)) return b as Record<string, unknown>;
   } catch {}
   throw new HttpError(400, "invalid JSON body");
 }
+
+const body = async (req: Request) => parse(await req.text());
 
 const noContent = () => new Response(null, { status: 204 });
 const lanOnly = (error: string) => Response.json({ error, lanOnly: true }, { status: 403 });
 
 /**
  * The paired app only. A shell reads every secret of its machine, so opening one follows the secrets' rule: a fresh
- * Face ID (src/auth/policy.ts), from home or the VPN unless the owner decided otherwise.
+ * Face ID (src/auth/policy.ts), from home or the VPN unless the owner decided otherwise. Where they did
+ * (NUO_TERMINAL_REMOTE=1), what comes from the internet is held to more than at home: opening a terminal and joining
+ * one each carry a signature of that exact call by the device's Face ID key, which no passcode and no token replaces,
+ * and every device is told.
  */
-export function companionRoutes(c: Companions, t: Terminals, terminalsRemote: boolean, audit: CompanionDeps["audit"]): CompanionRoute[] {
+export function companionRoutes(c: Companions, t: Terminals, terminalsRemote: boolean, audit: CompanionDeps["audit"], auth: Pick<AuthService, "hasActionKey" | "verifyAction" | "alert">): CompanionRoute[] {
   const by = (ctx: Ctx) => ({ ip: ctx.ip, deviceId: ctx.device.id, deviceName: ctx.device.name });
   const away = (ctx: Ctx) => ctx.zone === "internet" && !terminalsRemote;
+  /**
+   * The refusal of a call the Face ID key did not sign, with its method, path and body; nothing when it did. `forged`:
+   * it carried a signature that does not hold, which the security log keeps (an app first asks without one, to learn
+   * whether a face is needed here before it shows the prompt: that is no event).
+   */
+  const unsigned = (ctx: Ctx, text: string): { res: Response; forged: boolean } | undefined => {
+    const refuse = (error: string, extra: Record<string, unknown>, status = 403, forged = false) => ({ res: Response.json({ error, ...extra }, { status }), forged });
+    // That key is set up from home only: a stolen token and passcode away from home cannot plant one.
+    if (!auth.hasActionKey(ctx.device.id)) return refuse("this device has no Face ID key yet: set it up from home or the VPN", { actionKey: true });
+    const nonce = appHeader(ctx.req.headers, "action-nonce");
+    const signature = nonce && ctx.req.headers.get(`x-${nonce.name}-action-signature`);
+    if (!nonce || !signature) return refuse("away from home, a terminal takes a signature of this device's Face ID key", { action: true });
+    const denied = auth.verifyAction(ctx.auth, nonce.value, signature, ctx.req.method, ctx.url.pathname + ctx.url.search, text);
+    return denied && refuse(denied.error, { action: true }, denied.status, true);
+  };
   return [
     ["GET", /^\/api\/companions$/, () => c.list()],
     [
@@ -57,10 +80,36 @@ export function companionRoutes(c: Companions, t: Terminals, terminalsRemote: bo
     ["GET", /^\/api\/terminals$/, ({ device }) => t.list(device.id)],
     ["POST", /^\/api\/terminals$/, async (ctx) => {
         if (away(ctx)) return lanOnly("a terminal can only be opened from home or the VPN");
-        const opened = t.open(await body(ctx.req), ctx.device.id);
-        audit("terminal_open", true, { ...by(ctx), detail: opened.targetName });
+        const text = await ctx.req.text();
+        const remote = ctx.zone === "internet";
+        const refused = remote ? unsigned(ctx, text) : undefined;
+        if (refused) {
+          if (refused.forged) audit("terminal_open", false, { ...by(ctx), detail: "internet: invalid Face ID signature" });
+          return refused.res;
+        }
+        const opened = t.open(parse(text), ctx.device.id);
+        audit("terminal_open", true, { ...by(ctx), detail: remote ? `${opened.targetName} (internet)` : opened.targetName });
+        // Never silent: the owner at home learns at once that a shell opened from elsewhere.
+        if (remote) auth.alert(i18n("terminal.remoteTitle"), i18n("terminal.remoteBody", { name: opened.targetName, device: ctx.device.name, ip: ctx.ip }));
         return Response.json(opened, { status: 201 });
       }],
+    [
+      "POST",
+      /^\/api\/terminals\/([^/]+)\/tickets$/,
+      async (ctx) => {
+        if (away(ctx)) return lanOnly("a terminal can only be used from home or the VPN");
+        const id = ctx.params[0]!;
+        if (!t.has(id, ctx.device.id)) throw new HttpError(404, "terminal not found");
+        const refused = unsigned(ctx, await ctx.req.text());
+        if (refused) {
+          if (refused.forged) audit("terminal_attach", false, { ...by(ctx), detail: "invalid Face ID signature" });
+          return refused.res;
+        }
+        const ticket = t.ticket(id, ctx.device.id);
+        audit("terminal_attach", true, { ...by(ctx), detail: t.list(ctx.device.id).find((s) => s.id === id)?.targetName });
+        return Response.json(ticket, { status: 201 });
+      },
+    ],
     [
       "DELETE",
       /^\/api\/terminals\/([^/]+)$/,

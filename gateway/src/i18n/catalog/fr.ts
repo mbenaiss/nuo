@@ -240,6 +240,8 @@ export const fr: Record<MessageKey, string> = {
   "car.lightBody": "Le boîtier OBD voit le voyant moteur allumé. Demande à un bot de lire les codes défaut.",
   "companion.pairedTitle": "Nuo · nouvel ordinateur",
   "companion.paired": "« {name} » vient d'être relié à Nuo. Rien n'y est permis tant que tu ne l'actives pas dans Réglages > Ordinateurs.",
+  "terminal.remoteTitle": "Nuo · terminal ouvert hors de la maison",
+  "terminal.remoteBody": "{device} vient d'ouvrir un terminal sur {name} depuis internet ({ip}). Ce n'est pas toi ? Révoque cet appareil dans Réglages > Sécurité.",
   "companion.loginNeededBody": "Un agent attend que tu te connectes dans Chrome sur {name}. Fais-le là-bas, ou touche pour l'ouvrir ici, puis « Terminé ».",
   "bots.toolRuleAllowed": "Règle d'outil : {tool} toujours autorisé",
   "bots.toolRuleBlocked": "Règle d'outil : {tool} bloqué",

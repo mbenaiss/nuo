@@ -63,7 +63,8 @@ export type AuthEventType =
   | "companion_access"
   | "companion_remove"
   | "companion_exec"
-  | "terminal_open";
+  | "terminal_open"
+  | "terminal_attach";
 
 export interface AuthDevice {
   id: string;

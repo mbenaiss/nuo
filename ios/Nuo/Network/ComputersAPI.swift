@@ -70,9 +70,43 @@ extension NuoClient: NuoComputersAPI {
         try await request("PATCH", "/api/companions/\(id)", body: change)
     }
 
+    /// At home a Face ID step-up opens it. Away from home the gateway takes only a signature of this very call by the
+    /// Face ID key, and says so: the passcode does not open a shell from outside.
     func openTerminal(target: String, folder: String?, run: String?) async throws -> TerminalInfo {
         struct Body: Encodable { let target: String, cwd: String?, run: String? }
-        return try await request("POST", "/api/terminals", body: Body(target: target, cwd: folder, run: run))
+        let body = Body(target: target, cwd: folder, run: run)
+        do {
+            let opened: TerminalInfo = try await request("POST", "/api/terminals", body: body)
+            // Opened at home: the Face ID key that terminals take away from home can only be set up from here, so it is
+            // now, once, rather than found missing outside.
+            if ActionKey.isSupported, ActionKey.load() == nil { _ = try? await actionKey(fresh: true) }
+            return opened
+        } catch let NuoError.server(status, message) where status == 403 && message.contains("Face ID key") {
+            return try await signed("POST", "/api/terminals", body: body, reason: String(localized: "Open a terminal away from home"))
+        }
+    }
+
+    /// What lets one socket join a terminal from the internet, given for a Face ID. Asked without a signature first:
+    /// the gateway then says whether a face is needed here at all, before any prompt shows. Once the prompt was shown,
+    /// whatever fails but the network reads as a refusal (`stepUpCancelled`), so that nothing asks again by itself.
+    func terminalTicket(id: String) async throws -> String {
+        struct Reply: Decodable { let ticket: String }
+        let path = "/api/terminals/\(id)/tickets"
+        do {
+            let reply: Reply = try await request("POST", path)
+            return reply.ticket
+        } catch let NuoError.server(status, message) where status == 403 && message.contains("takes a signature") {
+            do {
+                let reply: Reply = try await signed("POST", path, body: Optional<String>.none, reason: String(localized: "Reconnect to the terminal"))
+                return reply.ticket
+            } catch NuoError.offline {
+                throw NuoError.offline
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                throw NuoError.stepUpCancelled
+            }
+        }
     }
 
     func removeComputer(id: String) async throws { try await send("DELETE", "/api/companions/\(id)") }
