@@ -2,6 +2,7 @@ import { HttpError } from "../bots/service";
 import type { Device } from "../store/store";
 import type { DeviceBridge } from "./bridge";
 import type { GoalGuard } from "../runner/goal";
+import type { CarLog, CarSignal } from "../car/log";
 
 type Ctx = { req: Request; params: string[]; url: URL; device: Device };
 type LocalCtx = { req: Request; params: string[]; url: URL };
@@ -18,8 +19,18 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 }
 
 /** Paired app only: extension tokens never reach these paths (src/auth/policy.ts). */
-export function deviceRoutes(bridge: DeviceBridge): DeviceRoute[] {
+export function deviceRoutes(bridge: DeviceBridge, car?: CarLog, ring?: (signal: CarSignal) => void): DeviceRoute[] {
   return [
+    [
+      "POST",
+      /^\/api\/device\/car\/readings$/,
+      async ({ req }) => {
+        if (!car) throw new HttpError(404, "not found");
+        const { added, signal } = car.add(await body(req));
+        if (signal) ring?.(signal);
+        return { added };
+      },
+    ],
     ["GET", /^\/api\/device\/capabilities$/, ({ device }) => bridge.capabilities(device.id) ?? { tools: [] }],
     ["PUT", /^\/api\/device\/capabilities$/, async ({ req, device }) => bridge.setCapabilities(device.id, await body(req))],
     [
@@ -48,8 +59,16 @@ export function deviceRoutes(bridge: DeviceBridge): DeviceRoute[] {
 }
 
 /** For the profile's `nuo` MCP server (local token). */
-export function deviceLocalRoutes(bridge: DeviceBridge, guard?: GoalGuard): DeviceLocalRoute[] {
+export function deviceLocalRoutes(bridge: DeviceBridge, guard?: GoalGuard, car?: CarLog): DeviceLocalRoute[] {
   return [
+    [
+      "POST",
+      /^\/api\/device\/car\/history$/,
+      async ({ req }) => {
+        if (!car) throw new HttpError(404, "not found");
+        return { text: JSON.stringify(car.history(await body(req))) };
+      },
+    ],
     [
       "POST",
       /^\/api\/device\/tools\/([a-z_]+)$/,

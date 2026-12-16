@@ -416,8 +416,9 @@ Some tools of the `nuo` MCP server run on the user's iPhone or Mac (`gateway/src
 calendars through EventKit, iCloud included (`apple_calendars`, `apple_events`, `apple_event_create|update|delete`,
 `apple_calendar_create|update|delete`), the position (`device_location`), WeatherKit (`weather`), MapKit
 (`maps_search`, `maps_route`), HealthKit (`health_summary`, `health_activity`, `health_heart`, `health_sleep`,
-`health_workouts`, `health_workout`, `health_body`, `health_trends`), WorkoutKit (`workout_schedule`, `workout_scheduled`, `workout_cancel`) and Core NFC
-(`nfc_read`, `nfc_write`). The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
+`health_workouts`, `health_workout`, `health_body`, `health_trends`), WorkoutKit (`workout_schedule`, `workout_scheduled`, `workout_cancel`), Core NFC
+(`nfc_read`, `nfc_write`) and the car's OBD adapter over Core Bluetooth (`obd_read`, `obd_codes`, `obd_clear_codes`).
+The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
 
 - The app declares what this device allows with `PUT /api/device/capabilities {platform: "ios"|"mac", tools}`, on
   launch, on reconnection and when a permission or a toggle of Réglages › Accès des bots changes. The gateway keeps it
@@ -433,6 +434,12 @@ calendars through EventKit, iCloud included (`apple_calendars`, `apple_events`, 
 - The NFC tools show a sheet on the iPhone and wait for a gesture (`ON_SCREEN_TOOLS`): only an iPhone whose app is on
   screen is asked, on its socket, never by push, and it has 80 s to answer instead of 30. None on screen: 503 at once,
   with what to ask the user ([nfc-wallet.md](nfc-wallet.md)).
+- The OBD tools (`SLOW_TOOLS`) get 60 s instead of 30: a Bluetooth connection, then the car's protocol.
+- The car's history ([car-obd.md](car-obd.md)): the iPhone sends its OBD readings with `POST /api/device/car/readings
+  {readings: [...]}` (200 at most, each with its own `id`, so a resend adds nothing; answers `{added}`), kept in
+  `data/car-log.json` (the last 3,000). A new fault code or the check engine light coming on in a reading of the last
+  two days pushes an alert to every device. `car_history` of the `nuo` server reads it through `POST
+  /api/device/car/history` (local token).
 - Extension tokens never reach these routes.
 - Santé and the watch's sessions (`docs/health.md`): the iPhone only, read-only for Santé, nothing kept by the
   gateway. A Mac never declares them, so these tools have no Mac tier.

@@ -285,6 +285,25 @@ describe("NFC tags", () => {
   });
 });
 
+describe("the car's OBD adapter", () => {
+  test("the iPhone gets longer to reach the car than for a plain reading, even woken by a push", async () => {
+    t = await startTestApp({ localToken: LOCAL, device: { timeoutMs: 20, fallbackMs: 10, slowTimeoutMs: 2000 } });
+    t.app.store.setApnsToken(t.device.id, "a1b2c3", "production");
+    await t.api("PUT", "/api/device/capabilities", { platform: "ios", tools: ["obd_codes"] });
+    const call = local("obd_codes");
+    await Bun.sleep(30);
+    expect(t.pusher.background).toHaveLength(1);
+    const id = t.pusher.background[0]!.data.deviceRequest as string;
+    await t.api("POST", `/api/device/requests/${id}/claim`);
+    await Bun.sleep(80);
+    const result = { check_engine_light: false, stored: [], pending: [], permanent: [], battery_v: 12.5 };
+    await t.api("POST", `/api/device/requests/${id}/result`, { ok: true, result });
+    const r = await call;
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.data.text)).toEqual(result);
+  });
+});
+
 describe("nuo MCP server", () => {
   test("lists the device tools and forwards them to the gateway", async () => {
     t = await startTestApp({ localToken: LOCAL });

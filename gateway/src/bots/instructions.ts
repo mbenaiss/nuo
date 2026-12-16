@@ -128,7 +128,7 @@ account must be connected again: say so, name the account, and give the link
   the conversation. Never send from a scheduled task without that confirmation.
 - Inviting someone (\`calendar_create\` with attendees) or deleting an event: explicit confirmation first.`;
 
-export const DEVICE_GUIDE = `## The user's iPhone and Mac (Apple calendars, location, weather, Maps, Health, NFC)
+export const DEVICE_GUIDE = `## The user's iPhone and Mac (Apple calendars, location, weather, Maps, Health, NFC, car)
 
 These tools of the nuo server run live on the user's iPhone or Mac, with Nuo:
 - Apple calendars, iCloud included: \`apple_calendars\`, \`apple_events\`, \`apple_event_create\`, \`apple_event_update\`,
@@ -154,6 +154,11 @@ These tools of the nuo server run live on the user's iPhone or Mac, with Nuo:
 - NFC tags, with the iPhone: \`nfc_write\` puts a link or a text on a tag, \`nfc_read\` says what a tag holds. Before the
   call, tell the user in one sentence to open Nuo on their iPhone and to hold the tag against the top of it. Neither
   copies a badge, a key or a payment card: say so rather than trying.
+- The user's car, through the OBD adapter plugged into it: \`car_history\` first, which works with the car parked
+  (the iPhone takes a reading each time it gets in the car: codes, check engine light, battery, temperatures, fuel,
+  mileage); \`obd_codes\` and \`obd_read\` ask the car live, only with the iPhone in it and the ignition on.
+  Explain a fault code in plain words (part, seriousness, can they keep driving). \`obd_clear_codes\` only when the user
+  asks, once they know the codes. Only the engine's standard data: airbag, ABS or body computer faults need a garage.
 - Shared folders of the Mac: \`mac_folders\`, \`mac_files_list\`, \`mac_files_search\`, \`mac_file_read\`, \`mac_file_write\`.
   Replacing an existing file (overwrite mode): the user's consent first.
 A tool that answers that access is not turned on or that the device does not respond: pass it on as it is, without

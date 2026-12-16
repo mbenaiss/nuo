@@ -13,6 +13,8 @@ protocol NuoDeviceAPI: Sendable {
     /// Takes the request before running it; fails once another device took it, so a write never runs twice.
     func claimDeviceRequest(id: String) async throws -> DeviceRequest
     func answerDeviceRequest(id: String, result: Result<JSONValue, DeviceToolError>) async throws
+    /// The car's OBD readings, kept by the gateway for the bots (docs/car-obd.md); sending one twice is harmless.
+    func postCarReadings(_ readings: [JSONValue]) async throws
 }
 
 extension NuoClient: NuoDeviceAPI {
@@ -30,5 +32,10 @@ extension NuoClient: NuoDeviceAPI {
         case let .failure(error): Body(ok: false, result: nil, error: error.message)
         }
         try await send("POST", "/api/device/requests/\(id)/result", body: body)
+    }
+
+    func postCarReadings(_ readings: [JSONValue]) async throws {
+        struct Body: Encodable { let readings: [JSONValue] }
+        try await send("POST", "/api/device/car/readings", body: Body(readings: readings))
     }
 }
