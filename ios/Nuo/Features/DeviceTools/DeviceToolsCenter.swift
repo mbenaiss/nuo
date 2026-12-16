@@ -28,7 +28,7 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .health: ["health_summary", "health_activity", "health_heart", "health_sleep", "health_workouts", "health_workout", "health_body", "health_trends"]
         case .workouts: ["workout_schedule", "workout_scheduled", "workout_cancel"]
         case .nfc: ["nfc_read", "nfc_write"]
-        case .car: ["obd_read", "obd_codes", "obd_clear_codes"]
+        case .car: ["obd_read", "obd_codes", "obd_modules", "obd_tests", "obd_clear_codes"]
         case .folders: ["mac_folders", "mac_files_list", "mac_files_search", "mac_file_read", "mac_file_write"]
         }
     }

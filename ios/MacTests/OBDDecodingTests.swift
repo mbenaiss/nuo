@@ -88,4 +88,44 @@ struct OBDDecodingTests {
         #expect(ELMResponse.failure("410C1AF8") == nil)
         #expect(ELMResponse.isNoData("NO DATA"))
     }
+
+    @Test func onePIDCanHoldSeveralFigures() throws {
+        // 0x7C: particle filter inlet and outlet temperatures, after the byte that says which are there.
+        let figures = OBDPID.named(["7C"]).found
+        #expect(figures.map(\.key) == ["dpf_inlet_temp_c", "dpf_outlet_temp_c"])
+        let data: [UInt8] = [0x03, 0x18, 0x9C, 0x12, 0xC0]
+        #expect(figures.map { $0.value(data) } == [590, 440])
+        #expect(OBDPID.requests(figures).count == 1)
+        let o2 = try #require(OBDPID.named(["o2_s2_v"]).found.first)
+        #expect(o2.value([0x5A, 0x80]) == 0.45)
+    }
+
+    @Test func everyComputerSaysItsCodes() {
+        // UDS 59 02 <mask>, then code, failure type, status: one failing now, one stored.
+        let uds = "00B\r0:5902FFD20800\r1:0190030008\r"
+        #expect(ModuleFaults.uds(uds) == [ModuleFault(code: "U1208-00", current: true), ModuleFault(code: "B1003-00", current: false)])
+        #expect(ModuleFaults.uds("5902FF\r") == [])
+        #expect(ModuleFaults.uds("7F1911\r") == nil)
+        // KWP 57 <count>, then code and status.
+        #expect(ModuleFaults.kwp("5702D20860910320\r") == [ModuleFault(code: "U1208", current: nil), ModuleFault(code: "B1103", current: nil)])
+    }
+
+    @Test func readinessOfADiesel() {
+        // B: compression ignition, misfire and components available, components incomplete; C/D: PM filter incomplete, EGR done.
+        let monitors = Readiness.monitors([0x00, 0x4D, 0xC0, 0x40])
+        #expect(monitors == ["misfire": "complete", "components": "incomplete", "pm_filter": "incomplete", "egr_vvt": "complete"])
+        #expect(Readiness.ignition([0x00, 0x4D]) == "diesel")
+        #expect(Readiness.ignition([0x00, 0x07]) == "petrol")
+    }
+
+    @Test func selfTestsAgainstTheirLimits() {
+        // Catalyst bank 1: two tests, the second one out of its limits.
+        let text = "013\r0:462101100050\r1:00000100210210\r2:01F4000000C8\r"
+        let results = OnBoardTests.results(text)
+        #expect(results.count == 2)
+        #expect(results.map(\.passed) == [true, false])
+        #expect(OnBoardTests.name(0x21) == "Catalyst bank 1")
+        #expect(OnBoardTests.name(0xA4) == "Misfire, cylinder 3")
+        #expect(OnBoardTests.name(0x02) == "Oxygen sensor B1S2")
+    }
 }

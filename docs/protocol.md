@@ -434,7 +434,7 @@ The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
 - The NFC tools show a sheet on the iPhone and wait for a gesture (`ON_SCREEN_TOOLS`): only an iPhone whose app is on
   screen is asked, on its socket, never by push, and it has 80 s to answer instead of 30. None on screen: 503 at once,
   with what to ask the user ([nfc-wallet.md](nfc-wallet.md)).
-- The OBD tools (`SLOW_TOOLS`) get 60 s instead of 30: a Bluetooth connection, then the car's protocol.
+- The OBD tools (`SLOW_TOOLS`) get 90 s instead of 30: a Bluetooth connection, the car's protocol, then every computer or figure in turn.
 - The car's history ([car-obd.md](car-obd.md)): the iPhone sends its OBD readings with `POST /api/device/car/readings
   {readings: [...]}` (200 at most, each with its own `id`, so a resend adds nothing; answers `{added}`), kept in
   `data/car-log.json` (the last 3,000). A new fault code or the check engine light coming on in a reading of the last

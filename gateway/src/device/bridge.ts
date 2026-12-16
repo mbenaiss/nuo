@@ -24,11 +24,11 @@ export interface BridgeOptions {
   fallbackMs: number;
   /** The same wait for a tool that needs a gesture: an NFC session lasts 60 s, and the server cuts a silent request at 120 s. */
   onScreenTimeoutMs?: number;
-  /** The wait for the car's OBD adapter: a Bluetooth connection, the car's protocol, then up to 15 s of recording. */
+  /** The wait for the car's OBD adapter: a Bluetooth connection, the car's protocol, then every computer or figure in turn. */
   slowTimeoutMs?: number;
 }
 
-export const DEFAULT_BRIDGE_OPTIONS: BridgeOptions = { timeoutMs: 30_000, fallbackMs: 8_000, onScreenTimeoutMs: 80_000, slowTimeoutMs: 60_000 };
+export const DEFAULT_BRIDGE_OPTIONS: BridgeOptions = { timeoutMs: 30_000, fallbackMs: 8_000, onScreenTimeoutMs: 80_000, slowTimeoutMs: 90_000 };
 
 interface Pending {
   tool: string;

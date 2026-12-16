@@ -1,13 +1,14 @@
 import Foundation
 
 /// A value of mode 01 that the `obd_read` tool knows how to turn into a figure (SAE J1979). `key` names the figure and
-/// its unit, the way the bot reads it.
+/// its unit, the way the bot reads it. One PID may hold several figures, at different bytes of its answer.
 struct OBDPID: Sendable, Equatable {
     let pid: UInt8
     let key: String
-    /// Bytes the formula reads (A, B, C, D).
+    /// Bytes the formula reads (A, B, C, D), from byte `at` of the data.
     let bytes: Int
     let formula: Formula
+    var at = 0
 
     enum Formula: Sendable, Equatable {
         /// A × scale + offset
@@ -23,51 +24,122 @@ struct OBDPID: Sendable, Equatable {
     var command: String { String(format: "01%02X", Int(pid)) }
 
     func value(_ data: [UInt8]) -> Double? {
-        guard data.count >= bytes else { return nil }
-        let a = Double(data[0])
+        guard data.count >= at + bytes else { return nil }
+        let d = Array(data[at...])
+        let a = Double(d[0])
         let raw: Double = switch formula {
         case let .a(scale, offset): a * scale + offset
-        case let .ab(scale, offset): (a * 256 + Double(data[1])) * scale + offset
+        case let .ab(scale, offset): (a * 256 + Double(d[1])) * scale + offset
         case .trim: (a - 128) * 100 / 128
-        case let .abcd(scale): (a * 16_777_216 + Double(data[1]) * 65536 + Double(data[2]) * 256 + Double(data[3])) * scale
+        case let .abcd(scale): (a * 16_777_216 + Double(d[1]) * 65536 + Double(d[2]) * 256 + Double(d[3])) * scale
         }
         return (raw * 100).rounded() / 100
     }
 
-    /// What a car usually answers, engine and fuel first. A Peugeot answers most of the first ones.
-    static let all: [OBDPID] = [
-        OBDPID(pid: 0x0C, key: "rpm", bytes: 2, formula: .ab(scale: 0.25, offset: 0)),
-        OBDPID(pid: 0x0D, key: "speed_kmh", bytes: 1, formula: .a(scale: 1, offset: 0)),
-        OBDPID(pid: 0x05, key: "coolant_temp_c", bytes: 1, formula: .a(scale: 1, offset: -40)),
-        OBDPID(pid: 0x5C, key: "oil_temp_c", bytes: 1, formula: .a(scale: 1, offset: -40)),
-        OBDPID(pid: 0x0F, key: "intake_temp_c", bytes: 1, formula: .a(scale: 1, offset: -40)),
-        OBDPID(pid: 0x46, key: "ambient_temp_c", bytes: 1, formula: .a(scale: 1, offset: -40)),
-        OBDPID(pid: 0x04, key: "engine_load_pct", bytes: 1, formula: .a(scale: 100.0 / 255, offset: 0)),
-        OBDPID(pid: 0x43, key: "absolute_load_pct", bytes: 2, formula: .ab(scale: 100.0 / 255, offset: 0)),
-        OBDPID(pid: 0x11, key: "throttle_pct", bytes: 1, formula: .a(scale: 100.0 / 255, offset: 0)),
-        OBDPID(pid: 0x49, key: "accelerator_pedal_pct", bytes: 1, formula: .a(scale: 100.0 / 255, offset: 0)),
-        OBDPID(pid: 0x0B, key: "intake_pressure_kpa", bytes: 1, formula: .a(scale: 1, offset: 0)),
-        OBDPID(pid: 0x33, key: "barometric_pressure_kpa", bytes: 1, formula: .a(scale: 1, offset: 0)),
-        OBDPID(pid: 0x10, key: "maf_g_s", bytes: 2, formula: .ab(scale: 0.01, offset: 0)),
-        OBDPID(pid: 0x0E, key: "timing_advance_deg", bytes: 1, formula: .a(scale: 0.5, offset: -64)),
-        OBDPID(pid: 0x06, key: "short_fuel_trim_pct", bytes: 1, formula: .trim),
-        OBDPID(pid: 0x07, key: "long_fuel_trim_pct", bytes: 1, formula: .trim),
-        OBDPID(pid: 0x0A, key: "fuel_pressure_kpa", bytes: 1, formula: .a(scale: 3, offset: 0)),
-        OBDPID(pid: 0x23, key: "fuel_rail_pressure_kpa", bytes: 2, formula: .ab(scale: 10, offset: 0)),
-        OBDPID(pid: 0x2F, key: "fuel_level_pct", bytes: 1, formula: .a(scale: 100.0 / 255, offset: 0)),
-        OBDPID(pid: 0x5E, key: "fuel_rate_l_h", bytes: 2, formula: .ab(scale: 0.05, offset: 0)),
-        OBDPID(pid: 0x44, key: "commanded_lambda", bytes: 2, formula: .ab(scale: 2.0 / 65536, offset: 0)),
-        OBDPID(pid: 0x2C, key: "commanded_egr_pct", bytes: 1, formula: .a(scale: 100.0 / 255, offset: 0)),
-        OBDPID(pid: 0x3C, key: "catalyst_temp_c", bytes: 2, formula: .ab(scale: 0.1, offset: -40)),
-        OBDPID(pid: 0x42, key: "module_voltage_v", bytes: 2, formula: .ab(scale: 0.001, offset: 0)),
-        OBDPID(pid: 0x1F, key: "run_time_s", bytes: 2, formula: .ab(scale: 1, offset: 0)),
-        OBDPID(pid: 0x21, key: "distance_with_mil_km", bytes: 2, formula: .ab(scale: 1, offset: 0)),
-        OBDPID(pid: 0x4D, key: "time_with_mil_min", bytes: 2, formula: .ab(scale: 1, offset: 0)),
-        OBDPID(pid: 0x31, key: "distance_since_clear_km", bytes: 2, formula: .ab(scale: 1, offset: 0)),
-        OBDPID(pid: 0x4E, key: "time_since_clear_min", bytes: 2, formula: .ab(scale: 1, offset: 0)),
-        OBDPID(pid: 0x30, key: "warmups_since_clear", bytes: 1, formula: .a(scale: 1, offset: 0)),
-        OBDPID(pid: 0xA6, key: "odometer_km", bytes: 4, formula: .abcd(scale: 0.1)),
-    ]
+    private static func one(_ pid: UInt8, _ key: String, scale: Double = 1, offset: Double = 0, at: Int = 0) -> OBDPID {
+        OBDPID(pid: pid, key: key, bytes: 1, formula: .a(scale: scale, offset: offset), at: at)
+    }
+
+    private static func two(_ pid: UInt8, _ key: String, scale: Double = 1, offset: Double = 0, at: Int = 0) -> OBDPID {
+        OBDPID(pid: pid, key: key, bytes: 2, formula: .ab(scale: scale, offset: offset), at: at)
+    }
+
+    private static let percent = 100.0 / 255
+
+    /// Every standard figure of mode 01 that a car may give, engine first. A car answers only some: the others are
+    /// skipped from its list of supported PIDs.
+    static let all: [OBDPID] = {
+        var list: [OBDPID] = [
+            OBDPID.two(0x0C, "rpm", scale: 0.25),
+            OBDPID.one(0x0D, "speed_kmh"),
+            OBDPID.one(0x05, "coolant_temp_c", offset: -40),
+            OBDPID.one(0x5C, "oil_temp_c", offset: -40),
+            OBDPID.one(0x0F, "intake_temp_c", offset: -40),
+            OBDPID.one(0x46, "ambient_temp_c", offset: -40),
+            OBDPID.one(0x84, "manifold_surface_temp_c", offset: -40),
+            OBDPID.one(0x67, "coolant_temp_sensor1_c", offset: -40, at: 1),
+            OBDPID.one(0x68, "intake_temp_sensor1_c", offset: -40, at: 1),
+            OBDPID.one(0x77, "charge_air_cooler_temp_c", offset: -40, at: 1),
+            OBDPID.one(0x04, "engine_load_pct", scale: OBDPID.percent),
+            OBDPID.two(0x43, "absolute_load_pct", scale: OBDPID.percent),
+            OBDPID.one(0x61, "driver_demand_torque_pct", offset: -125),
+            OBDPID.one(0x62, "actual_torque_pct", offset: -125),
+            OBDPID.two(0x63, "reference_torque_nm"),
+            OBDPID.one(0x11, "throttle_pct", scale: OBDPID.percent),
+            OBDPID.one(0x45, "relative_throttle_pct", scale: OBDPID.percent),
+            OBDPID.one(0x47, "throttle_b_pct", scale: OBDPID.percent),
+            OBDPID.one(0x4C, "commanded_throttle_pct", scale: OBDPID.percent),
+            OBDPID.one(0x49, "accelerator_pedal_d_pct", scale: OBDPID.percent),
+            OBDPID.one(0x4A, "accelerator_pedal_e_pct", scale: OBDPID.percent),
+            OBDPID.one(0x5A, "relative_pedal_pct", scale: OBDPID.percent),
+            OBDPID.one(0x0B, "intake_pressure_kpa"),
+            OBDPID.one(0x33, "barometric_pressure_kpa"),
+            OBDPID.two(0x70, "boost_commanded_kpa", scale: 0.03125, at: 1),
+            OBDPID.two(0x70, "boost_actual_kpa", scale: 0.03125, at: 3),
+            OBDPID.two(0x73, "exhaust_pressure_kpa", scale: 0.01, at: 1),
+            OBDPID.two(0x10, "maf_g_s", scale: 0.01),
+            OBDPID.one(0x0E, "timing_advance_deg", scale: 0.5, offset: -64),
+            OBDPID.two(0x5D, "injection_timing_deg", scale: 1.0 / 128, offset: -210),
+            OBDPID(pid: 0x06, key: "short_fuel_trim_b1_pct", bytes: 1, formula: .trim),
+            OBDPID(pid: 0x07, key: "long_fuel_trim_b1_pct", bytes: 1, formula: .trim),
+            OBDPID(pid: 0x08, key: "short_fuel_trim_b2_pct", bytes: 1, formula: .trim),
+            OBDPID(pid: 0x09, key: "long_fuel_trim_b2_pct", bytes: 1, formula: .trim),
+            OBDPID.one(0x0A, "fuel_pressure_kpa", scale: 3),
+            OBDPID.two(0x22, "fuel_rail_pressure_rel_kpa", scale: 0.079),
+            OBDPID.two(0x23, "fuel_rail_pressure_kpa", scale: 10),
+            OBDPID.two(0x59, "fuel_rail_pressure_abs_kpa", scale: 10),
+            OBDPID.one(0x2F, "fuel_level_pct", scale: OBDPID.percent),
+            OBDPID.two(0x5E, "fuel_rate_l_h", scale: 0.05),
+            OBDPID.two(0xA2, "cylinder_fuel_rate_mg", scale: 1.0 / 32),
+            OBDPID.one(0x52, "ethanol_pct", scale: OBDPID.percent),
+            OBDPID.one(0x51, "fuel_type"),
+            OBDPID.two(0x44, "commanded_lambda", scale: 2.0 / 65536),
+            OBDPID.one(0x2C, "commanded_egr_pct", scale: OBDPID.percent),
+            OBDPID(pid: 0x2D, key: "egr_error_pct", bytes: 1, formula: .trim),
+            OBDPID.one(0x2E, "evap_purge_pct", scale: OBDPID.percent),
+            OBDPID.two(0x3C, "catalyst_temp_b1s1_c", scale: 0.1, offset: -40),
+            OBDPID.two(0x3D, "catalyst_temp_b2s1_c", scale: 0.1, offset: -40),
+            OBDPID.two(0x3E, "catalyst_temp_b1s2_c", scale: 0.1, offset: -40),
+            OBDPID.two(0x3F, "catalyst_temp_b2s2_c", scale: 0.1, offset: -40),
+            OBDPID.two(0x78, "exhaust_gas_temp_b1s1_c", scale: 0.1, offset: -40, at: 1),
+            OBDPID.two(0x79, "exhaust_gas_temp_b2s1_c", scale: 0.1, offset: -40, at: 1),
+            OBDPID.two(0x7A, "dpf_delta_pressure_kpa", scale: 0.01, at: 1),
+            OBDPID.two(0x7C, "dpf_inlet_temp_c", scale: 0.1, offset: -40, at: 1),
+            OBDPID.two(0x7C, "dpf_outlet_temp_c", scale: 0.1, offset: -40, at: 3),
+            OBDPID.two(0x83, "nox_sensor1_ppm", at: 1),
+            OBDPID.one(0x85, "adblue_level_pct", scale: OBDPID.percent, at: 5),
+            OBDPID.two(0x42, "module_voltage_v", scale: 0.001),
+            OBDPID.one(0x5B, "hybrid_battery_pct", scale: OBDPID.percent),
+            OBDPID.two(0x1F, "run_time_s"),
+            OBDPID(pid: 0x7F, key: "total_run_time_s", bytes: 4, formula: .abcd(scale: 1), at: 1),
+            OBDPID.two(0x21, "distance_with_mil_km"),
+            OBDPID.two(0x4D, "time_with_mil_min"),
+            OBDPID.two(0x31, "distance_since_clear_km"),
+            OBDPID.two(0x4E, "time_since_clear_min"),
+            OBDPID.one(0x30, "warmups_since_clear"),
+            OBDPID(pid: 0xA6, key: "odometer_km", bytes: 4, formula: .abcd(scale: 0.1)),
+        ]
+        // Oxygen sensors: narrow band (voltage and trim), then wide band (lambda and voltage, or lambda and current).
+        for n in 0..<8 {
+            let s = n + 1
+            list.append(OBDPID.one(UInt8(0x14 + n), "o2_s\(s)_v", scale: 0.005))
+            list.append(OBDPID(pid: UInt8(0x14 + n), key: "o2_s\(s)_trim_pct", bytes: 1, formula: .trim, at: 1))
+            list.append(OBDPID.two(UInt8(0x24 + n), "o2_s\(s)_lambda", scale: 2.0 / 65536))
+            list.append(OBDPID.two(UInt8(0x24 + n), "o2_s\(s)_wide_v", scale: 8.0 / 65536, at: 2))
+            list.append(OBDPID.two(UInt8(0x34 + n), "o2_s\(s)_current_lambda", scale: 2.0 / 65536))
+            list.append(OBDPID.two(UInt8(0x34 + n), "o2_s\(s)_current_ma", scale: 1.0 / 256, offset: -128, at: 2))
+        }
+        return list
+    }()
+
+    /// The PIDs of `list` grouped by their request, in order: one request per PID, however many figures it holds.
+    static func requests(_ list: [OBDPID]) -> [(pid: UInt8, figures: [OBDPID])] {
+        var out: [(pid: UInt8, figures: [OBDPID])] = []
+        for p in list {
+            if let i = out.firstIndex(where: { $0.pid == p.pid }) { out[i].figures.append(p) } else { out.append((p.pid, [p])) }
+        }
+        return out
+    }
 
     /// The PIDs a bot names, by key or by hex code ("0C", "010C"); unknown names come back apart.
     static func named(_ names: [String]) -> (found: [OBDPID], unknown: [String]) {
@@ -77,8 +149,9 @@ struct OBDPID: Sendable, Equatable {
             let n = name.trimmingCharacters(in: .whitespaces).lowercased()
             var hex = n.hasPrefix("0x") ? String(n.dropFirst(2)) : n
             if hex.count == 4, hex.hasPrefix("01") { hex = String(hex.dropFirst(2)) }
-            let match = all.first { $0.key == n } ?? UInt8(hex, radix: 16).flatMap { code in all.first { $0.pid == code } }
-            if let match { if !found.contains(match) { found.append(match) } } else { unknown.append(name) }
+            let matches = all.first { $0.key == n }.map { [$0] } ?? UInt8(hex, radix: 16).map { code in all.filter { $0.pid == code } } ?? []
+            if matches.isEmpty { unknown.append(name) }
+            for match in matches where !found.contains(match) { found.append(match) }
         }
         return (found, unknown)
     }
@@ -239,4 +312,154 @@ enum ELMResponse {
         }
         return nil
     }
+}
+
+/// A computer of the car other than the engine's standard OBD side, reached by its own diagnostic CAN ids on a PSA
+/// car (Peugeot, Citroën, DS, Opel since 2017): the ids are those of ludwig-v/arduino-psa-diag's ECU list. Only its
+/// fault codes are read (UDS 19 02 09, or KWP 17 FF 00 on older units): nothing is ever written to it.
+struct CarModule: Sendable, Equatable {
+    let name: String
+    /// What the iPhone sends to (ATSH) and what the module answers from (ATCRA).
+    let request: String
+    let response: String
+
+    static let psa: [CarModule] = [
+        CarModule(name: "Moteur", request: "6A8", response: "688"),
+        CarModule(name: "BSI", request: "752", response: "652"),
+        CarModule(name: "ABS / ESP", request: "6AD", response: "68D"),
+        CarModule(name: "Airbag", request: "744", response: "644"),
+        CarModule(name: "Boîte de vitesses", request: "6A9", response: "689"),
+        CarModule(name: "Combiné", request: "75F", response: "65F"),
+        CarModule(name: "Direction", request: "6B5", response: "695"),
+        CarModule(name: "AdBlue (SCR)", request: "6A1", response: "681"),
+        CarModule(name: "Additif FAP", request: "6C1", response: "601"),
+        CarModule(name: "Télématique", request: "764", response: "664"),
+    ]
+}
+
+/// One fault code of a module: the code, its failure type byte, and whether the fault is there right now.
+struct ModuleFault: Sendable, Equatable {
+    let code: String
+    let current: Bool?
+}
+
+enum ModuleFaults {
+    /// UDS 59 02 <mask> then 4 bytes per code: the code on 2 bytes, the failure type, the status (bit 0: failing now).
+    static func uds(_ text: String) -> [ModuleFault]? {
+        guard let frame = ELMResponse.frames(text).first(where: { $0.count >= 3 && $0[0] == 0x59 && $0[1] == 0x02 }) else { return nil }
+        var faults: [ModuleFault] = []
+        var i = 3
+        while i + 3 < frame.count {
+            if let code = ELMResponse.troubleCode(frame[i], frame[i + 1]) {
+                let fault = ModuleFault(code: code + String(format: "-%02X", Int(frame[i + 2])), current: frame[i + 3] & 0x01 != 0)
+                if !faults.contains(fault) { faults.append(fault) }
+            }
+            i += 4
+        }
+        return faults
+    }
+
+    /// KWP 57 <count> then 3 bytes per code: the code on 2 bytes and its status.
+    static func kwp(_ text: String) -> [ModuleFault]? {
+        guard let frame = ELMResponse.frames(text).first(where: { $0.count >= 2 && $0[0] == 0x57 }) else { return nil }
+        var faults: [ModuleFault] = []
+        var i = 2
+        while i + 2 < frame.count, faults.count < Int(frame[1]) {
+            if let code = ELMResponse.troubleCode(frame[i], frame[i + 1]) { faults.append(ModuleFault(code: code, current: nil)) }
+            i += 3
+        }
+        return faults
+    }
+}
+
+/// 0101 bytes B to D: which of the car's self-tests (readiness monitors) are done since the codes were last cleared.
+/// A test "incomplete" after a clear or a battery change is normal; a car fails the roadworthiness test with too many.
+enum Readiness {
+    static func monitors(_ data: [UInt8]) -> [String: String] {
+        guard data.count >= 4 else { return [:] }
+        let b = data[1], c = data[2], d = data[3]
+        var out: [String: String] = [:]
+        func put(_ name: String, available: Bool, incomplete: Bool) {
+            if available { out[name] = incomplete ? "incomplete" : "complete" }
+        }
+        put("misfire", available: b & 0x01 != 0, incomplete: b & 0x10 != 0)
+        put("fuel_system", available: b & 0x02 != 0, incomplete: b & 0x20 != 0)
+        put("components", available: b & 0x04 != 0, incomplete: b & 0x40 != 0)
+        let diesel = b & 0x08 != 0
+        let names = diesel
+            ? ["nmhc_catalyst", "nox_scr", "", "boost_pressure", "", "exhaust_gas_sensor", "pm_filter", "egr_vvt"]
+            : ["catalyst", "heated_catalyst", "evap_system", "secondary_air", "ac_refrigerant", "oxygen_sensor", "oxygen_sensor_heater", "egr_vvt"]
+        for (bit, name) in names.enumerated() where !name.isEmpty {
+            let mask = UInt8(1) << UInt8(bit)
+            put(name, available: c & mask != 0, incomplete: d & mask != 0)
+        }
+        return out
+    }
+
+    static func ignition(_ data: [UInt8]) -> String? {
+        guard data.count >= 2 else { return nil }
+        return data[1] & 0x08 != 0 ? "diesel" : "petrol"
+    }
+}
+
+/// Mode 06 on CAN: the results of the car's own tests (catalyst, oxygen sensors, misfires, particle filter…), each
+/// with its limits. Values are in the test's own units: what counts is whether they stay between the limits.
+enum OnBoardTests {
+    struct Result: Sendable, Equatable {
+        let monitor: UInt8
+        let test: UInt8
+        let unit: UInt8
+        let value: Int
+        let min: Int
+        let max: Int
+        var passed: Bool { value >= min && value <= max }
+    }
+
+    static func results(_ text: String) -> [Result] {
+        var out: [Result] = []
+        for frame in ELMResponse.frames(text) where frame.first == 0x46 {
+            let body = Array(frame.dropFirst())
+            var i = 0
+            while i + 8 < body.count {
+                let unit = body[i + 2]
+                // Unit ids 0x80 and up are signed.
+                let word = { (hi: UInt8, lo: UInt8) -> Int in
+                    let raw = Int(hi) << 8 | Int(lo)
+                    return unit >= 0x80 && raw >= 0x8000 ? raw - 0x10000 : raw
+                }
+                let result = Result(monitor: body[i], test: body[i + 1], unit: unit, value: word(body[i + 3], body[i + 4]), min: word(body[i + 5], body[i + 6]), max: word(body[i + 7], body[i + 8]))
+                if result.test != 0, !out.contains(result) { out.append(result) }
+                i += 9
+            }
+        }
+        return out
+    }
+
+    /// The monitor's name (SAE J1979 OBDMID).
+    static func name(_ monitor: UInt8) -> String {
+        switch monitor {
+        case 0x01...0x08: "Oxygen sensor \(sensor(monitor - 0x01))"
+        case 0x21, 0x22, 0x23, 0x24: "Catalyst bank \(monitor - 0x20)"
+        case 0x31...0x34: "EGR / VVT \(monitor - 0x30)"
+        case 0x35...0x38: "VVT bank \(monitor - 0x34)"
+        case 0x39: "EVAP 0.150\""
+        case 0x3A: "EVAP 0.090\""
+        case 0x3B: "EVAP 0.040\""
+        case 0x3C: "EVAP 0.020\""
+        case 0x3D: "Purge flow"
+        case 0x41...0x48: "Oxygen sensor heater \(sensor(monitor - 0x41))"
+        case 0x61...0x64: "Heated catalyst bank \(monitor - 0x60)"
+        case 0x71...0x74: "Secondary air \(monitor - 0x70)"
+        case 0x81...0x84: "Fuel system bank \(monitor - 0x80)"
+        case 0x85...0x88: "Boost pressure bank \(monitor - 0x84)"
+        case 0x90, 0x91: "NOx adsorber bank \(monitor - 0x8F)"
+        case 0x98, 0x99: "NOx catalyst bank \(monitor - 0x97)"
+        case 0xA1: "Misfire, general"
+        case 0xA2...0xAD: "Misfire, cylinder \(monitor - 0xA1)"
+        case 0xB0, 0xB1: "Particulate filter bank \(monitor - 0xAF)"
+        default: String(format: "Monitor %02X", Int(monitor))
+        }
+    }
+
+    private static func sensor(_ index: UInt8) -> String { "B\(index / 4 + 1)S\(index % 4 + 1)" }
 }

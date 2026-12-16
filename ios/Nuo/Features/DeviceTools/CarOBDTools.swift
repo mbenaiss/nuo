@@ -22,6 +22,10 @@ final class CarOBDTools {
         var supported: Set<UInt8> = []
         var isCAN = true
         var protocolName = ""
+        var vin: String?
+
+        /// Peugeot, Citroën, DS and Opel since 2017: the ids of CarModule.psa are theirs.
+        var isPSA: Bool { vin.map { v in ["VF3", "VF7", "VR3", "VR7", "VR1", "VXK", "VXE"].contains { v.hasPrefix($0) } } ?? false }
     }
 
     private let device: String
@@ -37,14 +41,6 @@ final class CarOBDTools {
     private static let recordingLimit: TimeInterval = 15
     /// One automatic reading per drive, even when the adapter comes and goes at a red light.
     private static let automaticGap: TimeInterval = 20 * 60
-    /// What a reading in the car holds besides the codes.
-    private static let snapshotKeys: Set<String> = [
-        "coolant_temp_c", "oil_temp_c", "intake_temp_c", "ambient_temp_c", "rpm", "speed_kmh", "engine_load_pct",
-        "fuel_level_pct", "module_voltage_v", "short_fuel_trim_pct", "long_fuel_trim_pct", "intake_pressure_kpa",
-        "barometric_pressure_kpa", "distance_with_mil_km", "distance_since_clear_km", "time_since_clear_min",
-        "warmups_since_clear", "odometer_km", "run_time_s",
-    ]
-
     init(device: String, api: @escaping @MainActor () -> (any NuoDeviceAPI)?) {
         self.device = device
         self.api = api
@@ -101,7 +97,12 @@ final class CarOBDTools {
         guard Self.isAuthorized else {
             throw DeviceToolError("Nuo n'a pas accès au Bluetooth sur \(device) : l'utilisateur l'autorise dans Nuo, Réglages › Accès des bots › Voiture.")
         }
-        guard !busy else { throw DeviceToolError("Une lecture OBD est déjà en cours sur \(device) : réessaie dans quelques secondes.") }
+        // The automatic reading may be under way: the bot's request comes right after it.
+        let deadline = Date().addingTimeInterval(40)
+        while busy {
+            guard Date() < deadline else { throw DeviceToolError("Une lecture OBD est déjà en cours sur \(device) : réessaie dans une minute.") }
+            try await Task.sleep(for: .milliseconds(300))
+        }
         busy = true
         defer { busy = false }
         var retried = false
@@ -114,6 +115,8 @@ final class CarOBDTools {
                 case "obd_read": answer = try await read(link, car, args)
                 case "obd_codes": answer = try await codes(link, car)
                 case "obd_clear_codes": answer = try await clear(link, car)
+                case "obd_modules": answer = try await modules(link, car, only: args.strings("modules"))
+                case "obd_tests": answer = try await tests(link, car)
                 default: throw DeviceToolError("Outil OBD inconnu : \(tool).")
                 }
                 if tool != "obd_read" || answer["values"] != nil { record(answer, kind: tool == "obd_clear_codes" ? "cleared" : "asked") }
@@ -174,8 +177,14 @@ final class CarOBDTools {
         answer["permanent"] = .array(((try? await troubleCodes(link, car, mode: 0x0A)) ?? []).map { .string($0) })
         let distances = OBDPID.all.filter { [0x21, 0x31].contains($0.pid) && car.supported.contains($0.pid) }
         answer.merge(try await values(link, distances)) { _, new in new }
-        if let vin = try await vin(link) { answer["vin"] = .string(vin) }
+        if let vin = car.vin { answer["vin"] = .string(vin) }
         if let volts = try await battery(link) { answer["battery_v"] = .number(volts) }
+        if let text = try await ask(link, "0101"), let data = ELMResponse.data(text, pid: 0x01) {
+            let monitors = Readiness.monitors(data)
+            if !monitors.isEmpty { answer["readiness"] = .object(monitors.mapValues { .string($0) }) }
+            if let ignition = Readiness.ignition(data) { answer["engine_type"] = .string(ignition) }
+        }
+        if let frame = try? await freezeFrame(link, car) { answer["freeze_frame"] = .object(frame) }
         return answer
     }
 
@@ -193,11 +202,114 @@ final class CarOBDTools {
 
     private func values(_ link: ELMLink, _ pids: [OBDPID]) async throws -> [String: JSONValue] {
         var row: [String: JSONValue] = [:]
-        for pid in pids {
-            guard let text = try await ask(link, pid.command), let data = ELMResponse.data(text, pid: pid.pid), let value = pid.value(data) else { continue }
-            row[pid.key] = .number(value)
+        for request in OBDPID.requests(pids) {
+            guard let text = try await ask(link, String(format: "01%02X", Int(request.pid))), let data = ELMResponse.data(text, pid: request.pid) else { continue }
+            for figure in request.figures {
+                if let value = figure.value(data) { row[figure.key] = .number(value) }
+            }
         }
         return row
+    }
+
+    /// The figures the car kept when it stored the fault code that lit the light (mode 02, frame 0).
+    private func freezeFrame(_ link: ELMLink, _ car: Car) async throws -> [String: JSONValue]? {
+        guard let text = try await ask(link, "020200"), let data = ELMResponse.data(text, mode: 0x02, pid: 0x02), data.count >= 3,
+              let code = ELMResponse.troubleCode(data[1], data[2]) else { return nil }
+        var frame: [String: JSONValue] = ["code": .string(code)]
+        for request in OBDPID.requests(OBDPID.all.filter { car.supported.contains($0.pid) }) {
+            guard let text = try await ask(link, String(format: "02%02X00", Int(request.pid))),
+                  let data = ELMResponse.data(text, mode: 0x02, pid: request.pid), data.count > 1 else { continue }
+            for figure in request.figures {
+                if let value = figure.value(Array(data.dropFirst())) { frame[figure.key] = .number(value) }
+            }
+        }
+        return frame
+    }
+
+    /// The fault codes of every computer of a PSA car: BSI, ABS, airbag, gearbox, AdBlue… Read only.
+    private func modules(_ link: ELMLink, _ car: Car, only: [String]?) async throws -> [String: JSONValue] {
+        guard car.isCAN else { throw DeviceToolError("Cette voiture n'a pas de bus CAN sur sa prise OBD : seuls les codes du moteur se lisent.") }
+        guard car.isPSA else {
+            throw DeviceToolError("Les adresses des autres calculateurs ne sont connues que pour les Peugeot, Citroën, DS et Opel récentes (VIN \(car.vin ?? "illisible")) : seuls les codes du moteur se lisent.")
+        }
+        let wanted = only.map { names in CarModule.psa.filter { m in names.contains { m.name.localizedCaseInsensitiveContains($0) || $0.localizedCaseInsensitiveContains(m.name) } } } ?? CarModule.psa
+        var list: [JSONValue] = []
+        do {
+            for module in wanted.isEmpty ? CarModule.psa : wanted {
+                _ = try await link.send("ATSH" + module.request, timeout: 2)
+                _ = try await link.send("ATCRA" + module.response, timeout: 2)
+                var entry: [String: JSONValue] = ["module": .string(module.name)]
+                if let found = try await moduleFaults(link) {
+                    entry["protocol"] = .string(found.0)
+                    entry["codes"] = .array(found.1.map { fault in
+                        var o: [String: JSONValue] = ["code": .string(fault.code)]
+                        if let current = fault.current { o["current"] = .bool(current) }
+                        return .object(o)
+                    })
+                } else {
+                    entry["answered"] = .bool(false)
+                }
+                list.append(.object(entry))
+            }
+        } catch {
+            try? await restoreHeaders(link)
+            throw error
+        }
+        try await restoreHeaders(link)
+        var answer = info(car)
+        answer["modules"] = .array(list)
+        return answer
+    }
+
+    /// Back to the engine's standard requests, to every computer that answers them.
+    private func restoreHeaders(_ link: ELMLink) async throws {
+        _ = try await link.send("ATCRA", timeout: 2)
+        _ = try await link.send("ATSH7DF", timeout: 2)
+    }
+
+    /// UDS first (19 02 09: the codes failing now or confirmed), KWP for the older units. Nil: nothing at that address.
+    private func moduleFaults(_ link: ELMLink) async throws -> (String, [ModuleFault])? {
+        let uds = try await link.send("190209", timeout: 3)
+        if let faults = ModuleFaults.uds(uds) { return ("UDS", faults) }
+        let refused = ELMResponse.frames(uds).contains { $0.first == 0x7F }
+        guard refused else { return nil }
+        let kwp = try await link.send("17FF00", timeout: 3)
+        if let faults = ModuleFaults.kwp(kwp) { return ("KWP", faults) }
+        return ("UDS", [])
+    }
+
+    /// Mode 06: the results of the car's own tests, with their limits.
+    private func tests(_ link: ELMLink, _ car: Car) async throws -> [String: JSONValue] {
+        guard car.isCAN else { throw DeviceToolError("Les résultats des tests embarqués (mode 06) ne se lisent ici que sur un bus CAN.") }
+        var monitors: [UInt8] = []
+        var base: UInt8 = 0x00
+        while let text = try await ask(link, String(format: "06%02X", Int(base))),
+              let frame = ELMResponse.frames(text).first(where: { $0.count >= 6 && $0[0] == 0x46 && $0[1] == base }) {
+            let found = ELMResponse.supported(Array(frame.dropFirst(2)), base: base)
+            monitors += found.filter { $0 % 0x20 != 0 }
+            guard found.contains(base &+ 0x20), base < 0xE0 else { break }
+            base += 0x20
+        }
+        var results: [JSONValue] = []
+        var failed = 0
+        for monitor in monitors {
+            guard let text = try await ask(link, String(format: "06%02X", Int(monitor))) else { continue }
+            for result in OnBoardTests.results(text) where result.monitor == monitor {
+                if !result.passed { failed += 1 }
+                results.append(.object([
+                    "monitor": .string(OnBoardTests.name(result.monitor)),
+                    "test": .string(String(format: "%02X", Int(result.test))),
+                    "value": .number(Double(result.value)),
+                    "min": .number(Double(result.min)),
+                    "max": .number(Double(result.max)),
+                    "passed": .bool(result.passed),
+                ]))
+            }
+        }
+        var answer = info(car)
+        answer["tests"] = .array(results)
+        answer["failed"] = .number(Double(failed))
+        return answer
     }
 
     private func status(_ link: ELMLink) async throws -> [String: JSONValue]? {
@@ -289,6 +401,7 @@ final class CarOBDTools {
         car.protocolName = try await link.send("ATDP", timeout: 2)
             .replacingOccurrences(of: ">", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        car.vin = try await vin(link)
         return car
     }
 
@@ -314,8 +427,14 @@ final class CarOBDTools {
         var reading: [String: JSONValue]
         do {
             let car = try await started(link)
+            // The whole diagnosis: engine codes and self-tests, every figure, every computer's codes.
             reading = try await codes(link, car)
-            reading.merge(try await values(link, OBDPID.all.filter { Self.snapshotKeys.contains($0.key) && car.supported.contains($0.pid) })) { old, _ in old }
+            reading.merge(try await values(link, OBDPID.all.filter { car.supported.contains($0.pid) })) { old, _ in old }
+            if car.isCAN, car.isPSA, let computers = try? await modules(link, car, only: nil) { reading["modules"] = computers["modules"] }
+            if car.isCAN, let selfTests = try? await tests(link, car) {
+                reading["tests"] = selfTests["tests"]
+                reading["tests_failed"] = selfTests["failed"]
+            }
         } catch {
             // Contact off: the adapter still gives the battery's resting voltage, worth keeping.
             guard let volts = try? await battery(link) else { return }

@@ -37781,6 +37781,22 @@
         }
       }
     },
+    "Read every computer's fault codes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read every computer's fault codes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les codes défaut de tous les calculateurs"
+          }
+        }
+      }
+    },
     "Read files" : {
       "localizations" : {
         "en" : {
@@ -37969,6 +37985,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire les valeurs du moteur et les codes défaut avec un boîtier OBD Bluetooth branché dans la voiture. Chaque fois que l'iPhone monte dans la voiture, Nuo fait un relevé tout seul et l'envoie à la passerelle."
+          }
+        }
+      }
+    },
+    "Read the engine's self-tests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the engine's self-tests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les tests embarqués du moteur"
           }
         }
       }

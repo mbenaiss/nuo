@@ -79,6 +79,44 @@ describe("car readings", () => {
     expect(car.add({ readings: [drive("d", "2026-12-16T08:30:00Z", { check_engine_light: true, stored: ["P0420"], pending: ["P0301"] })] }).signal).toEqual({ codes: ["P0301"], lit: false });
   });
 
+  test("the whole diagnosis is kept: freeze frame, readiness, every computer's codes, the self-tests", () => {
+    const r = parseReading(
+      drive("a", "2026-12-15T07:58:00Z", {
+        engine_type: "diesel",
+        readiness: { misfire: "complete", pm_filter: "incomplete", bogus: "maybe" },
+        freeze_frame: { code: "P2002", rpm: 2140, coolant_temp_c: 88, dpf_delta_pressure_kpa: 31.5 },
+        modules: [
+          { module: "BSI", protocol: "UDS", codes: [{ code: "U1208-00", current: false }, { code: "nope" }] },
+          { module: "Airbag", answered: false },
+        ],
+        tests: [{ monitor: "Particulate filter bank 1", test: "01", value: 420, min: 0, max: 400, passed: true }],
+      }),
+      NOW,
+    )!;
+    expect(r.engine_type).toBe("diesel");
+    expect(r.readiness).toEqual({ misfire: "complete", pm_filter: "incomplete" });
+    expect(r.freeze_frame).toEqual({ code: "P2002", values: { rpm: 2140, coolant_temp_c: 88, dpf_delta_pressure_kpa: 31.5 } });
+    expect(r.modules).toEqual([
+      { module: "BSI", answered: true, protocol: "UDS", codes: [{ code: "U1208-00", current: false }] },
+      { module: "Airbag", answered: false, codes: [] },
+    ]);
+    // Passed is worked out again from the limits.
+    expect(r.tests![0]!.passed).toBe(false);
+  });
+
+  test("a computer's new code rings, but not its old codes the first time they are read", () => {
+    const car = log();
+    const bsi = (codes: string[]) => ({ modules: [{ module: "BSI", codes: codes.map((code) => ({ code })) }] });
+    expect(car.add({ readings: [drive("a", "2026-12-15T07:58:00Z", bsi(["U1208-00"]))] }).signal).toBeUndefined();
+    expect(car.add({ readings: [drive("b", "2026-12-16T07:58:00Z", bsi(["U1208-00", "B1003-00"]))] }).signal).toEqual({ codes: ["BSI B1003-00"], lit: false });
+    const h = car.history({}) as any;
+    expect(h.codes.map((c: any) => [c.code, c.still_present])).toEqual([
+      ["BSI U1208-00", true],
+      ["BSI B1003-00", true],
+    ]);
+    expect(h.readings[0].modules).toEqual([{ module: "BSI", codes: [{ code: "U1208-00" }, { code: "B1003-00" }] }]);
+  });
+
   test("a backlog sent days later goes in the history without ringing", () => {
     const car = log();
     car.add({ readings: [drive("a", "2026-12-01T07:58:00Z")] });
@@ -124,7 +162,7 @@ describe("car routes", () => {
 
   test("the bots get the tools, and a relay turn none of them", () => {
     const names = toolDefinitions().map((d) => d.name);
-    for (const n of ["obd_read", "obd_codes", "obd_clear_codes", "car_history"]) {
+    for (const n of ["obd_read", "obd_codes", "obd_modules", "obd_tests", "obd_clear_codes", "car_history"]) {
       expect(names).toContain(n);
       expect(NUO_TOOL_RULES[n]).toBe("refused");
     }

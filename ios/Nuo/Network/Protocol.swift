@@ -209,6 +209,8 @@ enum ToolRuleLabel {
         "nfc_write": (String(localized: "Write an NFC tag"), "iPhone"),
         "obd_read": (String(localized: "Read the car's live data"), String(localized: "Car")),
         "obd_codes": (String(localized: "Read the car's fault codes"), String(localized: "Car")),
+        "obd_modules": (String(localized: "Read every computer's fault codes"), String(localized: "Car")),
+        "obd_tests": (String(localized: "Read the engine's self-tests"), String(localized: "Car")),
         "obd_clear_codes": (String(localized: "Clear the car's fault codes"), String(localized: "Car")),
         "car_history": (String(localized: "Read the car's history"), String(localized: "Car")),
         "wallet_pass_create": (String(localized: "Make a Wallet card"), String(localized: "Wallet")),
