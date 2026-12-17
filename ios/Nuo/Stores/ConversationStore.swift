@@ -131,6 +131,12 @@ final class ConversationStore {
     let useDraft: Bool
     /// The project a new conversation starts in.
     private let projectId: String?
+    /// Asked before the first message (`toggleSecret`); once created, the conversation says it.
+    private var wantsSecret: Bool
+    /// Without memory, on no list, erased once the chat is left: the gateway forgets it all (`leaveSecret`).
+    var isSecret: Bool { conversation?.secret ?? wantsSecret }
+    /// Only a conversation not created yet can become secret, or stop being one; one of a project never does.
+    var canToggleSecret: Bool { conversation == nil && messages.isEmpty && projectId == nil && !isRunning }
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let bots: BotsStore
@@ -147,6 +153,8 @@ final class ConversationStore {
     @ObservationIgnored private var subscribedTransport: ObjectIdentifier?
     @ObservationIgnored private var sendTask: Task<Void, Never>?
     @ObservationIgnored private var endedTurns = EndedTurns()
+    /// The chat of a secret conversation was left: one still being created is erased as soon as it exists.
+    @ObservationIgnored private var leftSecret = false
     /// Between `stop()` and `start()`: the screen left, and may have kept the composer aside already.
     @ObservationIgnored private(set) var detached = false
     /// Set by a screen that keeps the composer aside when it leaves (Mac stash): after `stop()`, what would come
@@ -155,10 +163,11 @@ final class ConversationStore {
     /// The gateway stores the attachments (up to 68 MB) before it persists the user message.
     private static let turnStartGrace: TimeInterval = 30
 
-    init(bot: Bot, conversationId: String?, useDraft: Bool, projectId: String? = nil, session: SessionStore, bots: BotsStore) {
+    init(bot: Bot, conversationId: String?, useDraft: Bool, projectId: String? = nil, secret: Bool = false, session: SessionStore, bots: BotsStore) {
         self.bot = bot
         self.useDraft = useDraft
         self.projectId = projectId
+        wantsSecret = secret && conversationId == nil && projectId == nil
         self.session = session
         self.bots = bots
         if let conversationId {
@@ -378,6 +387,24 @@ final class ConversationStore {
         if AnswerNotifier.shared.visibleChat === self { AnswerNotifier.shared.visibleChat = nil }
         listeners.forEach { $0.cancel() }
         listeners.removeAll()
+    }
+
+    func toggleSecret() {
+        guard canToggleSecret else { return }
+        Haptics.selection()
+        wantsSecret.toggle()
+    }
+
+    /// The chat was closed (not covered by a sheet or another screen): the gateway erases the conversation, its turn
+    /// stops, and the transcript goes with this store.
+    func leaveSecret() {
+        guard isSecret else { return }
+        leftSecret = true
+        sendTask?.cancel()
+        guard let id = conversation?.id else { return }
+        LiveActivityCenter.shared.abort(conversationId: id, message: String(localized: "Secret conversation erased."))
+        let api = session.api
+        Task { try? await api.deleteConversation(id: id) }
     }
 
     /// Pairing again replaces the socket; an open chat must follow it or it never hears from its turns again.
@@ -780,6 +807,15 @@ final class ConversationStore {
     /// The voice mode needs a conversation id before the first prompt.
     func ensureConversation() async throws -> String {
         if let id = conversation?.id { return id }
+        if wantsSecret {
+            let created = try await session.api.createSecretConversation(botId: bot.id, useDraft: useDraft)
+            guard !leftSecret else {
+                try? await session.api.deleteConversation(id: created.id)
+                throw CancellationError()
+            }
+            conversation = created
+            return created.id
+        }
         var created = try await session.api.createConversation(botId: bot.id, useDraft: useDraft)
         // Before its first message, which takes the project's instructions with it.
         if let projectId {
@@ -825,7 +861,7 @@ final class ConversationStore {
                 let id = try await ensureConversation()
                 try Task.checkCancellation()
                 conversationId = id
-                AnswerNotifier.shared.remember(conversationId: id, botId: bot.id)
+                AnswerNotifier.shared.remember(conversationId: id, botId: bot.id, secret: isSecret)
                 AnswerNotifier.shared.requestAuthorizationIfNeeded()
                 if !compacting { LiveActivityCenter.shared.begin(bot: bot, conversationId: id) }
                 try await session.transport.send(.prompt(

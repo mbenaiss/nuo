@@ -90,6 +90,18 @@ export class BotService {
     return dir;
   }
 
+  /**
+   * A secret conversation's working folder, its own so that the agent's session files can be found and erased with it
+   * (src/runner/secret.ts). In the instructions tree like a relay session's: no parent holds a CLAUDE.md with the memory.
+   */
+  secretDir(conversationId: string): string {
+    return join(this.secretRoot(), conversationId);
+  }
+
+  secretRoot(): string {
+    return join(this.layout.instructions, "secret");
+  }
+
   /** Where the sessions that title the conversations run: empty, like a relay session's folder. */
   titlesDir(): string {
     const dir = join(this.layout.instructions, "titles");

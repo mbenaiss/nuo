@@ -147,6 +147,7 @@ export const en = {
   "runner.relayRevoked": "relay access revoked",
   "runner.conversationNotFound": "conversation not found",
   "runner.relayNotForBot": "{bot} does not go through the relay access: to do from the unlocked iPhone",
+  "runner.secretNotForAgent": "A secret conversation runs only on Claude Code: {agent} keeps its own history, which Nuo cannot erase",
   "runner.resumed": "Resumed after the gateway restarted",
   "runner.deferredAllowed": "Resumed after you allowed: {title}",
   "runner.relayInterrupted": "Cut by the gateway restart: the request waits for the iPhone to be unlocked",

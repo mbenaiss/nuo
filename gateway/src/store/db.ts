@@ -290,6 +290,14 @@ export const MIGRATIONS: Migration[] = [
   );
   `,
   deferredPermissionsMigration,
+  // Secret conversations (src/runner/secret.ts). The full-text index then drops a deleted message's words for good, not
+  // at its next merge: a secret conversation's are deleted with it. Older SQLite builds lack the option and keep the merge.
+  (db) => {
+    db.exec("ALTER TABLE conversations ADD COLUMN secret INTEGER NOT NULL DEFAULT 0");
+    try {
+      db.exec("INSERT INTO message_search(message_search, rank) VALUES ('secure-delete', 1)");
+    } catch {}
+  },
 ];
 
 export function openDb(dataDir: string): Database {

@@ -30,9 +30,12 @@ struct ChatView: View {
     @State private var initialPrompt: String?
     @State private var initialDraft: String?
     @State private var shareHandoff: String?
+    /// The route that shows this chat: once it is off the path, a secret conversation ends with it.
+    private let route: Route?
 
-    init(store: ConversationStore, initialPrompt: String? = nil, initialDraft: String? = nil, shareHandoff: String? = nil) {
+    init(store: ConversationStore, route: Route? = nil, initialPrompt: String? = nil, initialDraft: String? = nil, shareHandoff: String? = nil) {
         _store = State(initialValue: store)
+        self.route = route
         _initialPrompt = State(initialValue: initialPrompt)
         _initialDraft = State(initialValue: initialDraft)
         _shareHandoff = State(initialValue: shareHandoff)
@@ -41,6 +44,9 @@ struct ChatView: View {
     var body: some View {
         messageList
             .background(Color.canvas)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if store.isSecret { SecretBanner() }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatBottomBar(
                     store: store, tags: tags, composerFocused: $composerFocused, scroll: scroll,
@@ -157,7 +163,11 @@ struct ChatView: View {
                     composerFocused = true
                 }
             }
-            .onDisappear { store.stop() }
+            .onDisappear {
+                store.stop()
+                // Closed, not covered by voice mode, the browser or a screen pushed over it.
+                if let route, !router.path.contains(route) { store.leaveSecret() }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.reload() } }
             }
@@ -360,11 +370,27 @@ struct ChatView: View {
                 .accessibilityLabel("Gym session")
             }
         }
+        if store.isSecret || store.canToggleSecret {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    store.toggleSecret()
+                } label: {
+                    Image(systemName: store.isSecret ? "eye.slash.circle.fill" : "eye.slash").foregroundStyle(Color.ink)
+                }
+                .disabled(!store.canToggleSecret)
+                .accessibilityLabel("Secret conversation")
+                .accessibilityAddTraits(store.isSecret ? .isSelected : [])
+                .accessibilityHint("Start this conversation as a secret one, or as a normal one")
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button {
                     router.openChat(botId: store.bot.id, useDraft: store.useDraft)
                 } label: { Label("New conversation", systemImage: "square.and.pencil") }
+                Button {
+                    router.openChat(botId: store.bot.id, useDraft: store.useDraft, secret: true)
+                } label: { Label("New secret conversation", systemImage: "eye.slash") }
                 Button {
                     router.path.append(.conversations(botId: store.bot.id))
                 } label: { Label("Conversations", systemImage: "bubble.left.and.bubble.right") }

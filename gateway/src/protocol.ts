@@ -225,6 +225,11 @@ export interface Conversation {
   context?: ContextUsage;
   /** The git worktree the bot works in, chosen in the app (src/code/); its own folder when absent. */
   worktree?: ConversationWorktree;
+  /**
+   * A secret conversation (src/runner/secret.ts): the bot neither reads nor writes its memory, no list or search shows
+   * it, and everything it leaves (messages, files, the agent's session) is erased when the app leaves it.
+   */
+  secret?: boolean;
   /** GET /api/conversations(/:id) only: the turn running right now, if any. */
   activeTurn?: ActiveTurn;
   /**

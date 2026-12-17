@@ -83,7 +83,8 @@ async function json(req: Request): Promise<Record<string, unknown>> {
 export function overviewLocalRoutes(d: OverviewDeps): OverviewRoute[] {
   const conversation = (id: string) => {
     const c = d.store.conversation(id);
-    if (!c) throw new HttpError(404, "conversation not found");
+    // A secret conversation is read by no other bot.
+    if (!c || c.secret) throw new HttpError(404, "conversation not found");
     return c;
   };
   return [

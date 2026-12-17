@@ -13,6 +13,8 @@ struct ChatTarget: Hashable {
     var initialDraft: String?
     /// A share from the share sheet, sent once the chat opens (`ShareHandoff`).
     var shareHandoff: String?
+    /// A new conversation that starts secret (`ConversationStore.isSecret`).
+    var secret = false
     /// Distinguishes two "new conversation" pushes of the same bot.
     var token = UUID()
 }
@@ -54,8 +56,8 @@ final class AppRouter {
     /// `nuo://` link from a widget or the Live Activity, resolved once the bots are loaded.
     var pendingDeepLink: NuoLink?
 
-    func openChat(botId: String, conversationId: String? = nil, useDraft: Bool = false) {
-        path.append(.chat(ChatTarget(botId: botId, conversationId: conversationId, useDraft: useDraft)))
+    func openChat(botId: String, conversationId: String? = nil, useDraft: Bool = false, secret: Bool = false) {
+        path.append(.chat(ChatTarget(botId: botId, conversationId: conversationId, useDraft: useDraft, secret: secret)))
     }
 
     func openNotification(conversationId: String?, botId: String?) {
