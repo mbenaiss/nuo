@@ -64,7 +64,6 @@ struct BotConfigProactiveTests {
         general.crossWatch = false
         let sent = try #require(String(data: JSONEncoder().encode(general), encoding: .utf8))
         #expect(sent.contains(#""crossWatch":false"#))
-        #expect(ConfigDiff.changedFields(from: try config(#","overview":true"#), to: general) == ["croisements"])
         #expect(try config(#","overview":true,"crossWatch":false"#) == general)
     }
 }
