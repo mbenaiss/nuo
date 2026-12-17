@@ -50,6 +50,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   sessions on the Apple Watch.
 - **NFC tags and Wallet cards.** A bot writes or reads an NFC sticker with the iPhone, and makes cards with a code to
   add to Apple Wallet ([how](docs/nfc-wallet.md)).
+- **Goals and habits.** « 3 workouts a week », « 10,000 steps 5 days a week »: Nuo counts them in Health and Muscu,
+  tells you when one is reached, and proposes a free slot of your calendar for what is missing ([how](docs/goals.md)).
 - **Your car.** With a Bluetooth OBD adapter in the car, the iPhone takes a reading each time you get in (fault codes,
   check engine light, battery, temperatures, fuel, mileage), and your bots read them, or the car live ([how](docs/car-obd.md)).
 - **Profiles.** A few friends can share one gateway, each isolated in their own profile and Linux user.

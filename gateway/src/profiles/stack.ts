@@ -42,6 +42,8 @@ import { HomeWidgets } from "../widgets/service";
 import { CarLog } from "../car/log";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
+import { Goals } from "../goals/service";
+import { isGoalFollowUpTask, syncGoalFollowUps } from "../goals/followup";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
 import { WakeService, type WakeConfig } from "../hooks/service";
@@ -139,6 +141,7 @@ export class ProfileStack {
   readonly homeWidgets: HomeWidgets;
   readonly car: CarLog;
   readonly muscu?: Muscu;
+  readonly goals: Goals;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
   readonly localToken: string;
@@ -326,6 +329,24 @@ export class ProfileStack {
       now: o.scheduler?.now,
     });
     if (this.owner && o.muscu) this.muscu = new Muscu(o.muscu);
+    this.goals = new Goals({
+      db: this.data.db,
+      health: (tool, args) => this.device.call(tool, args),
+      muscu: () => this.muscu,
+      busy: (from, to) => this.calendar.store.busy(from, to),
+      createEvent: (args) => this.device.call("apple_event_create", args),
+      notify: (title, body) => {
+        this.hub.broadcast({ type: "notification", title, body });
+        for (const dev of this.store.devices()) void this.pusher.send(dev, { title, body, destination: { kind: "home" } }).catch(() => {});
+      },
+      followUps: (bots) => {
+        if (syncGoalFollowUps(this.store, bots, o.scheduler?.now?.() ?? Date.now())) this.scheduler.tasksChanged();
+      },
+      language: () => this.store.uiLanguage(),
+      clock: o.scheduler?.now,
+    });
+    // The evening follow-up runs the bot only when a goal needs a slot.
+    this.scheduler.gate = async (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : true);
     this.lookups = {
       isFinanceCollection: (id) => FINANCE_COLLECTIONS.has(id) || !!this.data.db.query("SELECT 1 FROM _columns WHERE collection_id = ? AND type = 'money' LIMIT 1").get(id),
       isCommandTask: (id) => this.store.task(id)?.action.type === "command",
@@ -353,6 +374,7 @@ export class ProfileStack {
     this.scheduler.start();
     this.data.start();
     this.scan.start();
+    this.goals.start();
     this.browser?.start();
     this.terminals?.start();
   }
@@ -376,6 +398,7 @@ export class ProfileStack {
     this.device.close();
     this.hub.closeAll();
     this.scan.stop();
+    this.goals.stop();
     this.muscu?.close();
     this.data.stop();
     this.store.db.close();

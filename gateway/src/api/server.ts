@@ -45,6 +45,8 @@ import type { ScanServices } from "../scan/service";
 import { walletLocalRoutes } from "../wallet/routes";
 import { widgetLocalRoutes, widgetRoutes } from "../widgets/routes";
 import { carAlert, type CarLog, type CarSignal } from "../car/log";
+import type { Goals } from "../goals/service";
+import { goalLocalRoutes } from "../goals/routes";
 import type { HomeWidgets } from "../widgets/service";
 import type { Wallet } from "../wallet/service";
 import { muscuLocalRoutes, muscuRoutes } from "../muscu/routes";
@@ -112,6 +114,8 @@ export interface ProfileDeps {
   homeWidgets?: HomeWidgets;
   /** Owner only, when the fitness coach is installed: the Muscu screen. */
   muscu?: Muscu;
+  /** Goals and habits followed in Health and Muscu (src/goals). */
+  goals?: Goals;
   /** Speech to text for dictation and meetings; without it the apps transcribe on the device only. */
   transcription?: ProfileTranscriptions;
   /** Webhooks and mail addresses of the profile's bots. */
@@ -656,7 +660,8 @@ function profileApi(d: ProfileDeps) {
   const walletLocalApi = d.wallet ? walletLocalRoutes(d.wallet) : undefined;
   const widgetApi = d.homeWidgets ? widgetRoutes(d.homeWidgets) : undefined;
   const widgetLocalApi = d.homeWidgets ? widgetLocalRoutes(d.homeWidgets) : undefined;
-  const muscuApi = d.muscu ? muscuRoutes(d.muscu) : undefined;
+  const muscuApi = d.muscu ? muscuRoutes(d.muscu, () => d.goals?.refreshSoon()) : undefined;
+  const goalLocalApi = d.goals ? goalLocalRoutes(d.goals) : undefined;
   const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;
   const overviewLocalApi = overviewLocalRoutes(d);
   /** Sent right after authentication: a reconnecting client rebuilds the running turns without missing a delta. */
@@ -666,7 +671,7 @@ function profileApi(d: ProfileDeps) {
     if ((ws.data.scope ?? "app") !== "app") return;
     for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -705,6 +710,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const WALLET_TOOLS_PATH = /^\/api\/wallet\/tools\//;
   const WIDGET_TOOLS_PATH = /^\/api\/widgets\/tools\//;
   const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
+  const GOAL_TOOLS_PATH = /^\/api\/goals\/tools\//;
   const LOGO_PATH = /^\/api\/(bot-logos|bots\/[^/]+\/logo)$/;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
   const COMPANIONS_PATH = /^\/api\/(companions|terminals)(\/|$)/;
@@ -856,6 +862,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (a.walletLocalApi && WALLET_TOOLS_PATH.test(path)) return { res: (await dispatch(a.walletLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.widgetLocalApi && WIDGET_TOOLS_PATH.test(path)) return { res: (await dispatch(a.widgetLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.muscuLocalApi && MUSCU_TOOLS_PATH.test(path)) return { res: (await dispatch(a.muscuLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (a.goalLocalApi && GOAL_TOOLS_PATH.test(path)) return { res: (await dispatch(a.goalLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (LOGO_PATH.test(path)) return { res: (await dispatch(a.logoLocalRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
       if (OVERVIEW_PATH.test(path) && overviewCaller(a.d.store, req)) return { res: (await dispatch(a.overviewLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       return { res: fail(401, "unauthorized") };

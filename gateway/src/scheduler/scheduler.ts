@@ -7,7 +7,7 @@ import { newId, preview, type Store } from "../store/store";
 import { DEFAULT_COMMAND_TIMEOUT_SEC, MAX_COMMAND_TIMEOUT_SEC, runCommand, type CommandResult, type CommandSpawner, type RunningCommand } from "./command";
 import { CronError, isValidTimeZone, nextRun, parseCron } from "./cron";
 import { isMemoryReviewTask, syncMemoryReviewTask } from "./memory-review";
-import { isNothingToPropose, isProactiveTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
+import { isNothingToPropose, isProactiveTask, NOTHING_TO_PROPOSE, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
 
 export const DEFAULT_TIMEZONE = "Europe/Paris";
 /** A once-task whose date passed less than this ago still runs (gateway restart, late creation). */
@@ -20,6 +20,8 @@ const PREVIEW_MAX = 160;
 const PUSH_OUTPUT_LINES = 6;
 const STOP_WAIT_MS = 6000;
 const PUSH_BODY_MAX = 600;
+/** Thrown inside a run that the gate skipped, to leave it like a silent run. */
+const SKIPPED = Symbol("skipped");
 export const COMMAND_FORBIDDEN = "command tasks can only be created or changed from the paired app";
 
 type CommandAction = Extract<TaskAction, { type: "command" }>;
@@ -303,6 +305,11 @@ export class Scheduler {
   private readonly commandHome?: string;
   private readonly commandsAllowed: () => boolean;
   private readonly commandSpawner?: CommandSpawner;
+  /**
+   * Asked before a scheduled prompt run reaches the agent: false skips the run as a silent one. The goals' follow-up
+   * uses it to run the bot only on the evenings a goal needs a slot.
+   */
+  gate?: (task: ScheduledTask) => Promise<boolean>;
 
   constructor(
     private store: Store,
@@ -403,6 +410,12 @@ export class Scheduler {
     syncMemoryReviewTask(this.store, botId, this.now(), memoryInUse);
     this.queue = this.queue.filter((id) => this.store.task(id));
     this.arm();
+  }
+
+  /** After a service created or deleted its own tasks in the store (src/goals): forget the gone ones, wake for the new. */
+  tasksChanged() {
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    if (!this.stopped) this.arm();
   }
 
   runs(id: string): TaskRun[] {
@@ -580,6 +593,13 @@ export class Scheduler {
     let watching = false;
     const lang = this.store.uiLanguage();
     try {
+      // A gateway check can tell first that the run would have nothing to say (src/goals): no agent turn then.
+      if (scheduled && this.gate && !(await this.gate(task).catch(() => true))) {
+        status = "ok";
+        quiet = true;
+        text = NOTHING_TO_PROPOSE;
+        throw SKIPPED;
+      }
       const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: task.prompt }, { scheduled: true, task: { id: task.id, title: task.title } });
       const outcome = await done;
       text = outcome.text;
@@ -594,7 +614,7 @@ export class Scheduler {
         this.runner.threads?.changed(run.conversationId);
       }
     } catch (e) {
-      error = (e as Error)?.message ?? String(e);
+      if (e !== SKIPPED) error = (e as Error)?.message ?? String(e);
     }
     const endedAt = new Date(this.now()).toISOString();
     const shown = quiet ? t(isProactiveTask(task) && !isMemoryReviewTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;

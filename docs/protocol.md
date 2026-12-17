@@ -457,6 +457,13 @@ The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
 Apple's sheet to add a card. 400: the card cannot be made as asked; 503: no certificate, or one that cannot sign
 ([nfc-wallet.md](nfc-wallet.md#the-certificate)).
 
+### Goals and habits
+
+`goals_list`, `goal_save`, `goal_check`, `goal_block` and `goal_delete` of the `nuo` MCP server are forwarded to
+`POST /api/goals/tools/:name?bot=<bot id>` (local token); the code is in `gateway/src/goals/` and the behaviour in
+[goals.md](goals.md). The goals are the `objectifs` collection of data.db, so the apps read and edit them through the
+collection routes; no route of their own. 400: a goal or a slot the tool cannot take as given.
+
 ### Home Screen widgets made by the bots
 
 A bot makes a widget from what the user describes with `widget_save` of the `nuo` MCP server (`widget_list`,

@@ -26,7 +26,8 @@ function asHttp<T>(run: () => T): T {
 }
 
 /** Paired app: the Muscu screen. */
-export function muscuRoutes(m: Muscu): MuscuRoute[] {
+/** `finished`: a session or a WOD was saved (the goals count it). */
+export function muscuRoutes(m: Muscu, finished?: () => void): MuscuRoute[] {
   return [
     ["GET", /^\/api\/muscu$/, () => m.list()],
     ["GET", /^\/api\/muscu\/exercises$/, ({ url }) => asHttp(() => m.searchExercises(url.searchParams.get("q")))],
@@ -46,7 +47,9 @@ export function muscuRoutes(m: Muscu): MuscuRoute[] {
       /^\/api\/muscu\/sessions$/,
       async ({ req }) => {
         const body = await json(req);
-        return asHttp(() => m.finish(body));
+        const done = asHttp(() => m.finish(body));
+        finished?.();
+        return done;
       },
     ],
     [
@@ -54,7 +57,9 @@ export function muscuRoutes(m: Muscu): MuscuRoute[] {
       /^\/api\/muscu\/wods\/results$/,
       async ({ req }) => {
         const body = await json(req);
-        return asHttp(() => m.finishWod(body));
+        const done = asHttp(() => m.finishWod(body));
+        finished?.();
+        return done;
       },
     ],
   ];

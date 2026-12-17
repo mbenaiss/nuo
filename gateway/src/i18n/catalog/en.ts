@@ -337,6 +337,9 @@ export const en = {
   "parcel.notFound": "parcel not found",
   "parcel.pushTitle": "📦 {parcel}: {status}",
   "parcel.carrier": "Carrier",
+  "goals.followUpTitle": "Goal follow-up",
+  "goals.doneTitle": "🎯 Goal reached",
+  "goals.doneBody": "{title}: {done} / {target}. Well done!",
 };
 
 export type MessageKey = keyof typeof en;

@@ -335,4 +335,7 @@ export const fr: Record<MessageKey, string> = {
   "parcel.notFound": "colis introuvable",
   "parcel.pushTitle": "📦 {parcel} : {status}",
   "parcel.carrier": "Transporteur",
+  "goals.followUpTitle": "Suivi des objectifs",
+  "goals.doneTitle": "🎯 Objectif atteint",
+  "goals.doneBody": "{title} : {done} / {target}. Bravo !",
 };

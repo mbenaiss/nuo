@@ -252,6 +252,15 @@ task, a deadline coming up, a tracking to set up), offer it at the end of your a
 it is concrete and useful now; never for a greeting or a plain factual question. You do nothing of what you offer
 before their answer.`;
 
+export const GOALS_RULE = `## Goals and habits
+
+"I want to run twice a week", "10,000 steps a day", "7 hours of sleep", "meditate 4 times a week" is a goal: create it
+with \`goal_save\` (measure, target per week or month, threshold), not a scheduled task or a memory line. The gateway
+then counts it by itself from Health, Muscu and the days ticked with \`goal_check\`, notifies the user when it is
+reached, and each evening has you propose free slots of the calendar (\`goal_block\`) when one will not be kept
+without planning. \`goals_list\` gives the progress and free slots at any time; the « Objectifs » collection (view
+\`v_objectifs\`) holds them for a dashboard or a Home Screen widget.`;
+
 export const WATCH_RULE = `## Watching a stock or a price
 
 "Tell me when the Sony WH-1000XM6 is back in stock at Fnac" or "when it drops under 300 euros" is a watch: create it
@@ -488,7 +497,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
   if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
-  parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
+  parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, GOALS_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
   return parts.filter(Boolean).join("\n\n") + "\n";
 }
 
