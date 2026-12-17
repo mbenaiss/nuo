@@ -134,7 +134,7 @@ enum AgendaText {
 extension AgendaItem {
     var tint: Color {
         if kind == .reminder { return (priority ?? 0) > 0 ? ReminderStyle.priorityColor(priority ?? 0) : Color.accent }
-        if kind == .booking { return Color.accent }
+        if kind == .booking || kind == .trip { return Color.accent }
         return color.flatMap(Color.init(hexString:)) ?? Color.text2
     }
 

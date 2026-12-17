@@ -164,6 +164,15 @@ Busy-only events have `title: null` (the apps show « Occupé ») and none of th
 listed only with `bookings=1` (`kind: "booking"`, `pending`/`confirmed` ones): once the bridge mirrors the Google
 event they would show twice, so the default agenda relies on the mirror.
 
+The flights and trains the gateway follows ([travel](travel.md)) are in the agenda too (`trips=0` leaves them out):
+`{ "kind": "trip", "id": "<trip id>", "tripId": "…", "tripKind": "flight", "title": "✈️ AF 7700 · ORY → NCE",
+"start": "<expected departure>", "end": "<expected arrival>", "location": "Aéroport Paris Orly (ORY), Terminal 1",
+"arriveBy": "<when to be there>", "notes": "Retardé · +35 min · Porte B12", "url": "nuo://data/voyages/<id>",
+"status": "confirmed" | "cancelled", "gate"?, "delayMin"?, "timeZone" }`. `arriveBy` is 2 h before a flight's scheduled
+departure (check-in closes on the timetable whatever the delay) and 20 min before a train's expected one. An event of a
+calendar that already shows the trip (its number in the title or the notes, leaving within 15 minutes, like the event
+an airline or Gmail adds) is not doubled: that event gets `tripId` and `arriveBy` instead.
+
 Extension tokens `widgets` and `watch` may call `GET /api/calendar/events` (read only).
 
 ### `PUT /api/calendar/events/:id/travel`
@@ -188,6 +197,8 @@ the iPhone's background refresh (`<app bundle id>.calendar-sync`).
   for traffic) from the origin place of the settings (default « Maison ») or the event's own override, in the
   chosen mode; notification at `start − ETA − margin`, category `nuo.leave` (« Itinéraire » opens Plans). Skipped
   when origin and destination are within 300 m. The ETA is stored with `PUT …/travel`.
+  A trip, or an event with `arriveBy`, aims at `arriveBy` instead of `start` (« arriver à 08:05 » at the airport); its
+  ETA is not stored.
 - Reminders and events share the 64 pending notifications iOS allows: soonest first, each kind keeps a minimum.
 
 ## Writing to Google (`gog`)

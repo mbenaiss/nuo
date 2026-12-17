@@ -21,6 +21,7 @@ import { BrowserManager, browserOptionsFromEnv } from "./browser/manager";
 import { googleOAuthOptionsFromEnv } from "./google/oauth";
 import { secretsOptionsFromEnv } from "./secrets/store";
 import { trackerFromEnv } from "./scan/tracking";
+import { tripSourcesFromEnv } from "./travel/status";
 import { walletOptionsFromEnv } from "./wallet/service";
 import { wakeOptionsFromEnv } from "./hooks/public";
 import { legacyAppPrefix } from "./compat/app-names";
@@ -83,7 +84,11 @@ const app = createApp({
   companions: companionOptionsFromEnv(),
   google: googleOAuthOptionsFromEnv(),
   secrets: secretsOptionsFromEnv(process.env, join(layout.config, "env")),
-  scan: { tracker: trackerFromEnv(process.env, fetch, () => parcelBrowser.ensure()), products: { inciApiKey: process.env.NUO_INCIAPI_KEY || undefined } },
+  scan: {
+    tracker: trackerFromEnv(process.env, fetch, () => parcelBrowser.ensure()),
+    products: { inciApiKey: process.env.NUO_INCIAPI_KEY || undefined },
+    trips: { sources: tripSourcesFromEnv(process.env), mailScan: process.env.NUO_TRIPS_MAIL_SCAN !== "0" },
+  },
   wallet: walletOptionsFromEnv(),
   transcription: transcriptionFromEnv(),
   data: { drop: dropFromEnv() },
