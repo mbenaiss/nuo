@@ -296,6 +296,29 @@ export class GoogleTools {
     return `${this.endpoints.gmail}/users/me`;
   }
 
+  /** Ids of the messages matching a Gmail query, newest first (the trips' mail scan). */
+  async messageIds(email: string, query: string, max: number): Promise<string[]> {
+    const q = new URLSearchParams({ q: query, maxResults: String(Math.min(100, Math.max(1, max))) });
+    const list = await this.google(email, "gmail", `${this.gmail}/messages?${q}`);
+    return (list?.messages ?? []).map((m: { id: string }) => m.id);
+  }
+
+  /** One message's headers, text and HTML, for code that reads it (never shown to an agent as is). */
+  async message(email: string, id: string): Promise<{ id: string; subject?: string; from?: string; date?: string; text?: string; html?: string }> {
+    const m = await this.google(email, "gmail", `${this.gmail}/messages/${encodeURIComponent(id)}?format=full`);
+    const out = { plain: [] as string[], html: [] as string[], files: [] as string[] };
+    if (m.payload) walk(m.payload, out);
+    const date = Number(m.internalDate) ? new Date(Number(m.internalDate)).toISOString() : header(m.payload, "date");
+    return {
+      id: m.id ?? id,
+      ...(header(m.payload, "subject") ? { subject: decodeWords(header(m.payload, "subject")!) } : {}),
+      ...(header(m.payload, "from") ? { from: header(m.payload, "from") } : {}),
+      ...(date ? { date } : {}),
+      ...(out.plain.length ? { text: out.plain.join("\n\n").slice(0, MAX_TEXT * 4) } : {}),
+      ...(out.html.length ? { html: out.html.join("\n").slice(0, MAX_DOWNLOAD) } : {}),
+    };
+  }
+
   private async gmailSearch(a: Args): Promise<string> {
     const email = this.accounts.resolve("gmail", str(a, "account"));
     const query = str(a, "query", true);

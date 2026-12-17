@@ -53,6 +53,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   ([how](docs/health.md#trends-explained)).
 - **NFC tags and Wallet cards.** A bot writes or reads an NFC sticker with the iPhone, and makes cards with a code to
   add to Apple Wallet ([how](docs/nfc-wallet.md)).
+- **Trips.** Flights and trains found in your booking mails (Gmail) are followed like parcels: delays, gate or platform,
+  cancellations pushed, and « Leave now » counted back from the time to be at the airport or the station ([how](docs/travel.md)).
 - **Your car.** With a Bluetooth OBD adapter in the car, the iPhone takes a reading each time you get in (fault codes,
   check engine light, battery, temperatures, fuel, mileage), and your bots read them, or the car live ([how](docs/car-obd.md)).
 - **Secret conversations.** A conversation that keeps nothing: the bot works without its memory, no list or search

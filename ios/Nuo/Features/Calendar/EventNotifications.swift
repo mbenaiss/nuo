@@ -188,15 +188,25 @@ enum EventNotifications {
 
     // MARK: Leave now
 
-    /// Timed events of the next 48 h at a physical place, unless turned off for the event.
+    /// Timed events and trips of the next 48 h at a physical place, unless turned off for the event. A trip (or the
+    /// event showing one) comes back with its `start` moved to `arriveBy`, the time to be at the station or the airport:
+    /// every « Leave now » computation then aims at it.
     static func leaveCandidates(_ items: [AgendaItem], now: Date) -> [AgendaItem] {
         let settings = EventAlertSettings.shared
         guard settings.leaveEnabled else { return [] }
         let horizon = now.addingTimeInterval(window)
-        return items.filter { item in
-            item.kind == .event && !item.allDay && !item.isCancelled && !item.isBusyOnly && item.start > now && item.start <= horizon
+        return items.map(leaveGoal).filter { item in
+            (item.kind == .event || item.kind == .trip) && !item.allDay && !item.isCancelled && !item.isBusyOnly && item.start > now && item.start <= horizon
                 && hasPhysicalPlace(item) && settings.override(for: item)?.disabled != true
         }
+    }
+
+    /// The item as « Leave now » sees it: arriving at `arriveBy` when the gateway gave one.
+    static func leaveGoal(_ item: AgendaItem) -> AgendaItem {
+        guard let arriveBy = item.arriveBy, arriveBy < item.start else { return item }
+        var goal = item
+        goal.start = arriveBy
+        return goal
     }
 
     private static let onlineWords = ["meet.google", "zoom", "teams", "webex", "whereby", "jit.si", "visio", "en ligne", "online", "facetime", "skype"]
@@ -219,11 +229,13 @@ enum EventNotifications {
         for item in leaveCandidates(items, now: now) {
             guard let origin = settings.origin(for: item, in: places) else { continue }
             let outcome = await TravelEstimator.shared.estimate(item: item, origin: origin, mode: settings.mode, margin: settings.margin, now: now)
+            // A trip's start was moved (leaveGoal): its travel time is not the event's to store.
+            let storesTravel = item.kind == .event && item.arriveBy == nil
             guard case let .eta(seconds, destination) = outcome else {
-                if outcome == .tooClose { await CalendarStore.shared.storeTravel(item, seconds: nil, mode: nil) }
+                if outcome == .tooClose, storesTravel { await CalendarStore.shared.storeTravel(item, seconds: nil, mode: nil) }
                 continue
             }
-            await CalendarStore.shared.storeTravel(item, seconds: seconds, mode: settings.mode.rawValue)
+            if storesTravel { await CalendarStore.shared.storeTravel(item, seconds: seconds, mode: settings.mode.rawValue) }
             let ideal = item.start.addingTimeInterval(-TimeInterval(seconds) - settings.margin)
             let identifier = "\(leavePrefix)\(item.id)"
             let logKey = "\(identifier)@\(Int(item.start.timeIntervalSince1970))"

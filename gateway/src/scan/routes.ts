@@ -5,6 +5,8 @@ import { ParcelError } from "./parcels";
 import { LookupError } from "./products";
 import { ToolInputError, type ScanServices } from "./service";
 import { SCAN_TOOL_NAMES } from "./tools";
+import { TRAVEL_TOOL_NAMES } from "../travel/tools";
+import { TripError } from "../travel/trips";
 
 type Ctx = { req: Request; params: string[]; url: URL };
 export type ScanRoute = [string, RegExp, (ctx: Ctx) => unknown];
@@ -22,13 +24,18 @@ async function parcelCall<T>(fn: () => T | Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof ParcelError) throw new HttpError(e.status, e.message);
+    if (e instanceof ParcelError || e instanceof TripError) throw new HttpError(e.status, e.message);
     throw e;
   }
 }
 
 /** Paired app: scanning and the parcels screen. */
 export function scanRoutes(s: ScanServices): ScanRoute[] {
+  const trip = (id: string) => {
+    const p = s.trips.get(id);
+    if (!p || p.archivedAt) throw new HttpError(404, t("trip.notFound"));
+    return p;
+  };
   const parcel = (id: string) => {
     const p = s.parcels.get(id);
     if (!p || p.archivedAt) throw new HttpError(404, t("parcel.notFound"));
@@ -77,6 +84,57 @@ export function scanRoutes(s: ScanServices): ScanRoute[] {
       },
     ],
     ["GET", /^\/api\/parcels\/([^/]+)$/, ({ params }) => parcel(params[0]!)],
+    [
+      "GET",
+      /^\/api\/trips$/,
+      ({ url }) => ({
+        statusSources: { flight: s.trips.configured("flight"), train: s.trips.configured("train") },
+        mailScan: s.trips.mailScan,
+        trips: s.trips.list({ includeDone: url.searchParams.get("all") === "1" }),
+      }),
+    ],
+    [
+      "POST",
+      /^\/api\/trips$/,
+      async ({ req }) => {
+        const b = await body(req);
+        const str = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : undefined);
+        if (b.kind !== "flight" && b.kind !== "train") throw new HttpError(400, "kind must be flight or train");
+        if (!str("number") || !str("departure")) throw new HttpError(400, "number and departure are required");
+        return parcelCall(async () =>
+          (
+            await s.trips.add({
+              kind: b.kind as "flight" | "train",
+              number: str("number")!,
+              departure: str("departure")!,
+              arrival: str("arrival"),
+              timeZone: str("timeZone"),
+              from: str("from"),
+              fromCode: str("fromCode"),
+              to: str("to"),
+              toCode: str("toCode"),
+              carrier: str("carrier"),
+              terminal: str("terminal"),
+              seat: str("seat"),
+              reference: str("reference"),
+              label: str("label"),
+              source: "app",
+            })
+          ).trip,
+        );
+      },
+    ],
+    ["POST", /^\/api\/trips\/scan-mail$/, async () => ({ found: await s.trips.scanMail() })],
+    ["GET", /^\/api\/trips\/([^/]+)$/, ({ params }) => trip(params[0]!)],
+    ["POST", /^\/api\/trips\/([^/]+)\/refresh$/, async ({ params }) => (await s.trips.refresh(trip(params[0]!).id, { manual: true })) ?? trip(params[0]!)],
+    [
+      "DELETE",
+      /^\/api\/trips\/([^/]+)$/,
+      async ({ params }) => {
+        await parcelCall(() => s.trips.archive(trip(params[0]!).id));
+        return new Response(null, { status: 204 });
+      },
+    ],
     ["POST", /^\/api\/parcels\/([^/]+)\/refresh$/, async ({ params }) => (await s.parcels.refresh(parcel(params[0]!).id, { manual: true })) ?? parcel(params[0]!)],
     [
       "DELETE",
@@ -96,11 +154,12 @@ export function scanLocalRoutes(s: ScanServices): ScanRoute[] {
       "POST",
       /^\/api\/scan\/tools\/([a-z_]+)$/,
       async ({ req, params }) => {
-        if (!SCAN_TOOL_NAMES.has(params[0]!)) throw new HttpError(404, `unknown scan tool ${params[0]}`);
+        if (!SCAN_TOOL_NAMES.has(params[0]!) && !TRAVEL_TOOL_NAMES.has(params[0]!)) throw new HttpError(404, `unknown scan tool ${params[0]}`);
         try {
           return { text: await s.tools.call(params[0]!, await body(req)) };
         } catch (e) {
           if (e instanceof ToolInputError || e instanceof ParcelError) throw new HttpError(400, e.message);
+          if (e instanceof TripError) throw new HttpError(e.status, e.message);
           throw e;
         }
       },
