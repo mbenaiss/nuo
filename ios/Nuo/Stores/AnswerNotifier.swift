@@ -37,6 +37,8 @@ final class AnswerNotifier {
     @ObservationIgnored private weak var bots: BotsStore?
     @ObservationIgnored private var answers: [String: String] = [:]
     @ObservationIgnored private var owners: [String: String] = [:]
+    /// Conversations whose answers are announced without their words (`ConversationStore.isSecret`).
+    @ObservationIgnored private var secrets: Set<String> = []
     @ObservationIgnored private var bannerDismiss: Task<Void, Never>?
 
     private init() {}
@@ -75,8 +77,9 @@ final class AnswerNotifier {
         }
     }
 
-    func remember(conversationId: String, botId: String) {
+    func remember(conversationId: String, botId: String, secret: Bool = false) {
         owners[conversationId] = botId
+        if secret { secrets.insert(conversationId) }
     }
 
     // MARK: - Events
@@ -106,6 +109,8 @@ final class AnswerNotifier {
         let config = bot.config
         let name = config?.name ?? "Bot"
         let emoji = config?.emoji ?? "✨"
+        // A secret conversation's words stay in its chat: not on a banner, nor in the Notification Center.
+        let excerpt = secrets.contains(conversationId) ? String(localized: "New answer in the secret conversation") : excerpt
         if active {
             show(AnswerBanner(
                 id: messageId, conversationId: conversationId, botId: bot.id, botName: name, emoji: emoji, logo: config?.logo,

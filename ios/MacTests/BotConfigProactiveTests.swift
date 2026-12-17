@@ -47,4 +47,13 @@ struct BotConfigProactiveTests {
         #expect(!sent.contains("healthWatch"))
         #expect(coach == (try config()))
     }
+
+    @Test func readsTheMorningBriefSettingAndLeavesItOutWhenOff() throws {
+        var assistant = try config(#","briefing":true"#)
+        #expect(assistant.briefing == true)
+        assistant.briefing = nil
+        let sent = try #require(String(data: JSONEncoder().encode(assistant), encoding: .utf8))
+        #expect(!sent.contains("briefing"))
+        #expect(assistant == (try config()))
+    }
 }

@@ -93,6 +93,8 @@ struct BotConfig: Codable, Hashable, Sendable {
     var memoryReview: Bool?
     /// Published on: the gateway reads Santé each morning and wakes the bot when a figure left the usual. Off is `nil`.
     var healthWatch: Bool?
+    /// Published on: the gateway runs a daily "Morning brief" task, with the week on Mondays. Off is `nil`.
+    var briefing: Bool?
     /// Sees every bot and conversation: it finds and reads them, and asks another bot. Off is `nil`.
     var overview: Bool?
     /// No tool at all, not even reading a file. Set on the gateway only; kept here so saving the bot keeps it. Off is `nil`.
@@ -531,6 +533,8 @@ struct Conversation: Codable, Hashable, Sendable, Identifiable {
     var context: ContextUsage?
     /// The git worktree the bot works in; its own folder when nil.
     var worktree: ConversationWorktree?
+    /// Without memory, on no list, and erased by the gateway once the app leaves it (`createSecretConversation`).
+    var secret: Bool?
     /// The turn running right now (conversation endpoints only).
     var activeTurn: ActiveTurn?
     /// The running turn in full (`GET /api/conversations/:id` only).

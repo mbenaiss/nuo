@@ -77,6 +77,21 @@ export class FakeRuntime implements AgentRuntime {
   get toolless() {
     return this.id === "claude";
   }
+  /** The folders and sessions it was asked to erase (a secret conversation's). */
+  forgotten: { cwd: string; sessionIds: string[] }[] = [];
+  /** Fails the next erase, like an agent's files the gateway's user cannot delete. */
+  failNextForget = false;
+  /** Like the real runtimes: only Claude erases its session files, so only it runs a secret conversation. */
+  get forget() {
+    if (this.id !== "claude") return undefined;
+    return async (cwd: string, sessionIds: string[]) => {
+      if (this.failNextForget) {
+        this.failNextForget = false;
+        throw new Error("rm exited with 1");
+      }
+      this.forgotten.push({ cwd, sessionIds });
+    };
+  }
   async status() {
     return { available: true, authenticated: true };
   }

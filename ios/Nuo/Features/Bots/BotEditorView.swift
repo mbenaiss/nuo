@@ -310,6 +310,16 @@ private struct BotEditorForm: View {
 
     private var initiative: some View {
         EditorSection(title: "Initiative") {
+            Toggle(isOn: Binding(get: { store.config.briefing == true }, set: { store.config.briefing = $0 ? true : nil })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Morning brief").font(.body).foregroundStyle(Color.ink)
+                    Text("At 7:30 am, a few lines on your day: your night compared with your usual, your events and travel time, the emails that need you, the weather, parcels and the car if something is wrong. On Mondays it adds last week and the week ahead. The time can be changed in Tasks.")
+                        .font(.caption).foregroundStyle(Color.text2)
+                }
+            }
+            .tint(Color.accent)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            Divider().overlay(Color.line).padding(.leading, 16)
             Toggle(isOn: Binding(get: { store.config.proactive == true }, set: { store.config.proactive = $0 ? true : nil })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Suggestions every morning").font(.body).foregroundStyle(Color.ink)

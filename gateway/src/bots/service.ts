@@ -90,6 +90,18 @@ export class BotService {
     return dir;
   }
 
+  /**
+   * A secret conversation's working folder, its own so that the agent's session files can be found and erased with it
+   * (src/runner/secret.ts). In the instructions tree like a relay session's: no parent holds a CLAUDE.md with the memory.
+   */
+  secretDir(conversationId: string): string {
+    return join(this.secretRoot(), conversationId);
+  }
+
+  secretRoot(): string {
+    return join(this.layout.instructions, "secret");
+  }
+
   /** Where the sessions that title the conversations run: empty, like a relay session's folder. */
   titlesDir(): string {
     const dir = join(this.layout.instructions, "titles");
@@ -199,6 +211,7 @@ export class BotService {
     if (c.proactive !== undefined && typeof c.proactive !== "boolean") errors.push("proactive must be a boolean");
     if (c.memoryReview !== undefined && typeof c.memoryReview !== "boolean") errors.push("memoryReview must be a boolean");
     if (c.healthWatch !== undefined && typeof c.healthWatch !== "boolean") errors.push("healthWatch must be a boolean");
+    if (c.briefing !== undefined && typeof c.briefing !== "boolean") errors.push("briefing must be a boolean");
     if (c.overview !== undefined && typeof c.overview !== "boolean") errors.push("overview must be a boolean");
     if (c.noTools !== undefined && typeof c.noTools !== "boolean") errors.push("noTools must be a boolean");
     const language = typeof c.language === "string" ? c.language.trim() : "";
@@ -235,6 +248,7 @@ export class BotService {
       ...(c.proactive ? { proactive: true } : {}),
       ...(c.memoryReview ? { memoryReview: true } : {}),
       ...(c.healthWatch ? { healthWatch: true } : {}),
+      ...(c.briefing ? { briefing: true } : {}),
       ...(c.overview ? { overview: true } : {}),
       ...(c.noTools ? { noTools: true } : {}),
       ...(language ? { language } : {}),

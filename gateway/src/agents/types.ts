@@ -55,7 +55,10 @@ export interface SessionOptions {
    * every permission request checked against the whitelist (src/relay/whitelist.ts) before anyone is asked.
    */
   relay?: boolean;
-  /** A relay session's instructions (without the bot's memory or the database schema), given in the system prompt. */
+  /**
+   * Given in the system prompt: a relay session's (without the bot's memory or the database schema), or a secret
+   * conversation's (without the memory). Only Claude runs either.
+   */
   instructions?: string;
   /** A relay session's tool the agent asked for and the whitelist refused before anyone was asked. */
   onRelayRefusal?: (tool: string) => void;
@@ -125,4 +128,10 @@ export interface AgentRuntime {
   start(opts: SessionOptions): Promise<AgentSession>;
   /** Can run a session without any tool (`SessionOptions.noTools`): the others have built-in tools no option removes. */
   readonly toolless?: boolean;
+  /**
+   * Erases what the agent kept on disk of the sessions run in `cwd`, a folder of their own (a secret conversation's,
+   * src/runner/secret.ts): transcripts and the files it keeps per session. An agent without it keeps a history the
+   * gateway cannot find, so it runs no secret conversation.
+   */
+  forget?(cwd: string, sessionIds: string[]): Promise<void>;
 }

@@ -254,6 +254,7 @@ enum ConfigDiff {
         ]
         if config.logo != nil { lines.append(String(localized: "Image: custom")) }
         if let workdir = config.workdir, !workdir.isEmpty { lines.append(String(localized: "Folder: \(workdir)")) }
+        if config.briefing == true { lines.append(String(localized: "Morning brief: yes")) }
         if config.proactive == true { lines.append(String(localized: "Suggestions every morning: yes")) }
         if config.memoryReview == true { lines.append(String(localized: "Weekly memory review: yes")) }
         if config.healthWatch == true { lines.append(String(localized: "Health trends every morning: yes")) }
@@ -276,6 +277,7 @@ enum ConfigDiff {
         if old.permissionPolicy != new.permissionPolicy { fields.append("permissions") }
         if (old.workdir ?? "") != (new.workdir ?? "") { fields.append("dossier") }
         if (old.commands ?? []) != (new.commands ?? []) { fields.append("commandes") }
+        if (old.briefing ?? false) != (new.briefing ?? false) { fields.append("brief du matin") }
         if (old.proactive ?? false) != (new.proactive ?? false) { fields.append("propositions") }
         if (old.memoryReview ?? false) != (new.memoryReview ?? false) { fields.append("revue de la mémoire") }
         if (old.healthWatch ?? false) != (new.healthWatch ?? false) { fields.append("tendances santé") }

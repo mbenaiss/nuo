@@ -479,13 +479,23 @@ app (Browser screen): their sessions (LinkedIn, etc.) stay there. Use it for sit
 - Go at a human pace, without massive loops: LinkedIn and other sites block automated accounts.`;
 }
 
+export const SECRET_GUIDE = `## Secret conversation
+
+The user opened this conversation as a secret one: nothing of it is kept. You have no memory here, and the memory
+tools are not offered. Do not keep what is said here anywhere else either (documents, data, notes, reminders,
+scheduled tasks, files) unless the user asks for it in this conversation. The messages, the attached files and your
+session are erased when the user leaves the conversation.`;
+
+/** Stands for the memory of a secret conversation: none, and the rules that go with it. */
+export const SECRET_MEMORY = Symbol("secret conversation");
+
 /** `userLanguage`: the user's preferred language in English ("French"), when an app has said it. */
-export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess): string {
+export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory | typeof SECRET_MEMORY = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess): string {
   const parts = [config.instructions.trim(), languageRule(config.language, userLanguage), SPEED_RULE];
   if (externalWorkdir) {
     parts.push(`## Working directory\n\nYour working directory is \`${externalWorkdir}\`: read and change the files there, with absolute paths.`);
   }
-  parts.push(memorySection(memory));
+  parts.push(memory === SECRET_MEMORY ? SECRET_GUIDE : memorySection(memory));
   if (data) parts.push(dataSection(config.permissionPolicy, data, schema));
   if (browser && config.permissionPolicy === "auto") parts.push(browserSection(browser));
   if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
@@ -506,6 +516,16 @@ confirmation on their watch. You have neither your memory, nor their data, nor t
 /** What a relay session reads: the bot's own instructions, never its memory, the database schema or the data paths. */
 export function relayInstructions(config: BotConfig, userLanguage?: string): string {
   return [config.instructions.trim(), languageRule(config.language, userLanguage), RELAY_GUIDE, SECRETS_RULE, VOICE_RULE].filter(Boolean).join("\n\n") + "\n";
+}
+
+/**
+ * What a secret conversation's session reads, in its system prompt: everything the bot's folder gives, but for the
+ * memory. Its folder holds no CLAUDE.md, and none of its parents does (src/bots/service.ts, secretDir).
+ */
+export function secretInstructions(ws: Workspace, config: BotConfig, userLanguage?: string): string {
+  const external = config.workdir && config.workdir !== ws.botDir ? config.workdir : undefined;
+  const schema = ws.data && config.permissionPolicy === "auto" ? schemaSummary(ws.data.db) : "";
+  return effectiveInstructions(config, external, SECRET_MEMORY, ws.data, ws.browser, schema, userLanguage, ws.macs);
 }
 
 export interface Workspace {

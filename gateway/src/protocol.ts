@@ -87,6 +87,8 @@ export interface BotConfig {
    * Santé on the iPhone and wakes the bot only when resting heart rate, HRV or sleep moved away from the user's usual.
    */
   healthWatch?: boolean;
+  /** Once published, the gateway keeps a daily 7:30 (Paris) "Morning brief" task for the bot (`createdBy: "gateway"`); on Mondays it adds the week. */
+  briefing?: boolean;
   /** The bot sees every bot and conversation of the profile: it can list them, search and read them, and ask another bot. */
   overview?: boolean;
   /**
@@ -194,7 +196,7 @@ export interface ScheduledTask {
   conversation: "dedicated" | "new"; // reuse one conversation per task, or a new one per run
   conversationId?: string; // the dedicated conversation, once created
   notify: boolean; // push the answer; for command tasks, notifyOn != "never"
-  createdBy: "user" | "bot" | "gateway"; // gateway: the daily proposals of a proactive bot, the weekly memory review or the morning health trends, one of each per bot
+  createdBy: "user" | "bot" | "gateway"; // gateway: the daily proposals of a proactive bot, the weekly memory review, the morning brief or the morning health trends, one of each per bot
   nextRunAt?: string;
   lastRunAt?: string;
   lastStatus?: "ok" | "error" | "running";
@@ -228,6 +230,11 @@ export interface Conversation {
   context?: ContextUsage;
   /** The git worktree the bot works in, chosen in the app (src/code/); its own folder when absent. */
   worktree?: ConversationWorktree;
+  /**
+   * A secret conversation (src/runner/secret.ts): the bot neither reads nor writes its memory, no list or search shows
+   * it, and everything it leaves (messages, files, the agent's session) is erased when the app leaves it.
+   */
+  secret?: boolean;
   /** GET /api/conversations(/:id) only: the turn running right now, if any. */
   activeTurn?: ActiveTurn;
   /**

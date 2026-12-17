@@ -67,7 +67,8 @@ import { RELAY_DROPPED_FIELDS, RELAY_REFUSAL, relayRefusal, relayRefusalText } f
 import { resolveBot } from "../scheduler/scheduler";
 import { isTrue, JOB_ID_HEADER } from "../transcription/service";
 import { appHeader, currentAppLink } from "../compat/app-names";
-import { parseAcceptLanguage, setRequestLanguage, uiLanguage, withLanguage } from "../i18n/language";
+import { parseAcceptLanguage, setRequestLanguage, t, uiLanguage, withLanguage } from "../i18n/language";
+import { SECRET_TITLE } from "../runner/secret";
 import type { QuietHours } from "../push/quiet";
 import type { WakeService } from "../hooks/service";
 import { WakeSite, type WakeOptions } from "../hooks/public";
@@ -395,6 +396,8 @@ function profileApi(d: ProfileDeps) {
       async ({ params }) => {
         d.bots.get(params[0]!);
         await d.runner.closeBot(params[0]!);
+        // Before the folders go with the bot: the agent's own files of a secret conversation are not in them.
+        for (const c of d.store.conversations(params[0]!, { secret: true })) if (c.secret) await d.runner.eraseSecret(c.id);
         const gone = d.store.conversations(params[0]!);
         d.bots.delete(params[0]!);
         for (const c of gone) d.threads.deleted(c.id);
@@ -432,12 +435,18 @@ function profileApi(d: ProfileDeps) {
       "POST",
       /^\/api\/conversations$/,
       async ({ req }) => {
-        const b = await body<{ botId?: string; useDraft?: boolean }>(req);
+        const b = await body<{ botId?: string; useDraft?: boolean; secret?: boolean }>(req);
         const bot = d.bots.get(String(b.botId ?? ""));
         const useDraft = !!b.useDraft;
         if (useDraft && !bot.draft && !bot.published) throw new HttpError(400, "this bot has no configuration");
         if (!useDraft && !bot.published) throw new HttpError(400, "this bot has no published version; publish it or use the draft");
-        return publicConversation(d.store.createConversation(bot.id, useDraft, "Nouvelle conversation"));
+        const secret = b.secret === true;
+        if (secret) {
+          const config = useDraft ? (bot.draft ?? bot.published?.config) : bot.published?.config;
+          const agent = config?.agent ?? "claude";
+          if (!d.runner.keepsSecrets(agent)) throw new HttpError(400, t("runner.secretNotForAgent", { agent }, d.store.uiLanguage()));
+        }
+        return publicConversation(d.store.createConversation(bot.id, useDraft, secret ? SECRET_TITLE : "Nouvelle conversation", secret));
       },
     ],
     [
@@ -472,7 +481,11 @@ function profileApi(d: ProfileDeps) {
       "DELETE",
       /^\/api\/conversations\/([^/]+)$/,
       async ({ params }) => {
-        conversation(params[0]!);
+        const c = conversation(params[0]!);
+        if (c.secret) {
+          await d.runner.eraseSecret(c.id);
+          return noContent();
+        }
         await d.runner.closeConversation(params[0]!);
         d.store.deleteConversation(params[0]!);
         d.threads.deleted(params[0]!);
@@ -848,7 +861,11 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (caller && a.d.runner.relaySession(caller)) return { res: await relayLocal(a, path, req, url, caller) };
       if (path === "/api/notify" && req.method === "POST") return { res: await a.notify(req) };
       if (/^\/api\/schedules(\/|$)/.test(path)) return { res: (await dispatch(a.scheduleRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
-      if (MEMORY_PATH.test(path)) return { res: (await dispatch(a.memoryRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
+      if (MEMORY_PATH.test(path)) {
+        // A secret conversation neither reads nor writes the memory: its `nuo` server does not offer those tools.
+        if (caller && a.d.store.conversation(caller)?.secret) return { res: fail(403, "a secret conversation has no memory") };
+        return { res: (await dispatch(a.memoryRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
+      }
       if (a.browserLocalApi && BROWSER_PATH.test(path)) return { res: (await dispatch(a.browserLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.companionLocalApi && COMPANIONS_PATH.test(path)) {
         // A command may run for minutes without a word; Bun's 10 s idle default would cut it.

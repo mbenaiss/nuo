@@ -8599,6 +8599,22 @@
         }
       }
     },
+    "At 7:30 am, a few lines on your day: your night compared with your usual, your events and travel time, the emails that need you, the weather, parcels and the car if something is wrong. On Mondays it adds last week and the week ahead. The time can be changed in Tasks." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At 7:30 am, a few lines on your day: your night compared with your usual, your events and travel time, the emails that need you, the weather, parcels and the car if something is wrong. On Mondays it adds last week and the week ahead. The time can be changed in Tasks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À 7 h 30, quelques lignes sur ta journée : ta nuit comparée à d'habitude, tes rendez-vous et le temps de trajet, les mails qui t'attendent, la météo, les colis et la voiture si quelque chose cloche. Le lundi, il ajoute la semaine passée et celle qui vient. L'heure se change dans Tâches."
+          }
+        }
+      }
+    },
     "At 9 am, the bot looks at its memory, your exchanges and your calendar, then suggests up to 3 things it can do for you. It only acts with your approval and writes nothing if it has nothing useful." : {
       "localizations" : {
         "en" : {
@@ -27955,6 +27971,38 @@
         }
       }
     },
+    "Morning brief" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning brief"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brief du matin"
+          }
+        }
+      }
+    },
+    "Morning brief: yes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning brief: yes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brief du matin : oui"
+          }
+        }
+      }
+    },
     "Morning intervals" : {
       "localizations" : {
         "en" : {
@@ -28271,6 +28319,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mon widget"
+          }
+        }
+      }
+    },
+    "New answer in the secret conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New answer in the secret conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle réponse dans la conversation secrète"
+          }
+        }
+      }
+    },
+    "New secret conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New secret conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle conversation secrète"
           }
         }
       }
@@ -41187,6 +41267,70 @@
         }
       }
     },
+    "Secret conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation secrète"
+          }
+        }
+      }
+    },
+    "Secret conversation erased." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret conversation erased."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation secrète effacée."
+          }
+        }
+      }
+    },
+    "Secret conversations need a newer gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret conversations need a newer gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les conversations secrètes demandent une passerelle plus récente."
+          }
+        }
+      }
+    },
+    "Secret: no memory, no history. Erased as soon as you leave it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret: no memory, no history. Erased as soon as you leave it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrète : ni mémoire ni historique. Effacée dès que tu la quittes."
+          }
+        }
+      }
+    },
     "SECRET_NAME" : {
       "localizations" : {
         "en" : {
@@ -41199,6 +41343,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOM_DU_SECRET"
+          }
+        }
+      }
+    },
+    "Start this conversation as a secret one, or as a normal one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start this conversation as a secret one, or as a normal one"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer cette conversation en secret, ou normalement"
           }
         }
       }
