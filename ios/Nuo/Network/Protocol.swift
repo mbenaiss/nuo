@@ -91,6 +91,8 @@ struct BotConfig: Codable, Hashable, Sendable {
     var proactive: Bool?
     /// Published on, and once the bot keeps a memory: the gateway runs a weekly "Memory review" task. Off is `nil`.
     var memoryReview: Bool?
+    /// Published on: the gateway runs a daily "Morning brief" task, with the week on Mondays. Off is `nil`.
+    var briefing: Bool?
     /// Sees every bot and conversation: it finds and reads them, and asks another bot. Off is `nil`.
     var overview: Bool?
     /// No tool at all, not even reading a file. Set on the gateway only; kept here so saving the bot keeps it. Off is `nil`.
