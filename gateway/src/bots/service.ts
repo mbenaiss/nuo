@@ -213,6 +213,7 @@ export class BotService {
     if (c.healthWatch !== undefined && typeof c.healthWatch !== "boolean") errors.push("healthWatch must be a boolean");
     if (c.briefing !== undefined && typeof c.briefing !== "boolean") errors.push("briefing must be a boolean");
     if (c.overview !== undefined && typeof c.overview !== "boolean") errors.push("overview must be a boolean");
+    if (c.crossWatch !== undefined && typeof c.crossWatch !== "boolean") errors.push("crossWatch must be a boolean");
     if (c.noTools !== undefined && typeof c.noTools !== "boolean") errors.push("noTools must be a boolean");
     const language = typeof c.language === "string" ? c.language.trim() : "";
     if (c.language !== undefined && (typeof c.language !== "string" || language.length > 40)) errors.push("language must be a language name of at most 40 characters");
@@ -250,6 +251,7 @@ export class BotService {
       ...(c.healthWatch ? { healthWatch: true } : {}),
       ...(c.briefing ? { briefing: true } : {}),
       ...(c.overview ? { overview: true } : {}),
+      ...(c.crossWatch === false ? { crossWatch: false } : {}),
       ...(c.noTools ? { noTools: true } : {}),
       ...(language ? { language } : {}),
       ...(toolRules ? { toolRules } : {}),

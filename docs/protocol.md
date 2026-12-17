@@ -444,6 +444,14 @@ The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
   /api/device/health/insights {days?, since?}` (local token): the gateway itself calls `health_heart`,
   `health_workouts` and `health_sleep` (in parts of 31 days) on the iPhone, reads the busy times of the calendar mirror,
   and answers the comparison. The answer stays in memory for 10 minutes (same day and arguments), never on disk.
+- `situation` of the `nuo` server (every bot) goes to `POST /api/panorama/situation {days?, health?}` (local token):
+  the gateway reads at once the calendar mirror (events, bookings), the reminders due, the trips, the parcels, the
+  deadlines of filed documents, the goals, the car's last readings and, unless `health: false`, `health_insights`
+  (8 s at most: a locked iPhone leaves it out), then finds the links between them (`gateway/src/panorama/links.ts`: an
+  event during a trip or while away, a late arrival before an event, a deadline, a reminder or a parcel while away, a
+  workout goal a trip leaves no room for, a short night before a full day, a car fault before a drive, two calendars
+  booking the same time, a deadline on a full day). It answers them first, then each source in a few lines and what
+  could not be read. Nothing is stored; the read is reused for 3 minutes. Called by an overview bot, it adds the bots.
 - Extension tokens never reach these routes.
 - Santé and the watch's sessions (`docs/health.md`): the iPhone only, read-only for Santé, nothing kept by the
   gateway. A Mac never declares them, so these tools have no Mac tier.
@@ -1112,7 +1120,23 @@ from the other gateway tasks by its id (kept in the store's meta, `briefing_task
 from a person that need the user, the weather, parcels and the car when it reports a problem, then to write a first line
 that sums up the day and at most 6 short lines, adding the past and coming week on Mondays, with at most one `::question`
 card for an action. Each run is sent with a first line `[Today is <weekday>, <date>.]` in Paris time, so every agent
-knows the day. An answer of exactly `NOTHING` is a silent run (see Command tasks).
+knows the day. It starts from `situation` and says first the links it found for today and tomorrow; a brief task
+still holding the first prompt word for word gets the current one at start or publish. An answer of exactly `NOTHING` is a silent run (see Command tasks).
+
+### Cross-checks
+
+`BotConfig.crossWatch` concerns a bot with `overview` only: on unless `false` (the app's « Croiser mes sources », shown
+under « Accès à tous les bots »), the gateway keeps one task `"Cross-checks"` for it, like the others:
+`createdBy: "gateway"`, known by its id (`meta` `cross_watch_task:<botId>`), at 8:15, 12:15, 16:15 and 20:15
+Europe/Paris (`15 8,12,16,20 * * *`), in its dedicated conversation, with `notify`. Each scheduled run is checked first
+(`crossWatchGate` in `gateway/src/scheduler/cross-watch.ts`): the gateway reads `situation` for 7 days without Santé and
+starts the bot's turn only when a link to act on (`warn`) appeared that it has not told yet (`meta`
+`cross_watch_told:<botId>`, keys forgotten once their day passed). The run is sent with those links first
+(`[New links found by the gateway: …]`, 6 at most); the prompt (`CROSS_WATCH_PROMPT`) has the bot check that each still
+holds, say the way out, offer one action with a `::question` card, and answer `NOTHING` when none holds.
+
+The overview bot also reads the other bots' memory with `bot_memory` (`GET /api/bots/:id/memory` and its topics,
+local token): without a bot, the newest lines of each; with one, its index and topic list; with `topic`, that file.
 
 ### Command tasks
 

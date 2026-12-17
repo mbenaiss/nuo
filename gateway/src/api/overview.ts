@@ -52,6 +52,18 @@ export function botSummary(b: Bot) {
   };
 }
 
+/** The other bots in one line, for `situation` read by the bot that sees them all. */
+export function botsLine(store: Store): string {
+  const bots = store
+    .bots()
+    .filter((b) => b.published)
+    .map((b) => {
+      const c = b.published!.config;
+      return `${c.emoji} ${c.name}${b.lastMessageAt ? ` (last ${b.lastMessageAt.slice(0, 10)})` : ""}`;
+    });
+  return bots.length ? `Bots (${bots.length}): ${bots.join(", ")}. What each keeps in memory: bot_memory; a request for one of them: bot_ask.` : "";
+}
+
 function limitParam(url: URL, fallback: number, max: number): number {
   const n = Number(url.searchParams.get("limit"));
   return Number.isFinite(n) && n >= 1 ? Math.min(Math.floor(n), max) : fallback;

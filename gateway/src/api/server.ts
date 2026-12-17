@@ -60,7 +60,10 @@ import type { Threads } from "../threads/service";
 import { projectRoutes } from "../projects/routes";
 import type { Projects } from "../projects/service";
 import { recentConversations } from "./memory-recent";
-import { overviewCaller, overviewLocalRoutes, SEARCH_PATH, searchConversations } from "./overview";
+import { botsLine, overviewCaller, overviewLocalRoutes, SEARCH_PATH, searchConversations } from "./overview";
+import type { Panorama } from "../panorama/service";
+import { panoramaLocalRoutes } from "../panorama/routes";
+import { SITUATION_PATH } from "../panorama/tools";
 import { relayRoute } from "./relay";
 import { CALLER_HEADER } from "../mcp/overview-tools";
 import { GOAL_REFUSAL, type GoalGuard } from "../runner/goal";
@@ -114,6 +117,8 @@ export interface ProfileDeps {
   car?: CarLog;
   /** `health_insights`: Santé against the user's usual, crossed with the calendar (src/health). */
   healthInsights?: HealthInsights;
+  /** `situation`: every source at once, and the links between them (src/panorama). */
+  panorama?: Panorama;
   /** The iPhone came to the screen: a morning health check not done yet runs now. */
   healthNudge?: () => void;
   /** Home Screen widgets the bots make (src/widgets). */
@@ -682,6 +687,7 @@ function profileApi(d: ProfileDeps) {
   const goalLocalApi = d.goals ? goalLocalRoutes(d.goals) : undefined;
   const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;
   const overviewLocalApi = overviewLocalRoutes(d);
+  const panoramaLocalApi = d.panorama ? panoramaLocalRoutes(d.panorama, (req) => (overviewCaller(d.store, req) ? [botsLine(d.store)] : [])) : undefined;
   /** Sent right after authentication: a reconnecting client rebuilds the running turns without missing a delta. */
   const sendSnapshot = (ws: ServerWebSocket<SocketData>) => {
     if (!SNAPSHOT_SCOPES.has(ws.data.scope ?? "app")) return;
@@ -689,7 +695,7 @@ function profileApi(d: ProfileDeps) {
     if ((ws.data.scope ?? "app") !== "app") return;
     for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -886,6 +892,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (a.muscuLocalApi && MUSCU_TOOLS_PATH.test(path)) return { res: (await dispatch(a.muscuLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.goalLocalApi && GOAL_TOOLS_PATH.test(path)) return { res: (await dispatch(a.goalLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (LOGO_PATH.test(path)) return { res: (await dispatch(a.logoLocalRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
+      if (a.panoramaLocalApi && SITUATION_PATH.test(path)) return { res: (await dispatch(a.panoramaLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (OVERVIEW_PATH.test(path) && overviewCaller(a.d.store, req)) return { res: (await dispatch(a.overviewLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       return { res: fail(401, "unauthorized") };
     }

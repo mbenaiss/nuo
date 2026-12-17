@@ -89,8 +89,16 @@ export interface BotConfig {
   healthWatch?: boolean;
   /** Once published, the gateway keeps a daily 7:30 (Paris) "Morning brief" task for the bot (`createdBy: "gateway"`); on Mondays it adds the week. */
   briefing?: boolean;
-  /** The bot sees every bot and conversation of the profile: it can list them, search and read them, and ask another bot. */
+  /**
+   * The bot sees every bot and conversation of the profile (it can list them, search and read them, read their memory
+   * and ask another bot), and every source at once with `situation`.
+   */
   overview?: boolean;
+  /**
+   * For a bot with `overview`: the gateway keeps a "Cross-checks" task for it (`createdBy: "gateway"`) that reads every
+   * source a few times a day and wakes it only when a new link to act on appears. On unless false.
+   */
+  crossWatch?: boolean;
   /**
    * No tool at all, whatever `permissionPolicy` says: no MCP server (not even nuo), no built-in tool, no file read,
    * no file attached by an `@path` mention. For a bot that reads other people's words (the meeting notes).

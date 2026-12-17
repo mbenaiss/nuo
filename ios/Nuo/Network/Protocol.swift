@@ -95,8 +95,10 @@ struct BotConfig: Codable, Hashable, Sendable {
     var healthWatch: Bool?
     /// Published on: the gateway runs a daily "Morning brief" task, with the week on Mondays. Off is `nil`.
     var briefing: Bool?
-    /// Sees every bot and conversation: it finds and reads them, and asks another bot. Off is `nil`.
+    /// Sees every bot and conversation, their memory and every source at once: it finds and reads them, and asks another bot. Off is `nil`.
     var overview: Bool?
+    /// With `overview`: the gateway checks the sources a few times a day and wakes the bot when they clash. On is `nil`, off is `false`.
+    var crossWatch: Bool?
     /// No tool at all, not even reading a file. Set on the gateway only; kept here so saving the bot keeps it. Off is `nil`.
     var noTools: Bool?
     /// The language the bot writes in, French when `nil`. Set on the gateway only; kept here so saving the bot keeps it.

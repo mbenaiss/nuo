@@ -353,12 +353,24 @@ private struct BotEditorForm: View {
             Toggle(isOn: Binding(get: { store.config.overview == true }, set: { store.config.overview = $0 ? true : nil })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Access to all bots").font(.body).foregroundStyle(Color.ink)
-                    Text("The bot finds and reads all your conversations with all bots, and puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it.")
+                    Text("The bot sees everything: all your conversations with all bots and what they remember, your agenda, trips, parcels, documents, goals, health and car at once, and how they clash. It puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it.")
                         .font(.caption).foregroundStyle(Color.text2)
                 }
             }
             .tint(Color.accent)
             .padding(.horizontal, 16).padding(.vertical, 10)
+            if store.config.overview == true {
+                Divider().overlay(Color.line).padding(.leading, 16)
+                Toggle(isOn: Binding(get: { store.config.crossWatch != false }, set: { store.config.crossWatch = $0 ? nil : false })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Cross-check my sources").font(.body).foregroundStyle(Color.ink)
+                        Text("Four times a day, the gateway crosses your agenda, trips, parcels, documents, goals and car, and the bot writes only when something new clashes: a meeting during a flight, a payment or a parcel due while you are away, a goal a trip leaves no room for, a car fault before a drive.")
+                            .font(.caption).foregroundStyle(Color.text2)
+                    }
+                }
+                .tint(Color.accent)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+            }
         }
     }
 

@@ -17,6 +17,7 @@ import { WIDGET_TOOL_NAMES, WIDGET_TOOLS } from "../widgets/tools";
 import { CAR_TOOL_NAMES, CAR_TOOLS } from "../car/tools";
 import { GOAL_TOOL_NAMES, GOAL_TOOLS } from "../goals/tools";
 import { HEALTH_INSIGHT_TOOL_NAMES, HEALTH_INSIGHT_TOOLS } from "../health/tools";
+import { SITUATION_TOOL_NAMES, SITUATION_TOOLS } from "../panorama/tools";
 import { parseDotenv } from "../bots/catalog";
 import { CALLER_HEADER, callOverviewTool, OVERVIEW_TOOL_NAMES, OVERVIEW_TOOLS, OverviewToolError } from "./overview-tools";
 import { RELAY_ADD_TOOL_NAMES, RELAY_ADD_TOOLS } from "../relay/tools";
@@ -305,6 +306,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     ...CAR_TOOLS,
     ...HEALTH_INSIGHT_TOOLS,
     ...GOAL_TOOLS,
+    ...SITUATION_TOOLS,
     ...(opts.overview ? OVERVIEW_TOOLS : []),
     ...(opts.muscu ? WOD_TOOLS : []),
   ];
@@ -392,6 +394,7 @@ export class NuoTools {
     if (WALLET_TOOL_NAMES.has(name)) return this.forward(`/api/wallet/tools/${name}`, a);
     if (CAR_TOOL_NAMES.has(name)) return this.forward("/api/device/car/history", a);
     if (HEALTH_INSIGHT_TOOL_NAMES.has(name)) return this.forward("/api/device/health/insights", a);
+    if (SITUATION_TOOL_NAMES.has(name)) return this.forward("/api/panorama/situation", a);
     if (WIDGET_TOOL_NAMES.has(name)) return this.forward(`/api/widgets/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
     if (GOAL_TOOL_NAMES.has(name)) return this.forward(`/api/goals/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
     if (WOD_TOOL_NAMES.has(name)) {

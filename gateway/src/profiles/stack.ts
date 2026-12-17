@@ -43,6 +43,8 @@ import { HomeWidgets } from "../widgets/service";
 import { CarLog } from "../car/log";
 import { HealthInsights } from "../health/service";
 import { healthWatchGate, healthWatchNudge } from "../scheduler/health-watch";
+import { Panorama } from "../panorama/service";
+import { crossWatchGate } from "../scheduler/cross-watch";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
@@ -144,6 +146,7 @@ export class ProfileStack {
   readonly homeWidgets: HomeWidgets;
   readonly car: CarLog;
   readonly healthInsights: HealthInsights;
+  readonly panorama: Panorama;
   readonly healthNudge: () => void;
   readonly muscu?: Muscu;
   readonly goals: Goals;
@@ -276,6 +279,7 @@ export class ProfileStack {
     this.bots.onPublished = (botId) => {
       this.scheduler.syncProactive(botId);
       this.scheduler.syncHealthWatch(botId);
+      this.scheduler.syncCrossWatch(botId);
       this.scheduler.syncBriefing(botId);
       syncMemoryReview(botId);
     };
@@ -345,7 +349,31 @@ export class ProfileStack {
     this.wallet = new Wallet(this.media, o.wallet);
     this.car = new CarLog(join(layout.data, "car-log.json"));
     this.healthInsights = new HealthInsights({ device: this.device, calendar: () => this.calendar.store, now: o.scheduler?.now });
-    this.scheduler.gate = healthWatchGate(this.store, this.healthInsights, o.scheduler?.now);
+    this.panorama = new Panorama(
+      {
+        calendar: () => this.calendar.store,
+        db: () => this.data.db,
+        trips: () => this.scan.trips.list(),
+        parcels: () => this.scan.parcels.list(),
+        deadlines: (days) => this.scan.paperwork.papers.upcoming(days),
+        car: () => this.car.readings(),
+        goals: async () =>
+          (await this.goals.refresh()).map((r) => ({
+            id: r.goal.id,
+            title: r.goal.title,
+            measure: r.goal.measure,
+            target: r.progress.target,
+            done: r.progress.done,
+            status: r.progress.status,
+            periodEnd: r.range.end,
+          })),
+        health: this.healthInsights,
+      },
+      { now: o.scheduler?.now },
+    );
+    const healthGate = healthWatchGate(this.store, this.healthInsights, o.scheduler?.now);
+    const crossGate = crossWatchGate(this.store, this.panorama, o.scheduler?.now);
+    this.scheduler.gate = (task) => crossGate(task) ?? healthGate(task);
     this.healthNudge = healthWatchNudge(this.store, (id) => this.scheduler.checkNow(id), o.scheduler?.now);
     this.homeWidgets = new HomeWidgets(join(layout.data, "home-widgets.json"), {
       query: (sql) => this.data.dashboards.query(sql),
@@ -370,9 +398,9 @@ export class ProfileStack {
       language: () => this.store.uiLanguage(),
       clock: o.scheduler?.now,
     });
-    // The evening follow-up runs the bot only when a goal needs a slot; the health watch keeps its own check.
-    const healthGate = this.scheduler.gate;
-    this.scheduler.gate = (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : healthGate?.(task));
+    // The evening follow-up runs the bot only when a goal needs a slot; the health watch and the cross-checks keep their own check.
+    const otherGates = this.scheduler.gate;
+    this.scheduler.gate = (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : otherGates?.(task));
     this.lookups = {
       isFinanceCollection: (id) => FINANCE_COLLECTIONS.has(id) || !!this.data.db.query("SELECT 1 FROM _columns WHERE collection_id = ? AND type = 'money' LIMIT 1").get(id),
       isCommandTask: (id) => this.store.task(id)?.action.type === "command",

@@ -7,6 +7,7 @@ import { newId, preview, type Store } from "../store/store";
 import { DEFAULT_COMMAND_TIMEOUT_SEC, MAX_COMMAND_TIMEOUT_SEC, runCommand, type CommandResult, type CommandSpawner, type RunningCommand } from "./command";
 import { CronError, isValidTimeZone, nextRun, parseCron } from "./cron";
 import { syncHealthWatchTask } from "./health-watch";
+import { crossWatchPrefix, syncCrossWatchTask } from "./cross-watch";
 import { isBriefingTask, syncAllBriefingTasks, syncBriefingTask, withToday } from "./briefing";
 import { syncMemoryReviewTask } from "./memory-review";
 import { isNothingToPropose, isProposalsTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
@@ -332,6 +333,7 @@ export class Scheduler {
     const now = this.now();
     syncAllProactiveTasks(this.store, now);
     for (const { id } of this.store.botSlugs()) syncHealthWatchTask(this.store, id, now);
+    for (const { id } of this.store.botSlugs()) syncCrossWatchTask(this.store, id, now);
     syncAllBriefingTasks(this.store, now);
     for (const t of this.store.tasks()) {
       if (!t.enabled) continue;
@@ -419,6 +421,20 @@ export class Scheduler {
     syncMemoryReviewTask(this.store, botId, this.now(), memoryInUse);
     this.queue = this.queue.filter((id) => this.store.task(id));
     this.arm();
+  }
+
+  /** Creates or removes the cross-check task of the bot that sees every bot after its published config changed. */
+  syncCrossWatch(botId: string) {
+    syncCrossWatchTask(this.store, botId, this.now());
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    this.arm();
+  }
+
+  /** What the bot is sent at a run: the stored prompt, with the day for the brief and the links found for the cross-check. */
+  private runText(task: ScheduledTask): string {
+    const text = isBriefingTask(this.store, task) ? withToday(task.prompt, this.now()) : task.prompt;
+    const links = crossWatchPrefix(this.store, task);
+    return links ? `${links}\n${text}` : text;
   }
 
   /** Creates or removes the bot's health trends task after its published config changed. */
@@ -637,7 +653,7 @@ export class Scheduler {
     let watching = false;
     const lang = this.store.uiLanguage();
     try {
-      const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: isBriefingTask(this.store, task) ? withToday(task.prompt, this.now()) : task.prompt }, { scheduled: true, task: { id: task.id, title: task.title } });
+      const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: this.runText(task) }, { scheduled: true, task: { id: task.id, title: task.title } });
       const outcome = await done;
       text = outcome.text;
       if (outcome.stopReason === "end_turn") status = "ok";
