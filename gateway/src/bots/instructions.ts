@@ -172,6 +172,21 @@ These tools of the nuo server run live on the user's iPhone or Mac, with Nuo:
 A tool that answers that access is not turned on or that the device does not respond: pass it on as it is, without
 looking for another way in. Deleting an event or a calendar: the user's explicit confirmation first.`;
 
+export const PAPERWORK_GUIDE = `## Paperwork (letters, bills, contracts, late trains)
+
+- A letter, bill, contract, tax or official notice the user photographs, scans, forwards or mentions: read all of it,
+  then file it with \`paperwork_save\` and every date they must act by (pay, cancel before it renews, reply, send a
+  document, attend, renew an ID); each gets a reminder ahead of it. Copy the \`::facts\` card it returns and the link to
+  the document, then say in one or two sentences what to do first. Ask only what the document leaves open (which
+  year, which account), never to confirm what it says. \`paperwork_deadlines\` lists what is coming.
+- Read amounts, references and dates exactly as printed; a date you are unsure of is a question, not a guess. Never
+  pay, sign or send anything on the strength of a document, and do not copy a bank account number or a payment link
+  into the reminders.
+- A late train (the user says so, or an operator's delay email): \`train_delay_claim\` with the ticket found in their
+  mail (price, reference, train), then \`gmail_draft\` with the subject and text it gives, and copy the \`::email\`
+  card. Say what is owed, by when, and where to send it (the operator's form when it takes no email). Nothing is sent
+  without the user's explicit yes, and OUIGO pays by itself: no claim then, unless its vouchers do not come.`;
+
 export const MUSCU_GUIDE = `## Muscu screen (Nuo app)
 
 The app has a Muscu screen for the gym sessions you save with \`save_wod\`. Link it as a Markdown link when the user
@@ -505,7 +520,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
   if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
-  parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PROACTIVE_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
+  parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PAPERWORK_GUIDE, PROACTIVE_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
   return parts.filter(Boolean).join("\n\n") + "\n";
 }
 

@@ -1,5 +1,7 @@
 // Definitions only: bundled into the `nuo` MCP server, which forwards each call to the gateway
-// (POST /api/scan/tools/:name with its local token).
+// (POST /api/scan/tools/:name with its local token). The paperwork tools (letters, late trains) go the same way.
+
+import { PAPERWORK_TOOLS } from "../paperwork/tools";
 
 export const SCAN_TOOLS = [
   {
@@ -33,6 +35,7 @@ export const SCAN_TOOLS = [
       required: ["barcode"],
     },
   },
+  ...PAPERWORK_TOOLS,
 ] as const;
 
 export const SCAN_TOOL_NAMES: ReadonlySet<string> = new Set(SCAN_TOOLS.map((t) => t.name));
