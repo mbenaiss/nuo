@@ -8599,6 +8599,22 @@
         }
       }
     },
+    "At 7:30 am, a few lines on your day: your night compared with your usual, your events and travel time, the emails that need you, the weather, parcels and the car if something is wrong. On Mondays it adds last week and the week ahead. The time can be changed in Tasks." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At 7:30 am, a few lines on your day: your night compared with your usual, your events and travel time, the emails that need you, the weather, parcels and the car if something is wrong. On Mondays it adds last week and the week ahead. The time can be changed in Tasks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À 7 h 30, quelques lignes sur ta journée : ta nuit comparée à d'habitude, tes rendez-vous et le temps de trajet, les mails qui t'attendent, la météo, les colis et la voiture si quelque chose cloche. Le lundi, il ajoute la semaine passée et celle qui vient. L'heure se change dans Tâches."
+          }
+        }
+      }
+    },
     "At 9 am, the bot looks at its memory, your exchanges and your calendar, then suggests up to 3 things it can do for you. It only acts with your approval and writes nothing if it has nothing useful." : {
       "localizations" : {
         "en" : {
@@ -27903,6 +27919,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus d'options"
+          }
+        }
+      }
+    },
+    "Morning brief" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning brief"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brief du matin"
+          }
+        }
+      }
+    },
+    "Morning brief: yes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning brief: yes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brief du matin : oui"
           }
         }
       }

@@ -2,6 +2,7 @@ import type { ScheduledTask, TaskSchedule } from "../protocol";
 import { t } from "../i18n/language";
 import type { Store } from "../store/store";
 import { nextRun, parseCron } from "./cron";
+import { isBriefingTask } from "./briefing";
 import { isMemoryReviewTask } from "./memory-review";
 
 export const PROACTIVE_SCHEDULE: Extract<TaskSchedule, { kind: "cron" }> = { kind: "cron", expr: "0 9 * * *", timezone: "Europe/Paris" };
@@ -18,8 +19,12 @@ export const PROACTIVE_PROMPT = `Today's proposals: before I ask you anything, l
 3. Do nothing before my answer: I choose on each card.
 4. Only offer what is really useful to me, without repeating a proposal I already turned down. If you have nothing useful to offer, answer exactly ${NOTHING_TO_PROPOSE}, without any other word.`;
 
-/** Any task the gateway keeps for the bot (proposals, memory review): the scheduler runs them silently on NOTHING. */
+/** Any task the gateway keeps for the bot (proposals, memory review, morning brief): the scheduler runs them silently on NOTHING. */
 export const isProactiveTask = (t: Pick<ScheduledTask, "createdBy">) => t.createdBy === "gateway";
+
+/** The daily proposals task, told from the other gateway tasks, which are known by their ids. */
+export const isProposalsTask = (store: Store, task: Pick<ScheduledTask, "id" | "botId" | "createdBy">) =>
+  isProactiveTask(task) && !isMemoryReviewTask(store, task) && !isBriefingTask(store, task);
 
 export const isNothingToPropose = (answer: string) => [NOTHING_TO_PROPOSE, LEGACY_NOTHING_TO_PROPOSE].includes(answer.trim());
 
@@ -29,7 +34,7 @@ export const isNothingToPropose = (answer: string) => [NOTHING_TO_PROPOSE, LEGAC
  */
 export function syncProactiveTask(store: Store, botId: string, now: number): ScheduledTask | undefined {
   const wanted = store.bot(botId)?.published?.config.proactive === true;
-  const [kept, ...extra] = store.tasks(botId).filter((x) => isProactiveTask(x) && !isMemoryReviewTask(store, x));
+  const [kept, ...extra] = store.tasks(botId).filter((x) => isProposalsTask(store, x));
   for (const t of wanted ? extra : [kept, ...extra]) if (t) store.deleteTask(t.id);
   if (!wanted) return undefined;
   if (kept) return kept;
