@@ -62,9 +62,10 @@ export function safeFileName(name: string | undefined): string {
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Writes the file under `<workspace>/.nuo/attachments/<date>/`, adding " (2)", " (3)"… on collisions. */
-export async function saveWorkspaceFile(workspace: string, name: string | undefined, bytes: Uint8Array, now = new Date()): Promise<string> {
+/** `folder`, in place of the day's: a secret conversation's own, erased with it (src/runner/secret.ts). */
+export async function saveWorkspaceFile(workspace: string, name: string | undefined, bytes: Uint8Array, now = new Date(), folder?: string): Promise<string> {
   const root = resolve(workspace);
-  const dir = join(root, ATTACHMENTS_DIR, localDate(now));
+  const dir = join(root, ATTACHMENTS_DIR, folder ?? localDate(now));
   mkdirSync(dir, { recursive: true });
   const safe = safeFileName(name);
   const ext = extname(safe);

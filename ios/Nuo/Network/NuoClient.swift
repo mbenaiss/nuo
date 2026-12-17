@@ -34,6 +34,8 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     /// With the running turn in full (`turn`); older gateways answer 404/405.
     func conversation(id: String) async throws -> Conversation
     func createConversation(botId: String, useDraft: Bool) async throws -> Conversation
+    /// The bot works without its memory, no list or search shows it, and deleting it erases everything it left.
+    func createSecretConversation(botId: String, useDraft: Bool) async throws -> Conversation
     func messages(conversationId: String) async throws -> [Message]
     func deleteConversation(id: String) async throws
     func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation
@@ -186,6 +188,17 @@ struct NuoClient: NuoAPI {
     func createConversation(botId: String, useDraft: Bool) async throws -> Conversation {
         struct Body: Encodable { let botId: String; let useDraft: Bool }
         return try await request("POST", "/api/conversations", body: Body(botId: botId, useDraft: useDraft))
+    }
+
+    func createSecretConversation(botId: String, useDraft: Bool) async throws -> Conversation {
+        struct Body: Encodable { let botId: String; let useDraft: Bool; let secret: Bool }
+        let created: Conversation = try await request("POST", "/api/conversations", body: Body(botId: botId, useDraft: useDraft, secret: true))
+        // An older gateway ignores the flag: that conversation would be kept and listed like any other.
+        guard created.secret == true else {
+            try? await deleteConversation(id: created.id)
+            throw NuoError.server(status: 501, message: String(localized: "Secret conversations need a newer gateway."))
+        }
+        return created
     }
 
     func messages(conversationId: String) async throws -> [Message] {

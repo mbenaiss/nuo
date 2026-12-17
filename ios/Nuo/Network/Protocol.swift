@@ -529,6 +529,8 @@ struct Conversation: Codable, Hashable, Sendable, Identifiable {
     var context: ContextUsage?
     /// The git worktree the bot works in; its own folder when nil.
     var worktree: ConversationWorktree?
+    /// Without memory, on no list, and erased by the gateway once the app leaves it (`createSecretConversation`).
+    var secret: Bool?
     /// The turn running right now (conversation endpoints only).
     var activeTurn: ActiveTurn?
     /// The running turn in full (`GET /api/conversations/:id` only).

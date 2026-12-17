@@ -36,6 +36,26 @@ export function moveClaudeProject(fromCwd: string, toCwd: string, configDir?: st
   for (const f of readdirSync(from)) if (!existsSync(join(to, f))) renameSync(join(from, f), join(to, f));
 }
 
+const SESSION_ID = /^[A-Za-z0-9_-]{8,80}$/;
+
+/**
+ * What Claude Code keeps of the sessions run in `cwd`: the project folder (transcripts, subagents, tool results) and
+ * the files it keeps per session elsewhere in its config folder.
+ */
+export function claudeSessionPaths(cwd: string, sessionIds: string[], configDir: string): string[] {
+  const ids = sessionIds.filter((id) => SESSION_ID.test(id));
+  return [
+    claudeProjectDir(cwd, configDir),
+    ...ids.flatMap((id) => [
+      join(configDir, "file-history", id),
+      join(configDir, "session-env", id),
+      join(configDir, "tasks", id),
+      join(configDir, "todos", `${id}-agent-${id}.json`),
+      join(configDir, "debug", `${id}.txt`),
+    ]),
+  ];
+}
+
 export class ClaudeRuntime extends AcpRuntime {
   readonly id = "claude" as const;
   readonly name = "Claude Code";
@@ -50,19 +70,30 @@ export class ClaudeRuntime extends AcpRuntime {
   /**
    * Only the MCP servers the gateway passes (nuo, the bot's own, lightpanda): the gateway user's own Claude
    * config is not the bots'. Prompt suggestions cost a request per turn for a predicted follow-up the app never shows.
-   * A relay session's instructions come in the system prompt: its folder holds no CLAUDE.md (src/runner/runner.ts).
+   * A relay or secret session's instructions come in the system prompt: its folder holds no CLAUDE.md (src/runner/runner.ts).
    */
   protected sessionMeta(opts: SessionOptions): Record<string, unknown> {
     const tools = opts.noTools ? [] : opts.relay ? RELAY_BUILTIN_TOOLS : BOT_BUILTIN_TOOLS;
     return {
       claudeCode: { options: { tools, env: BOT_CLAUDE_ENV, settings: opts.language ? { language: opts.language } : {}, promptSuggestions: false, extraArgs: { "strict-mcp-config": null } } },
-      ...(opts.relay && opts.instructions ? { systemPrompt: { append: opts.instructions } } : {}),
+      ...(opts.instructions ? { systemPrompt: { append: opts.instructions } } : {}),
     };
   }
 
   async start(opts: SessionOptions): Promise<AgentSession> {
     const profileHome = this.host.kind === "profile" ? this.host.home : undefined;
     return new ClaudeAuthSession(await super.start(opts), { retryDelaysMs: DEFAULT_RETRY_DELAYS_MS, profileHome, lang: opts.uiLanguage });
+  }
+
+  /** As the agent's own user: a profile's config folder is not the gateway's to delete in. */
+  async forget(cwd: string, sessionIds: string[]): Promise<void> {
+    const configDir = this.host.env("CLAUDE_CONFIG_DIR") ?? join(this.host.home, ".claude");
+    const paths = claudeSessionPaths(cwd, sessionIds, configDir);
+    await new Promise<void>((resolve, reject) => {
+      const child = this.host.spawn("rm", ["-rf", "--", ...paths], { stdio: "ignore" });
+      child.on("error", reject);
+      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`rm exited with ${code}`))));
+    });
   }
 
   async status(): Promise<Status> {
