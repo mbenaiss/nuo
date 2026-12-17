@@ -39,6 +39,15 @@ struct BotConfigProactiveTests {
         #expect(try config().memoryReview == nil)
     }
 
+    @Test func readsTheHealthTrendsSettingAndLeavesItOutWhenOff() throws {
+        var coach = try config(#","healthWatch":true"#)
+        #expect(coach.healthWatch == true)
+        coach.healthWatch = nil
+        let sent = try #require(String(data: JSONEncoder().encode(coach), encoding: .utf8))
+        #expect(!sent.contains("healthWatch"))
+        #expect(coach == (try config()))
+    }
+
     @Test func readsTheMorningBriefSettingAndLeavesItOutWhenOff() throws {
         var assistant = try config(#","briefing":true"#)
         #expect(assistant.briefing == true)

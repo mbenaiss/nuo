@@ -2,6 +2,7 @@ import type { ScheduledTask, TaskSchedule } from "../protocol";
 import { t } from "../i18n/language";
 import type { Store } from "../store/store";
 import { nextRun, parseCron } from "./cron";
+import { isHealthWatchTask } from "./health-watch";
 import { isBriefingTask } from "./briefing";
 import { isMemoryReviewTask } from "./memory-review";
 
@@ -19,12 +20,12 @@ export const PROACTIVE_PROMPT = `Today's proposals: before I ask you anything, l
 3. Do nothing before my answer: I choose on each card.
 4. Only offer what is really useful to me, without repeating a proposal I already turned down. If you have nothing useful to offer, answer exactly ${NOTHING_TO_PROPOSE}, without any other word.`;
 
-/** Any task the gateway keeps for the bot (proposals, memory review, morning brief): the scheduler runs them silently on NOTHING. */
+/** Any task the gateway keeps for the bot (proposals, memory review, morning brief, health trends): the scheduler runs them silently on NOTHING. */
 export const isProactiveTask = (t: Pick<ScheduledTask, "createdBy">) => t.createdBy === "gateway";
 
 /** The daily proposals task, told from the other gateway tasks, which are known by their ids. */
 export const isProposalsTask = (store: Store, task: Pick<ScheduledTask, "id" | "botId" | "createdBy">) =>
-  isProactiveTask(task) && !isMemoryReviewTask(store, task) && !isBriefingTask(store, task);
+  isProactiveTask(task) && !isMemoryReviewTask(store, task) && !isBriefingTask(store, task) && !isHealthWatchTask(store, task);
 
 export const isNothingToPropose = (answer: string) => [NOTHING_TO_PROPOSE, LEGACY_NOTHING_TO_PROPOSE].includes(answer.trim());
 

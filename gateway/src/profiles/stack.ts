@@ -40,6 +40,8 @@ import { TrackerChain } from "../scan/tracking";
 import { Wallet, type WalletOptions } from "../wallet/service";
 import { HomeWidgets } from "../widgets/service";
 import { CarLog } from "../car/log";
+import { HealthInsights } from "../health/service";
+import { healthWatchGate, healthWatchNudge } from "../scheduler/health-watch";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
@@ -138,6 +140,8 @@ export class ProfileStack {
   readonly wallet: Wallet;
   readonly homeWidgets: HomeWidgets;
   readonly car: CarLog;
+  readonly healthInsights: HealthInsights;
+  readonly healthNudge: () => void;
   readonly muscu?: Muscu;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
@@ -267,6 +271,7 @@ export class ProfileStack {
     const syncMemoryReview = (botId: string) => this.scheduler.syncMemoryReview(botId, this.bots.memoryInUse(botId));
     this.bots.onPublished = (botId) => {
       this.scheduler.syncProactive(botId);
+      this.scheduler.syncHealthWatch(botId);
       this.scheduler.syncBriefing(botId);
       syncMemoryReview(botId);
     };
@@ -320,6 +325,9 @@ export class ProfileStack {
     });
     this.wallet = new Wallet(this.media, o.wallet);
     this.car = new CarLog(join(layout.data, "car-log.json"));
+    this.healthInsights = new HealthInsights({ device: this.device, calendar: () => this.calendar.store, now: o.scheduler?.now });
+    this.scheduler.gate = healthWatchGate(this.store, this.healthInsights, o.scheduler?.now);
+    this.healthNudge = healthWatchNudge(this.store, (id) => this.scheduler.checkNow(id), o.scheduler?.now);
     this.homeWidgets = new HomeWidgets(join(layout.data, "home-widgets.json"), {
       query: (sql) => this.data.dashboards.query(sql),
       scheduler: this.scheduler,

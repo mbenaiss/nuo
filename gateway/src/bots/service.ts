@@ -210,6 +210,7 @@ export class BotService {
     if (c.workdir && this.restricted) errors.push("workdir is not available for this profile");
     if (c.proactive !== undefined && typeof c.proactive !== "boolean") errors.push("proactive must be a boolean");
     if (c.memoryReview !== undefined && typeof c.memoryReview !== "boolean") errors.push("memoryReview must be a boolean");
+    if (c.healthWatch !== undefined && typeof c.healthWatch !== "boolean") errors.push("healthWatch must be a boolean");
     if (c.briefing !== undefined && typeof c.briefing !== "boolean") errors.push("briefing must be a boolean");
     if (c.overview !== undefined && typeof c.overview !== "boolean") errors.push("overview must be a boolean");
     if (c.noTools !== undefined && typeof c.noTools !== "boolean") errors.push("noTools must be a boolean");
@@ -223,6 +224,7 @@ export class BotService {
     if (c.noTools === true) {
       if (tools.length) errors.push("a bot without tools cannot have toolServers");
       if (c.overview) errors.push("a bot without tools cannot see every bot (overview)");
+      if (c.healthWatch) errors.push("a bot without tools cannot read the health trends (healthWatch)");
       if (commands?.some((cmd) => cmd.action.type === "tool")) errors.push("a bot without tools cannot have tool commands");
       const runtime = c.agent ? this.agents.runtimes.get(c.agent) : undefined;
       if (runtime && !runtime.toolless) errors.push(`${runtime.name} cannot run without tools`);
@@ -245,6 +247,7 @@ export class BotService {
       ...(commands?.length ? { commands } : {}),
       ...(c.proactive ? { proactive: true } : {}),
       ...(c.memoryReview ? { memoryReview: true } : {}),
+      ...(c.healthWatch ? { healthWatch: true } : {}),
       ...(c.briefing ? { briefing: true } : {}),
       ...(c.overview ? { overview: true } : {}),
       ...(c.noTools ? { noTools: true } : {}),
