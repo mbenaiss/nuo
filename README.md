@@ -40,7 +40,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
 - **Reminders, projects and places.** Time and location reminders, areas and projects, pushed by the gateway.
 - **Documents and data.** A git-backed Markdown workspace with a rich editor, typed collections in SQLite with full
   history, and dashboards built from SQL.
-- **Scheduled tasks.** Prompts and commands that run on a schedule and report back.
+- **Scheduled tasks.** Prompts and commands that run on a schedule and report back, and a morning brief that sums up
+  your night, your day, the emails that need you and the weather, with the week on Mondays.
 - **Shared browser.** A persistent Chrome on the server that your agents drive and you watch live from the app.
 - **Your Mac too.** Link a Mac to the gateway and its browser, a terminal and its commands are there for you and your
   bots, from the iPhone as well; the gateway stays on its server ([how](docs/companion.md)).

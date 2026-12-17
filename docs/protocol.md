@@ -1028,6 +1028,20 @@ answer is exactly `NOTHING` (trimmed; `RIEN` for proposals tasks created before 
 session keeps them) and the run's `preview` is "Nothing to propose today" in the user's language; a conversation left empty stays out
 of `GET /api/conversations` until a later run has something.
 
+### Morning brief
+
+`BotConfig.briefing` (default off, the app's « Brief du matin ») makes the gateway keep one task `"Morning brief"`
+for the bot, built like the proactive one: `createdBy: "gateway"`, every day at 7:30 Europe/Paris, in its dedicated
+conversation, with `notify`. It is created when such a config is published (or at gateway start), removed when a
+published config turns it off, and goes with the bot; the user may move, pause or edit it like any task. It is told
+from the other gateway tasks by its id (kept in the store's meta, `briefing_task:<botId>`). Its prompt
+(`BRIEFING_PROMPT` in `gateway/src/scheduler/briefing.ts`) asks the bot to gather, with read-only tools, the night
+(sleep, resting heart rate, HRV against the usual values), the day's events and travel time, reminders due, the emails
+from a person that need the user, the weather, parcels and the car when it reports a problem, then to write a first line
+that sums up the day and at most 6 short lines, adding the past and coming week on Mondays, with at most one `::question`
+card for an action. Each run is sent with a first line `[Today is <weekday>, <date>.]` in Paris time, so every agent
+knows the day. An answer of exactly `NOTHING` is a silent run (see Command tasks).
+
 ### Command tasks
 
 `ScheduledTask.action` says what a run does. `{type: "prompt"}` (the default, and what tasks stored before
@@ -1258,8 +1272,8 @@ routes above.
 in its dedicated conversation, `notify: false`. It is created when the published config has the setting **and** the bot
 keeps a memory (a non-empty index or a topic file), checked at publish, at gateway start and after each memory write; it is
 removed when a published config turns the setting off, and goes with the bot. The user may move, pause or edit it like
-any task and later syncs leave it as it is. A review task is told from the proposals task by its prompt (it starts with
-`Memory review:`, `MEMORY_REVIEW_PROMPT` in `gateway/src/scheduler/memory-review.ts`). The prompt asks the bot to
+any task and later syncs leave it as it is. A review task is told from the proposals task by its id (store meta
+`memory_review_task:<botId>`; its prompt is `MEMORY_REVIEW_PROMPT` in `gateway/src/scheduler/memory-review.ts`). The prompt asks the bot to
 read its index, topic files and recent conversations, to add what it was taught, merge duplicates, fix contradicted
 facts, drop what is outdated, move details from the index to topic files and replace what can be looked up elsewhere by
 a pointer, never to invent a fact nor delete what the user asked to remember, and to use no other tool than the

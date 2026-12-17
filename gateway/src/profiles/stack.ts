@@ -270,6 +270,7 @@ export class ProfileStack {
     const syncMemoryReview = (botId: string) => this.scheduler.syncMemoryReview(botId, this.bots.memoryInUse(botId));
     this.bots.onPublished = (botId) => {
       this.scheduler.syncProactive(botId);
+      this.scheduler.syncBriefing(botId);
       syncMemoryReview(botId);
     };
     this.bots.onMemoryChanged = syncMemoryReview;

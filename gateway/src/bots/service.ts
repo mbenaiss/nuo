@@ -198,6 +198,7 @@ export class BotService {
     if (c.workdir && this.restricted) errors.push("workdir is not available for this profile");
     if (c.proactive !== undefined && typeof c.proactive !== "boolean") errors.push("proactive must be a boolean");
     if (c.memoryReview !== undefined && typeof c.memoryReview !== "boolean") errors.push("memoryReview must be a boolean");
+    if (c.briefing !== undefined && typeof c.briefing !== "boolean") errors.push("briefing must be a boolean");
     if (c.overview !== undefined && typeof c.overview !== "boolean") errors.push("overview must be a boolean");
     if (c.noTools !== undefined && typeof c.noTools !== "boolean") errors.push("noTools must be a boolean");
     const language = typeof c.language === "string" ? c.language.trim() : "";
@@ -232,6 +233,7 @@ export class BotService {
       ...(commands?.length ? { commands } : {}),
       ...(c.proactive ? { proactive: true } : {}),
       ...(c.memoryReview ? { memoryReview: true } : {}),
+      ...(c.briefing ? { briefing: true } : {}),
       ...(c.overview ? { overview: true } : {}),
       ...(c.noTools ? { noTools: true } : {}),
       ...(language ? { language } : {}),

@@ -212,6 +212,7 @@ export const fr: Record<MessageKey, string> = {
   "schedule.cancelled": "annulée",
   "schedule.proactiveTitle": "Propositions du jour",
   "schedule.memoryReviewTitle": "Revue de la mémoire",
+  "schedule.briefingTitle": "Brief du matin",
   "schedule.nothingToPropose": "Rien à proposer aujourd'hui",
   "schedule.nothingToReport": "Rien de nouveau",
   "schedule.folderNotFound": "dossier introuvable : {folder}",
