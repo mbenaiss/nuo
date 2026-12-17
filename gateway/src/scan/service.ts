@@ -1,4 +1,6 @@
 import type { Database } from "bun:sqlite";
+import { PaperworkInputError, PaperworkTools } from "../paperwork/service";
+import { PAPERWORK_TOOL_NAMES } from "../paperwork/tools";
 import type { UiLanguage } from "../i18n/language";
 import type { Pusher } from "../push/apns";
 import type { Device } from "../store/store";
@@ -19,6 +21,8 @@ export interface ScanOptions {
   products?: ProductSources;
   /** The profile's language, for the parcels' labels and notifications. */
   language?: () => UiLanguage;
+  /** For the paperwork's reminders. */
+  clock?: () => number;
   /** Flights and trains: the status sources (NUO_AERODATABOX_KEY, NUO_SNCF_API_KEY) and the mails to read. */
   trips?: { sources?: TripSources; options?: TripOptions; mail?: TripMailSource; /** Read the Gmail accounts' booking mails (NUO_TRIPS_MAIL_SCAN=0 turns it off). */ mailScan?: boolean };
 }
@@ -28,6 +32,7 @@ export interface ScanServices {
   parcels: Parcels;
   trips: Trips;
   products: ProductLookup;
+  paperwork: PaperworkTools;
   tools: ScanTools;
   start(): void;
   stop(): void;
@@ -36,13 +41,15 @@ export interface ScanServices {
 export function createScanServices(db: Database, pusher: Pusher, devices: () => Device[], o: ScanOptions): ScanServices {
   const products = new ProductLookup(o.fetcher, o.products);
   const parcels = new Parcels(db, o.tracker, pusher, devices, { ...o.parcels, ...(o.language ? { language: o.language } : {}) });
+  const paperwork = new PaperworkTools(db, o.clock);
   const trips = new Trips(db, o.trips?.sources ?? {}, pusher, devices, { ...o.trips?.options, ...(o.language ? { language: o.language } : {}) }, o.trips?.mail);
   return {
     scanner: new Scanner(products, parcels),
     parcels,
     trips,
     products,
-    tools: new ScanTools(products, parcels, trips),
+    paperwork,
+    tools: new ScanTools(products, parcels, trips, paperwork),
     start: () => {
       parcels.start();
       trips.start();
@@ -108,6 +115,7 @@ export class ScanTools {
     private products: ProductLookup,
     private parcels: Parcels,
     private trips?: Trips,
+    private paperwork?: PaperworkTools,
   ) {}
 
   private tripNotes(p: Trip): string {
@@ -123,6 +131,14 @@ export class ScanTools {
   }
 
   async call(name: string, a: Record<string, unknown>): Promise<string> {
+    if (PAPERWORK_TOOL_NAMES.has(name)) {
+      if (!this.paperwork) throw new ToolInputError("paperwork is not available");
+      try {
+        return this.paperwork.call(name, a);
+      } catch (e) {
+        throw e instanceof PaperworkInputError ? new ToolInputError(e.message) : e;
+      }
+    }
     switch (name) {
       case "parcel_track": {
         if (typeof a.number !== "string" || !a.number.trim()) throw new ToolInputError("number is required");

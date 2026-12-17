@@ -581,6 +581,21 @@ gateway.
 The `nuo` MCP server adds `parcel_track`, `parcel_list`, `product_lookup`, `trip_track`, `trip_list` and
 `trip_mail_scan`, forwarded to `POST /api/scan/tools/:name` (local token).
 
+Paperwork goes the same way (`gateway/src/paperwork/`). `paperwork_save {title, sender?, category?, reference?,
+received?, amount?, summary?, original?, deadlines: [{title, date, kind?, amount?, remind_days_before?, notes?}]}` files a
+letter, bill or contract a bot read (the app's « Scan document » sends its pages as images, a PDF past 4 pages) as a
+row of the `papiers` collection (migration `011_papiers.sql`, `v_papiers`) and sets a reminder per deadline, ahead of it
+by `kind`: `payment` 3 days, `termination` 14, `renewal` 30, `reply` 5, `appointment` the day before at its time,
+`expiry` 30, `other` 3, at 9:00 Paris; once that moment has passed, the next morning still an hour before the deadline.
+The reminders carry `source_ref = papiers:<row id>:<date>:<kind>:<title>`: saving the same document again (same sender
+and reference, or same title) moves them and archives those of a deadline it lost, and leaves a done one alone. It
+answers with a `::facts` card of the deadlines and the link `nuo://data/papiers/:id`. `paperwork_deadlines {days?}` lists
+them. `train_delay_claim {operator, price, delay_minutes, date, train?, from?, to?, reference?, passenger?, cause?}`
+works out a late train's compensation (`tgv_inoui`/`intercites`: SNCF's Garantie G30, 25 % from 30 min, 50 % from 2 h,
+75 % from 3 h, 90 days to claim on TOUTOUI; `ouigo`: automatic, 25 % from 1 h, 50 % from 2 h; `ter`, `eurostar`,
+`other`: the EU minimum of regulation 2021/782, 25 % from 1 h, 50 % from 2 h, 3 months to claim) and writes the claim's
+subject and French text, which the bot puts in a `gmail_draft`.
+
 ## WebSocket `GET /api/ws`
 
 Client → server:

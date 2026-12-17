@@ -200,8 +200,8 @@ describe("isolation between profiles", () => {
     expect(ownerRows.total).toBe(3);
     const aliceRows = await alice.api("GET", "/api/data/collections/factures/rows");
     expect(aliceRows.status).toBe(404);
-    // Only the collections every profile gets (its own parcels, goals and trips); none of the owner's.
-    expect(((await alice.api("GET", "/api/data/collections")).data as { id: string }[]).map((c) => c.id)).toEqual(["colis", "objectifs", "voyages"]);
+    // Only the collections every profile gets (its own parcels, goals, trips and papers); none of the owner's.
+    expect(((await alice.api("GET", "/api/data/collections")).data as { id: string }[]).map((c) => c.id)).toEqual(["colis", "objectifs", "voyages", "papiers"]);
     expect((await alice.api("GET", `/api/data/collections/factures/rows/${ownerRows.rows[0].id}`)).status).toBe(404);
     expect(JSON.stringify((await alice.api("GET", "/api/docs/tree")).data)).not.toContain("secret");
     expect(JSON.stringify((await alice.api("GET", "/api/data/search?q=Secret")).data)).not.toContain("Secret");
