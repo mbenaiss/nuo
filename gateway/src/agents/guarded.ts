@@ -31,6 +31,12 @@ export class GuardedRuntime implements AgentRuntime {
     return (await this.host.ready()).ok ? this.inner.models() : [];
   }
 
+  get forget() {
+    const inner = this.inner;
+    // Erasing goes on whatever the host's state: files of an earlier session must not wait for the next setup.
+    return inner.forget && ((cwd: string, sessionIds: string[]) => inner.forget!(cwd, sessionIds));
+  }
+
   async start(opts: SessionOptions): Promise<AgentSession> {
     const r = await this.host.ready();
     if (!r.ok) throw new Error(r.reason ?? "this profile cannot run agents yet");

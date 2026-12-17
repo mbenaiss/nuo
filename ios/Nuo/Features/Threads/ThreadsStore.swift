@@ -185,6 +185,8 @@ final class ThreadsStore {
     private func handle(_ event: ServerEvent) {
         switch event {
         case let .conversationChanged(conversation):
+            // On no list, and in no cache on disk: the gateway never sends one, an older one aside.
+            guard conversation.secret != true else { return }
             let known = ledger.conversations[conversation.id]
             let moves = known?.updatedAt != conversation.updatedAt || (known?.archivedAt == nil) != (conversation.archivedAt == nil)
             withAnimation(moves ? .snappy(duration: 0.25) : nil) { _ = ledger.set(conversation) }

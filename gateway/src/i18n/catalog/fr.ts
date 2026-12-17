@@ -145,6 +145,7 @@ export const fr: Record<MessageKey, string> = {
   "runner.relayRevoked": "accès de relais révoqué",
   "runner.conversationNotFound": "conversation introuvable",
   "runner.relayNotForBot": "{bot} ne passe pas par l'accès de relais : à faire depuis l'iPhone déverrouillé",
+  "runner.secretNotForAgent": "Une conversation secrète ne marche qu'avec Claude Code : {agent} garde son propre historique, que Nuo ne sait pas effacer",
   "runner.resumed": "Reprise après le redémarrage de la passerelle",
   "runner.deferredAllowed": "Reprise après ton accord : {title}",
   "runner.relayInterrupted": "Coupée par le redémarrage de la passerelle : la demande attend le déverrouillage de l'iPhone",

@@ -303,7 +303,7 @@ export class Store {
         `SELECT b.*, v.version, v.config, v.note, v.published_at, lm.created_at AS last_at, lm.text AS last_text
          FROM bots b
          LEFT JOIN bot_versions v ON v.bot_id = b.id AND v.version = (SELECT MAX(version) FROM bot_versions WHERE bot_id = b.id)
-         LEFT JOIN messages lm ON lm.rowid = (SELECT max((SELECT max(m.rowid) FROM messages m WHERE m.conversation_id = c.id AND m.task IS NULL)) FROM conversations c WHERE c.bot_id = b.id)
+         LEFT JOIN messages lm ON lm.rowid = (SELECT max((SELECT max(m.rowid) FROM messages m WHERE m.conversation_id = c.id AND m.task IS NULL)) FROM conversations c WHERE c.bot_id = b.id AND c.secret = 0)
          ${where}
          ORDER BY COALESCE(last_at, b.updated_at) DESC`,
       )
@@ -322,12 +322,12 @@ export class Store {
 
   // Conversations
 
-  createConversation(botId: string, useDraft: boolean, title: string): StoredConversation {
+  createConversation(botId: string, useDraft: boolean, title: string, secret = false): StoredConversation {
     const id = newId();
     const t = now();
     this.db
-      .query("INSERT INTO conversations (id, bot_id, title, use_draft, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(id, botId, title, useDraft ? 1 : 0, t, t);
+      .query("INSERT INTO conversations (id, bot_id, title, use_draft, secret, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, botId, title, useDraft ? 1 : 0, secret ? 1 : 0, t, t);
     return this.conversation(id)!;
   }
 
@@ -352,11 +352,36 @@ export class Store {
     return new Set(rows.map((r) => r.id));
   }
 
-  conversations(botId?: string): StoredConversation[] {
-    const rows = botId
-      ? this.db.query("SELECT * FROM conversations WHERE bot_id = ? ORDER BY updated_at DESC, rowid DESC").all(botId)
-      : this.db.query("SELECT * FROM conversations ORDER BY updated_at DESC, rowid DESC").all();
+  /** Without the secret ones unless asked: no list, search or memory review ever reads those. */
+  conversations(botId?: string, o: { secret?: boolean } = {}): StoredConversation[] {
+    const secret = o.secret ? "" : "secret = 0";
+    const where = [botId ? "bot_id = ?" : "", secret].filter(Boolean).join(" AND ");
+    const rows = this.db.query(`SELECT * FROM conversations ${where ? `WHERE ${where}` : ""} ORDER BY updated_at DESC, rowid DESC`).all(...(botId ? [botId] : []));
     return (rows as Row[]).map(toConversation);
+  }
+
+  secretConversations(): StoredConversation[] {
+    return (this.db.query("SELECT * FROM conversations WHERE secret = 1").all() as Row[]).map(toConversation);
+  }
+
+  /**
+   * Deletes a conversation so that nothing of it stays in the file: freed pages are zeroed (secure_delete), and the
+   * write-ahead log, which still holds its rows, is folded in and emptied.
+   */
+  eraseConversation(id: string): boolean {
+    const was = (this.db.query("PRAGMA secure_delete").get() as { secure_delete: number }).secure_delete;
+    this.db.exec("PRAGMA secure_delete = ON");
+    try {
+      const gone = this.db.transaction(() => {
+        this.db.query("DELETE FROM turn_metrics WHERE conversation_id = ?").run(id);
+        this.db.query("DELETE FROM meta WHERE key = ?").run(ALERTED_META_PREFIX + id);
+        return this.db.query("DELETE FROM conversations WHERE id = ?").run(id).changes > 0;
+      })();
+      if (gone) this.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      return gone;
+    } finally {
+      this.db.exec(`PRAGMA secure_delete = ${was ? "ON" : "OFF"}`);
+    }
   }
 
   /**
@@ -381,7 +406,7 @@ export class Store {
       .query(
         `SELECT m.id AS message_id, m.role, snippet(message_search, 0, '', '', '…', 18) AS snippet, c.*
          FROM message_search JOIN messages m ON m.rowid = message_search.rowid JOIN conversations c ON c.id = m.conversation_id
-         WHERE message_search MATCH ? ${opts.botId ? "AND c.bot_id = ?" : ""} ${opts.projectId ? `AND c.id IN (${inProject})` : ""}
+         WHERE message_search MATCH ? AND c.secret = 0 ${opts.botId ? "AND c.bot_id = ?" : ""} ${opts.projectId ? `AND c.id IN (${inProject})` : ""}
          ORDER BY bm25(message_search) LIMIT ${SEARCH_SCAN}`,
       )
       .all(match, ...[opts.botId, opts.projectId].filter((v) => v !== undefined)) as Row[];
@@ -705,6 +730,7 @@ const toConversation = (r: Row): StoredConversation => ({
   effort: opt(r.effort),
   context: parse<ContextUsage>(r.context),
   worktree: parse<ConversationWorktree>(r.worktree),
+  ...(r.secret ? { secret: true } : {}),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   agentId: opt(r.agent_id),

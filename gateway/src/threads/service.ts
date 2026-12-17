@@ -139,6 +139,8 @@ export class Threads implements ThreadHooks {
     if (!keys.length) throw new HttpError(400, "title, pinned, archived, unread or projectId required");
     for (const k of keys) if (k !== "title" && k !== "projectId" && typeof body[k] !== "boolean") throw new HttpError(400, `${k} must be a boolean`);
     if (body.projectId !== undefined && body.projectId !== null && typeof body.projectId !== "string") throw new HttpError(400, "projectId must be the id of a project, or null");
+    // A project's conversations are listed with it, and read by its other conversations' bots.
+    if (c.secret && typeof body.projectId === "string") throw new HttpError(400, "a secret conversation goes in no project");
     const title = keys.includes("title") ? manualTitle(body.title) : undefined;
     const at = now();
     this.db.transaction(() => {
@@ -208,7 +210,8 @@ export class Threads implements ThreadHooks {
       setTimeout(() => {
         this.pending.delete(conversationId);
         const c = this.d.store.conversation(conversationId);
-        if (!c) return;
+        // A secret conversation is on no list: the app that opened it holds it alone, and caches no list with it.
+        if (!c || c.secret) return;
         // A scheduled run that found nothing leaves its conversation empty, and the lists without it.
         if (this.d.store.backgroundConversationIds().has(conversationId)) return void (this.told.has(conversationId) && this.deleted(conversationId));
         this.told.add(conversationId);
@@ -279,7 +282,8 @@ export class Threads implements ThreadHooks {
     const conv = store.conversation(conversationId);
     const bot = conv && store.bot(conv.botId);
     const config = conv?.useDraft ? (bot?.draft ?? bot?.published?.config) : bot?.published?.config;
-    if (!conv || !config || !titles.can(conv.agent ?? config.agent)) return;
+    // A secret conversation's words go to no other session, a title's included.
+    if (!conv || conv.secret || !config || !titles.can(conv.agent ?? config.agent)) return;
     const messages = store.messages(conversationId);
     const questions = messages.filter((m) => m.role === "user");
     const answer = messages.find((m) => m.id === messageId)?.text;

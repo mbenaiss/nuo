@@ -44,12 +44,15 @@ describe("relay whitelist: every tool a bot can be offered is classified", () =>
     expect(normal.claudeCode.options.tools).toEqual(BOT_BUILTIN_TOOLS);
   });
 
-  test("S-3: a relay session gets its instructions in the system prompt; other sessions read their CLAUDE.md", () => {
+  test("S-3: a relay or secret session gets its instructions in the system prompt; other sessions read their CLAUDE.md", () => {
     const meta = (new ClaudeRuntime() as unknown as { sessionMeta(o: unknown): any }).sessionMeta({ relay: true, instructions: "Tu es Coach." });
     expect(meta.systemPrompt).toEqual({ append: "Tu es Coach." });
     // No deny rule on reads: Claude Code would stop loading any CLAUDE.md with it.
     expect(meta.claudeCode.options.settings).toEqual({});
-    const normal = (new ClaudeRuntime() as unknown as { sessionMeta(o: unknown): any }).sessionMeta({ instructions: "Tu es Coach." });
+    const secret = (new ClaudeRuntime() as unknown as { sessionMeta(o: unknown): any }).sessionMeta({ instructions: "Tu es Coach." });
+    expect(secret.systemPrompt).toEqual({ append: "Tu es Coach." });
+    expect(secret.claudeCode.options.tools).toContain("Bash");
+    const normal = (new ClaudeRuntime() as unknown as { sessionMeta(o: unknown): any }).sessionMeta({});
     expect(normal.systemPrompt).toBeUndefined();
   });
 

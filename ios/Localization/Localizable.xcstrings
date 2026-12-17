@@ -28275,6 +28275,38 @@
         }
       }
     },
+    "New answer in the secret conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New answer in the secret conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle réponse dans la conversation secrète"
+          }
+        }
+      }
+    },
+    "New secret conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New secret conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle conversation secrète"
+          }
+        }
+      }
+    },
     "NFC tags" : {
       "localizations" : {
         "en" : {
@@ -41187,6 +41219,70 @@
         }
       }
     },
+    "Secret conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret conversation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation secrète"
+          }
+        }
+      }
+    },
+    "Secret conversation erased." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret conversation erased."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation secrète effacée."
+          }
+        }
+      }
+    },
+    "Secret conversations need a newer gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret conversations need a newer gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les conversations secrètes demandent une passerelle plus récente."
+          }
+        }
+      }
+    },
+    "Secret: no memory, no history. Erased as soon as you leave it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret: no memory, no history. Erased as soon as you leave it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secrète : ni mémoire ni historique. Effacée dès que tu la quittes."
+          }
+        }
+      }
+    },
     "SECRET_NAME" : {
       "localizations" : {
         "en" : {
@@ -41199,6 +41295,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOM_DU_SECRET"
+          }
+        }
+      }
+    },
+    "Start this conversation as a secret one, or as a normal one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start this conversation as a secret one, or as a normal one"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer cette conversation en secret, ou normalement"
           }
         }
       }

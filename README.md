@@ -55,6 +55,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   tells you when one is reached, and proposes a free slot of your calendar for what is missing ([how](docs/goals.md)).
 - **Your car.** With a Bluetooth OBD adapter in the car, the iPhone takes a reading each time you get in (fault codes,
   check engine light, battery, temperatures, fuel, mileage), and your bots read them, or the car live ([how](docs/car-obd.md)).
+- **Secret conversations.** A conversation that keeps nothing: the bot works without its memory, no list or search
+  shows it, and its messages, files and the agent's own session are erased as soon as you leave it.
 - **Profiles.** A few friends can share one gateway, each isolated in their own profile and Linux user.
 - **Security first.** Device keys in the Secure Enclave, short bound tokens, TOTP enrolment, network zones,
   step-up with Face ID for dangerous actions ([security model](docs/security.md)).

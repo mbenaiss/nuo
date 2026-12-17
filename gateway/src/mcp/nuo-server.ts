@@ -32,6 +32,8 @@ export interface NuoEnv {
   overview?: boolean;
   /** A session the relay started: only the tools that add (src/relay/whitelist.ts). */
   relay?: boolean;
+  /** A secret conversation (src/runner/secret.ts): no memory tool. */
+  secret?: boolean;
   /** The coach (a bot with the fitness tool server): the Muscu screen's timed WODs. */
   muscu?: boolean;
 }
@@ -128,10 +130,12 @@ export function indexSizeNote(content: string): string {
   return ` The index is now ${(bytes / 1024).toFixed(1)} KB, over the ${INDEX_TARGET_BYTES / 1024} KB it should stay under: condense it with memory_write (read it first) and move details to topic files.`;
 }
 
-export function toolDefinitions(now = Date.now(), opts: { overview?: boolean; relay?: boolean; muscu?: boolean } = {}) {
-  const all = [...allToolDefinitions(now, opts), ...(opts.relay ? RELAY_ADD_TOOLS : [])];
+export function toolDefinitions(now = Date.now(), opts: { overview?: boolean; relay?: boolean; muscu?: boolean; secret?: boolean } = {}) {
+  const all = [...allToolDefinitions(now, opts), ...(opts.relay ? RELAY_ADD_TOOLS : [])].filter((t) => !opts.secret || !isMemoryTool(t.name));
   return opts.relay ? all.filter((t) => NUO_TOOL_RULES[t.name] === "add").map(forRelay) : all;
 }
+
+const isMemoryTool = (name: string) => name.startsWith("memory_");
 
 /** A relay session is not offered what the gateway drops (src/relay/whitelist.ts), and gives times as the watch shows them. */
 function forRelay<T extends { inputSchema: unknown }>(tool: T): T {
@@ -377,6 +381,7 @@ export class NuoTools {
       if (NUO_TOOL_RULES[name] !== "add") throw new ToolError(relayRefusalText(name));
       if (RELAY_ADD_TOOL_NAMES.has(name)) return this.forward(`/api/relay/tools/${name}`, a);
     }
+    if (this.env.secret && isMemoryTool(name)) throw new ToolError("this conversation is secret: it has no memory, and nothing said here is kept");
     if (GOOGLE_TOOL_NAMES.has(name)) return this.forward(`/api/google/tools/${name}`, a);
     if (DEVICE_TOOL_NAMES.has(name)) return this.forward(`/api/device/tools/${name}`, name === "mac_file_write" ? await withFileContent(a) : a);
     if (SCAN_TOOL_NAMES.has(name)) return this.forward(`/api/scan/tools/${name}`, a);
@@ -505,7 +510,7 @@ export class NuoTools {
 
 export function createNuoServer(tools: NuoTools, now: () => number = Date.now): Server {
   const server = new Server({ name: "nuo", version: "1.0.0" }, { capabilities: { tools: {} } });
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions(now(), { overview: tools.env.overview, relay: tools.env.relay, muscu: tools.env.muscu }) }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions(now(), { overview: tools.env.overview, relay: tools.env.relay, muscu: tools.env.muscu, secret: tools.env.secret }) }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
       const text = await tools.call(req.params.name, (req.params.arguments ?? {}) as Args);
@@ -532,11 +537,11 @@ export function nuoEnv(env: Record<string, string | undefined> = process.env): R
 }
 
 if (import.meta.main) {
-  const { NUO_URL, NUO_LOCAL_TOKEN, NUO_BOT_ID, NUO_CONVERSATION_ID, NUO_OVERVIEW, NUO_RELAY, NUO_MUSCU } = nuoEnv();
+  const { NUO_URL, NUO_LOCAL_TOKEN, NUO_BOT_ID, NUO_CONVERSATION_ID, NUO_OVERVIEW, NUO_RELAY, NUO_MUSCU, NUO_SECRET } = nuoEnv();
   if (!NUO_URL || !NUO_LOCAL_TOKEN || !NUO_BOT_ID) {
     console.error("nuo MCP server: NUO_URL and NUO_LOCAL_TOKEN (or NUO_ENV_FILE) and NUO_BOT_ID are required");
     process.exit(1);
   }
-  const tools = new NuoTools({ url: NUO_URL, token: NUO_LOCAL_TOKEN, botId: NUO_BOT_ID, conversationId: NUO_CONVERSATION_ID || undefined, overview: NUO_OVERVIEW === "1", relay: NUO_RELAY === "1", muscu: NUO_MUSCU === "1" });
+  const tools = new NuoTools({ url: NUO_URL, token: NUO_LOCAL_TOKEN, botId: NUO_BOT_ID, conversationId: NUO_CONVERSATION_ID || undefined, overview: NUO_OVERVIEW === "1", relay: NUO_RELAY === "1", muscu: NUO_MUSCU === "1", secret: NUO_SECRET === "1" });
   await createNuoServer(tools).connect(new StdioServerTransport());
 }
