@@ -1,4 +1,6 @@
 import type { Database } from "bun:sqlite";
+import { PaperworkInputError, PaperworkTools } from "../paperwork/service";
+import { PAPERWORK_TOOL_NAMES } from "../paperwork/tools";
 import type { UiLanguage } from "../i18n/language";
 import type { Pusher } from "../push/apns";
 import type { Device } from "../store/store";
@@ -16,12 +18,15 @@ export interface ScanOptions {
   products?: ProductSources;
   /** The profile's language, for the parcels' labels and notifications. */
   language?: () => UiLanguage;
+  /** For the paperwork's reminders. */
+  clock?: () => number;
 }
 
 export interface ScanServices {
   scanner: Scanner;
   parcels: Parcels;
   products: ProductLookup;
+  paperwork: PaperworkTools;
   tools: ScanTools;
   start(): void;
   stop(): void;
@@ -30,11 +35,13 @@ export interface ScanServices {
 export function createScanServices(db: Database, pusher: Pusher, devices: () => Device[], o: ScanOptions): ScanServices {
   const products = new ProductLookup(o.fetcher, o.products);
   const parcels = new Parcels(db, o.tracker, pusher, devices, { ...o.parcels, ...(o.language ? { language: o.language } : {}) });
+  const paperwork = new PaperworkTools(db, o.clock);
   return {
     scanner: new Scanner(products, parcels),
     parcels,
     products,
-    tools: new ScanTools(products, parcels),
+    paperwork,
+    tools: new ScanTools(products, parcels, paperwork),
     start: () => parcels.start(),
     stop: () => parcels.stop(),
   };
@@ -74,9 +81,17 @@ export class ScanTools {
   constructor(
     private products: ProductLookup,
     private parcels: Parcels,
+    private paperwork: PaperworkTools,
   ) {}
 
   async call(name: string, a: Record<string, unknown>): Promise<string> {
+    if (PAPERWORK_TOOL_NAMES.has(name)) {
+      try {
+        return this.paperwork.call(name, a);
+      } catch (e) {
+        throw e instanceof PaperworkInputError ? new ToolInputError(e.message) : e;
+      }
+    }
     switch (name) {
       case "parcel_track": {
         if (typeof a.number !== "string" || !a.number.trim()) throw new ToolInputError("number is required");

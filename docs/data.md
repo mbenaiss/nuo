@@ -29,7 +29,7 @@ types and bookings (`006_calendar.sql`, view `v_agenda`) are described in [calen
   rule), revert. The triggers are generated from `_collections` (+ `reminders`) at every gateway start and by
   `bun run src/cli.ts data-triggers` (to run after adding a column or a collection by hand).
 - Schema lives in `gateway/src/data/schema/NNN_*.sql`, each applied once (`_migrations`). The repository ships
-  the generic tables (reminders, places, calendar, projects, parcels). Your own hand-written collections (finance,
+  the generic tables (reminders, places, calendar, projects, parcels, papers). Your own hand-written collections (finance,
   invoices, budgets...) go in extra `NNN_*.sql` files of your [private overlay](private-overlay.md)
   (`private/gateway/src/data/schema/`), with the same rules. Other Notion databases get a generated table at
   import (see Import).

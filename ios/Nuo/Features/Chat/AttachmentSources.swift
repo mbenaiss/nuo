@@ -1,10 +1,11 @@
 import PhotosUI
 import SwiftUI
 import UIKit
+import VisionKit
 
 /// Where an attachment comes from, besides the clipboard: one at a time is on screen.
 enum AttachmentSource: Hashable {
-    case camera, photos, files
+    case camera, scan, photos, files
 }
 
 /// The camera, photo library and file entries of a `+` menu.
@@ -13,6 +14,9 @@ struct AttachmentMenuItems: View {
 
     var body: some View {
         Button { picking = .camera } label: { Label("Take photo", systemImage: "camera") }
+        if VNDocumentCameraViewController.isSupported {
+            Button { picking = .scan } label: { Label("Scan document", systemImage: "doc.viewfinder") }
+        }
         Button { picking = .photos } label: { Label("Photo library", systemImage: "photo.on.rectangle") }
         Button { picking = .files } label: { Label("File", systemImage: "doc") }
     }
@@ -141,6 +145,12 @@ private struct AttachmentSourcesModifier: ViewModifier {
                 }
                 .ignoresSafeArea()
             }
+            .fullScreenCover(isPresented: showing(.scan)) {
+                DocumentScanner { pages in
+                    Task { attachments.append(contentsOf: await ScannedDocument.attachments(pages)) }
+                }
+                .ignoresSafeArea()
+            }
     }
 
     private func showing(_ source: AttachmentSource) -> Binding<Bool> {
@@ -184,6 +194,72 @@ struct PendingThumb: View {
         .task {
             guard attachment.fileName == nil else { return }
             image = await UIImage(data: attachment.data)?.byPreparingThumbnail(ofSize: CGSize(width: 192, height: 192))
+        }
+    }
+}
+
+/// The system's document camera: finds the page's edges, straightens it, takes several pages in a row.
+struct DocumentScanner: UIViewControllerRepresentable {
+    /// Each page as a JPEG.
+    var onPages: ([Data]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> VNDocumentCameraViewController {
+        let scanner = VNDocumentCameraViewController()
+        scanner.delegate = context.coordinator
+        return scanner
+    }
+
+    func updateUIViewController(_ uiViewController: VNDocumentCameraViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
+        let parent: DocumentScanner
+        init(_ parent: DocumentScanner) { self.parent = parent }
+
+        func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+            parent.onPages((0..<scan.pageCount).compactMap { scan.imageOfPage(at: $0).jpegData(compressionQuality: 0.9) })
+            parent.dismiss()
+        }
+
+        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+            parent.dismiss()
+        }
+
+        func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
+            parent.dismiss()
+        }
+    }
+}
+
+enum ScannedDocument {
+    /// Up to this many pages go as images, which the bot reads at once; a longer document goes as one PDF file.
+    static let maxImagePages = 4
+
+    static func attachments(_ pages: [Data]) async -> [PendingAttachment] {
+        var jpegs: [Data] = []
+        for page in pages {
+            if let jpeg = await ImageCompressor.jpeg(from: page) { jpegs.append(jpeg) }
+        }
+        guard jpegs.count > maxImagePages else { return jpegs.map { PendingAttachment(jpeg: $0) } }
+        let pdf = await Task.detached(priority: .userInitiated) { ScannedDocument.pdfData(jpegs) }.value
+        let name = String(localized: "Scan") + " " + Date.now.formatted(.iso8601.year().month().day()) + ".pdf"
+        return [PendingAttachment(file: pdf, name: name, mime: "application/pdf")]
+    }
+
+    /// One A4-wide page per scan, each at its own proportions.
+    private static func pdfData(_ jpegs: [Data]) -> Data {
+        let width: CGFloat = 595
+        let images = jpegs.compactMap(UIImage.init(data:))
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: width, height: width * 1.414))
+        return renderer.pdfData { context in
+            for image in images {
+                let height = image.size.width > 0 ? width * image.size.height / image.size.width : width * 1.414
+                let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+                context.beginPage(withBounds: bounds, pageInfo: [:])
+                image.draw(in: bounds)
+            }
         }
     }
 }
