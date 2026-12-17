@@ -2,13 +2,14 @@ import SwiftUI
 
 struct FlightCard: View {
     let payload: FlightPayload
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
             Kicker(text: kicker)
             HStack(alignment: .center, spacing: Spacing.xs) {
                 endpoint(code: payload.fromCode, city: payload.fromCity, time: payload.departure, terminal: payload.departureTerminal, alignment: .leading)
-                FlightPath().frame(maxWidth: .infinity).frame(height: 20)
+                FlightPath(symbol: payload.isTrain ? "tram.fill" : "airplane").frame(maxWidth: .infinity).frame(height: 20)
                 endpoint(code: payload.toCode, city: payload.toCity, time: payload.arrival, terminal: payload.arrivalTerminal, alignment: .trailing)
             }
             let tiles = factTiles
@@ -40,10 +41,14 @@ struct FlightCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if let link = payload.url.flatMap(URL.init(string:)) { openURL(link) }
+        }
     }
 
     private var kicker: String {
-        var parts = [String(localized: "Flight")]
+        var parts = [payload.isTrain ? String(localized: "Train") : String(localized: "Flight")]
         if let number = payload.number { parts.append(number) }
         if let date = payload.date { parts.append(date) }
         return parts.joined(separator: " · ")
@@ -51,7 +56,7 @@ struct FlightCard: View {
 
     private func endpoint(code: String, city: String?, time: String?, terminal: String?, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: Spacing.xxs / 2) {
-            Text(code).font(.system(.largeTitle, design: .default, weight: .bold)).tracking(-0.5).foregroundStyle(Color.ink)
+            Text(code).font(.system(payload.isTrain ? .title2 : .largeTitle, design: .default, weight: .bold)).tracking(-0.5).foregroundStyle(Color.ink)
             let detail = [time, terminal].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
             if !detail.isEmpty {
                 Text(detail).font(.caption.weight(.medium)).foregroundStyle(Color.text2)
@@ -67,7 +72,9 @@ struct FlightCard: View {
 
     private var factTiles: [Tile] {
         var tiles: [Tile] = []
-        if let gate = payload.gate, !gate.isEmpty { tiles.append(Tile(label: String(localized: "Gate"), value: gate)) }
+        if let gate = payload.gate, !gate.isEmpty {
+            tiles.append(Tile(label: payload.isTrain ? String(localized: "Platform") : String(localized: "Gate"), value: gate))
+        }
         if let seats = payload.seats, !seats.isEmpty { tiles.append(Tile(label: String(localized: "Seats"), value: seats)) }
         if let status = payload.status, !status.isEmpty { tiles.append(Tile(label: String(localized: "Status"), value: status, tint: statusTint)) }
         return tiles
@@ -83,12 +90,14 @@ struct FlightCard: View {
 }
 
 private struct FlightPath: View {
+    var symbol = "airplane"
+
     var body: some View {
         ZStack {
             Line()
                 .stroke(Color.line, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
                 .frame(height: 2)
-            Image(systemName: "airplane")
+            Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.accent)
                 .padding(.horizontal, Spacing.xxs)

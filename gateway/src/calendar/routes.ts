@@ -76,7 +76,7 @@ export function calendarRoutes(c: CalendarServices): CalendarRoute[] {
         return {
           from,
           to,
-          items: c.store.events({ from, to, calendars: calendars.length ? calendars : undefined, reminders: s.get("reminders") !== "0", bookings: s.get("bookings") === "1" }),
+          items: c.store.events({ from, to, calendars: calendars.length ? calendars : undefined, reminders: s.get("reminders") !== "0", bookings: s.get("bookings") === "1", trips: s.get("trips") !== "0" }),
         };
       },
     ],

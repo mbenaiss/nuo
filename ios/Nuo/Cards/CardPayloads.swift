@@ -291,6 +291,10 @@ struct FlightPayload: Hashable {
     var status: String?
     var statusKind: String?
     var actions: [CardAction] = []
+    /// `::flight {"mode": "train", …}` or `::train`: the same card for a train (station names, platform).
+    var isTrain = false
+    /// Opened on tap (`nuo://data/voyages/:id` for a trip the gateway follows).
+    var url: String?
 }
 
 struct CardAction: Hashable {

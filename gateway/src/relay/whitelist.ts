@@ -100,6 +100,9 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   parcel_track: "refused",
   parcel_list: "refused",
   product_lookup: "refused",
+  trip_track: "refused",
+  trip_list: "refused",
+  trip_mail_scan: "refused",
   // Paperwork: reads a scanned letter or the mail, writes a claim; the relay sends text only anyway.
   paperwork_save: "refused",
   paperwork_deadlines: "refused",

@@ -75,10 +75,11 @@ struct CalendarInfo: Codable, Hashable, Sendable, Identifiable {
     var lastSync: Date? { sources.compactMap(\.syncedAt).max() }
 }
 
-/// An item of the merged agenda: an event (possibly busy-only), a dated reminder or a booking.
+/// An item of the merged agenda: an event (possibly busy-only), a dated reminder, a booking or a flight or train the
+/// gateway follows (`trip`).
 struct AgendaItem: Codable, Hashable, Sendable, Identifiable {
     enum Kind: String, Codable, Sendable {
-        case event, reminder, booking
+        case event, reminder, booking, trip
         case unknown
         init(from decoder: any Decoder) throws {
             self = Kind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
@@ -122,6 +123,10 @@ struct AgendaItem: Codable, Hashable, Sendable, Identifiable {
     var bookingTypeId: String?
     /// Set by the app when an event is the mirror of a booking's Google event.
     var bookingId: String?
+    // Trips (flights and trains the gateway follows, or the event of a calendar showing one)
+    var tripId: String?
+    /// When to be at the station or the airport: « Leave now » aims at it instead of `start`.
+    var arriveBy: Date?
 
     var isBusyOnly: Bool { busyOnly ?? false }
     var isCancelled: Bool { status == "cancelled" }

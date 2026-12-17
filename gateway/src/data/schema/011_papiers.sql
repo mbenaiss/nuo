@@ -21,7 +21,7 @@ CREATE INDEX papiers_echeance ON papiers(archived_at, prochaine_echeance);
 CREATE VIEW v_papiers AS SELECT p.* FROM papiers p;
 
 INSERT INTO _collections (id, label, emoji, table_name, view_name, title_column, default_sort, position) VALUES
-  ('papiers', 'Papiers', '📄', 'papiers', 'v_papiers', 'titre', 'prochaine_echeance:asc', 61);
+  ('papiers', 'Papiers', '📄', 'papiers', 'v_papiers', 'titre', 'prochaine_echeance:asc', 62);
 
 INSERT INTO _columns (collection_id, name, label, type, options, ref_collection, computed, hidden, position) VALUES
   ('papiers', 'titre', 'Document', 'text', NULL, NULL, 0, 0, 1),

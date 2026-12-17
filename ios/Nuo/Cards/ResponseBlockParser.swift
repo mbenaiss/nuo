@@ -669,7 +669,7 @@ enum ResponseBlockParser {
             guard let url = f.string("url", "src") else { return nil }
             return .image(ImagePayload(url: url, caption: f.string("caption", "title"), aspect: f.double("aspect")))
 
-        case "flight":
+        case "flight", "train":
             let from = f.object("from")
             let to = f.object("to")
             guard let fromCode = from?.string("code", "iata") ?? f.string("fromCode", "from", "origin"),
@@ -693,7 +693,7 @@ enum ResponseBlockParser {
                 gate: from?.string("gate") ?? f.string("gate"),
                 seats: f.strings("seats", "seat").joined(separator: " ").nilIfEmpty,
                 status: f.string("status"), statusKind: f.string("statusKind", "state"),
-                actions: actions))
+                actions: actions, isTrain: name == "train" || f.string("mode") == "train", url: f.string("url")))
 
         case "product", "food":
             guard let barcode = f.string("barcode", "code", "ean")?.filter(\.isNumber), !barcode.isEmpty else { return nil }
