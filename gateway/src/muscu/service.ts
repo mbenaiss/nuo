@@ -418,6 +418,12 @@ export class Muscu {
     };
   }
 
+  /** Every workout the coach logged (Muscu sessions and WODs included) between two days, both included: what goals count. */
+  logged(from: string, to: string): { day: string; title: string }[] {
+    if (!DAY.test(from) || !DAY.test(to)) throw new MuscuInputError("days must be YYYY-MM-DD");
+    return this.open().query("SELECT day, title FROM workouts WHERE day >= ? AND day <= ? ORDER BY day, id").all(from, to) as { day: string; title: string }[];
+  }
+
   /** The day's workouts the Muscu screen did not create: the ones a finished session can be added to. */
   workouts(day: unknown): MuscuWorkouts {
     if (typeof day !== "string" || !DAY.test(day)) throw new MuscuInputError("day must be YYYY-MM-DD");

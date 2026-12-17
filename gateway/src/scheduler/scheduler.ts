@@ -435,6 +435,12 @@ export class Scheduler {
     this.begin(task, false);
   }
 
+  /** After a service created or deleted its own tasks in the store (src/goals): forget the gone ones, wake for the new. */
+  tasksChanged() {
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    if (!this.stopped) this.arm();
+  }
+
   runs(id: string): TaskRun[] {
     this.get(id);
     return this.store.taskRuns(id);

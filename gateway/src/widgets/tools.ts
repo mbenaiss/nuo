@@ -17,7 +17,7 @@ const BLOCK = {
     "- row: blocks (up to 4, no row inside) side by side, e.g. two metrics.",
     "- button: text, url (https://… opens Safari; nuo://bot/<bot id>/new a new conversation with a bot; nuo://reminders), symbol. Tapping it opens the link.",
     "- divider, spacer.",
-    "sql (text, metric, list, progress, countdown, chart): a read-only SELECT on Nuo's data (data.db: collections, reminders, v_agenda…) run each time the phone redraws, instead of written values. Its columns fill the block: text → text; metric → value (+ label, unit, caption); list → one item per row: title, subtitle, value, symbol, color, done; progress → value, total; countdown → to; chart → x, y. Prefer it for anything kept in Nuo: it stays current without a refresh.",
+    "sql (text, metric, list, progress, countdown, chart): a read-only SELECT on Nuo's data (data.db: collections, reminders, v_agenda, v_objectifs for the goals' progress…) run each time the phone redraws, instead of written values. Its columns fill the block: text → text; metric → value (+ label, unit, caption); list → one item per row: title, subtitle, value, symbol, color, done; progress → value, total; countdown → to; chart → x, y. Prefer it for anything kept in Nuo: it stays current without a refresh.",
     COLOR,
   ].join("\n"),
   properties: { type: { type: "string" } },

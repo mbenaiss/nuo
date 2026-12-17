@@ -5,6 +5,7 @@ import { nextRun, parseCron } from "./cron";
 import { isHealthWatchTask } from "./health-watch";
 import { isBriefingTask } from "./briefing";
 import { isMemoryReviewTask } from "./memory-review";
+import { isGoalFollowUpTask } from "../goals/followup";
 
 export const PROACTIVE_SCHEDULE: Extract<TaskSchedule, { kind: "cron" }> = { kind: "cron", expr: "0 9 * * *", timezone: "Europe/Paris" };
 /** The whole answer of a morning with nothing worth proposing: no push, and the turn leaves the conversation. */
@@ -25,7 +26,7 @@ export const isProactiveTask = (t: Pick<ScheduledTask, "createdBy">) => t.create
 
 /** The daily proposals task, told from the other gateway tasks, which are known by their ids. */
 export const isProposalsTask = (store: Store, task: Pick<ScheduledTask, "id" | "botId" | "createdBy">) =>
-  isProactiveTask(task) && !isMemoryReviewTask(store, task) && !isBriefingTask(store, task) && !isHealthWatchTask(store, task);
+  isProactiveTask(task) && !isMemoryReviewTask(store, task) && !isBriefingTask(store, task) && !isHealthWatchTask(store, task) && !isGoalFollowUpTask(store, task);
 
 export const isNothingToPropose = (answer: string) => [NOTHING_TO_PROPOSE, LEGACY_NOTHING_TO_PROPOSE].includes(answer.trim());
 
