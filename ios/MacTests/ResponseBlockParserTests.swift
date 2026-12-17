@@ -66,4 +66,25 @@ struct ResponseBlockParserTests {
         let code = "std::vector<int> stops = line.stops();\nstd::sort(stops.begin(), stops.end());"
         #expect(ResponseBlockParser.parse("```cpp\n\(code)\n```") == [.code(language: "cpp", body: code)])
     }
+
+    /// The gateway's card for a train it follows: the flight card, station names and platform, a link to the trip.
+    @Test func aTrainTheGatewayFollowsIsAFlightCardInTrainMode() {
+        let line = #"::flight {"mode":"train","id":"t1","number":"TGV INOUI 6609","airline":"TGV INOUI","date":"2026-12-20","from":{"code":"Paris","city":"Paris Gare de Lyon","time":"10:24 (10:04)"},"to":{"code":"Lyon","city":"Lyon Part Dieu","time":"12:21 (12:01)"},"gate":"7","seats":"voiture 7, place 64","status":"Retardé +20 min","statusKind":"delayed","url":"nuo://data/voyages/t1"}"#
+        guard case let .flight(card)? = ResponseBlockParser.parse(line).first else {
+            Issue.record("expected a flight card")
+            return
+        }
+        #expect(card.isTrain)
+        #expect(card.number == "TGV INOUI 6609")
+        #expect(card.fromCode == "Paris" && card.fromCity == "Paris Gare de Lyon" && card.departure == "10:24 (10:04)")
+        #expect(card.toCode == "Lyon" && card.arrival == "12:21 (12:01)")
+        #expect(card.gate == "7" && card.seats == "voiture 7, place 64")
+        #expect(card.statusKind == "delayed")
+        #expect(card.url == "nuo://data/voyages/t1")
+        guard case let .flight(plane)? = ResponseBlockParser.parse(#"::flight {"flight":"AF7700","from":{"code":"ORY"},"to":{"code":"NCE"}}"#).first else {
+            Issue.record("expected a flight card")
+            return
+        }
+        #expect(!plane.isTrain && plane.url == nil)
+    }
 }

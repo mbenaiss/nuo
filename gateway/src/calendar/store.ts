@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { HttpError } from "../bots/service";
+import { mergeTrips } from "../travel/agenda";
 import type { Interval } from "./availability";
 import { bad, bool, int, iso, obj, str } from "./validate";
 
@@ -24,7 +25,7 @@ export interface Calendar {
 }
 
 export interface AgendaItem {
-  kind: "event" | "reminder" | "booking";
+  kind: "event" | "reminder" | "booking" | "trip";
   id: string;
   title: string | null;
   start: string;
@@ -505,7 +506,7 @@ export class CalendarStore {
     };
   }
 
-  events(o: { from: string; to: string; calendars?: string[]; reminders?: boolean; bookings?: boolean }): AgendaItem[] {
+  events(o: { from: string; to: string; calendars?: string[]; reminders?: boolean; bookings?: boolean; trips?: boolean }): AgendaItem[] {
     const params: (string | number)[] = [o.to, o.from];
     let filter = "";
     if (o.calendars?.length) {
@@ -540,7 +541,8 @@ export class CalendarStore {
         items.push({ kind: "booking", id: String(r.id), title: `${r.title} · ${r.invitee_name}`, start: String(r.start_at), end: String(r.end_at), allDay: false, bookingTypeId: String(r.type_id), status: String(r.status) });
       }
     }
-    return items.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+    items.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+    return o.trips === false ? items : mergeTrips(this.db, items, o.from, o.to);
   }
 
   /** Busy time from the calendars that count for availability; titles never leave this function. */

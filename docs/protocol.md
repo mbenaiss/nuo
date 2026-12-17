@@ -507,6 +507,17 @@ later checks free), then 17TRACK v2.4 when the others fail or Ship24 is out of q
 keep the carrier's link and no status. The gateway re-asks parcels still on their way every 2 h (60 days at most) and pushes
 each change of status (category `nuo.parcel`, destination `nuo://data/colis/:id`).
 
+Flights and trains ([travel](travel.md)) are rows of the `voyages` collection (migration `011_voyages.sql`, `v_voyages`
+for agents): `GET /api/trips[?all=1]` → `{statusSources: {flight, train}, mailScan, trips}`, `POST /api/trips {kind:
+flight|train, number, departure, arrival?, timeZone?, from?, fromCode?, to?, toCode?, carrier?, terminal?, seat?,
+reference?, label?}` (adds, or completes the same number on the same day), `GET|DELETE /api/trips/:id` (delete archives),
+`POST /api/trips/:id/refresh`, `POST /api/trips/scan-mail` → `{found}`. Status sources: AeroDataBox for flights
+(`NUO_AERODATABOX_KEY`, RapidAPI or `NUO_AERODATABOX_HOST=prod.api.market`), SNCF's Navitia API for trains
+(`NUO_SNCF_API_KEY`); asked from 48 h before the departure, every 3 h, every 20 min in the last 6 h, every 30 min under
+way. A delay change of 10 min or more, a gate or platform, boarding, a diversion or a cancellation are pushed together
+(category `nuo.trip`, destination `nuo://data/voyages/:id`); a trip found in the mails is pushed once (deferrable,
+`other`).
+
 Muscu screen (optional: it reads an external fitness database that is not part of this repository, and without `NUO_FITNESS_DIR` the gateway serves no Muscu route, so the screen has nothing to show; owner only, with `NUO_FITNESS_DIR` pointing at the fitness coach's checkout; otherwise 404): the
 gym sessions the Coach bot saves with `save_wod`, read live from its database (`NUO_FITNESS_DB`, default
 `<dir>/data/fitness.db`). `GET /api/muscu` → `{features, sessions: [{id, name, note, blocks: [{exercises: [{name, reps, alts}],
@@ -567,8 +578,8 @@ The provider is gateway config: `NUO_TRANSCRIPTION_PROVIDER` (default and only o
 request with 422). The key (`NUO_ELEVENLABS_API_KEY`) never leaves the
 gateway.
 
-The `nuo` MCP server adds `parcel_track`, `parcel_list` and `product_lookup`, forwarded to
-`POST /api/scan/tools/:name` (local token).
+The `nuo` MCP server adds `parcel_track`, `parcel_list`, `product_lookup`, `trip_track`, `trip_list` and
+`trip_mail_scan`, forwarded to `POST /api/scan/tools/:name` (local token).
 
 ## WebSocket `GET /api/ws`
 
@@ -1371,6 +1382,9 @@ value, sub?, tone?}], caption?}` shows big figures, `tone` good, warn or bad col
 `::product {barcode, portion_g?}` is a food (the app reads Open Food Facts), `::cosmetic {barcode, name, brand?,
 image?, score?, verdict, counts, flagged: [{name, risk}]}` a cosmetic (tap: `GET /api/scan/:code?kind=cosmetic`),
 `::parcel {id, number, label?, carrier?, status, statusLabel, lastEvent?, lastEventAt?, eta?, url, events}` a parcel.
+`::flight {number, airline?, date, from: {code, city?, time?, terminal?}, to: {code, city?, time?}, gate?, seats?,
+status?, statusKind?, url?}` a flight; with `"mode": "train"` (or `::train`) a train, the station's town as `code`, the
+platform as `gate`. `trip_track` returns it for a trip the gateway follows, `url` opening the trip (`nuo://data/voyages/:id`).
 `::email {account, draftId, to, cc, bcc, subject, body}` a Gmail draft: `gmail_draft` (a new one) and `gmail_drafts` (one
 already in the mailbox) return the line for the bot to copy. The card loads the current version (`GET /api/google/drafts/:id`), saves edits (`PUT`) and sends after a native
 confirmation (`POST …/send`); without the gateway it shows the line's fields, read only.

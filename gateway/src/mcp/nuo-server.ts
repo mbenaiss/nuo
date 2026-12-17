@@ -11,6 +11,7 @@ import { isValidTimeZone, tzOffset, zonedToUtc } from "../scheduler/cron";
 import { GOOGLE_TOOL_NAMES, GOOGLE_TOOLS } from "../google/tools";
 import { DEVICE_TOOL_NAMES, DEVICE_TOOLS, MAX_MAC_FILE_BYTES } from "../device/tools";
 import { SCAN_TOOL_NAMES, SCAN_TOOLS } from "../scan/tools";
+import { TRAVEL_TOOL_NAMES, TRAVEL_TOOLS } from "../travel/tools";
 import { WALLET_TOOL_NAMES, WALLET_TOOLS } from "../wallet/tools";
 import { WIDGET_TOOL_NAMES, WIDGET_TOOLS } from "../widgets/tools";
 import { CAR_TOOL_NAMES, CAR_TOOLS } from "../car/tools";
@@ -298,6 +299,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     ...GOOGLE_TOOLS,
     ...DEVICE_TOOLS,
     ...SCAN_TOOLS,
+    ...TRAVEL_TOOLS,
     ...WALLET_TOOLS,
     ...WIDGET_TOOLS,
     ...CAR_TOOLS,
@@ -386,7 +388,7 @@ export class NuoTools {
     if (this.env.secret && isMemoryTool(name)) throw new ToolError("this conversation is secret: it has no memory, and nothing said here is kept");
     if (GOOGLE_TOOL_NAMES.has(name)) return this.forward(`/api/google/tools/${name}`, a);
     if (DEVICE_TOOL_NAMES.has(name)) return this.forward(`/api/device/tools/${name}`, name === "mac_file_write" ? await withFileContent(a) : a);
-    if (SCAN_TOOL_NAMES.has(name)) return this.forward(`/api/scan/tools/${name}`, a);
+    if (SCAN_TOOL_NAMES.has(name) || TRAVEL_TOOL_NAMES.has(name)) return this.forward(`/api/scan/tools/${name}`, a);
     if (WALLET_TOOL_NAMES.has(name)) return this.forward(`/api/wallet/tools/${name}`, a);
     if (CAR_TOOL_NAMES.has(name)) return this.forward("/api/device/car/history", a);
     if (HEALTH_INSIGHT_TOOL_NAMES.has(name)) return this.forward("/api/device/health/insights", a);

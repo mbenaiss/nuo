@@ -21,6 +21,7 @@ import { createDataServices, type DataOptions, type DataServices } from "../data
 import { DeviceBridge, type BridgeOptions } from "../device/bridge";
 import { GoogleAccounts } from "../google/accounts";
 import { GogDrafts } from "../google/gog";
+import { GoogleTools } from "../google/api";
 import { spawnRunner } from "../calendar/google";
 import type { GoogleOAuth } from "../google/oauth";
 import type { MachineToolSource } from "../machine/discovery";
@@ -311,9 +312,24 @@ export class ProfileStack {
     if (this.owner && o.secrets) this.secrets = new SecretStore(o.secrets);
     this.transcription = o.transcription?.at(join(layout.data, "transcriptions"));
     const photographed = (code: string) => `cosmetic.photo.${code}`;
+    const google = this.google;
+    const gmail = google && o.scan?.trips?.mailScan !== false ? new GoogleTools(google) : undefined;
     this.scan = createScanServices(this.data.db, this.pusher, () => this.store.devices(), {
       tracker: new TrackerChain([]),
       ...o.scan,
+      trips: {
+        ...o.scan?.trips,
+        options: { ...o.scan?.trips?.options, meta: { get: (k) => this.store.getMeta(k), set: (k, v) => this.store.setMeta(k, v) } },
+        ...(gmail
+          ? {
+              mail: {
+                accounts: () => google!.list().filter((x) => x.services.includes("gmail") && x.status !== "error").map((x) => x.email),
+                search: (account, query, max) => gmail.messageIds(account, query, max),
+                read: (account, id) => gmail.message(account, id),
+              },
+            }
+          : {}),
+      },
       language: () => this.store.uiLanguage(),
       products: {
         ...o.scan?.products,

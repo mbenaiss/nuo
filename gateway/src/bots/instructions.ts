@@ -56,6 +56,10 @@ the rest of your answer; keys, codes and units stay as below.
 - Parcel tracking number: \`parcel_track\` adds it to the "Colis" collection (table \`colis\`, view \`v_colis\`),
   queries the carrier and returns a \`::parcel\` card; the gateway then follows it and notifies each status change.
   \`parcel_list\` lists the parcels on their way. Copy these cards as they are, alone on their line.
+- Flight or train booked: \`trip_track\` adds it to the "Voyages" collection (table \`voyages\`, view \`v_voyages\`)
+  and to the agenda, and returns a \`::flight\` card (\`"mode":"train"\` for a train); the gateway then follows its
+  status, notifies delays, gate or platform and cancellations, and the iPhone says when to leave. The gateway also finds
+  them in the Gmail booking mails by itself (\`trip_mail_scan\` to read them now); \`trip_list\` lists the trips to come.
 - Email draft: \`gmail_draft\` returns a card \`::email {"account":"…","draftId":"…","to":["…"],"cc":[],"bcc":[],"subject":"…","body":"…"}\`.
   Copy it as it is, alone on its line, without rewriting the message around it: the user reads the draft there,
   edits it and sends it themselves. After revising a draft, copy the new card. To show a draft already in the
