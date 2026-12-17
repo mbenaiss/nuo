@@ -9,6 +9,7 @@ import { SCAN_TOOLS } from "../src/scan/tools";
 import { WALLET_TOOLS } from "../src/wallet/tools";
 import { WIDGET_TOOLS } from "../src/widgets/tools";
 import { CAR_TOOLS } from "../src/car/tools";
+import { HEALTH_INSIGHT_TOOLS } from "../src/health/tools";
 import { NUO_MCP_SERVER } from "../src/runner/runner";
 import { botConfig, Socket, startTestApp, type TestApp } from "./helpers";
 
@@ -563,7 +564,7 @@ describe("nuo MCP server", () => {
         return { text: r.content.map((c) => c.text).join("\n"), isError: !!r.isError };
       };
       const { tools } = await client.listTools();
-      expect(tools.map((x) => x.name)).toEqual(["schedule_create", "notify_user", "schedule_list", "schedule_update", "schedule_delete", "memory_read", "memory_add", "memory_write", "memory_topics", "memory_topic_read", "memory_topic_write", "memory_topic_delete", "memory_recent_conversations", ...GOOGLE_TOOLS.map((x) => x.name), ...DEVICE_TOOLS.map((x) => x.name), ...SCAN_TOOLS.map((x) => x.name), ...WALLET_TOOLS.map((x) => x.name), ...WIDGET_TOOLS.map((x) => x.name), ...CAR_TOOLS.map((x) => x.name)]);
+      expect(tools.map((x) => x.name)).toEqual(["schedule_create", "notify_user", "schedule_list", "schedule_update", "schedule_delete", "memory_read", "memory_add", "memory_write", "memory_topics", "memory_topic_read", "memory_topic_write", "memory_topic_delete", "memory_recent_conversations", ...GOOGLE_TOOLS.map((x) => x.name), ...DEVICE_TOOLS.map((x) => x.name), ...SCAN_TOOLS.map((x) => x.name), ...WALLET_TOOLS.map((x) => x.name), ...WIDGET_TOOLS.map((x) => x.name), ...CAR_TOOLS.map((x) => x.name), ...HEALTH_INSIGHT_TOOLS.map((x) => x.name)]);
       const google = await call("gmail_search", { query: "is:unread" });
       expect(google).toEqual({ text: expect.stringContaining("Settings › Google Accounts"), isError: true });
       expect(tools[0]!.description).toContain("Now:");

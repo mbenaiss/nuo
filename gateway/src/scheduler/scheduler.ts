@@ -6,6 +6,7 @@ import { t } from "../i18n/language";
 import { newId, preview, type Store } from "../store/store";
 import { DEFAULT_COMMAND_TIMEOUT_SEC, MAX_COMMAND_TIMEOUT_SEC, runCommand, type CommandResult, type CommandSpawner, type RunningCommand } from "./command";
 import { CronError, isValidTimeZone, nextRun, parseCron } from "./cron";
+import { isHealthWatchTask, syncHealthWatchTask } from "./health-watch";
 import { isMemoryReviewTask, syncMemoryReviewTask } from "./memory-review";
 import { isNothingToPropose, isProactiveTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
 
@@ -303,6 +304,11 @@ export class Scheduler {
   private readonly commandHome?: string;
   private readonly commandsAllowed: () => boolean;
   private readonly commandSpawner?: CommandSpawner;
+  /**
+   * Asks a gateway check whether a run has anything to say (src/scheduler/health-watch.ts): undefined for a task it
+   * does not check, false to skip the run without a trace.
+   */
+  gate?: (task: ScheduledTask) => Promise<boolean> | undefined;
 
   constructor(
     private store: Store,
@@ -324,6 +330,7 @@ export class Scheduler {
     this.store.failRunningTaskRuns(t("schedule.interruptedByRestart", {}, this.store.uiLanguage()));
     const now = this.now();
     syncAllProactiveTasks(this.store, now);
+    for (const { id } of this.store.botSlugs()) syncHealthWatchTask(this.store, id, now);
     for (const t of this.store.tasks()) {
       if (!t.enabled) continue;
       if (t.schedule.kind === "once") {
@@ -405,6 +412,20 @@ export class Scheduler {
     this.arm();
   }
 
+  /** Creates or removes the bot's health trends task after its published config changed. */
+  syncHealthWatch(botId: string) {
+    syncHealthWatchTask(this.store, botId, this.now());
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    this.arm();
+  }
+
+  /** Runs a checked task's check now, outside its schedule, and the task only if the check says so. */
+  checkNow(id: string) {
+    const task = this.store.task(id);
+    if (!task || this.stopped || this.running.has(id)) return;
+    this.begin(task, false);
+  }
+
   runs(id: string): TaskRun[] {
     this.get(id);
     return this.store.taskRuns(id);
@@ -444,7 +465,7 @@ export class Scheduler {
     for (const id of this.queue) {
       const task = this.store.task(id);
       if (!task || !task.enabled || !task.nextRunAt || Date.parse(task.nextRunAt) > this.now() || this.running.has(task.id)) continue;
-      if (this.hasRoom(task)) this.launch(task, true);
+      if (this.hasRoom(task)) this.begin(task, true);
       else waiting.push(id);
     }
     this.queue = waiting;
@@ -465,16 +486,37 @@ export class Scheduler {
     this.timer.unref?.();
   }
 
-  private launch(task: ScheduledTask, scheduled: boolean): TaskRun {
+  /** Launches the task, or first its gate's check, which holds the task's place meanwhile. */
+  private begin(task: ScheduledTask, scheduled: boolean) {
+    const check = this.gate?.(task);
+    if (!check) return void this.launch(task, scheduled);
+    if (scheduled) this.advance(task, this.now());
+    const p = check
+      .catch((e) => {
+        console.error(`[scheduler] check of task ${task.id}:`, e);
+        return false;
+      })
+      .then((go) => {
+        this.running.delete(task.id);
+        const current = this.store.task(task.id);
+        if (go && current && !this.stopped) this.launch(current, scheduled, false);
+        this.tick();
+      });
+    this.running.set(task.id, p);
+  }
+
+  /** Advances the schedule first so the task is not picked up again while it runs. */
+  private advance(task: ScheduledTask, now: number) {
+    this.store.updateTask(
+      task.id,
+      task.schedule.kind === "once" ? { enabled: false, nextRunAt: null } : { nextRunAt: computeNextRun(task.schedule, now) ?? null },
+    );
+  }
+
+  private launch(task: ScheduledTask, scheduled: boolean, advance = scheduled): TaskRun {
     const now = this.now();
     const startedAt = new Date(now).toISOString();
-    if (scheduled) {
-      // Advance the schedule first so the task is not picked up again while it runs.
-      this.store.updateTask(
-        task.id,
-        task.schedule.kind === "once" ? { enabled: false, nextRunAt: null } : { nextRunAt: computeNextRun(task.schedule, now) ?? null },
-      );
-    }
+    if (advance) this.advance(task, now);
     if (task.action.type === "command") return this.launchCommand(task, task.action, startedAt, scheduled);
 
     const bot = this.store.bot(task.botId);
@@ -597,7 +639,7 @@ export class Scheduler {
       error = (e as Error)?.message ?? String(e);
     }
     const endedAt = new Date(this.now()).toISOString();
-    const shown = quiet ? t(isProactiveTask(task) && !isMemoryReviewTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;
+    const shown = quiet ? t(isProactiveTask(task) && !isMemoryReviewTask(this.store, task) && !isHealthWatchTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;
     this.store.finishTaskRun(run.id, { status, endedAt, preview: shown, error });
     const current = this.store.task(task.id);
     if (!current) return;

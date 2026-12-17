@@ -214,6 +214,7 @@ export const en = {
   "schedule.cancelled": "cancelled",
   "schedule.proactiveTitle": "Today's proposals",
   "schedule.memoryReviewTitle": "Memory review",
+  "schedule.healthWatchTitle": "Health trends",
   "schedule.nothingToPropose": "Nothing to propose today",
   "schedule.nothingToReport": "Nothing new",
   "schedule.folderNotFound": "folder not found: {folder}",

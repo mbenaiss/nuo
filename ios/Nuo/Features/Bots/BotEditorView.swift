@@ -330,6 +330,16 @@ private struct BotEditorForm: View {
             .tint(Color.accent)
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider().overlay(Color.line).padding(.leading, 16)
+            Toggle(isOn: Binding(get: { store.config.healthWatch == true }, set: { store.config.healthWatch = $0 ? true : nil })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Health trends every morning").font(.body).foregroundStyle(Color.ink)
+                    Text("Each morning, once your night is in Health, the bot compares your resting heart rate, HRV and sleep with your usual, and writes only when one of them moved: what may explain it (sessions, calendar, bedtime) and a small experiment to try. Health must be on in Bot access.")
+                        .font(.caption).foregroundStyle(Color.text2)
+                }
+            }
+            .tint(Color.accent)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            Divider().overlay(Color.line).padding(.leading, 16)
             Toggle(isOn: Binding(get: { store.config.overview == true }, set: { store.config.overview = $0 ? true : nil })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Access to all bots").font(.body).foregroundStyle(Color.ink)

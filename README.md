@@ -47,7 +47,9 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
 - **Your code.** Give each task its own git worktree, read what your bots change, follow the pull request and open the
   development server, on the gateway's machine or on your Mac ([how](docs/code.md)).
 - **Health and workouts.** Bots read Apple Health on the iPhone at the moment of the question and put structured
-  sessions on the Apple Watch.
+  sessions on the Apple Watch. Each morning, a bot can tell you when your resting heart rate, HRV or sleep left your
+  usual, what may explain it (a late session, a busy day, a late night) and a small experiment to try
+  ([how](docs/health.md#trends-explained)).
 - **NFC tags and Wallet cards.** A bot writes or reads an NFC sticker with the iPhone, and makes cards with a code to
   add to Apple Wallet ([how](docs/nfc-wallet.md)).
 - **Your car.** With a Bluetooth OBD adapter in the car, the iPhone takes a reading each time you get in (fault codes,

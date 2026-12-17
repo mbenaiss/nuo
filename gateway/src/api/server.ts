@@ -38,6 +38,7 @@ import { CALLBACK_PATH, type GoogleOAuth } from "../google/oauth";
 import { googleCallback, googleLocalRoutes, googleRoutes } from "../google/routes";
 import type { DeviceBridge } from "../device/bridge";
 import { deviceLocalRoutes, deviceRoutes } from "../device/routes";
+import type { HealthInsights } from "../health/service";
 import { secretsRoutes } from "../secrets/routes";
 import type { SecretStore } from "../secrets/store";
 import { scanLocalRoutes, scanRoutes } from "../scan/routes";
@@ -108,6 +109,10 @@ export interface ProfileDeps {
   wallet?: Wallet;
   /** The car's OBD readings, sent by the iPhone (src/car). */
   car?: CarLog;
+  /** `health_insights`: Santé against the user's usual, crossed with the calendar (src/health). */
+  healthInsights?: HealthInsights;
+  /** The iPhone came to the screen: a morning health check not done yet runs now. */
+  healthNudge?: () => void;
   /** Home Screen widgets the bots make (src/widgets). */
   homeWidgets?: HomeWidgets;
   /** Owner only, when the fitness coach is installed: the Muscu screen. */
@@ -649,7 +654,7 @@ function profileApi(d: ProfileDeps) {
     for (const dev of d.store.devices()) void d.pusher.send(dev, { title, body, destination: { kind: "home" } }).catch(() => {});
   };
   const deviceApi = d.device ? deviceRoutes(d.device, d.car, ringCar) : undefined;
-  const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard, d.car) : undefined;
+  const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard, d.car, d.healthInsights) : undefined;
   const secretsApi = d.secrets ? secretsRoutes(d.secrets, d.auth) : undefined;
   const scanApi = d.scan ? scanRoutes(d.scan) : undefined;
   const scanLocalApi = d.scan ? scanLocalRoutes(d.scan) : undefined;
@@ -1043,6 +1048,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
           return a.sendSnapshot(ws);
         case "presence":
           ws.data.active = e.active === true;
+          if (ws.data.active && a.d.device?.capabilities(ws.data.deviceId)?.platform === "ios") a.d.healthNudge?.();
           return;
         case "prompt":
           a.checkExtensionPrompt(ws.data.scope as Scope | undefined, e.conversationId);

@@ -440,6 +440,10 @@ The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
   `data/car-log.json` (the last 3,000). A new fault code or the check engine light coming on in a reading of the last
   two days pushes an alert to every device. `car_history` of the `nuo` server reads it through `POST
   /api/device/car/history` (local token).
+- `health_insights` of the `nuo` server ([health.md](health.md#trends-explained)) goes to `POST
+  /api/device/health/insights {days?, since?}` (local token): the gateway itself calls `health_heart`,
+  `health_workouts` and `health_sleep` (in parts of 31 days) on the iPhone, reads the busy times of the calendar mirror,
+  and answers the comparison. The answer stays in memory for 10 minutes (same day and arguments), never on disk.
 - Extension tokens never reach these routes.
 - Santé and the watch's sessions (`docs/health.md`): the iPhone only, read-only for Santé, nothing kept by the
   gateway. A Mac never declares them, so these tools have no Mac tier.
@@ -1020,6 +1024,24 @@ data, calendar and reminders, and to propose at most 3 things it could do now, e
 answer is exactly `NOTHING` (trimmed; `RIEN` for proposals tasks created before the prompt was in English), nothing is pushed, the prompt and the answer are removed from the conversation (the agent
 session keeps them) and the run's `preview` is "Nothing to propose today" in the user's language; a conversation left empty stays out
 of `GET /api/conversations` until a later run has something.
+
+### Health trends
+
+`BotConfig.healthWatch` (default off, the app's « Tendances santé chaque matin ») makes the gateway keep one task
+`"Health trends"` for the bot, like the two above: `createdBy: "gateway"`, known by its id (`meta`
+`health_watch_task:<botId>`), every half hour from 7:00 to 11:30 Europe/Paris (`0,30 7-11 * * *`), in its dedicated
+conversation, with `notify`. It is created when such a config is published or at gateway start, removed when a published
+config turns it off, and the user may move, pause or edit it like any task. A bot without tools cannot have it.
+
+Unlike the others, a scheduled run is checked first (`Scheduler.gate`, `healthWatchGate` in
+`gateway/src/scheduler/health-watch.ts`): the gateway reads `health_insights` itself and starts the bot's turn only
+when `notable` is not empty. A read that fails (a locked iPhone, no answer) or that finds last night not in Santé yet,
+before the day's last slot, leaves no run, no turn and no push, and the next half hour tries again; once a read
+succeeded the day is done (`health_watch_done:<taskId>`, the day only). An iPhone socket whose `presence` turns active
+between 6:00 and 12:00 runs the check at once (at most every 20 minutes), since Santé can be read then. « Run now »
+skips the check. The prompt (`HEALTH_WATCH_PROMPT`) has the bot read `health_insights` and its memory, say what moved
+and what may explain it, follow a running experiment or propose one with a `::question` card, save an accepted one and
+schedule its check, and answer `NOTHING` when it would only repeat itself.
 
 ### Command tasks
 
