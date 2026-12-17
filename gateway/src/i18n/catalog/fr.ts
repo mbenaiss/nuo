@@ -215,6 +215,7 @@ export const fr: Record<MessageKey, string> = {
   "schedule.memoryReviewTitle": "Revue de la mémoire",
   "schedule.healthWatchTitle": "Tendances santé",
   "schedule.briefingTitle": "Brief du matin",
+  "schedule.crossWatchTitle": "Croisements",
   "schedule.nothingToPropose": "Rien à proposer aujourd'hui",
   "schedule.nothingToReport": "Rien de nouveau",
   "schedule.folderNotFound": "dossier introuvable : {folder}",

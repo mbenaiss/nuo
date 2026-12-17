@@ -56,4 +56,14 @@ struct BotConfigProactiveTests {
         #expect(!sent.contains("briefing"))
         #expect(assistant == (try config()))
     }
+
+    @Test func crossChecksAreOnUntilTurnedOffAndOnlyOffIsSent() throws {
+        var general = try config(#","overview":true"#)
+        #expect(general.crossWatch == nil)
+        #expect(!String(data: try JSONEncoder().encode(general), encoding: .utf8)!.contains("crossWatch"))
+        general.crossWatch = false
+        let sent = try #require(String(data: JSONEncoder().encode(general), encoding: .utf8))
+        #expect(sent.contains(#""crossWatch":false"#))
+        #expect(try config(#","overview":true,"crossWatch":false"#) == general)
+    }
 }

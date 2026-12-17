@@ -217,6 +217,7 @@ export const en = {
   "schedule.memoryReviewTitle": "Memory review",
   "schedule.healthWatchTitle": "Health trends",
   "schedule.briefingTitle": "Morning brief",
+  "schedule.crossWatchTitle": "Cross-checks",
   "schedule.nothingToPropose": "Nothing to propose today",
   "schedule.nothingToReport": "Nothing new",
   "schedule.folderNotFound": "folder not found: {folder}",

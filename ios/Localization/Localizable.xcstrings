@@ -14881,6 +14881,38 @@
         }
       }
     },
+    "Cross-check my sources" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cross-check my sources"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Croiser mes sources"
+          }
+        }
+      }
+    },
+    "Cross-check my sources: no" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cross-check my sources: no"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Croiser mes sources : non"
+          }
+        }
+      }
+    },
     "Crustaceans" : {
       "localizations" : {
         "en" : {
@@ -20375,6 +20407,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        }
+      }
+    },
+    "Four times a day, the gateway crosses your agenda, trips, parcels, documents, goals and car, and the bot writes only when something new clashes: a meeting during a flight, a payment or a parcel due while you are away, a goal a trip leaves no room for, a car fault before a drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four times a day, the gateway crosses your agenda, trips, parcels, documents, goals and car, and the bot writes only when something new clashes: a meeting during a flight, a payment or a parcel due while you are away, a goal a trip leaves no room for, a car fault before a drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quatre fois par jour, la passerelle croise ton agenda, tes voyages, colis, papiers, objectifs et ta voiture, et le bot n'écrit que si quelque chose de nouveau se télescope : une réunion pendant un vol, un paiement ou un colis prévu pendant ton absence, un objectif qu'un voyage ne laisse pas tenir, un défaut de la voiture avant un trajet."
           }
         }
       }
@@ -46639,6 +46687,22 @@
         }
       }
     },
+    "The bot sees everything: all your conversations with all bots and what they remember, your agenda, trips, parcels, documents, goals, health and car at once, and how they clash. It puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot sees everything: all your conversations with all bots and what they remember, your agenda, trips, parcels, documents, goals, health and car at once, and how they clash. It puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bot voit tout : toutes tes conversations avec tous les bots et ce qu'ils retiennent, ton agenda, tes voyages, colis, papiers, objectifs, ta santé et ta voiture d'un coup, et ce qui se télescope. Il pose tes questions au bot qui sait y répondre. Réserve-le à un bot généraliste : un bot qui lit des e-mails ou des pages web n'en a pas besoin."
+          }
+        }
+      }
+    },
     "TODAY" : {
       "localizations" : {
         "en" : {
@@ -47769,22 +47833,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le bot la remplit lui-même quand tu lui dis « retiens que… » ou qu'il apprend une préférence durable. Tu peux aussi ajouter un fait ici."
-          }
-        }
-      }
-    },
-    "The bot finds and reads all your conversations with all bots, and puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot finds and reads all your conversations with all bots, and puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bot retrouve et lit toutes tes conversations, avec tous les bots, et pose tes questions au bot qui sait y répondre. Réserve-le à un bot généraliste : un bot qui lit des e-mails ou des pages web n'en a pas besoin."
           }
         }
       }

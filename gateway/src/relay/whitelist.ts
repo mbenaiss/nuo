@@ -121,6 +121,9 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   bots_list: "refused",
   conversations_search: "refused",
   conversation_read: "refused",
+  bot_memory: "refused",
+  // Every source at once: reading, from the unlocked iPhone.
+  situation: "refused",
 };
 
 /**

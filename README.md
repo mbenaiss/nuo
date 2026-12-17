@@ -59,6 +59,10 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   cancellations pushed, and « Leave now » counted back from the time to be at the airport or the station ([how](docs/travel.md)).
 - **Your car.** With a Bluetooth OBD adapter in the car, the iPhone takes a reading each time you get in (fault codes,
   check engine light, battery, temperatures, fuel, mileage), and your bots read them, or the car live ([how](docs/car-obd.md)).
+- **One bot that sees everything.** A general bot reads all your other bots, what they remember and their conversations,
+  and every source at once: agenda, reminders, trips, parcels, documents, goals, health and car. It tells you when they
+  clash (a meeting during a flight, a payment or a parcel due while you are away, a goal a trip leaves no room for, a
+  car fault before a drive), and writes on its own only when something new clashes.
 - **Secret conversations.** A conversation that keeps nothing: the bot works without its memory, no list or search
   shows it, and its messages, files and the agent's own session are erased as soon as you leave it.
 - **Profiles.** A few friends can share one gateway, each isolated in their own profile and Linux user.

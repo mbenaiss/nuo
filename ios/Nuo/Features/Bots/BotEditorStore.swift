@@ -259,6 +259,7 @@ enum ConfigDiff {
         if config.memoryReview == true { lines.append(String(localized: "Weekly memory review: yes")) }
         if config.healthWatch == true { lines.append(String(localized: "Health trends every morning: yes")) }
         if config.overview == true { lines.append(String(localized: "Access to all bots: yes")) }
+        if config.overview == true && config.crossWatch == false { lines.append(String(localized: "Cross-check my sources: no")) }
         for command in config.commands ?? [] {
             lines.append(String(localized: "Command /\(command.name): \(command.kind.label)") + (command.args.map { " \($0)" } ?? "") + " · \(command.description)")
         }
@@ -282,6 +283,7 @@ enum ConfigDiff {
         if (old.memoryReview ?? false) != (new.memoryReview ?? false) { fields.append("revue de la mémoire") }
         if (old.healthWatch ?? false) != (new.healthWatch ?? false) { fields.append("tendances santé") }
         if (old.overview ?? false) != (new.overview ?? false) { fields.append("accès aux bots") }
+        if (old.crossWatch ?? true) != (new.crossWatch ?? true) { fields.append("croisements") }
         return fields
     }
 }
