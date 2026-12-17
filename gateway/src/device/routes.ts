@@ -3,6 +3,7 @@ import type { Device } from "../store/store";
 import type { DeviceBridge } from "./bridge";
 import type { GoalGuard } from "../runner/goal";
 import type { CarLog, CarSignal } from "../car/log";
+import type { HealthInsights } from "../health/service";
 
 type Ctx = { req: Request; params: string[]; url: URL; device: Device };
 type LocalCtx = { req: Request; params: string[]; url: URL };
@@ -59,8 +60,16 @@ export function deviceRoutes(bridge: DeviceBridge, car?: CarLog, ring?: (signal:
 }
 
 /** For the profile's `nuo` MCP server (local token). */
-export function deviceLocalRoutes(bridge: DeviceBridge, guard?: GoalGuard, car?: CarLog): DeviceLocalRoute[] {
+export function deviceLocalRoutes(bridge: DeviceBridge, guard?: GoalGuard, car?: CarLog, health?: HealthInsights): DeviceLocalRoute[] {
   return [
+    [
+      "POST",
+      /^\/api\/device\/health\/insights$/,
+      async ({ req }) => {
+        if (!health) throw new HttpError(404, "not found");
+        return { text: JSON.stringify(await health.read(await body(req))) };
+      },
+    ],
     [
       "POST",
       /^\/api\/device\/car\/history$/,

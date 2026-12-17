@@ -106,6 +106,45 @@ same deep sleep do not double it. A source that only says « asleep », with no 
 `HealthReport`, `HealthSleep` and `HealthRange` hold this shaping and carry no HealthKit import, so they are tested on
 their own in `NuoMacTests` (`HealthReportTests`); `AppleHealthTools` is the HealthKit layer around them.
 
+## Trends explained
+
+`health_insights` answers « why is my HRV low », « am I recovering », « what affects my sleep »: it compares the
+user's resting heart rate, HRV and sleep (and bedtime, as context) with their own usual, and lays the day before next
+to them. It is no device tool of its own: the gateway calls `health_heart`, `health_workouts` and `health_sleep` on the
+iPhone (60 days by default, 35 to 180; sleep in parts of 31 days, since `health_sleep` reads at most 2,000 pieces),
+reads the busy times of the calendar mirror (never the titles), and compares in `gateway/src/health/insights.ts`.
+
+- **The usual** is the median of the 28 days before the latest figure, and its spread the median absolute deviation
+  (as a standard deviation), never under the day-to-day noise (1.5 bpm, 3 ms or 7 % of the HRV, 25 minutes). It needs
+  10 figures in those four weeks. Each figure gets its latest value, its last 7 days and how many days in a row it
+  has been worse.
+- **Notable** is a fresh figure (today or yesterday) at least 1.5 spreads on the worse side, three worse days in a
+  row (1 spread), or a week whose average is a spread worse. Each one lists what the day before held.
+- **The day before** a morning: a session that ended after 20:00, a long or hard one (75 minutes, or more energy than
+  three quarters of the user's sessions and at least 400 kcal), a busy calendar day (more than 4 hours, or the user's
+  top quarter), an event that ended after 21:00, a bedtime 45 minutes later than usual, a night an hour shorter. A
+  night is dated by its morning, as in `health_sleep`, so a night's own length never explains the night.
+- **Patterns** compare, over the whole period, the mornings after such a day with the other mornings: kept when there
+  are at least 3 and 5 of them, the difference is worth naming (1 bpm, 3 ms, 15 minutes) and at least 0.4 spread
+  (« clear » from 0.8 spread and 5 mornings). An association in the user's own data, which the bot says as such.
+- **Experiments** are small changes built on the strongest patterns, those that came before this morning first:
+  a bedtime, a session before 19:00, 48 hours between two hard sessions, a walk after a busy day, fewer late evenings.
+  With `since`, the experiment's days are compared with the four weeks before it (« too early » under 4 days).
+
+Nothing of it is stored: the gateway keeps the answer in memory for 10 minutes, so the morning check and the bot's
+call that follows read the iPhone once.
+
+### Every morning
+
+The bot's « Tendances santé chaque matin » switch (bot settings, Initiative) gives it a « Tendances santé » task. Every
+half hour from 7:00 to 11:30, and as soon as Nuo comes to the iPhone's screen in the morning, the gateway reads
+`health_insights` itself, without the bot. Santé cannot be read while the iPhone is locked, so most tries fail
+quietly until one lands while it is in hand; the check also waits for last night to reach the iPhone, until the last
+try. Once a read succeeded the morning is done. The bot is woken only when a figure moved: it says what moved, what may
+explain it and one experiment to try, with a card. When the user accepts, it saves the experiment in its memory and
+schedules a check on its last day with `since`. A quiet morning costs one read and no turn
+([protocol](protocol.md#health-trends)).
+
 ## Sessions on the Apple Watch
 
 `workout_schedule` takes a session as a bot composes it and hands it to `WorkoutScheduler.shared.schedule`. It lands
