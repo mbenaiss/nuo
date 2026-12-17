@@ -17343,6 +17343,22 @@
         }
       }
     },
+    "Each morning, once your night is in Health, the bot compares your resting heart rate, HRV and sleep with your usual, and writes only when one of them moved: what may explain it (sessions, calendar, bedtime) and a small experiment to try. Health must be on in Bot access." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each morning, once your night is in Health, the bot compares your resting heart rate, HRV and sleep with your usual, and writes only when one of them moved: what may explain it (sessions, calendar, bedtime) and a small experiment to try. Health must be on in Bot access."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque matin, une fois ta nuit dans Santé, le bot compare ta fréquence cardiaque au repos, ta VFC et ton sommeil à tes habitudes, et ne t'écrit que si l'un d'eux s'en écarte : ce qui peut l'expliquer (séances, agenda, heure du coucher) et une petite expérience à tenter. Santé doit être activé dans Accès des bots."
+          }
+        }
+      }
+    },
     "Each one is a folder with its own branch: several bots can work on the repository at once without stepping on each other." : {
       "localizations" : {
         "en" : {
@@ -21861,6 +21877,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Santé pas encore autorisé : tu choisis chaque donnée partagée."
+          }
+        }
+      }
+    },
+    "Health trends every morning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health trends every morning"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tendances santé chaque matin"
+          }
+        }
+      }
+    },
+    "Health trends every morning: yes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health trends every morning: yes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tendances santé chaque matin : oui"
           }
         }
       }

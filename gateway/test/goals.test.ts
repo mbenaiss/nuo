@@ -254,9 +254,11 @@ describe("goals in the gateway", () => {
     clock = THURSDAY_EVENING + 1000;
     t.app.scheduler.tick();
     await t.app.scheduler.idle();
-    const runs = (await t.api("GET", `/api/schedules/${tasks[0].id}/runs`)).data;
-    expect(runs[0]).toMatchObject({ status: "ok" });
+    expect((await t.api("GET", `/api/schedules/${tasks[0].id}/runs`)).data).toEqual([]);
     expect(t.runtime.prompts).toEqual([]);
+    // Its schedule moved on to tomorrow evening.
+    const moved = (await t.api("GET", `/api/schedules?botId=${bot.id}`)).data.find((x: any) => x.id === tasks[0].id);
+    expect(moved.nextRunAt).toBe("2026-12-18T17:00:00.000Z");
 
     // Archiving the last goal removes the task.
     const id = /id ([0-9a-f]{32})/.exec(saved)![1];

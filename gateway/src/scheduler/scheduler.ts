@@ -6,9 +6,10 @@ import { t } from "../i18n/language";
 import { newId, preview, type Store } from "../store/store";
 import { DEFAULT_COMMAND_TIMEOUT_SEC, MAX_COMMAND_TIMEOUT_SEC, runCommand, type CommandResult, type CommandSpawner, type RunningCommand } from "./command";
 import { CronError, isValidTimeZone, nextRun, parseCron } from "./cron";
+import { syncHealthWatchTask } from "./health-watch";
 import { isBriefingTask, syncAllBriefingTasks, syncBriefingTask, withToday } from "./briefing";
 import { syncMemoryReviewTask } from "./memory-review";
-import { isNothingToPropose, isProposalsTask, NOTHING_TO_PROPOSE, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
+import { isNothingToPropose, isProposalsTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
 
 export const DEFAULT_TIMEZONE = "Europe/Paris";
 /** A once-task whose date passed less than this ago still runs (gateway restart, late creation). */
@@ -21,8 +22,6 @@ const PREVIEW_MAX = 160;
 const PUSH_OUTPUT_LINES = 6;
 const STOP_WAIT_MS = 6000;
 const PUSH_BODY_MAX = 600;
-/** Thrown inside a run that the gate skipped, to leave it like a silent run. */
-const SKIPPED = Symbol("skipped");
 export const COMMAND_FORBIDDEN = "command tasks can only be created or changed from the paired app";
 
 type CommandAction = Extract<TaskAction, { type: "command" }>;
@@ -307,10 +306,10 @@ export class Scheduler {
   private readonly commandsAllowed: () => boolean;
   private readonly commandSpawner?: CommandSpawner;
   /**
-   * Asked before a scheduled prompt run reaches the agent: false skips the run as a silent one. The goals' follow-up
-   * uses it to run the bot only on the evenings a goal needs a slot.
+   * Asks a gateway check whether a run has anything to say (src/scheduler/health-watch.ts): undefined for a task it
+   * does not check, false to skip the run without a trace.
    */
-  gate?: (task: ScheduledTask) => Promise<boolean>;
+  gate?: (task: ScheduledTask) => Promise<boolean> | undefined;
 
   constructor(
     private store: Store,
@@ -332,6 +331,7 @@ export class Scheduler {
     this.store.failRunningTaskRuns(t("schedule.interruptedByRestart", {}, this.store.uiLanguage()));
     const now = this.now();
     syncAllProactiveTasks(this.store, now);
+    for (const { id } of this.store.botSlugs()) syncHealthWatchTask(this.store, id, now);
     syncAllBriefingTasks(this.store, now);
     for (const t of this.store.tasks()) {
       if (!t.enabled) continue;
@@ -421,6 +421,20 @@ export class Scheduler {
     this.arm();
   }
 
+  /** Creates or removes the bot's health trends task after its published config changed. */
+  syncHealthWatch(botId: string) {
+    syncHealthWatchTask(this.store, botId, this.now());
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    this.arm();
+  }
+
+  /** Runs a checked task's check now, outside its schedule, and the task only if the check says so. */
+  checkNow(id: string) {
+    const task = this.store.task(id);
+    if (!task || this.stopped || this.running.has(id)) return;
+    this.begin(task, false);
+  }
+
   /** After a service created or deleted its own tasks in the store (src/goals): forget the gone ones, wake for the new. */
   tasksChanged() {
     this.queue = this.queue.filter((id) => this.store.task(id));
@@ -466,7 +480,7 @@ export class Scheduler {
     for (const id of this.queue) {
       const task = this.store.task(id);
       if (!task || !task.enabled || !task.nextRunAt || Date.parse(task.nextRunAt) > this.now() || this.running.has(task.id)) continue;
-      if (this.hasRoom(task)) this.launch(task, true);
+      if (this.hasRoom(task)) this.begin(task, true);
       else waiting.push(id);
     }
     this.queue = waiting;
@@ -487,16 +501,37 @@ export class Scheduler {
     this.timer.unref?.();
   }
 
-  private launch(task: ScheduledTask, scheduled: boolean): TaskRun {
+  /** Launches the task, or first its gate's check, which holds the task's place meanwhile. */
+  private begin(task: ScheduledTask, scheduled: boolean) {
+    const check = this.gate?.(task);
+    if (!check) return void this.launch(task, scheduled);
+    if (scheduled) this.advance(task, this.now());
+    const p = check
+      .catch((e) => {
+        console.error(`[scheduler] check of task ${task.id}:`, e);
+        return false;
+      })
+      .then((go) => {
+        this.running.delete(task.id);
+        const current = this.store.task(task.id);
+        if (go && current && !this.stopped) this.launch(current, scheduled, false);
+        this.tick();
+      });
+    this.running.set(task.id, p);
+  }
+
+  /** Advances the schedule first so the task is not picked up again while it runs. */
+  private advance(task: ScheduledTask, now: number) {
+    this.store.updateTask(
+      task.id,
+      task.schedule.kind === "once" ? { enabled: false, nextRunAt: null } : { nextRunAt: computeNextRun(task.schedule, now) ?? null },
+    );
+  }
+
+  private launch(task: ScheduledTask, scheduled: boolean, advance = scheduled): TaskRun {
     const now = this.now();
     const startedAt = new Date(now).toISOString();
-    if (scheduled) {
-      // Advance the schedule first so the task is not picked up again while it runs.
-      this.store.updateTask(
-        task.id,
-        task.schedule.kind === "once" ? { enabled: false, nextRunAt: null } : { nextRunAt: computeNextRun(task.schedule, now) ?? null },
-      );
-    }
+    if (advance) this.advance(task, now);
     if (task.action.type === "command") return this.launchCommand(task, task.action, startedAt, scheduled);
 
     const bot = this.store.bot(task.botId);
@@ -602,13 +637,6 @@ export class Scheduler {
     let watching = false;
     const lang = this.store.uiLanguage();
     try {
-      // A gateway check can tell first that the run would have nothing to say (src/goals): no agent turn then.
-      if (scheduled && this.gate && !(await this.gate(task).catch(() => true))) {
-        status = "ok";
-        quiet = true;
-        text = NOTHING_TO_PROPOSE;
-        throw SKIPPED;
-      }
       const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: isBriefingTask(this.store, task) ? withToday(task.prompt, this.now()) : task.prompt }, { scheduled: true, task: { id: task.id, title: task.title } });
       const outcome = await done;
       text = outcome.text;
@@ -623,7 +651,7 @@ export class Scheduler {
         this.runner.threads?.changed(run.conversationId);
       }
     } catch (e) {
-      if (e !== SKIPPED) error = (e as Error)?.message ?? String(e);
+      error = (e as Error)?.message ?? String(e);
     }
     const endedAt = new Date(this.now()).toISOString();
     const shown = quiet ? t(isProposalsTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;

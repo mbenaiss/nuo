@@ -82,6 +82,11 @@ export interface BotConfig {
   proactive?: boolean;
   /** Once published, and once the bot keeps a memory, the gateway keeps a weekly "Memory review" task for the bot (`createdBy: "gateway"`). */
   memoryReview?: boolean;
+  /**
+   * Once published, the gateway keeps a "Health trends" task for the bot (`createdBy: "gateway"`): each morning it reads
+   * Santé on the iPhone and wakes the bot only when resting heart rate, HRV or sleep moved away from the user's usual.
+   */
+  healthWatch?: boolean;
   /** Once published, the gateway keeps a daily 7:30 (Paris) "Morning brief" task for the bot (`createdBy: "gateway"`); on Mondays it adds the week. */
   briefing?: boolean;
   /** The bot sees every bot and conversation of the profile: it can list them, search and read them, and ask another bot. */
@@ -191,7 +196,7 @@ export interface ScheduledTask {
   conversation: "dedicated" | "new"; // reuse one conversation per task, or a new one per run
   conversationId?: string; // the dedicated conversation, once created
   notify: boolean; // push the answer; for command tasks, notifyOn != "never"
-  createdBy: "user" | "bot" | "gateway"; // gateway: the daily proposals of a proactive bot, the weekly memory review or the morning brief, one of each per bot
+  createdBy: "user" | "bot" | "gateway"; // gateway: the daily proposals of a proactive bot, the weekly memory review, the morning brief or the morning health trends, one of each per bot
   nextRunAt?: string;
   lastRunAt?: string;
   lastStatus?: "ok" | "error" | "running";

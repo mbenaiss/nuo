@@ -40,6 +40,8 @@ import { TrackerChain } from "../scan/tracking";
 import { Wallet, type WalletOptions } from "../wallet/service";
 import { HomeWidgets } from "../widgets/service";
 import { CarLog } from "../car/log";
+import { HealthInsights } from "../health/service";
+import { healthWatchGate, healthWatchNudge } from "../scheduler/health-watch";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
@@ -140,6 +142,8 @@ export class ProfileStack {
   readonly wallet: Wallet;
   readonly homeWidgets: HomeWidgets;
   readonly car: CarLog;
+  readonly healthInsights: HealthInsights;
+  readonly healthNudge: () => void;
   readonly muscu?: Muscu;
   readonly goals: Goals;
   readonly transcription?: ProfileTranscriptions;
@@ -270,6 +274,7 @@ export class ProfileStack {
     const syncMemoryReview = (botId: string) => this.scheduler.syncMemoryReview(botId, this.bots.memoryInUse(botId));
     this.bots.onPublished = (botId) => {
       this.scheduler.syncProactive(botId);
+      this.scheduler.syncHealthWatch(botId);
       this.scheduler.syncBriefing(botId);
       syncMemoryReview(botId);
     };
@@ -323,6 +328,9 @@ export class ProfileStack {
     });
     this.wallet = new Wallet(this.media, o.wallet);
     this.car = new CarLog(join(layout.data, "car-log.json"));
+    this.healthInsights = new HealthInsights({ device: this.device, calendar: () => this.calendar.store, now: o.scheduler?.now });
+    this.scheduler.gate = healthWatchGate(this.store, this.healthInsights, o.scheduler?.now);
+    this.healthNudge = healthWatchNudge(this.store, (id) => this.scheduler.checkNow(id), o.scheduler?.now);
     this.homeWidgets = new HomeWidgets(join(layout.data, "home-widgets.json"), {
       query: (sql) => this.data.dashboards.query(sql),
       scheduler: this.scheduler,
@@ -346,8 +354,9 @@ export class ProfileStack {
       language: () => this.store.uiLanguage(),
       clock: o.scheduler?.now,
     });
-    // The evening follow-up runs the bot only when a goal needs a slot.
-    this.scheduler.gate = async (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : true);
+    // The evening follow-up runs the bot only when a goal needs a slot; the health watch keeps its own check.
+    const healthGate = this.scheduler.gate;
+    this.scheduler.gate = (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : healthGate?.(task));
     this.lookups = {
       isFinanceCollection: (id) => FINANCE_COLLECTIONS.has(id) || !!this.data.db.query("SELECT 1 FROM _columns WHERE collection_id = ? AND type = 'money' LIMIT 1").get(id),
       isCommandTask: (id) => this.store.task(id)?.action.type === "command",
