@@ -1,5 +1,6 @@
 import { head, tail } from "../text";
 import { basename, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   contextWindow,
@@ -19,7 +20,7 @@ import type { ToolCatalog } from "../bots/catalog";
 import { BUILTIN_TOOL_SERVER, expandTemplate, parseCommand, toolArguments } from "../bots/commands";
 import { NuoTools } from "../mcp/nuo-server";
 import { relayConfirmationTitle, relayRefusal, type RelayToolCall } from "../relay/whitelist";
-import { prepareWorkspace, relayInstructions, unattendedLanguageHint, VOICE_PREFIX } from "../bots/instructions";
+import { prepareWorkspace, relayInstructions, secretInstructions, unattendedLanguageHint, VOICE_PREFIX } from "../bots/instructions";
 import { languageName, t } from "../i18n/language";
 import { GOAL_CONFIRMATION_TIMEOUT_MS, GOAL_PREFIX, goalConfirmation } from "./goal";
 import type { MachineToolSource } from "../machine/discovery";
@@ -58,6 +59,8 @@ import { AgentEnv } from "./agent-env";
 import { DeferredPermissions, deferredRequest, type DeferredPermission } from "./deferred-permissions";
 import type { Runtimes } from "./runtimes";
 import type { SecretMask } from "../secrets/mask";
+import { mediaIds, nativeSessions, SECRET_IDLE_MS, secretAttachmentsFolder, shownOutside } from "./secret";
+import { ATTACHMENTS_DIR } from "./attachments";
 
 export interface RunnerOptions {
   maxSessions: number;
@@ -89,6 +92,8 @@ export interface RunnerOptions {
   projectNote?: (conversationId: string, root: string | undefined) => Promise<string>;
   /** Where the MCP servers' secrets go (src/runner/agent-env.ts); a private temporary folder when unset. */
   agentEnv?: { dir: string; shared?: boolean };
+  /** A secret conversation without a message for this long is erased (src/runner/secret.ts). */
+  secretIdleMs?: number;
 }
 
 const RELAY_PERMISSION_TIMEOUT_MS = 5 * 60 * 1000;
@@ -218,6 +223,8 @@ export interface ThreadHooks {
   /** Whether the turn about to run, or that just ran, is for another bot. */
   askedByBot(conversationId: string, asked: boolean): void;
   changed(conversationId: string): void;
+  /** The conversation is gone: the apps take it off their lists. */
+  deleted?(conversationId: string): void;
 }
 
 const INTERRUPTED_KEY = "runner.interrupted";
@@ -388,6 +395,8 @@ export class Runner {
   /** Told of each tool refused to a relay session, for the audit log (set by the profile, which owns it). */
   onRelayRefused?: (origin: RelayOrigin, tool: string, conversationId: string) => void;
   private sweeper: ReturnType<typeof setInterval>;
+  /** Secret conversations being erased: the idle sweep and the app's DELETE may meet. */
+  private erasing = new Set<string>();
   private mcp: McpPool;
   private autoCompact: boolean;
   private outcomes = new Map<string, TurnOutcome>();
@@ -538,7 +547,7 @@ export class Runner {
         attachments.push(saved);
         forAgent.push({ ...saved, dataBase64: a.dataBase64 });
       } else {
-        const path = await saveWorkspaceFile(this.bots.attachmentsRoot(conv.botId), a.name, a.bytes);
+        const path = await saveWorkspaceFile(this.bots.attachmentsRoot(conv.botId), a.name, a.bytes, new Date(), conv.secret ? secretAttachmentsFolder(conv.id) : undefined);
         attachments.push({ kind: "file", mime: a.mime, name: basename(path), size: a.bytes.length, url });
         files.push({ path, mime: a.mime, size: a.bytes.length });
       }
@@ -563,7 +572,7 @@ export class Runner {
       this.store.addMessage(message);
       // The app shows what it typed itself; a message nobody typed in it would only appear on the next reload.
       if (popts.wake) this.emit({ type: "message.user", conversationId: conv.id, botId: conv.botId, message });
-      const titled = first && !!text.trim() && !popts.scheduled && !this.threads?.keepsTitle(conv.id);
+      const titled = first && !!text.trim() && !popts.scheduled && !conv.secret && !this.threads?.keepsTitle(conv.id);
       if (titled) this.store.updateConversation(conv.id, { title: truncate(text, TITLE_MAX) });
       const byUser = !popts.scheduled && !popts.byBot && !popts.byMachine;
       this.threads?.prompted({ conversationId: conv.id, byUser, titled, ...(untrusted ? {} : { folder: input.folder }) });
@@ -858,7 +867,79 @@ export class Runner {
   }
 
   async closeBot(botId: string) {
-    await Promise.all(this.store.conversations(botId).map((c) => this.closeConversation(c.id)));
+    await Promise.all(this.store.conversations(botId, { secret: true }).map((c) => this.closeConversation(c.id)));
+  }
+
+  /**
+   * Erases a secret conversation (src/runner/secret.ts): its session stops, then the agent's session files, its folder,
+   * the attached files and the media its messages point to go, and the conversation last. Its folder stays when the
+   * agent could not erase its files, for the next start to try again (eraseSecrets). False for any other conversation.
+   */
+  async eraseSecret(conversationId: string): Promise<boolean> {
+    const conv = this.store.conversation(conversationId);
+    if (!conv?.secret || this.erasing.has(conversationId)) return false;
+    this.erasing.add(conversationId);
+    try {
+      await this.closeConversation(conversationId);
+      const messages = this.store.messages(conversationId);
+      const dir = this.bots.secretDir(conversationId);
+      if (await this.forgetSessions(dir, nativeSessions(conv))) rmSync(dir, { recursive: true, force: true });
+      try {
+        rmSync(join(this.bots.attachmentsRoot(conv.botId), ATTACHMENTS_DIR, secretAttachmentsFolder(conversationId)), { recursive: true, force: true });
+      } catch (e) {
+        console.warn(`[secret] attachments of ${conversationId}: ${(e as Error)?.message ?? e}`);
+      }
+      for (const id of mediaIds(messages)) rmSync(join(this.media.dir, id), { force: true });
+      this.store.eraseConversation(conversationId);
+      this.threads?.deleted?.(conversationId);
+      return true;
+    } finally {
+      this.erasing.delete(conversationId);
+    }
+  }
+
+  /** Every agent that may have run there forgets it, those without a session in it included. */
+  private async forgetSessions(dir: string, sessions: Map<string, string[]>): Promise<boolean> {
+    let done = true;
+    for (const rt of this.runtimes.all()) {
+      if (!rt.forget) continue;
+      try {
+        await rt.forget(dir, sessions.get(rt.id) ?? []);
+      } catch (e) {
+        done = false;
+        console.warn(`[secret] ${rt.name} could not erase the sessions of ${dir}: ${(e as Error)?.message ?? e}`);
+      }
+    }
+    return done;
+  }
+
+  /** Whether this agent can run a secret conversation: only one that can erase its own session files. */
+  keepsSecrets(agent: string): boolean {
+    return !!this.runtimes.get(agent)?.forget;
+  }
+
+  /** At start: no secret conversation outlives the gateway, and folders an earlier erase left behind are erased again. */
+  async eraseSecrets(): Promise<number> {
+    const secrets = this.store.secretConversations();
+    for (const c of secrets) await this.eraseSecret(c.id).catch((e) => console.warn(`[secret] ${c.id}: ${(e as Error)?.message ?? e}`));
+    const root = this.bots.secretRoot();
+    if (existsSync(root)) {
+      for (const name of readdirSync(root)) {
+        if (this.store.conversation(name)) continue;
+        const dir = join(root, name);
+        if (await this.forgetSessions(dir, new Map())) rmSync(dir, { recursive: true, force: true });
+      }
+    }
+    return secrets.length;
+  }
+
+  private eraseIdleSecrets() {
+    if (this.stopping) return;
+    const cutoff = Date.now() - (this.opts.secretIdleMs ?? SECRET_IDLE_MS);
+    for (const c of this.store.secretConversations()) {
+      if (Date.parse(c.updatedAt) >= cutoff || this.active.has(c.id) || this.queues.has(c.id)) continue;
+      void this.eraseSecret(c.id).catch((e) => console.warn(`[secret] ${c.id}: ${(e as Error)?.message ?? e}`));
+    }
   }
 
   /**
@@ -912,7 +993,8 @@ export class Runner {
   resumeInterrupted(): string[] {
     this.closeInterruptedRelay();
     const untrusted = new Set(this.takeInterrupted(INTERRUPTED_UNTRUSTED_KEY));
-    const resumed = this.takeInterrupted(INTERRUPTED_KEY).filter((id) => !!this.store.conversation(id));
+    // A secret conversation is erased at start (eraseSecrets), not resumed.
+    const resumed = this.takeInterrupted(INTERRUPTED_KEY).filter((id) => { const c = this.store.conversation(id); return !!c && !c.secret; });
     for (const id of resumed) {
       this.recordNotice(id, { kind: "resumed", text: t("runner.resumed", {}, this.store.uiLanguage()) });
       void this.prompt({ conversationId: id, text: this.languageHint(this.configFor(this.store.conversation(id)!)) + RESUME_PROMPT }, { silent: true, untrusted: untrusted.has(id) }).catch((e) => console.warn(`[runner] resume ${id}: ${(e as Error)?.message ?? e}`));
@@ -1187,7 +1269,7 @@ export class Runner {
       let result: { content: ToolContent[]; isError?: boolean };
       if (action.server === BUILTIN_TOOL_SERVER) {
         if (!this.nuo) throw new Error(t("runner.noLocalAddress", {}, lang));
-        const tools = new NuoTools({ url: this.nuo.url, token: this.nuo.token, botId: conv.botId, conversationId, overview: config.overview }, Date.now, controller.signal);
+        const tools = new NuoTools({ url: this.nuo.url, token: this.nuo.token, botId: conv.botId, conversationId, overview: config.overview, secret: !!conv.secret }, Date.now, controller.signal);
         result = await tools.call(action.tool, toolArgs).then(
           (t) => ({ content: [{ type: "text", text: t }] }),
           (e) => ({ content: [{ type: "text", text: (e as Error)?.message ?? String(e) }], isError: true }),
@@ -1826,12 +1908,13 @@ export class Runner {
     const handled = new Set<string>();
     if (!list?.length) return handled;
     const phase = stopReason === "end_turn" ? "done" : stopReason === "cancelled" ? "cancelled" : "failed";
-    const answer = preview(text, 160) || undefined;
+    const shown = shownOutside(this.store.conversation(conversationId), text);
+    const answer = preview(shown, 160) || undefined;
     const contentState = activityContentState({ phase, steps, answer, startedAt, endedAt: Date.now() });
     const alert =
       stopReason === "cancelled" || !config || this.scheduled.has(conversationId) || this.hub.anyActive()
         ? undefined
-        : { title: `${config.emoji} ${config.name}`.trim(), body: preview(text, 120) || t("push.newAnswer", {}, this.store.uiLanguage()) };
+        : { title: `${config.emoji} ${config.name}`.trim(), body: preview(shown, 120) || t("push.newAnswer", {}, this.store.uiLanguage()) };
     const dismissalDate = Math.floor(Date.now() / 1000) + LIVE_ACTIVITY_DISMISS_S;
     for (const a of list) {
       handled.add(a.deviceId);
@@ -1847,7 +1930,7 @@ export class Runner {
 
   private pushIfAway(conv: StoredConversation, config: BotConfig, text: string, o: { messageId?: string; skip?: Set<string>; only?: string } = {}) {
     if (this.scheduled.has(conv.id) || this.hub.anyActive()) return;
-    const body = preview(text, 120) || t("push.newAnswer", {}, this.store.uiLanguage());
+    const body = preview(shownOutside(conv, text), 120) || t("push.newAnswer", {}, this.store.uiLanguage());
     for (const d of this.store.devices()) {
       if (o.only ? d.id !== o.only : o.skip?.has(d.id)) continue;
       if (!d.apnsToken || this.hub.connected(d.id)) continue;
@@ -1872,6 +1955,7 @@ export class Runner {
       ...(config.overview ? { NUO_OVERVIEW: "1" } : {}),
       ...(config.toolServers?.includes("fitness") ? { NUO_MUSCU: "1" } : {}),
       ...(relay ? { NUO_RELAY: "1" } : {}),
+      ...(conv.secret ? { NUO_SECRET: "1" } : {}),
     };
     for (const k of ["HOME", "LANG", "TZ"]) if (process.env[k]) env[k] = process.env[k]!;
     const custom = this.opts.nuoMcp;
@@ -1890,9 +1974,11 @@ export class Runner {
     const relay = this.relayTurns.get(conv.id);
     // Only Claude's tools can be narrowed to the whitelist: another agent never runs a relay turn.
     if (relay && agent !== "claude") throw new Error(t("runner.relayNotForBot", { bot: config.name }, this.store.uiLanguage()));
+    const secret = !!conv.secret && !relay;
+    if (secret && !this.runtimes.get(agent)?.forget) throw new Error(t("runner.secretNotForAgent", { agent: this.runtimes.get(agent)?.name ?? agent }, this.store.uiLanguage()));
     const model = override?.model || (await this.brain(conv, config)).model;
     const effort = override?.effort || conv.effort || (agent === config.agent ? config.effort : undefined);
-    const key = JSON.stringify([agent, config.instructions, config.toolServers, config.workdir, config.permissionPolicy, !!config.noTools, !!relay]);
+    const key = JSON.stringify([agent, config.instructions, config.toolServers, config.workdir, config.permissionPolicy, !!config.noTools, !!relay, secret]);
     const existing = this.lives.get(conv.id);
     if (existing && existing.key === key) {
       if (existing.model !== model || existing.effort !== effort) {
@@ -1915,7 +2001,9 @@ export class Runner {
     // A relay session works in its own folder, with instructions that leave out the memory and the database schema;
     // the bot's shared CLAUDE.md is neither read nor rewritten for it.
     const userLanguage = this.userLanguage();
-    if (!relay) await prepareWorkspace(ws, config, this.bots.injectedMemory(botId), userLanguage);
+    // A secret conversation neither: the memory is the bot's CLAUDE.md, so it gets its instructions in the system prompt.
+    if (!relay && !secret) await prepareWorkspace(ws, config, this.bots.injectedMemory(botId), userLanguage);
+    if (secret) mkdirSync(this.bots.secretDir(conv.id), { recursive: true });
     const extraEnv = this.mcpEnv(config);
     // A relay session gets the `nuo` server alone (its add tools), and asks for each of them, whatever the policy.
     const servers = config.noTools
@@ -1924,14 +2012,14 @@ export class Runner {
         ? this.nuoSpec(conv, config, true)
         : [...this.catalog.specs(config.toolServers, extraEnv, config.workdir).filter((sp) => sp.name !== "nuo"), ...this.nuoSpec(conv, config), ...this.browserSpec(config)];
     const opts: SessionOptions = {
-      workdir: relay ? this.bots.relayDir(botId) : ws.botDir,
+      workdir: relay ? this.bots.relayDir(botId) : secret ? this.bots.secretDir(conv.id) : ws.botDir,
       model,
       effort,
       mcpServers: servers.map((sp) => this.agentEnv.seal(sp)),
       permissionPolicy: relay ? "ask" : config.permissionPolicy,
       ...(relay
         ? { relay: true, instructions: relayInstructions(config, userLanguage), onRelayRefusal: (tool: string) => this.relayRefusedTool(conv.id, tool) }
-        : { toolRule: (tool: RelayToolCall) => this.toolRule(conv.id, tool) }),
+        : { toolRule: (tool: RelayToolCall) => this.toolRule(conv.id, tool), ...(secret ? { instructions: secretInstructions(ws, config, userLanguage) } : {}) }),
       ...(config.noTools ? { noTools: true } : {}),
       ...(config.language || userLanguage ? { language: config.language ?? userLanguage } : {}),
       uiLanguage: this.store.uiLanguage(),
@@ -2005,6 +2093,7 @@ export class Runner {
 
   private closeIdle() {
     this.deferred.dropExpired();
+    this.eraseIdleSecrets();
     const cutoff = Date.now() - this.opts.idleMs;
     for (const [id, live] of this.lives) {
       if (live.lastUsed < cutoff && !this.active.has(id) && !live.session.awaitsBackground) {
@@ -2153,7 +2242,7 @@ export class Runner {
     if (!conv || !config || !device) return;
     void this.pusher.send(device, {
       title: `${config.emoji} ${t("push.waitsForConfirmation", { bot: config.name }, this.store.uiLanguage())}`.trim(),
-      body: preview(what, 120) || t("push.actionWaits", {}, this.store.uiLanguage()),
+      body: preview(shownOutside(conv, what), 120) || t("push.actionWaits", {}, this.store.uiLanguage()),
       botId: conv.botId,
       conversationId: conv.id,
       destination: { kind: "conversation", id: conv.id, botId: conv.botId },
@@ -2189,7 +2278,7 @@ export class Runner {
       void this.pusher
         .send(device, {
           title: `${config.emoji} ${t("push.waitsForConfirmation", { bot: config.name }, lang)}`.trim(),
-          body: preview(what, 120) || t("push.actionWaits", {}, lang),
+          body: preview(shownOutside(conv, what), 120) || t("push.actionWaits", {}, lang),
           botId: conv.botId,
           conversationId: conv.id,
           defer: "approval",

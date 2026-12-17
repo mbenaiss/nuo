@@ -267,6 +267,7 @@ export class ProfileStack {
     const syncMemoryReview = (botId: string) => this.scheduler.syncMemoryReview(botId, this.bots.memoryInUse(botId));
     this.bots.onPublished = (botId) => {
       this.scheduler.syncProactive(botId);
+      this.scheduler.syncBriefing(botId);
       syncMemoryReview(botId);
     };
     this.bots.onMemoryChanged = syncMemoryReview;
@@ -343,6 +344,7 @@ export class ProfileStack {
 
   start(endpoint: NuoEndpoint) {
     this.runner.setNuoEndpoint({ url: endpoint.url, token: this.localToken });
+    void this.runner.eraseSecrets().then((n) => n && console.log(`[secret] ${this.id}: erased ${n} secret conversation(s) left by the last run`));
     const resumed = this.runner.resumeInterrupted();
     if (resumed.length) console.log(`[runner] ${this.id}: resuming ${resumed.length} interrupted turn(s)`);
     if (this.browser && !this.owner) writeAgentGatewayEnv(this.layout.home, { url: endpoint.url, token: this.localToken });

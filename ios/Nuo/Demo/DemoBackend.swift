@@ -174,11 +174,11 @@ actor DemoBackend: NuoAPI {
     }
 
     func conversations(botId: String?) async throws -> [Conversation] {
-        conversationList.filter { $0.archivedAt == nil && (botId == nil || $0.botId == botId) }.sorted { $0.updatedAt > $1.updatedAt }.map { decorated($0) }
+        conversationList.filter { $0.archivedAt == nil && $0.secret != true && (botId == nil || $0.botId == botId) }.sorted { $0.updatedAt > $1.updatedAt }.map { decorated($0) }
     }
 
     func archivedConversations() async throws -> [Conversation] {
-        conversationList.filter { $0.archivedAt != nil }.sorted { $0.updatedAt > $1.updatedAt }
+        conversationList.filter { $0.archivedAt != nil && $0.secret != true }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation {
@@ -244,6 +244,14 @@ actor DemoBackend: NuoAPI {
         let conversation = Conversation(id: "c-\(UUID().uuidString.prefix(8))", botId: botId, title: Self.newConversationTitle, useDraft: useDraft, unread: false, createdAt: Date(), updatedAt: Date())
         conversationList.append(conversation)
         messagesByConversation[conversation.id] = []
+        return conversation
+    }
+
+    func createSecretConversation(botId: String, useDraft: Bool) async throws -> Conversation {
+        var conversation = try await createConversation(botId: botId, useDraft: useDraft)
+        conversation.secret = true
+        conversation.title = String(localized: "Secret conversation")
+        if let index = conversationList.firstIndex(where: { $0.id == conversation.id }) { conversationList[index] = conversation }
         return conversation
     }
 

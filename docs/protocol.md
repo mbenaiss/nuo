@@ -303,11 +303,11 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/conversations?botId=&archived=` | | `Conversation[]` newest first, the archived ones left out, or alone with `archived=1` (see Threads); `activeTurn` is set on those with a running turn (`partialText` = the last 200 characters) |
 | `GET /api/conversations/search?q=&botId=&projectId=&limit=` | | `ConversationSearchHit[]` across every bot (or `botId`, or one project: the paired app only): titles holding every word first, newest first, then messages matching every word as a prefix (case and accents ignored), best first, with `snippet`; background task conversations left out |
 | `GET /api/conversations/:id` | | `Conversation` with `activeTurn` (whole `partialText`) and `turn: TurnSnapshot` while a turn runs |
-| `POST /api/conversations` | `{botId, useDraft?}` | `Conversation` |
+| `POST /api/conversations` | `{botId, useDraft?, secret?}` | `Conversation`; `secret: true` opens a [secret conversation](#secret-conversations) (`400` when the bot's agent is not Claude Code) |
 | `PATCH /api/conversations/:id` | `{title?, pinned?, archived?, unread?, projectId?}` | `Conversation`, see Threads and Projects |
 | `POST /api/conversations/read` | `{ids?}` | `204`, marks these conversations read, or all of them without `ids` |
 | `GET /api/conversations/:id/messages` | | `Message[]` |
-| `DELETE /api/conversations/:id` | | `204` |
+| `DELETE /api/conversations/:id` | | `204`; a secret conversation is erased, its agent's session files included |
 | `POST /api/conversations/:id/prompt` | `{text, attachments?, agent?, model?, effort?}` | `202 {messageId}` — same as the WebSocket `prompt`, for clients without a socket (share extension, watch); the answer streams to connected sockets and is pushed otherwise |
 | `GET /api/schedules?botId=` | | `ScheduledTask[]` |
 | `POST /api/schedules` | `{botId, title, action?, prompt, schedule, conversation?, conversationId?, notify?, enabled?}` | `ScheduledTask` — `botId` also accepts a bot slug or name; `conversationId` (a conversation of that bot) makes it the task's dedicated conversation; the dedicated conversation of a task with `notify: false`, or one left empty (see Proactive bots), runs in the background and is left out of `GET /api/conversations` (its runs still link to it); `prompt` is not needed when `action.type` is `command` |
@@ -935,6 +935,31 @@ The owner's git projects, on the gateway's machine or on one of their computers 
 `503`, one whose `commands` are off `409`. In a conversation with a `worktree`, a note that names it follows each prompt
 given to the agent; it is not in the transcript, and a relay turn gets none.
 
+## Secret conversations
+
+`POST /api/conversations` with `secret: true` opens a conversation that keeps nothing (`gateway/src/runner/secret.ts`).
+It carries `secret: true` and the title « Conversation secrète ».
+
+- **No memory.** Its session runs in a folder of its own (`instructions/secret/<id>`, with no `CLAUDE.md` above it)
+  and gets the bot's instructions in its system prompt without the memory section. Its `nuo` server
+  (`NUO_SECRET=1`) offers no `memory_*` tool, and the gateway answers `403` to the memory routes for a call that
+  names it in `x-nuo-conversation`.
+- **No history.** It is in no list (`GET /api/conversations`, the bot's last message), no search, no memory review,
+  no project (`400`) and no other bot's reading (`404` to the overview bot); no `conversation` event announces it,
+  no model titles it, and its pushes and Live Activity show no words of it.
+- **Erased** by `DELETE /api/conversations/:id` (the app sends it two seconds after the chat is left), after an hour
+  without a message, at the next start of the gateway, and with its bot. The agent's own files go first
+  (`AgentRuntime.forget`: for Claude Code, the project folder of that working folder and the session's
+  `file-history`, `session-env`, `tasks`, `todos` and `debug` entries, deleted as the agent's user), then its
+  folder, the files attached (saved in `.nuo/attachments/secret-<id>`, not the day's folder), the media its
+  messages point to, and the conversation. The rows go with `secure_delete` on and the write-ahead log is
+  checkpointed, and the full-text index is set to `secure-delete`, so its words do not stay in the database file.
+  When the agent's files could not be deleted, its folder stays and the next start tries again.
+
+Only Claude Code runs one: the other agents keep a history of their own that the gateway cannot find. What the bot
+does with its tools (a reminder, a document, a mail) is kept like anywhere else: its instructions ask it not to keep
+anything unless the user asks for it.
+
 ## Context and compaction
 
 The gateway tracks how full the agent's context is per conversation (`Conversation.context`) and sends a
@@ -1035,6 +1060,20 @@ data, calendar and reminders, and to propose at most 3 things it could do now, e
 answer is exactly `NOTHING` (trimmed; `RIEN` for proposals tasks created before the prompt was in English), nothing is pushed, the prompt and the answer are removed from the conversation (the agent
 session keeps them) and the run's `preview` is "Nothing to propose today" in the user's language; a conversation left empty stays out
 of `GET /api/conversations` until a later run has something.
+
+### Morning brief
+
+`BotConfig.briefing` (default off, the app's « Brief du matin ») makes the gateway keep one task `"Morning brief"`
+for the bot, built like the proactive one: `createdBy: "gateway"`, every day at 7:30 Europe/Paris, in its dedicated
+conversation, with `notify`. It is created when such a config is published (or at gateway start), removed when a
+published config turns it off, and goes with the bot; the user may move, pause or edit it like any task. It is told
+from the other gateway tasks by its id (kept in the store's meta, `briefing_task:<botId>`). Its prompt
+(`BRIEFING_PROMPT` in `gateway/src/scheduler/briefing.ts`) asks the bot to gather, with read-only tools, the night
+(sleep, resting heart rate, HRV against the usual values), the day's events and travel time, reminders due, the emails
+from a person that need the user, the weather, parcels and the car when it reports a problem, then to write a first line
+that sums up the day and at most 6 short lines, adding the past and coming week on Mondays, with at most one `::question`
+card for an action. Each run is sent with a first line `[Today is <weekday>, <date>.]` in Paris time, so every agent
+knows the day. An answer of exactly `NOTHING` is a silent run (see Command tasks).
 
 ### Command tasks
 
@@ -1266,8 +1305,8 @@ routes above.
 in its dedicated conversation, `notify: false`. It is created when the published config has the setting **and** the bot
 keeps a memory (a non-empty index or a topic file), checked at publish, at gateway start and after each memory write; it is
 removed when a published config turns the setting off, and goes with the bot. The user may move, pause or edit it like
-any task and later syncs leave it as it is. A review task is told from the proposals task by its prompt (it starts with
-`Memory review:`, `MEMORY_REVIEW_PROMPT` in `gateway/src/scheduler/memory-review.ts`). The prompt asks the bot to
+any task and later syncs leave it as it is. A review task is told from the proposals task by its id (store meta
+`memory_review_task:<botId>`; its prompt is `MEMORY_REVIEW_PROMPT` in `gateway/src/scheduler/memory-review.ts`). The prompt asks the bot to
 read its index, topic files and recent conversations, to add what it was taught, merge duplicates, fix contradicted
 facts, drop what is outdated, move details from the index to topic files and replace what can be looked up elsewhere by
 a pointer, never to invent a fact nor delete what the user asked to remember, and to use no other tool than the

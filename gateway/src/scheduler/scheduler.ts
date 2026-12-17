@@ -6,8 +6,9 @@ import { t } from "../i18n/language";
 import { newId, preview, type Store } from "../store/store";
 import { DEFAULT_COMMAND_TIMEOUT_SEC, MAX_COMMAND_TIMEOUT_SEC, runCommand, type CommandResult, type CommandSpawner, type RunningCommand } from "./command";
 import { CronError, isValidTimeZone, nextRun, parseCron } from "./cron";
-import { isMemoryReviewTask, syncMemoryReviewTask } from "./memory-review";
-import { isNothingToPropose, isProactiveTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
+import { isBriefingTask, syncAllBriefingTasks, syncBriefingTask, withToday } from "./briefing";
+import { syncMemoryReviewTask } from "./memory-review";
+import { isNothingToPropose, isProposalsTask, syncAllProactiveTasks, syncProactiveTask } from "./proactive";
 
 export const DEFAULT_TIMEZONE = "Europe/Paris";
 /** A once-task whose date passed less than this ago still runs (gateway restart, late creation). */
@@ -324,6 +325,7 @@ export class Scheduler {
     this.store.failRunningTaskRuns(t("schedule.interruptedByRestart", {}, this.store.uiLanguage()));
     const now = this.now();
     syncAllProactiveTasks(this.store, now);
+    syncAllBriefingTasks(this.store, now);
     for (const t of this.store.tasks()) {
       if (!t.enabled) continue;
       if (t.schedule.kind === "once") {
@@ -394,6 +396,13 @@ export class Scheduler {
   /** Creates or removes the bot's proposals task after its published config changed. */
   syncProactive(botId: string) {
     syncProactiveTask(this.store, botId, this.now());
+    this.queue = this.queue.filter((id) => this.store.task(id));
+    this.arm();
+  }
+
+  /** Creates or removes the bot's morning brief task after its published config changed. */
+  syncBriefing(botId: string) {
+    syncBriefingTask(this.store, botId, this.now());
     this.queue = this.queue.filter((id) => this.store.task(id));
     this.arm();
   }
@@ -580,7 +589,7 @@ export class Scheduler {
     let watching = false;
     const lang = this.store.uiLanguage();
     try {
-      const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: task.prompt }, { scheduled: true, task: { id: task.id, title: task.title } });
+      const { messageId, done } = await this.runner.prompt({ conversationId: run.conversationId, text: isBriefingTask(this.store, task) ? withToday(task.prompt, this.now()) : task.prompt }, { scheduled: true, task: { id: task.id, title: task.title } });
       const outcome = await done;
       text = outcome.text;
       if (outcome.stopReason === "end_turn") status = "ok";
@@ -597,7 +606,7 @@ export class Scheduler {
       error = (e as Error)?.message ?? String(e);
     }
     const endedAt = new Date(this.now()).toISOString();
-    const shown = quiet ? t(isProactiveTask(task) && !isMemoryReviewTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;
+    const shown = quiet ? t(isProposalsTask(this.store, task) ? "schedule.nothingToPropose" : "schedule.nothingToReport", {}, lang) : preview(text, PREVIEW_MAX) || undefined;
     this.store.finishTaskRun(run.id, { status, endedAt, preview: shown, error });
     const current = this.store.task(task.id);
     if (!current) return;

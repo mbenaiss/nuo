@@ -186,7 +186,8 @@ struct MainView: View {
                             case let .chat(target):
                                 if let bot = bots.bot(id: target.botId) {
                                     ChatView(
-                                        store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, projectId: target.projectId, session: session, bots: bots),
+                                        store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, projectId: target.projectId, secret: target.secret, session: session, bots: bots),
+                                        route: route,
                                         initialPrompt: target.initialPrompt, initialDraft: target.initialDraft, shareHandoff: target.shareHandoff)
                                         .id(target)
                                         .toolbarVisibility(.hidden, for: .tabBar)
