@@ -84,7 +84,7 @@ if [[ -n "$HOST" ]]; then
   done
   remote_tmp="$(ssh -n "$HOST" 'mktemp -d /tmp/nuo-install.XXXXXX')"
   trap 'ssh -n "$HOST" "rm -rf $remote_tmp" || true' EXIT
-  files=(scripts/install.sh scripts/nuo-notify scripts/profile-os-setup.sh scripts/profile-os-remove.sh scripts/nuo-agent scripts/nuo-firewall deploy/)
+  files=(scripts/install.sh scripts/nuo scripts/nuo-notify scripts/profile-os-setup.sh scripts/profile-os-remove.sh scripts/nuo-agent scripts/nuo-firewall deploy/)
   if ((FROM_LOCAL)); then
     files+=(gateway/)
     [[ -d "$ROOT/private/gateway" ]] && files+=(private/gateway/)
@@ -105,6 +105,8 @@ SECRETS_FILE="$SECRETS_DIR/nuo.env"
 UNIT_DIR="$HOME/.config/systemd/user"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 MAC_LOG="$HOME/Library/Logs/nuo-gateway.log"
+# The caller's PATH, before the one below: the commands printed for the user must work in their own shell.
+USER_PATH="$PATH"
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.npm-global/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 say() { printf '== %s\n' "$*"; }
@@ -201,6 +203,7 @@ uninstall() {
     fi
   fi
   if [[ -f "$HOME/.local/bin/nuo-notify" ]]; then did "remove ~/.local/bin/nuo-notify"; run rm -f "$HOME/.local/bin/nuo-notify"; fi
+  if [[ -f "$HOME/.local/bin/nuo" ]]; then did "remove ~/.local/bin/nuo"; run rm -f "$HOME/.local/bin/nuo"; fi
   if [[ -d "$APP" ]]; then did "remove the gateway code $APP"; run rm -rf "$APP"; fi
   if [[ -d "$R/os" ]]; then did "remove the helpers $R/os"; run rm -rf "$R/os"; fi
   if ((PURGE)); then
@@ -246,20 +249,25 @@ if [[ "$OS" == Linux ]]; then
   fi
   if ((${#missing[@]} || want_chromium)); then
     ((EUID == 0)) || command -v sudo >/dev/null || die "missing ${missing[*]-} chromium and no sudo to install them"
+    ((want_chromium)) && missing+=(chromium)
+    # One question for both commands: the update is only there for the install.
+    sudo_prefix="${SUDO[*]+${SUDO[*]} }"
+    apt_cmd="${sudo_prefix}apt-get update -qq && ${sudo_prefix}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates ${missing[*]}"
     if ((DRY_RUN)); then
-      ((want_chromium)) && missing+=(chromium)
-      priv apt-get update -qq
-      priv env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates "${missing[@]}"
+      printf '  would run: %s\n' "$apt_cmd"
     else
-      priv apt-get update -qq
-      ((want_chromium)) && missing+=(chromium)
-      if ((${#missing[@]})); then
-        priv env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates "${missing[@]}" >/dev/null
-        did "installed ${missing[*]}"
-      fi
+      printf '  needs administrator rights: %s\n' "$apt_cmd"
+      confirm "Run it?" || die "declined: run it yourself, then run this script again"
+      ${SUDO[@]+"${SUDO[@]}"} apt-get update -qq </dev/null
+      ${SUDO[@]+"${SUDO[@]}"} env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates "${missing[@]}" >/dev/null </dev/null
+      did "installed ${missing[*]}"
     fi
   else
-    echo "  git sqlite3 rsync curl unzip zstd openssl xvfb xauth chrome present"
+    if command -v google-chrome >/dev/null || command -v chromium >/dev/null; then
+      echo "  git sqlite3 rsync curl unzip zstd openssl xvfb xauth chrome present"
+    else
+      echo "  git sqlite3 rsync curl unzip zstd openssl xvfb xauth present"
+    fi
   fi
 else
   missing=()
@@ -276,9 +284,18 @@ if command -v bun >/dev/null; then
 else
   did "install bun $BUN_VERSION into ~/.bun with its official installer (https://bun.sh/install)"
   if ! ((DRY_RUN)); then
-    curl -fsSL https://bun.sh/install | bash -s "bun-v$BUN_VERSION" >/dev/null 2>&1 || die "the bun installer failed"
+    # With the caller's PATH: on the PATH above, Bun's installer finds the bun it just put in ~/.bun/bin and skips
+    # adding it to ~/.bashrc or ~/.zshrc, so `bun` would never work in the user's shells.
+    curl -fsSL https://bun.sh/install | env PATH="$USER_PATH" bash -s "bun-v$BUN_VERSION" >/dev/null 2>&1 || die "the bun installer failed"
     command -v bun >/dev/null || die "bun did not install"
   fi
+fi
+# How the commands printed below call bun: plain `bun` when the user's shell finds it, else its full path (a
+# fresh install: the shell running this script only sees ~/.bun/bin once it is opened again).
+BUN_CMD=bun
+if ! PATH="$USER_PATH" command -v bun >/dev/null 2>&1; then
+  BUN_CMD="$(command -v bun 2>/dev/null || printf '%s' "$HOME/.bun/bin/bun")"
+  case "$BUN_CMD" in "$HOME"/*) BUN_CMD="~${BUN_CMD#"$HOME"}" ;; esac
 fi
 
 say "gateway code in $APP"
@@ -305,8 +322,12 @@ if [[ -d "$SRC/private/gateway" ]]; then
 fi
 # Same shape as scripts/deploy-gateway.sh: app/ holds the repo's gateway/ folder, node_modules survive.
 if ((DRY_RUN)); then
-  n="$(rsync -ai --dry-run --delete --exclude node_modules --exclude .DS_Store "$GW_SRC/" "$APP/" 2>/dev/null | grep -vc '^\.' || true)"
-  did "sync gateway sources into $APP ($n entries to update)"
+  if [[ -d "$APP" ]]; then
+    n="$(rsync -ai --dry-run --delete --exclude node_modules --exclude .DS_Store "$GW_SRC/" "$APP/" 2>/dev/null | grep -vc '^\.' || true)"
+    did "sync gateway sources into $APP ($n entries to update)"
+  else
+    did "copy the gateway sources into $APP"
+  fi
   did "bun install --production"
 else
   install -d -m 700 "$R" "$APP"
@@ -374,6 +395,14 @@ else
   did "link $R/config/env -> $SECRETS_FILE"
   run ln -s "$SECRETS_FILE" "$R/config/env"
 fi
+# The key that seals the 2FA secret exists before the gateway starts, which reads it once: 2FA enrolled later
+# (--no-2fa, then auth-totp-setup by hand) then works without a restart. The value is never printed.
+if ! grep -Eqs '^[[:space:]]*(export[[:space:]]+)?NUO_AUTH_KEY=[^[:space:]]' "$SECRETS_FILE" "$R/config/env"; then
+  did "add a random NUO_AUTH_KEY (seals the 2FA secret) to $SECRETS_FILE"
+  if ! ((DRY_RUN)); then
+    (cd "$APP" && NUO_SECRETS_FILE="$SECRETS_FILE" bun -e 'import { loadAuthKey } from "./src/auth/keys"; loadAuthKey({ create: true })' </dev/null)
+  fi
+fi
 
 say "helpers"
 if [[ "$OS" == Linux ]]; then
@@ -396,6 +425,50 @@ if [[ -f "$notify_src" ]] && ! cmp -s "$notify_src" "$HOME/.local/bin/nuo-notify
 else
   echo "  nuo-notify up to date"
 fi
+# The nuo command (setup and admin). It names the checkout `nuo update` runs the installer from, when this is one.
+nuo_src="$ROOT/scripts/nuo"
+[[ -f "$SRC/scripts/nuo" ]] && nuo_src="$SRC/scripts/nuo"
+if [[ -f "$nuo_src" ]]; then
+  checkout=""
+  [[ "$FROM_LOCAL" == 1 && -d "$ROOT/.git" && -f "$ROOT/install.sh" ]] && checkout="$ROOT"
+  nuo_tmp="$(mktemp)"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ -n "$checkout" && "$line" == 'export NUO_CHECKOUT='* ]]; then
+      # shellcheck disable=SC2016 # written for the nuo script to expand.
+      printf 'export NUO_CHECKOUT="${NUO_CHECKOUT:-%s}"\n' "$checkout"
+    else
+      printf '%s\n' "$line"
+    fi
+  done <"$nuo_src" >"$nuo_tmp"
+  if cmp -s "$nuo_tmp" "$HOME/.local/bin/nuo"; then
+    echo "  nuo up to date"
+  else
+    did "install ~/.local/bin/nuo (the setup and admin command)"
+    run install_file 755 "$nuo_tmp" "$HOME/.local/bin/nuo"
+  fi
+  rm -f "$nuo_tmp"
+fi
+# How the commands printed below call nuo, and ~/.local/bin on the PATH of the user's next shells.
+NUO_CMD=nuo
+case ":$USER_PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *)
+    # shellcheck disable=SC2088 # printed for the user to type
+    NUO_CMD="~/.local/bin/nuo"
+    rc=""
+    if [[ "$OS" == Darwin || "${SHELL:-}" == */zsh ]]; then
+      rc="$HOME/.zshrc"
+    elif ! grep -qs '\.local/bin' "$HOME/.profile"; then
+      # Debian's and Ubuntu's ~/.profile already add ~/.local/bin at login, once the folder exists.
+      rc="$HOME/.bashrc"
+    fi
+    if [[ -n "$rc" ]] && ! grep -qs '# nuo command' "$rc"; then
+      did "add ~/.local/bin to the PATH in $rc, for the nuo command"
+      # shellcheck disable=SC2016 # expanded by the user's shell.
+      ((DRY_RUN)) || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # nuo command\n' >>"$rc"
+    fi
+    ;;
+esac
 
 gateway_cli() { (cd "$APP" && NUO_HOME="$R" NUO_SECRETS_FILE="$SECRETS_FILE" bun run "$@" </dev/null); }
 
@@ -409,9 +482,9 @@ fi
 if ((SETUP_2FA)); then
   say "2FA"
   if ((totp_ready)); then
-    echo "  already set up (bun run src/cli.ts auth-totp-reset in $APP replaces it)"
+    echo "  already set up (cd $APP && $BUN_CMD run src/cli.ts auth-totp-reset replaces it)"
   else
-    did "enrol the 2FA second factor; its sealing key NUO_AUTH_KEY is added to $SECRETS_FILE"
+    did "enrol the 2FA second factor"
     if ! ((DRY_RUN)); then
       cat <<'EOF'
 
@@ -428,6 +501,14 @@ fi
 # Only non-secret keys are read from the env file. Under pipefail, grep's status (1 for no match, 2 for a file a
 # dry run never created) would become the caller's and stop the script.
 env_value() {
+  if [[ ! -e "$R/config/env" ]]; then
+    # A dry run of a first install: what the new file would hold.
+    case "$1" in
+      NUO_PORT) printf '%s' "$PORT" ;;
+      NUO_HOST) [[ "$LISTEN" == local ]] && printf 127.0.0.1 ;;
+    esac
+    return 0
+  fi
   { grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" "$R/config/env" 2>/dev/null || true; } | tail -n 1 | sed -E 's/^[^=]*=//; s/["'\'' ]//g'
 }
 gw_port() {
@@ -570,7 +651,9 @@ EOF
 fi
 
 say "agents"
-if ((healthy)); then
+if [[ "${NUO_SETUP_FOLLOWS:-}" == 1 ]] && ! ((DRY_RUN)); then
+  echo "  in nuo setup, next"
+elif ((healthy)); then
   # The gateway's own probe: it knows which agents it can run and whether they are logged in.
   # shellcheck disable=SC2016 # JavaScript template literals, not shell expansions.
   curl -fsS "$(health_url)" | bun -e '
@@ -606,7 +689,7 @@ if ((PAIR)) && ! ((DRY_RUN)); then
   if ((totp_ready)); then
     gateway_cli src/pair.ts
   else
-    echo "  skipped: pairing needs 2FA first (rerun with --setup-2fa, or bun run src/cli.ts auth-totp-setup in $APP)"
+    echo "  skipped: pairing needs 2FA first (rerun with --setup-2fa, or cd $APP && $BUN_CMD run src/cli.ts auth-totp-setup)"
   fi
 fi
 
@@ -616,20 +699,24 @@ lan_addresses() {
   if [[ "$OS" == Darwin ]]; then
     for i in en0 en1 en2; do ipconfig getifaddr "$i" 2>/dev/null || true; done
   else
-    hostname -I 2>/dev/null | tr ' ' '\n' || true
+    # Containers and VMs bridges (docker0, br-*, virbr0...) are not reachable from a phone: left out.
+    if command -v ip >/dev/null; then
+      ip -4 -o addr show scope global 2>/dev/null |
+        awk '$2 !~ /^(docker|br-|veth|virbr|lxcbr|lxdbr|incusbr|podman|cni|flannel|cali|vxlan)/ { sub(/\/.*/, "", $4); print $4 }' || true
+    else
+      hostname -I 2>/dev/null | tr ' ' '\n' || true
+    fi
   fi | grep -E '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)' || true
 }
 
 port="$(gw_port)"
 listen_host="$(env_value NUO_HOST)"
-if [[ "$OS" == Linux ]]; then
-  restart_cmd="systemctl --user restart $UNIT"
-  logs_cmd="journalctl --user -u $UNIT -f"
-else
-  restart_cmd="launchctl kickstart -k $(mac_domain)/$LABEL"
-  logs_cmd="tail -f $MAC_LOG"
+restart_cmd="cd $APP && NUO_HOME=$R $BUN_CMD --env-file=$R/config/env run src/index.ts"
+
+if [[ "${NUO_SETUP_FOLLOWS:-}" == 1 ]] && ! ((DRY_RUN)); then
+  # The one-line installer opens `nuo setup` next, which walks through what the steps below list.
+  exit 0
 fi
-((NO_SERVICE)) && restart_cmd="cd $APP && NUO_HOME=$R bun --env-file=$R/config/env run src/index.ts"
 
 echo
 echo "Next steps (docs/install.md):"
@@ -640,8 +727,9 @@ if ((NO_SERVICE)); then
   if ((healthy)); then next "Restart the gateway you started (stop it, then run it again):"; else next "Start the gateway (no service was installed) and leave it running:"; fi
   more "  $restart_cmd"
 fi
-((totp_ready)) || next "2FA, needed to pair: cd $APP && bun run src/cli.ts auth-totp-setup"
-if ! ((PAIR && totp_ready)) || ((DRY_RUN)); then next "Pairing code: cd $APP && bun run src/pair.ts   (valid 10 minutes)"; fi
+next "Set everything up, one step at a time (network, internet access with Cloudflare, AI agents, features, 2FA,"
+more "pairing):  $NUO_CMD setup        Later, $NUO_CMD opens a menu."
+if ! ((PAIR && totp_ready)) || ((DRY_RUN)); then next "Or only 2FA and a pairing code: $NUO_CMD pair"; fi
 next "Pair an app: gateway URL, profile \"owner\", the pairing code, then the current code of your authenticator app."
 more "Pairing works only from your local network or this machine."
 if [[ "$listen_host" == 127.0.0.1 || "$listen_host" == localhost || "$listen_host" == ::1 ]]; then
@@ -658,8 +746,4 @@ else
   [[ "$OS" == Darwin ]] && more "From the Mac app on this Mac: http://localhost:$port"
 fi
 more "Get the iPhone, Apple Watch and Mac apps from the App Store: docs/getting-started.md"
-next "Away from home: a VPN (WireGuard, Tailscale) is simplest; tunnels and reverse proxies are under \"Network\" in"
-more "docs/install.md. This script opened no port and changed no firewall rule."
-next "Optional settings (push, calendar, speech to text...) go in $SECRETS_FILE, then:"
-more "  $restart_cmd"
-((NO_SERVICE)) || more "Logs: $logs_cmd"
+next "Day to day: $NUO_CMD status, $NUO_CMD logs, $NUO_CMD restart. All settings: $SECRETS_FILE"
