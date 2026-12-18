@@ -420,6 +420,11 @@ export class BrowserSeventeenTrackTracker implements Tracker {
 export class TrackerChain implements Tracker {
   constructor(private trackers: Tracker[]) {}
 
+  /** Takes the trackers of a chain built from new keys: the services holding this one use them from the next call. */
+  adopt(other: TrackerChain) {
+    this.trackers = other.trackers;
+  }
+
   get configured() {
     return this.trackers.length > 0;
   }

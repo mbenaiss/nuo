@@ -340,6 +340,7 @@ export async function startTestApp(
     google?: GoogleOAuthOptions;
     device?: BridgeOptions;
     secrets?: SecretsOptions;
+    connectors?: AppOptions["connectors"];
     cfAccess?: AppOptions["cfAccess"];
     scan?: AppOptions["scan"];
     wallet?: AppOptions["wallet"];
@@ -397,6 +398,8 @@ export async function startTestApp(
     google: opts.google,
     device: opts.device,
     secrets: opts.secrets,
+    // Never the test runner's own environment: a key set by a test must not leak into the next one.
+    connectors: opts.connectors ?? { env: {} },
     scan: opts.scan,
     wallet: opts.wallet,
     transcription: opts.transcription,

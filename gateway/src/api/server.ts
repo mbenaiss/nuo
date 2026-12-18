@@ -40,6 +40,8 @@ import type { DeviceBridge } from "../device/bridge";
 import { deviceLocalRoutes, deviceRoutes } from "../device/routes";
 import type { HealthInsights } from "../health/service";
 import { secretsRoutes } from "../secrets/routes";
+import { connectorsRoutes } from "../connectors/routes";
+import type { Connectors } from "../connectors/service";
 import type { SecretStore } from "../secrets/store";
 import { scanLocalRoutes, scanRoutes } from "../scan/routes";
 import type { ScanServices } from "../scan/service";
@@ -111,6 +113,9 @@ export interface ProfileDeps {
   gogDrafts?: GogDrafts;
   device?: DeviceBridge;
   secrets?: SecretStore;
+  connectors?: Connectors;
+  /** The owner profile: only its devices change the connectors' keys. */
+  owner?: boolean;
   scan?: ScanServices;
   wallet?: Wallet;
   /** The car's OBD readings, sent by the iPhone (src/car). */
@@ -165,6 +170,7 @@ async function dispatch<C extends { req: Request }>(routes: Route<(ctx: C & { pa
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const fail = (status: number, error: string) => json({ error }, status);
 const noContent = () => new Response(null, { status: 204 });
+const CONNECTORS_PATH = /^\/api\/connectors(\/|$)/;
 const TRANSCRIPTION_JOB = /^\/api\/transcriptions\/([0-9a-f-]{36})$/;
 
 const GZIP_MIN_BYTES = 1024;
@@ -678,6 +684,7 @@ function profileApi(d: ProfileDeps) {
   const deviceApi = d.device ? deviceRoutes(d.device, d.car, ringCar) : undefined;
   const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard, d.car, d.healthInsights) : undefined;
   const secretsApi = d.secrets ? secretsRoutes(d.secrets, d.auth) : undefined;
+  const connectorsApi = d.connectors ? connectorsRoutes(d.connectors, d.auth, !!d.owner) : undefined;
   const scanApi = d.scan ? scanRoutes(d.scan) : undefined;
   const scanLocalApi = d.scan ? scanLocalRoutes(d.scan) : undefined;
   const walletLocalApi = d.wallet ? walletLocalRoutes(d.wallet) : undefined;
@@ -695,7 +702,7 @@ function profileApi(d: ProfileDeps) {
     if ((ws.data.scope ?? "app") !== "app") return;
     for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -958,7 +965,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       const relay = ctx.scope === "relay";
       if (ctx.scope !== "app" && !relay) return { res: fail(403, "forbidden"), ...ids };
       const t = a.d.transcription;
-      if (!t) return { res: fail(404, "transcription is not configured"), ...ids };
+      if (!t || !t.available) return { res: fail(404, "transcription is not configured"), ...ids };
       const jobId = TRANSCRIPTION_JOB.exec(path)?.[1];
       // The relay's jobs are its own, apart from the app's: it never reads or stops a meeting of this device.
       const owner = relay ? `${device.id}:relay` : device.id;
@@ -1001,6 +1008,10 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       // The gate already refuses extension tokens; checked again here because these routes hand out values.
       if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
       return { res: (a.secretsApi ? await dispatch(a.secretsApi, path, req.method, { req, url, device, ip: origin.ip, auth: ctx, zone: origin.zone }) : undefined) ?? fail(404, "not found"), ...ids };
+    }
+    if (CONNECTORS_PATH.test(path)) {
+      if (ctx.scope !== "app") return { res: fail(403, "forbidden"), ...ids };
+      return { res: (a.connectorsApi ? await dispatch(a.connectorsApi, path, req.method, { req, url, device, ip: origin.ip, auth: ctx }) : undefined) ?? fail(404, "not found"), ...ids };
     }
     const res =
       (await dispatch(a.scheduleRoutes, path, req.method, { req, url, local: false })) ??

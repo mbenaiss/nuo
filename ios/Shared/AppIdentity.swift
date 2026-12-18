@@ -100,6 +100,7 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case recordingsDeleted = "recordings.deleted"
     case recordingsPendingStops = "recordings.pendingStops"
     case relayDeclined = "relay.declined"
+    case connectorsOffered = "connectors.offered"
     case watchAskRecent = "watchAsk.recent"
     case dictationModel = "dictation.model"
     case dictationLanguage = "dictation.language"

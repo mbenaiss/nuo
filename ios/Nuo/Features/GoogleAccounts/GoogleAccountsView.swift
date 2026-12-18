@@ -103,10 +103,7 @@ struct GoogleAccountsView: View {
         defer { connecting = false }
         notice = nil
         do {
-            let start = try await api.connectGoogle(services: services, email: email)
-            // The demo backend answers with the app's own callback: there is no Google page to open.
-            let callback = AppIdentity.isAppScheme(start.url.scheme) ? start.url : try await webAuthenticationSession.authenticate(using: start.url, callbackURLScheme: "nuo")
-            let result = GoogleConnectResult(url: callback)
+            guard let result = try await GoogleSignIn.run(api: api, services: services, email: email, session: webAuthenticationSession) else { return }
             if result.error == nil {
                 Haptics.success()
                 notice = result.message
@@ -116,8 +113,6 @@ struct GoogleAccountsView: View {
                 error = result.message
             }
             await load()
-        } catch let failure as ASWebAuthenticationSessionError where failure.code == .canceledLogin {
-            return
         } catch {
             Haptics.error()
             self.error = error.localizedDescription
@@ -134,6 +129,22 @@ struct GoogleAccountsView: View {
         } catch {
             Haptics.error()
             self.error = error.localizedDescription
+        }
+    }
+}
+
+/// Google's consent page in a web authentication session, back to the app on the gateway's callback. Shared by
+/// Settings, the Connecteurs screen and the `::connect` card of a conversation.
+enum GoogleSignIn {
+    /// Nil when the user closed the Google page.
+    @MainActor static func run(api: any NuoGoogleAPI, services: [GoogleService], email: String?, session: WebAuthenticationSession) async throws -> GoogleConnectResult? {
+        let start = try await api.connectGoogle(services: services, email: email)
+        do {
+            // The demo backend answers with the app's own callback: there is no Google page to open.
+            let callback = AppIdentity.isAppScheme(start.url.scheme) ? start.url : try await session.authenticate(using: start.url, callbackURLScheme: "nuo")
+            return GoogleConnectResult(url: callback)
+        } catch let failure as ASWebAuthenticationSessionError where failure.code == .canceledLogin {
+            return nil
         }
     }
 }

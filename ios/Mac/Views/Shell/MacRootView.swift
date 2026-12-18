@@ -44,6 +44,8 @@ struct MainSplitView: View {
             ? .detailOnly : .doubleColumn
     }
     @State private var schedules = SchedulesStore()
+    /// The services to connect, offered once after pairing (per gateway and profile).
+    @State private var offersConnectors = false
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -76,6 +78,18 @@ struct MainSplitView: View {
         }
         .task {
             schedules.attach(session.api)
+        }
+        .task(id: session.profile?.id) {
+            guard !session.isDemo, let profile = session.profile?.id,
+                  ConnectorsOnboarding.shouldOffer(gateway: session.gatewayDisplay, profile: profile) else { return }
+            ConnectorsOnboarding.markOffered(gateway: session.gatewayDisplay, profile: profile)
+            offersConnectors = true
+        }
+        .sheet(isPresented: $offersConnectors) {
+            NavigationStack {
+                ConnectorsView(onboarding: true) { offersConnectors = false }
+            }
+            .frame(minWidth: 560, idealWidth: 600, minHeight: 600, idealHeight: 680)
         }
     }
 

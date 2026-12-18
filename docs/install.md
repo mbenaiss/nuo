@@ -173,7 +173,10 @@ Then, in the app, on the same local network: type the gateway URL (`http://<host
 proxy URL), the profile `owner`, the pairing code and the current code of your authenticator app. Pairing is refused
 from the internet.
 
-Every other setting in `~/.secrets/nuo.env` is optional; restart the gateway after a change. The main ones:
+The outside services (Google, dictation, flights, trains, parcels, cosmetics) are connected from the apps, in
+Settings › Connectors, which also opens once right after pairing: their keys land in this file and work without a
+restart ([protocol.md](protocol.md#connectors)). Every other setting in `~/.secrets/nuo.env` is optional; restart the
+gateway after a change. The main ones:
 
 | Setting | For |
 |---|---|

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var showsTools = MachineToolsDemo.opensScreen
     @State private var showsDictation = DictationDemo.opensSettings
     @State private var showsGoogle = GoogleAccountsDemo.opensScreen
+    @State private var showsConnectors = false
     @State private var showsSecrets = SecretsDemo.opensScreen
 
     var body: some View {
@@ -89,6 +90,15 @@ struct SettingsView: View {
 
             Section {
                 NavigationLink {
+                    ConnectorsView()
+                } label: {
+                    Label {
+                        Text("Connectors")
+                    } icon: {
+                        Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(Color.ink)
+                    }
+                }
+                NavigationLink {
                     GoogleAccountsView()
                 } label: {
                     Label {
@@ -98,7 +108,7 @@ struct SettingsView: View {
                     }
                 }
             } footer: {
-                Text("Gmail, Drive and Calendar from your Google accounts, for your bots.")
+                Text("Gmail, Calendar and Drive, dictation, flights, trains and parcels: the services your bots use, connected from here.")
             }
             .listRowBackground(Color.card)
 
@@ -290,11 +300,15 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showsTools) { MachineToolsView() }
         .navigationDestination(isPresented: $showsDictation) { DictationSettingsView() }
         .navigationDestination(isPresented: $showsGoogle) { GoogleAccountsView() }
+        .navigationDestination(isPresented: $showsConnectors) { ConnectorsView() }
         .navigationDestination(isPresented: $showsSecrets) { SecretsView() }
         .onChange(of: workspace.settingsSection, initial: true) { _, section in
             guard let section else { return }
             workspace.settingsSection = nil
-            if section == .google { showsGoogle = true }
+            switch section {
+            case .google: showsGoogle = true
+            case .connectors: showsConnectors = true
+            }
         }
         .task {
             await session.refreshProfile()

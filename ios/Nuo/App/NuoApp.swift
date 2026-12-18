@@ -51,6 +51,8 @@ struct RootView: View {
     @Environment(AppRouter.self) private var router
     /// The relay access is offered once, on its own screen, before any Face ID.
     @State private var offersRelay = false
+    /// The services to connect, once after pairing; the relay offer waits until it is closed.
+    @State private var offersConnectors = false
     @State private var relayError: String?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -115,9 +117,11 @@ struct RootView: View {
             NuoShortcuts.updateAppShortcutParameters()
             await health
             await profile
-            if !session.isDemo, let client = session.api as? NuoClient,
-               await RelayEnrollment.shouldOffer(client: client, deviceId: UserDefaults.standard.string(forKey: AppIdentity.local(.deviceId)), profileId: session.profile?.id) {
-                offersRelay = true
+            if !session.isDemo, ConnectorsOnboarding.shouldOffer(gateway: session.gatewayDisplay, profile: session.profile?.id) {
+                ConnectorsOnboarding.markOffered(gateway: session.gatewayDisplay, profile: session.profile?.id)
+                offersConnectors = true
+            } else {
+                await offerRelayIfNeeded()
             }
             router.resolvePendingLink(bots: bots.bots)
             await router.resolveDeepLink(bots: bots.bots, api: session.api)
@@ -139,6 +143,12 @@ struct RootView: View {
         .onChange(of: router.pendingLink?.botId) { _, _ in
             router.resolvePendingLink(bots: bots.bots)
         }
+        .sheet(isPresented: $offersConnectors, onDismiss: { Task { await offerRelayIfNeeded() } }) {
+            NavigationStack {
+                ConnectorsView(onboarding: true) { offersConnectors = false }
+            }
+            .environment(session)
+        }
         .alert("Relay Apple Watch requests while the iPhone is locked?", isPresented: $offersRelay) {
             Button("Turn On") { Task { await enableRelay() } }
             Button("Later", role: .cancel) { RelayEnrollment.decline() }
@@ -149,6 +159,13 @@ struct RootView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(relayError ?? "")
+        }
+    }
+
+    private func offerRelayIfNeeded() async {
+        guard !session.isDemo, session.phase == .ready, let client = session.api as? NuoClient else { return }
+        if await RelayEnrollment.shouldOffer(client: client, deviceId: UserDefaults.standard.string(forKey: AppIdentity.local(.deviceId)), profileId: session.profile?.id) {
+            offersRelay = true
         }
     }
 

@@ -64004,6 +64004,870 @@
           }
         }
       }
+    },
+    "Connect this service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect this service"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter ce service"
+          }
+        }
+      }
+    },
+    "Remove this service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this service"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer ce service"
+          }
+        }
+      }
+    },
+    "Google (Gmail, Calendar, Drive)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google (Gmail, Calendar, Drive)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google (Gmail, Agenda, Drive)"
+          }
+        }
+      }
+    },
+    "Your bots read and search your mails, files and calendars, and prepare drafts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your bots read and search your mails, files and calendars, and prepare drafts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes bots lisent et cherchent dans tes mails, fichiers et agendas, et préparent des brouillons."
+          }
+        }
+      }
+    },
+    "Client ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client ID"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID client"
+          }
+        }
+      }
+    },
+    "Client secret" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client secret"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code secret du client"
+          }
+        }
+      }
+    },
+    "Dictation and meetings (ElevenLabs)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation and meetings (ElevenLabs)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictée et réunions (ElevenLabs)"
+          }
+        }
+      }
+    },
+    "Speech to text on the gateway, for long dictations and meetings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech to text on the gateway, for long dictations and meetings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voix en texte sur la passerelle, pour les longues dictées et les réunions."
+          }
+        }
+      }
+    },
+    "ElevenLabs API key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ElevenLabs API key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé API ElevenLabs"
+          }
+        }
+      }
+    },
+    "Flight status (AeroDataBox)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flight status (AeroDataBox)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statut des vols (AeroDataBox)"
+          }
+        }
+      }
+    },
+    "Delays, gate and terminal of the flights found in your mails." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delays, gate and terminal of the flights found in your mails."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retards, porte et terminal des vols trouvés dans tes mails."
+          }
+        }
+      }
+    },
+    "AeroDataBox key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AeroDataBox key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé AeroDataBox"
+          }
+        }
+      }
+    },
+    "Train status (SNCF)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Train status (SNCF)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statut des trains (SNCF)"
+          }
+        }
+      }
+    },
+    "Delays and cancellations of the SNCF trains found in your mails. The key is free." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delays and cancellations of the SNCF trains found in your mails. The key is free."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retards et suppressions des trains SNCF trouvés dans tes mails. La clé est gratuite."
+          }
+        }
+      }
+    },
+    "SNCF API key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SNCF API key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé API SNCF"
+          }
+        }
+      }
+    },
+    "Parcels of every carrier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parcels of every carrier"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colis de tous les transporteurs"
+          }
+        }
+      }
+    },
+    "La Poste and Colissimo parcels are followed without a key. Ship24 or 17TRACK add the other carriers." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Poste and Colissimo parcels are followed without a key. Ship24 or 17TRACK add the other carriers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les colis La Poste et Colissimo sont suivis sans clé. Ship24 ou 17TRACK ajoutent les autres transporteurs."
+          }
+        }
+      }
+    },
+    "Ship24 key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ship24 key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé Ship24"
+          }
+        }
+      }
+    },
+    "17TRACK key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "17TRACK key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé 17TRACK"
+          }
+        }
+      }
+    },
+    "Connect your services" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your services"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte tes services"
+          }
+        }
+      }
+    },
+    "Your bots read your mails, follow your trips and parcels and transcribe your meetings once these are connected. Skip any of them: Settings › Connectors brings you back here, and a bot asks when it needs one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your bots read your mails, follow your trips and parcels and transcribe your meetings once these are connected. Skip any of them: Settings › Connectors brings you back here, and a bot asks when it needs one."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois ces services connectés, tes bots lisent tes mails, suivent tes voyages et tes colis et transcrivent tes réunions. Passe ceux que tu veux : Réglages › Connecteurs te ramène ici, et un bot te le demande quand il en a besoin."
+          }
+        }
+      }
+    },
+    "The gateway cannot write its configuration file (~/nuo/config/env): set these keys on the gateway machine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gateway cannot write its configuration file (~/nuo/config/env): set these keys on the gateway machine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passerelle ne peut pas écrire son fichier de configuration (~/nuo/config/env) : règle ces clés sur sa machine."
+          }
+        }
+      }
+    },
+    "Each key stays on your gateway, never on this device. Saving one asks for Face ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each key stays on your gateway, never on this device. Saving one asks for Face ID."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque clé reste sur ta passerelle, jamais sur cet appareil. L'enregistrer demande Face ID."
+          }
+        }
+      }
+    },
+    "Connectors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectors"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecteurs"
+          }
+        }
+      }
+    },
+    "%@ is connected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is connected."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est connecté."
+          }
+        }
+      }
+    },
+    "Connect Gmail, Calendar and Drive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Gmail, Calendar and Drive"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter Gmail, Agenda et Drive"
+          }
+        }
+      }
+    },
+    "Manage Google accounts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Google accounts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer les comptes Google"
+          }
+        }
+      }
+    },
+    "Google asks you to pick the account and to allow Gmail, Calendar and Drive; untick what you keep to yourself. Google may warn that it has not verified the app: it is your own, tap Advanced, then Go to." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google asks you to pick the account and to allow Gmail, Calendar and Drive; untick what you keep to yourself. Google may warn that it has not verified the app: it is your own, tap Advanced, then Go to."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google te demande de choisir le compte et d'autoriser Gmail, Agenda et Drive ; décoche ce que tu gardes pour toi. Google peut prévenir qu'il n'a pas validé l'app : c'est la tienne, touche Paramètres avancés, puis Accéder à."
+          }
+        }
+      }
+    },
+    "Once, create a Google OAuth client for your gateway (about two minutes), then every account connects in one tap." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once, create a Google OAuth client for your gateway (about two minutes), then every account connects in one tap."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une seule fois, crée un client OAuth Google pour ta passerelle (environ deux minutes) ; ensuite chaque compte se connecte en un tap."
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter"
+          }
+        }
+      }
+    },
+    "Open Google Cloud credentials" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Google Cloud credentials"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les identifiants Google Cloud"
+          }
+        }
+      }
+    },
+    "Get a key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé"
+          }
+        }
+      }
+    },
+    "Set: type to replace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set: type to replace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée : tape pour remplacer"
+          }
+        }
+      }
+    },
+    "optional" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "optional"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "facultatif"
+          }
+        }
+      }
+    },
+    "Set" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée"
+          }
+        }
+      }
+    },
+    "Remove This Service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove This Service"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer ce service"
+          }
+        }
+      }
+    },
+    "Remove %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer %@ ?"
+          }
+        }
+      }
+    },
+    "The gateway forgets its keys: the bots stop using this service." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gateway forgets its keys: the bots stop using this service."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passerelle oublie ses clés : les bots n'utilisent plus ce service."
+          }
+        }
+      }
+    },
+    "1. Create a project, then APIs & Services › Enable the Gmail, Google Calendar and Google Drive APIs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Create a project, then APIs & Services › Enable the Gmail, Google Calendar and Google Drive APIs."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Crée un projet, puis API et services › active les API Gmail, Google Calendar et Google Drive."
+          }
+        }
+      }
+    },
+    "2. OAuth consent screen: External, add your address as a test user." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. OAuth consent screen: External, add your address as a test user."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Écran de consentement OAuth : Externe, ajoute ton adresse comme utilisateur test."
+          }
+        }
+      }
+    },
+    "3. Credentials › Create credentials › OAuth client ID › Web application, with the redirect URI below." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Credentials › Create credentials › OAuth client ID › Web application, with the redirect URI below."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Identifiants › Créer des identifiants › ID client OAuth › Application Web, avec l'URI de redirection ci-dessous."
+          }
+        }
+      }
+    },
+    "4. Paste the client ID and secret here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Paste the client ID and secret here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Colle ici l'ID client et le code secret."
+          }
+        }
+      }
+    },
+    "Copy the redirect URI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the redirect URI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier l'URI de redirection"
+          }
+        }
+      }
+    },
+    "Set up once" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up once"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À faire une fois"
+          }
+        }
+      }
+    },
+    "The gateway has no public booking address yet: enter the redirect URI you list on the client." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gateway has no public booking address yet: enter the redirect URI you list on the client."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passerelle n'a pas encore d'adresse publique de réservation : saisis l'URI de redirection que tu indiques sur le client."
+          }
+        }
+      }
+    },
+    "Gmail, Calendar and Drive, dictation, flights, trains and parcels: the services your bots use, connected from here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail, Calendar and Drive, dictation, flights, trains and parcels: the services your bots use, connected from here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail, Agenda et Drive, dictée, vols, trains et colis : les services qu'utilisent tes bots, connectés d'ici."
+          }
+        }
+      }
+    },
+    "Sign in to %@ again to go on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to %@ again to go on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecte %@ pour continuer."
+          }
+        }
+      }
+    },
+    "Not connected yet: connect it to go on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected yet: connect it to go on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore connecté : connecte-le pour continuer."
+          }
+        }
+      }
+    },
+    "Connect %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter %@"
+          }
+        }
+      }
+    },
+    "Connected with %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected with %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté avec %@."
+          }
+        }
+      }
+    },
+    "Connected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté."
+          }
+        }
+      }
+    },
+    "%@ was not allowed on the Google screen: try again and tick it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was not allowed on the Google screen: try again and tick it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas été autorisé sur l'écran Google : recommence et coche-le."
+          }
+        }
+      }
+    },
+    "This gateway does not know this service: update it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This gateway does not know this service: update it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette passerelle ne connaît pas ce service : mets-la à jour."
+          }
+        }
+      }
+    },
+    "%@ is connected now. Go on with what I asked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is connected now. Go on with what I asked."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est connecté. Reprends ce que je t'ai demandé."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

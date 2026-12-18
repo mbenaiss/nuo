@@ -14,7 +14,7 @@ to leave for the station or the airport.
 ## Where trips come from
 
 - **Your mails.** Every 30 minutes the gateway reads the booking mails of the Google accounts connected with Gmail
-  (Settings › Google Accounts): the last 30 days the first time, then the last 3 days. It reads each mail once, on the
+  (Settings › Connectors): the last 30 days the first time, then the last 3 days. It reads each mail once, on the
   gateway, with no bot and no model. The schema.org markup that airlines and SNCF Connect put in their mails for Gmail
   (`FlightReservation`, `TrainReservation`) comes first; without it, a train number (TGV INOUI, OUIGO, Intercités,
   TER, Eurostar…) or a flight number near a date and a departure time is taken, with the stations or airports around
@@ -32,6 +32,8 @@ Trips are rows of the « Voyages » collection (table `voyages`, view `v_voyages
 | --- | --- | --- |
 | Flights | AeroDataBox: status, expected times, terminal, gate | `NUO_AERODATABOX_KEY`, from RapidAPI (default) or API.Market (`NUO_AERODATABOX_HOST=prod.api.market`) |
 | Trains | SNCF's open API (Navitia): delays and cancellations of SNCF trains, with the operator's message | `NUO_SNCF_API_KEY`, free, from numerique.sncf.com/startup/api |
+
+Both keys are pasted in the apps, Settings › Connectors.
 
 A trip is asked from 48 h before its departure: every 3 h, every 20 minutes in the last 6 h, every 30 minutes under
 way, until it arrives. A flight costs about 35 calls; mind the quota of a free plan. Without a key, a trip keeps its

@@ -743,6 +743,11 @@ enum ResponseBlockParser {
                 account: f.string("account", "from") ?? "", draftId: draftId, to: recipients("to"), cc: recipients("cc"),
                 bcc: recipients("bcc"), subject: f.string("subject") ?? "", body: (json["body"] as? String) ?? ""))
 
+        case "connect", "connector":
+            guard let service = f.string("service", "connector", "id")?.trimmingCharacters(in: .whitespaces).lowercased(), !service.isEmpty,
+                  service.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else { return nil }
+            return .connect(ConnectPayload(service: service, account: f.string("account", "email")))
+
         case "workout", "session", "training":
             return workout(json).map(ResponseBlock.workout)
 
