@@ -651,7 +651,9 @@ EOF
 fi
 
 say "agents"
-if ((healthy)); then
+if [[ "${NUO_SETUP_FOLLOWS:-}" == 1 ]] && ! ((DRY_RUN)); then
+  echo "  in nuo setup, next"
+elif ((healthy)); then
   # The gateway's own probe: it knows which agents it can run and whether they are logged in.
   # shellcheck disable=SC2016 # JavaScript template literals, not shell expansions.
   curl -fsS "$(health_url)" | bun -e '

@@ -30,9 +30,11 @@ const USAGE = `usage: nuo [command]
 const file = new EnvFile();
 let dirty = false;
 
-function cli(args: string[], interactiveRun = true): boolean {
-  if (interactiveRun) releaseTerminal();
-  return spawnSync(process.execPath, ["run", ...args], { cwd: APP_DIR, stdio: interactiveRun ? "inherit" : "ignore", env: process.env }).status === 0;
+/** Runs one of the gateway's own commands and returns what it printed (errors go to the terminal). */
+function cli(args: string[]): { ok: boolean; out: string } {
+  releaseTerminal();
+  const r = spawnSync(process.execPath, ["run", ...args], { cwd: APP_DIR, stdio: ["ignore", "pipe", "inherit"], env: process.env, encoding: "utf8" });
+  return { ok: r.status === 0, out: r.stdout ?? "" };
 }
 
 async function applyChanges(): Promise<void> {
@@ -174,7 +176,10 @@ async function securityStep(): Promise<boolean | undefined> {
   const go = await confirm(tr("Set up 2FA now?", "Mettre en place la double authentification maintenant ?"));
   if (go === undefined) return undefined;
   if (!go) return true;
-  cli(["src/cli.ts", "auth-totp-setup", "--account", process.env.USER || "owner"]);
+  const r = cli(["src/cli.ts", "auth-totp-setup", "--account", process.env.USER || "owner"]);
+  // The key exists since the install, before the gateway started: no restart to ask for.
+  process.stdout.write(r.out.split("\n").filter((l) => !l.startsWith("Restart the gateway")).join("\n"));
+  if (r.ok) note(tr("2FA is on. Keep the recovery codes above somewhere safe, offline.", "La double authentification est en place. Gardez les codes de secours ci-dessus en lieu sûr, hors ligne."), "ok");
   return true;
 }
 
@@ -202,7 +207,12 @@ async function pairStep(): Promise<boolean | undefined> {
   say(c.bold(tr("In the Nuo app (iPhone or Mac), « Connect a gateway »:", "Dans l'app Nuo (iPhone ou Mac), « Connecter une passerelle » :")));
   say(`  ${tr("Gateway URL", "URL de la passerelle")}  ${urls.length ? urls.map((u) => c.cyan(u)).join(c.dim(tr(" or ", " ou "))) : c.dim(`http://<${tr("this machine's address", "adresse de cette machine")}>:8790`)}`);
   say(`  ${tr("Profile", "Profil")}             ${c.cyan("owner")}`);
-  cli(["src/pair.ts"]);
+  const r = cli(["src/pair.ts"]);
+  const code = r.out.match(/:\s*(\d{3} \d{3})\s/)?.[1];
+  if (!code) throw new Error(r.out.trim() || tr("no pairing code", "pas de code d'appairage"));
+  say(`  ${tr("Pairing code", "Code d'appairage")}    ${c.bold(c.green(code))}  ${c.dim(tr("valid 10 minutes, single use", "valable 10 minutes, une seule fois"))}`);
+  say(`  ${tr("Then", "Puis")}                ${tr("the current code of your authenticator app (or a recovery code)", "le code actuel de votre app d'authentification (ou un code de secours)")}`);
+  say();
   say(c.dim(tr("Pairing works only from your local network, or this machine.", "L'appairage ne marche que depuis votre réseau local, ou cette machine.")));
   return true;
 }
