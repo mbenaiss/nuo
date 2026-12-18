@@ -105,6 +105,8 @@ SECRETS_FILE="$SECRETS_DIR/nuo.env"
 UNIT_DIR="$HOME/.config/systemd/user"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 MAC_LOG="$HOME/Library/Logs/nuo-gateway.log"
+# The caller's PATH, before the one below: the commands printed for the user must work in their own shell.
+USER_PATH="$PATH"
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.npm-global/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 say() { printf '== %s\n' "$*"; }
@@ -246,20 +248,25 @@ if [[ "$OS" == Linux ]]; then
   fi
   if ((${#missing[@]} || want_chromium)); then
     ((EUID == 0)) || command -v sudo >/dev/null || die "missing ${missing[*]-} chromium and no sudo to install them"
+    ((want_chromium)) && missing+=(chromium)
+    # One question for both commands: the update is only there for the install.
+    sudo_prefix="${SUDO[*]+${SUDO[*]} }"
+    apt_cmd="${sudo_prefix}apt-get update -qq && ${sudo_prefix}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates ${missing[*]}"
     if ((DRY_RUN)); then
-      ((want_chromium)) && missing+=(chromium)
-      priv apt-get update -qq
-      priv env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates "${missing[@]}"
+      printf '  would run: %s\n' "$apt_cmd"
     else
-      priv apt-get update -qq
-      ((want_chromium)) && missing+=(chromium)
-      if ((${#missing[@]})); then
-        priv env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates "${missing[@]}" >/dev/null
-        did "installed ${missing[*]}"
-      fi
+      printf '  needs administrator rights: %s\n' "$apt_cmd"
+      confirm "Run it?" || die "declined: run it yourself, then run this script again"
+      ${SUDO[@]+"${SUDO[@]}"} apt-get update -qq </dev/null
+      ${SUDO[@]+"${SUDO[@]}"} env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates "${missing[@]}" >/dev/null </dev/null
+      did "installed ${missing[*]}"
     fi
   else
-    echo "  git sqlite3 rsync curl unzip zstd openssl xvfb xauth chrome present"
+    if command -v google-chrome >/dev/null || command -v chromium >/dev/null; then
+      echo "  git sqlite3 rsync curl unzip zstd openssl xvfb xauth chrome present"
+    else
+      echo "  git sqlite3 rsync curl unzip zstd openssl xvfb xauth present"
+    fi
   fi
 else
   missing=()
@@ -276,9 +283,18 @@ if command -v bun >/dev/null; then
 else
   did "install bun $BUN_VERSION into ~/.bun with its official installer (https://bun.sh/install)"
   if ! ((DRY_RUN)); then
-    curl -fsSL https://bun.sh/install | bash -s "bun-v$BUN_VERSION" >/dev/null 2>&1 || die "the bun installer failed"
+    # With the caller's PATH: on the PATH above, Bun's installer finds the bun it just put in ~/.bun/bin and skips
+    # adding it to ~/.bashrc or ~/.zshrc, so `bun` would never work in the user's shells.
+    curl -fsSL https://bun.sh/install | env PATH="$USER_PATH" bash -s "bun-v$BUN_VERSION" >/dev/null 2>&1 || die "the bun installer failed"
     command -v bun >/dev/null || die "bun did not install"
   fi
+fi
+# How the commands printed below call bun: plain `bun` when the user's shell finds it, else its full path (a
+# fresh install: the shell running this script only sees ~/.bun/bin once it is opened again).
+BUN_CMD=bun
+if ! PATH="$USER_PATH" command -v bun >/dev/null 2>&1; then
+  BUN_CMD="$(command -v bun 2>/dev/null || printf '%s' "$HOME/.bun/bin/bun")"
+  case "$BUN_CMD" in "$HOME"/*) BUN_CMD="~${BUN_CMD#"$HOME"}" ;; esac
 fi
 
 say "gateway code in $APP"
@@ -305,8 +321,12 @@ if [[ -d "$SRC/private/gateway" ]]; then
 fi
 # Same shape as scripts/deploy-gateway.sh: app/ holds the repo's gateway/ folder, node_modules survive.
 if ((DRY_RUN)); then
-  n="$(rsync -ai --dry-run --delete --exclude node_modules --exclude .DS_Store "$GW_SRC/" "$APP/" 2>/dev/null | grep -vc '^\.' || true)"
-  did "sync gateway sources into $APP ($n entries to update)"
+  if [[ -d "$APP" ]]; then
+    n="$(rsync -ai --dry-run --delete --exclude node_modules --exclude .DS_Store "$GW_SRC/" "$APP/" 2>/dev/null | grep -vc '^\.' || true)"
+    did "sync gateway sources into $APP ($n entries to update)"
+  else
+    did "copy the gateway sources into $APP"
+  fi
   did "bun install --production"
 else
   install -d -m 700 "$R" "$APP"
@@ -374,6 +394,14 @@ else
   did "link $R/config/env -> $SECRETS_FILE"
   run ln -s "$SECRETS_FILE" "$R/config/env"
 fi
+# The key that seals the 2FA secret exists before the gateway starts, which reads it once: 2FA enrolled later
+# (--no-2fa, then auth-totp-setup by hand) then works without a restart. The value is never printed.
+if ! grep -Eqs '^[[:space:]]*(export[[:space:]]+)?NUO_AUTH_KEY=[^[:space:]]' "$SECRETS_FILE" "$R/config/env"; then
+  did "add a random NUO_AUTH_KEY (seals the 2FA secret) to $SECRETS_FILE"
+  if ! ((DRY_RUN)); then
+    (cd "$APP" && NUO_SECRETS_FILE="$SECRETS_FILE" bun -e 'import { loadAuthKey } from "./src/auth/keys"; loadAuthKey({ create: true })' </dev/null)
+  fi
+fi
 
 say "helpers"
 if [[ "$OS" == Linux ]]; then
@@ -409,9 +437,9 @@ fi
 if ((SETUP_2FA)); then
   say "2FA"
   if ((totp_ready)); then
-    echo "  already set up (bun run src/cli.ts auth-totp-reset in $APP replaces it)"
+    echo "  already set up (cd $APP && $BUN_CMD run src/cli.ts auth-totp-reset replaces it)"
   else
-    did "enrol the 2FA second factor; its sealing key NUO_AUTH_KEY is added to $SECRETS_FILE"
+    did "enrol the 2FA second factor"
     if ! ((DRY_RUN)); then
       cat <<'EOF'
 
@@ -428,6 +456,14 @@ fi
 # Only non-secret keys are read from the env file. Under pipefail, grep's status (1 for no match, 2 for a file a
 # dry run never created) would become the caller's and stop the script.
 env_value() {
+  if [[ ! -e "$R/config/env" ]]; then
+    # A dry run of a first install: what the new file would hold.
+    case "$1" in
+      NUO_PORT) printf '%s' "$PORT" ;;
+      NUO_HOST) [[ "$LISTEN" == local ]] && printf 127.0.0.1 ;;
+    esac
+    return 0
+  fi
   { grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" "$R/config/env" 2>/dev/null || true; } | tail -n 1 | sed -E 's/^[^=]*=//; s/["'\'' ]//g'
 }
 gw_port() {
@@ -606,7 +642,7 @@ if ((PAIR)) && ! ((DRY_RUN)); then
   if ((totp_ready)); then
     gateway_cli src/pair.ts
   else
-    echo "  skipped: pairing needs 2FA first (rerun with --setup-2fa, or bun run src/cli.ts auth-totp-setup in $APP)"
+    echo "  skipped: pairing needs 2FA first (rerun with --setup-2fa, or cd $APP && $BUN_CMD run src/cli.ts auth-totp-setup)"
   fi
 fi
 
@@ -616,7 +652,13 @@ lan_addresses() {
   if [[ "$OS" == Darwin ]]; then
     for i in en0 en1 en2; do ipconfig getifaddr "$i" 2>/dev/null || true; done
   else
-    hostname -I 2>/dev/null | tr ' ' '\n' || true
+    # Containers and VMs bridges (docker0, br-*, virbr0...) are not reachable from a phone: left out.
+    if command -v ip >/dev/null; then
+      ip -4 -o addr show scope global 2>/dev/null |
+        awk '$2 !~ /^(docker|br-|veth|virbr|lxcbr|lxdbr|incusbr|podman|cni|flannel|cali|vxlan)/ { sub(/\/.*/, "", $4); print $4 }' || true
+    else
+      hostname -I 2>/dev/null | tr ' ' '\n' || true
+    fi
   fi | grep -E '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)' || true
 }
 
@@ -629,7 +671,7 @@ else
   restart_cmd="launchctl kickstart -k $(mac_domain)/$LABEL"
   logs_cmd="tail -f $MAC_LOG"
 fi
-((NO_SERVICE)) && restart_cmd="cd $APP && NUO_HOME=$R bun --env-file=$R/config/env run src/index.ts"
+((NO_SERVICE)) && restart_cmd="cd $APP && NUO_HOME=$R $BUN_CMD --env-file=$R/config/env run src/index.ts"
 
 echo
 echo "Next steps (docs/install.md):"
@@ -640,8 +682,8 @@ if ((NO_SERVICE)); then
   if ((healthy)); then next "Restart the gateway you started (stop it, then run it again):"; else next "Start the gateway (no service was installed) and leave it running:"; fi
   more "  $restart_cmd"
 fi
-((totp_ready)) || next "2FA, needed to pair: cd $APP && bun run src/cli.ts auth-totp-setup"
-if ! ((PAIR && totp_ready)) || ((DRY_RUN)); then next "Pairing code: cd $APP && bun run src/pair.ts   (valid 10 minutes)"; fi
+((totp_ready)) || next "2FA, needed to pair: cd $APP && $BUN_CMD run src/cli.ts auth-totp-setup"
+if ! ((PAIR && totp_ready)) || ((DRY_RUN)); then next "Pairing code: cd $APP && $BUN_CMD run src/pair.ts   (valid 10 minutes)"; fi
 next "Pair an app: gateway URL, profile \"owner\", the pairing code, then the current code of your authenticator app."
 more "Pairing works only from your local network or this machine."
 if [[ "$listen_host" == 127.0.0.1 || "$listen_host" == localhost || "$listen_host" == ::1 ]]; then

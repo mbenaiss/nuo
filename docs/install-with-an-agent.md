@@ -87,7 +87,7 @@ STEPS. Run each check and compare with the expected result before going on.
    them.
 8. Hand over 2FA and pairing. Tell me to run, in a terminal outside this session:
    cd ~/nuo/app && ~/.bun/bin/bun run src/cli.ts auth-totp-setup     (scan the QR code, keep the recovery codes)
-   then restart the gateway, then: cd ~/nuo/app && ~/.bun/bin/bun run src/pair.ts   (valid 10 minutes)
+   then: cd ~/nuo/app && ~/.bun/bin/bun run src/pair.ts   (valid 10 minutes)
    and the app fields: gateway URL (http://<this machine's LAN address>:<port>, or http://localhost:<port> for the
    Mac app on this Mac), profile "owner", the pairing code, the authenticator code. Pairing only works from the
    local network.
@@ -188,7 +188,6 @@ STEPS. Run each check and compare with the expected result before going on.
    (systemctl --user restart nuo-gateway) and check that /api/health shows "authenticated":true for them.
 8. Hand over 2FA and pairing. Tell me to run, in a terminal outside this session:
    ssh -t <dest> 'cd ~/nuo/app && ~/.bun/bin/bun run src/cli.ts auth-totp-setup'   (scan the QR code, keep the recovery codes)
-   ssh <dest> 'systemctl --user restart nuo-gateway'
    ssh -t <dest> 'cd ~/nuo/app && ~/.bun/bin/bun run src/pair.ts'                    (valid 10 minutes)
    and the app fields: gateway URL (http://<host LAN address>:<port>, or my reverse proxy URL), profile "owner",
    the pairing code, the authenticator code. Pairing only works from the local network or a VPN.

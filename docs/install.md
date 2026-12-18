@@ -148,7 +148,8 @@ The script:
 4. initialises `~/nuo/docs` as a git repository and copies the starter dashboards (first run only);
 5. creates the `~/nuo` folders and `~/.secrets` with mode 700;
 6. creates `~/.secrets/nuo.env` (600) from [`deploy/nuo.env.example`](../deploy/nuo.env.example) with a
-   random `NUO_LOCAL_TOKEN`, **only when the file does not exist**, and links `~/nuo/config/env` to it;
+   random `NUO_LOCAL_TOKEN`, **only when the file does not exist**, and links `~/nuo/config/env` to it; adds a
+   random `NUO_AUTH_KEY` (it seals the 2FA secret) when the file has none, so 2FA enrolled later needs no restart;
 7. installs `~/.local/bin/nuo-notify`, and on Linux the profile helpers in `~/nuo/os`;
 8. with `--setup-2fa`, enrols 2FA when it is not set up yet;
 9. on Linux, installs `nuo-gateway.service` and `nuo-browser.service`, enables linger and restarts the gateway; on
@@ -164,10 +165,14 @@ On the host:
 
 ```sh
 cd ~/nuo/app
-bun run src/cli.ts auth-totp-setup --account "Alex"   # 2FA: QR code + recovery codes, writes NUO_AUTH_KEY
-systemctl --user restart nuo-gateway
+bun run src/cli.ts auth-totp-setup --account "Alex"   # 2FA: QR code + recovery codes
 bun run src/pair.ts                                   # one-time pairing code for the owner profile
 ```
+
+In the terminal that ran the first install, `bun` is not found until the shell is opened again (Bun's installer adds
+`~/.bun/bin` to `~/.bashrc` or `~/.zshrc`): call it `~/.bun/bin/bun` there, as the installer's next steps do. A
+gateway installed before `NUO_AUTH_KEY` was written at install needs `systemctl --user restart nuo-gateway` after
+`auth-totp-setup`.
 
 Then, in the app, on the same local network: type the gateway URL (`http://<host address>:8790`, or your reverse
 proxy URL), the profile `owner`, the pairing code and the current code of your authenticator app. Pairing is refused
