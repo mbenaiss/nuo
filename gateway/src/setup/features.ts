@@ -73,7 +73,7 @@ export const INTERNET_KEYS = ["NUO_PUBLIC_URL", "NUO_TUNNEL_SOURCES", "NUO_CF_AC
 /** The families of `nuo features`, in order. */
 export function groups(): { id: Group; title: string; hint: string }[] {
   return [
-    { id: "services", title: tr("Services", "Services"), hint: tr("a key to paste: dictation, parcels, flights and trains, cosmetics", "une clé à coller : dictée, colis, vols et trains, cosmétiques") },
+    { id: "services", title: tr("Services", "Services"), hint: tr("a key to paste: dictation, live parcel and trip status, cosmetics", "une clé à coller : dictée, statut en direct des colis et voyages, cosmétiques") },
     { id: "google", title: tr("Google and appointments", "Google et rendez-vous"), hint: tr("calendar, mail, booking pages", "agenda, mails, pages de rendez-vous") },
     { id: "advanced", title: tr("Advanced", "Avancé"), hint: tr("own Apple keys, webhooks, public links, language, terminals", "clés Apple, webhooks, liens publics, langue, terminaux") },
   ];
@@ -139,8 +139,8 @@ export function features(): Feature[] {
     {
       id: "parcels",
       group: "services",
-      title: tr("Parcel tracking", "Suivi des colis"),
-      summary: tr("Every carrier's status. La Poste is tracked without a key; Ship24 and 17TRACK cover the others.", "Le statut de tous les transporteurs. La Poste est suivie sans clé ; Ship24 et 17TRACK couvrent les autres."),
+      title: tr("Live parcel status (beyond La Poste)", "Colis : statut en direct (hors La Poste)"),
+      summary: tr("Parcels are found on their own (scans, mails) and La Poste is tracked without a key. Ship24 or 17TRACK give the live status of the other carriers.", "Les colis sont trouvés tout seuls (scans, mails) et La Poste est suivie sans clé. Ship24 ou 17TRACK donnent le statut en direct des autres transporteurs."),
       docs: "docs/protocol.md",
       fields: [
         { key: "NUO_SHIP24_API_KEY", label: tr("Ship24 key", "Clé Ship24"), help: "dashboard.ship24.com", optional: true, secret: true, validate: valid.token },
@@ -152,8 +152,8 @@ export function features(): Feature[] {
     {
       id: "travel",
       group: "services",
-      title: tr("Flights and trains", "Vols et trains"),
-      summary: tr("Live status of the trips found in your mails: delays, gate, platform.", "Le statut en direct des voyages trouvés dans vos mails : retards, porte, voie."),
+      title: tr("Flights and trains: live status", "Vols et trains : statut en direct"),
+      summary: tr("Trips are found in your mails on their own and keep their scheduled times. A key adds the live status: delays, gate, platform.", "Les voyages sont trouvés tout seuls dans vos mails et gardent leurs horaires prévus. Une clé ajoute le statut en direct : retards, porte, voie."),
       docs: "docs/travel.md",
       fields: [
         { key: "NUO_AERODATABOX_KEY", label: tr("AeroDataBox key (flights)", "Clé AeroDataBox (vols)"), help: "rapidapi.com → AeroDataBox", optional: true, secret: true, validate: valid.token },
