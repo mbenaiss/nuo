@@ -80,18 +80,19 @@ STEPS. Run each check and compare with the expected result before going on.
    - `ls -l ~/.secrets/nuo.env` shows -rw------- and ~/nuo/config/env links to it;
    - listening address: `ss -ltn | grep :<port>` (Linux) or `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS) matches
      what I chose (*:<port> for all, 127.0.0.1:<port> for local).
-7. Agents. For each agent I want, install it as described in docs/install.md "Requirements" (no sudo; the npm
-   packages need Node.js 20 or newer: if node is missing or older, ask me how I want it installed). Then tell me
-   the login command to run myself. After my logins, restart the gateway (systemctl --user restart nuo-gateway, or
-   launchctl kickstart -k gui/$(id -u)/local.nuo.gateway) and check that /api/health shows "authenticated":true for
-   them.
+7. Agents. `~/.local/bin/nuo agents --json` lists them; `~/.local/bin/nuo agents install <id>` installs one
+   (no sudo; the npm packages need Node.js 20 or newer: if node is missing or older, ask me how I want it
+   installed) and prints its login command, which I run myself. After my logins, `~/.local/bin/nuo restart`, then
+   `~/.local/bin/nuo agents --json` shows "signedIn": true for them.
 8. Hand over 2FA and pairing. Tell me to run, in a terminal outside this session:
    ~/.local/bin/nuo pair     (2FA: scan the QR code, keep the recovery codes; then a pairing code, valid 10 minutes)
    or ~/.local/bin/nuo setup for the 2 setup steps (agent, pairing), nuo internet for away from home
    and the app fields: gateway URL (http://<this machine's LAN address>:<port>, or http://localhost:<port> for the
    Mac app on this Mac), profile "owner", the pairing code, the authenticator code. Pairing only works from the
    local network.
-9. Away from home, if I asked: summarize the options of docs/install.md "Network" for my case. Change nothing.
+9. Away from home, if I asked: summarize the options of docs/install.md "Network" for my case and change nothing
+   until I choose. Then `~/.local/bin/nuo internet vpn`, or `~/.local/bin/nuo internet cloudflare --host …
+   --access-id … --access-secret … --team … --aud …` with the values I give you (`nuo help` has the details).
 
 WHEN SOMETHING FAILS, diagnose before retrying:
 - the download fails: check `curl -fsSI https://raw.githubusercontent.com`; a proxy or DNS problem is mine to fix;
@@ -182,16 +183,18 @@ STEPS. Run each check and compare with the expected result before going on.
    - from my computer, on the same network: `curl -fsS http://<host address>:<port>/api/health` answers, unless I
      chose "local". If it does not, report what you see (firewall, routing); change nothing.
    Commands over ssh run without a login shell: call bun as ~/.bun/bin/bun.
-7. Agents. On the host, as the ssh user, install each agent I want as described in docs/install.md "Requirements"
-   (no sudo; the npm packages need Node.js 20 or newer: if node is missing or older, ask me how to install it).
-   Tell me the login commands to run myself with `ssh -t <dest>`. After my logins, restart the gateway
-   (systemctl --user restart nuo-gateway) and check that /api/health shows "authenticated":true for them.
+7. Agents. `ssh <dest> '~/.local/bin/nuo agents --json'` lists them; `ssh <dest> '~/.local/bin/nuo agents install <id>'`
+   installs one (no sudo; the npm packages need Node.js 20 or newer: if node is missing or older, ask me how to
+   install it) and prints its login command, which I run myself with `ssh -t <dest>`. After my logins,
+   `ssh <dest> '~/.local/bin/nuo restart'`, then `nuo agents --json` shows "signedIn": true for them.
 8. Hand over 2FA and pairing. Tell me to run, in a terminal outside this session:
    ssh -t <dest> '~/.local/bin/nuo pair'    (2FA: scan the QR code, keep the recovery codes; then a pairing code, valid 10 minutes)
    or ssh -t <dest> '~/.local/bin/nuo setup' for the 2 setup steps (agent, pairing), nuo internet for away from home
    and the app fields: gateway URL (http://<host LAN address>:<port>, or my reverse proxy URL), profile "owner",
    the pairing code, the authenticator code. Pairing only works from the local network or a VPN.
-9. Away from home, if I asked: summarize the options of docs/install.md "Network" for my case. Change nothing.
+9. Away from home, if I asked: summarize the options of docs/install.md "Network" for my case and change nothing
+   until I choose. Then `nuo internet vpn`, or `nuo internet cloudflare --host … --access-id … --access-secret …
+   --team … --aud …` with the values I give you (`nuo help` has the details).
 
 WHEN SOMETHING FAILS, diagnose before retrying:
 - "no terminal to ask on": rerun with --yes, once I agreed to the sudo commands;

@@ -19,7 +19,15 @@ export const c = {
   inverse: sgr("7"),
 };
 
-const out = (s: string) => process.stdout.write(s);
+let out = (s: string) => process.stdout.write(s);
+/** No terminal to draw on: spinners print one line when done. */
+let plain = !process.stdout.isTTY;
+
+/** For --json: every message goes to stderr, stdout carries only the JSON. */
+export function messagesToStderr(): void {
+  out = (s: string) => process.stderr.write(s);
+  plain = true;
+}
 const HIDE = "\x1b[?25l";
 const SHOW = "\x1b[?25h";
 
@@ -257,6 +265,16 @@ export async function confirm(question: string, initial = true): Promise<boolean
 /** Waits for a promise with a spinner on one line, then a ✔ or ✖ with the text it returns. */
 export async function spin<T>(text: string, work: Promise<T>, done?: (r: T) => string): Promise<T> {
   const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+  if (plain) {
+    try {
+      const r = await work;
+      out(`  ${c.green("✔")} ${done ? done(r) : text}\n`);
+      return r;
+    } catch (e) {
+      out(`  ${c.red("✖")} ${text}: ${e instanceof Error ? e.message : String(e)}\n`);
+      throw Object.assign(e instanceof Error ? e : new Error(String(e)), { shown: true });
+    }
+  }
   let i = 0;
   out(HIDE);
   const timer = setInterval(() => out(`\r\x1b[K  ${c.cyan(frames[i++ % frames.length]!)} ${text}`), 80);

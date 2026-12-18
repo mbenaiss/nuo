@@ -50,6 +50,23 @@ function shell(cmd: string): boolean {
   return spawnSync("bash", ["-c", cmd], { stdio: "inherit" }).status === 0;
 }
 
+/**
+ * Installs one agent without asking (for scripts and assistants). The sign-in needs a person in a terminal: its
+ * command is returned. An error message when it cannot be installed from here.
+ */
+export function installAgent(a: AgentInfo): { ok: boolean; login?: string; error?: string } {
+  const recipe = RECIPES[a.id];
+  if (!recipe || !recipe.install) return { ok: false, error: recipe?.manual ?? "see docs/install.md, Requirements" };
+  if (recipe.needsNode && (nodeMajor() ?? 0) < 20) return { ok: false, error: `${a.name} needs Node.js 20 or newer (Debian/Ubuntu: nodesource.com or fnm; Mac: brew install node)` };
+  if (!a.available) {
+    for (const cmd of recipe.install) {
+      process.stderr.write(`$ ${cmd}\n`);
+      if (spawnSync("bash", ["-c", cmd], { stdio: ["ignore", process.stderr, process.stderr] }).status !== 0) return { ok: false, error: `this command failed: ${cmd}` };
+    }
+  }
+  return { ok: true, login: a.authenticated ? undefined : recipe.login };
+}
+
 /** Installs then signs in one agent, asking first. Returns true when something ran. */
 export async function setUpAgent(a: AgentInfo): Promise<boolean> {
   const recipe = RECIPES[a.id];

@@ -73,6 +73,28 @@ ssh forwards from your computer) or `NUO_LANGUAGE` says so, in English otherwise
 | `nuo restart`, `nuo logs` | the service |
 | `nuo update`, `nuo uninstall` | the installer, from the checkout |
 
+`nuo` alone opens a menu of all of it, each entry with its command beside it: nothing to learn first.
+
+#### Without questions (scripts, AI assistants)
+
+With arguments, with `--json`, or without a terminal, the same commands ask nothing: plain text out, or JSON with
+`--json` (messages then go to stderr), and on a failure a non-zero exit code with `{"error", "fix"}`. `nuo help`
+lists them all; for example:
+
+```sh
+nuo status --json                       # gateway, URLs, internet, 2FA, devices, agents, features
+nuo agents install codex                # no sudo; prints the sign-in command a person runs once
+nuo 2fa --json                          # once: otpauth URI and recovery codes, for the person
+nuo pair --json                         # {"code": "123 456", "validMinutes": 10, "urls": [...]}
+nuo internet vpn                        # or: nuo internet cloudflare --host nuo.example.com --access-id … \
+                                        #       --access-secret … --team … --aud … [--tunnel-from 192.168.1.20]
+nuo features --json                     # what needs your own setup, and the keys each one takes
+nuo features on drop NUO_DROP_URL=https://drop.example.com NUO_DROP_API_KEY=…
+nuo logs -n 100
+```
+
+Values are checked as the screens check them; a change to the env file restarts the gateway and waits for it.
+
 Each feature asks only for what it needs, checks the format, writes `~/.secrets/nuo.env` in place (comments and order
 kept, mode 600) and restarts the gateway. Secrets are typed hidden; Enter on an empty secret keeps the current one.
 

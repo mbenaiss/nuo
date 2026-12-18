@@ -40,12 +40,13 @@ export function restartCommand(): string[] | undefined {
   }
 }
 
-export function logsCommand(): string[] | undefined {
+export function logsCommand(lines = 200, follow = true): string[] | undefined {
+  const f = follow ? ["-f"] : [];
   switch (serviceKind()) {
     case "systemd":
-      return ["journalctl", "--user", "-u", UNIT, "-n", "200", "-f"];
+      return ["journalctl", "--user", "-u", UNIT, "-n", String(lines), "--no-pager", ...f];
     case "launchd":
-      return ["tail", "-n", "200", "-f", join(HOME, "Library/Logs/nuo-gateway.log")];
+      return ["tail", "-n", String(lines), ...f, join(HOME, "Library/Logs/nuo-gateway.log")];
     default:
       return undefined;
   }
@@ -125,6 +126,23 @@ export function ownerAuth(): { totp: boolean; devices: number } {
   } finally {
     db.close();
   }
+}
+
+/** Where the apps reach the gateway: its public URL, its LAN (and VPN) addresses, localhost for the Mac app on a Mac. */
+export function gatewayUrls(env: Record<string, string>): string[] {
+  const port = /^\d+$/.test(env.NUO_PORT ?? "") ? env.NUO_PORT : "8790";
+  const urls: string[] = [];
+  if (env.NUO_PUBLIC_URL) urls.push(env.NUO_PUBLIC_URL);
+  if (env.NUO_HOST === "127.0.0.1") urls.push(localUrl(env));
+  else for (const a of lanAddresses()) urls.push(`http://${a}:${port}`);
+  if (IS_MAC && env.NUO_HOST !== "127.0.0.1") urls.push(`http://localhost:${port}`);
+  return urls;
+}
+
+/** Runs one of the gateway's own commands (bun run …) and returns what it printed; its errors go to stderr. */
+export function gatewayCli(args: string[]): { ok: boolean; out: string } {
+  const r = spawnSync(process.execPath, ["run", ...args], { cwd: APP_DIR, stdio: ["ignore", "pipe", "inherit"], env: process.env, encoding: "utf8" });
+  return { ok: r.status === 0, out: r.stdout ?? "" };
 }
 
 export function which(bin: string): string | undefined {

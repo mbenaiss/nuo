@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EnvFile, parseEnv, setEnv, unsupportedValue } from "../src/setup/envfile";
+import { featureValues, parseArgs } from "../src/setup/commands";
 import { cleared, features, valid } from "../src/setup/features";
 
 const EXAMPLE = `# --- Server ---
@@ -98,5 +99,30 @@ describe("features", () => {
     expect(valid.emails("julie@martin-famille.fr, alex@martin-famille.fr")).toBeUndefined();
     expect(valid.languages("en-GB,fr")).toBeUndefined();
     expect(valid.ip("192.168.1.20,::1")).toBeUndefined();
+  });
+});
+
+describe("commands without questions", () => {
+  test("arguments: positionals, --flag value, --flag=value, -n", () => {
+    expect(parseArgs(["on", "drop", "A=1", "--json", "--host", "h.example.com", "--aud=x", "-n", "50"])).toEqual({
+      positional: ["on", "drop", "A=1"],
+      flags: { json: true, host: "h.example.com", aud: "x", lines: "50" },
+    });
+  });
+
+  test("a feature's values are checked like the form checks them", () => {
+    const drop = features().find((f) => f.id === "drop")!;
+    expect(() => featureValues(drop, {}, ["NUO_DROP_URL=https://drop.example.com"])).toThrow("NUO_DROP_API_KEY is required");
+    expect(() => featureValues(drop, {}, ["NUO_DROP_URL=ftp://x", "NUO_DROP_API_KEY=abc123"])).toThrow("NUO_DROP_URL");
+    expect(() => featureValues(drop, {}, ["NOPE=1"])).toThrow("drop has no NOPE");
+    expect(featureValues(drop, {}, ["NUO_DROP_URL=https://drop.example.com", "NUO_DROP_API_KEY=abc123"])).toEqual({ NUO_DROP_URL: "https://drop.example.com", NUO_DROP_API_KEY: "abc123" });
+  });
+
+  test("a shared secret left out is generated", () => {
+    const mail = features().find((f) => f.id === "mail")!;
+    const gen = mail.fields.filter((f) => f.generate).map((f) => f.key);
+    expect(gen.length).toBeGreaterThan(0);
+    const values = featureValues(mail, {}, ["NUO_HOOKS_HOSTS=hooks.example.com", "NUO_MAIL_DOMAIN=bots.example.com"]);
+    for (const k of gen) expect(values[k]!.length).toBeGreaterThan(20);
   });
 });

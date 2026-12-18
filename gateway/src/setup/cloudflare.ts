@@ -144,14 +144,16 @@ function removeTunnelService(): void {
   }
 }
 
-/** Sets up the tunnel on this machine; the values for the env file, or undefined when the user went back. */
-async function tunnelHere(host: string, port: string): Promise<Record<string, string> | undefined> {
+/**
+ * Sets up the tunnel on this machine; the values for the env file, or undefined when the user went back. With
+ * `auto` nothing is asked: cloudflared is downloaded, and its sign-in link is printed for a person to open.
+ */
+export async function tunnelHere(host: string, port: string, auto = false): Promise<Record<string, string> | undefined> {
   let bin = cloudflared();
   if (bin) note(tr(`cloudflared found: ${bin}`, `cloudflared trouvé : ${bin}`), "ok");
   else {
     say(tr("cloudflared, Cloudflare's tunnel program, is not installed.", "cloudflared, le programme de tunnel de Cloudflare, n'est pas installé."));
-    const go = await confirm(tr("Download it from Cloudflare's GitHub releases into ~/.local/bin (no sudo)?", "Le télécharger depuis les versions GitHub de Cloudflare dans ~/.local/bin (sans sudo) ?"));
-    if (!go) return undefined;
+    if (!auto && !(await confirm(tr("Download it from Cloudflare's GitHub releases into ~/.local/bin (no sudo)?", "Le télécharger depuis les versions GitHub de Cloudflare dans ~/.local/bin (sans sudo) ?")))) return undefined;
     bin = await spin(tr("Downloading cloudflared", "Téléchargement de cloudflared"), fetchCloudflared(), (p) => tr(`cloudflared installed: ${p}`, `cloudflared installé : ${p}`));
   }
 
@@ -162,8 +164,7 @@ async function tunnelHere(host: string, port: string): Promise<Record<string, st
         "cloudflared va afficher un lien : ouvrez-le dans un navigateur, connectez-vous à Cloudflare et choisissez le domaine de " + host + ". Revenez ici quand la page dit que c'est bon.",
       ),
     );
-    const go = await confirm(tr("Sign in to Cloudflare now?", "Se connecter à Cloudflare maintenant ?"));
-    if (!go) return undefined;
+    if (!auto && !(await confirm(tr("Sign in to Cloudflare now?", "Se connecter à Cloudflare maintenant ?")))) return undefined;
     const r = run(bin, ["tunnel", "login"], true);
     if (!r.ok || !existsSync(join(CF_DIR, "cert.pem"))) throw new Error(tr("the Cloudflare sign-in did not finish", "la connexion à Cloudflare n'a pas abouti"));
   }
@@ -254,8 +255,8 @@ export async function checkFromInternet(env: Record<string, string>): Promise<vo
 }
 
 /** Turns internet access off, after asking. Returns true when the env file changed. */
-export async function internetOff(file: EnvFile): Promise<boolean> {
-  if (!(await confirm(tr("Turn internet access off? Devices away from home lose the gateway.", "Couper l'accès Internet ? Les appareils hors de chez vous perdent la passerelle."), false))) return false;
+export async function internetOff(file: EnvFile, ask = true): Promise<boolean> {
+  if (ask && !(await confirm(tr("Turn internet access off? Devices away from home lose the gateway.", "Couper l'accès Internet ? Les appareils hors de chez vous perdent la passerelle."), false))) return false;
   file.set(Object.fromEntries(INTERNET_KEYS.map((k) => [k, ""])));
   if (existsSync(TUNNEL_CONFIG)) {
     removeTunnelService();
@@ -318,9 +319,37 @@ export async function internetWizard(file: EnvFile): Promise<boolean> {
 
   // With Access in place, terminals from the internet need no key either: on by default (each one still takes
   // Face ID from outside). Advanced in nuo features turns them off.
-  file.set({ NUO_PUBLIC_URL: `https://${host}`, ...values, ...accessValues, NUO_TERMINAL_REMOTE: "1" });
-  note(tr(`Saved in ${file.path}. Terminals from the internet are on (Face ID each time).`, `Enregistré dans ${file.path}. Les terminaux depuis Internet sont activés (Face ID à chaque fois).`), "ok");
+  saveInternet(file, host, values, accessValues);
   return true;
+}
+
+/** Writes the public URL, the tunnel's values and Access. With Access in place, terminals from the internet need no
+ * key either: on by default (each one still takes Face ID from outside); nuo features turns them off. */
+export function saveInternet(file: EnvFile, host: string, tunnel: Record<string, string>, access: Record<string, string>): void {
+  file.set({ NUO_PUBLIC_URL: `https://${host}`, ...tunnel, ...access, NUO_TERMINAL_REMOTE: "1" });
+  note(tr(`Saved in ${file.path}. Terminals from the internet are on (Face ID each time).`, `Enregistré dans ${file.path}. Les terminaux depuis Internet sont activés (Face ID à chaque fois).`), "ok");
+}
+
+/** Access values from flags, checked like the wizard checks them; an error message for the first bad one. */
+export function accessFrom(o: { id?: string; secret?: string; team?: string; aud?: string }): Record<string, string> | string {
+  const team = o.team && !o.team.includes(".") ? `${o.team}.cloudflareaccess.com` : o.team;
+  const checks: [string, string | undefined, (v: string) => string | undefined][] = [
+    ["--access-id", o.id, valid.token],
+    ["--access-secret", o.secret, valid.token],
+    ["--team", team, valid.host],
+    ["--aud", o.aud, valid.token],
+  ];
+  for (const [flag, v, check] of checks) {
+    if (!v) return `${flag} is required: Cloudflare Access is always on with Cloudflare`;
+    const bad = check(v);
+    if (bad) return `${flag}: ${bad}`;
+  }
+  return { NUO_CF_ACCESS_CLIENT_ID: o.id!, NUO_CF_ACCESS_CLIENT_SECRET: o.secret!, NUO_CF_ACCESS_TEAM: team!, NUO_CF_ACCESS_AUD: o.aud! };
+}
+
+export function tunnelHost(): string | undefined {
+  if (!existsSync(TUNNEL_CONFIG)) return undefined;
+  return readFileSync(TUNNEL_CONFIG, "utf8").match(/hostname:\s*(\S+)/)?.[1];
 }
 
 export function tunnelState(): string | undefined {

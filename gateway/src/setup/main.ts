@@ -4,9 +4,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { setUpAgent, agentState } from "./agents";
 import { checkFromInternet, internetOff, internetWizard, tunnelState } from "./cloudflare";
+import { SCRIPTABLE, script } from "./commands";
 import { EnvFile } from "./envfile";
 import { cleared, type Feature, features } from "./features";
-import { APP_DIR, IS_MAC, health, lanAddresses, localUrl, logsCommand, ownerAuth, restart, serviceActive, serviceKind, waitHealthy } from "./service";
+import { APP_DIR, IS_MAC, gatewayCli, gatewayUrls as gatewayUrlsOf, health, lanAddresses, localUrl, logsCommand, ownerAuth, restart, serviceActive, serviceKind, waitHealthy } from "./service";
 import { banner, c, confirm, input, interactive, note, releaseTerminal, say, select, spin, step, tr } from "./tui";
 
 /**
@@ -15,18 +16,48 @@ import { banner, c, confirm, input, interactive, note, releaseTerminal, say, sel
  * from home, `nuo features` for what needs your own Google, Apple or Cloudflare setup.
  */
 
-const USAGE = `usage: nuo [command]
-  (none)      menu
-  setup       two steps: the AI agent, then pairing your iPhone or Mac
-  status      what runs, how to reach it, what is on
-  pair        a pairing code for a new device (sets up 2FA first when needed)
-  features    what needs your own setup: Google, booking pages, Wallet, webhooks, public links
-  internet    away from home: your VPN, or Cloudflare (Tunnel + Access)
-  agents      install and sign in to the AI agents
-  restart     restart the gateway
-  logs        follow the gateway's log
-  update      update Nuo (the same as the install command)
-  uninstall   remove Nuo (data kept; asks first)`;
+const USAGE = `usage: nuo [command] [arguments] [--json]
+
+Type nuo alone for a menu of everything: no command to learn. In a terminal, a command without arguments opens its
+own screen. With arguments, with --json, or without a terminal (a script, an AI assistant), nothing is asked:
+plain text out, or JSON with --json (messages go to stderr), and a non-zero exit code with {"error","fix"} on
+a failure.
+
+Setup
+  nuo setup                    the two steps the apps need: an AI agent, then pairing (terminal only)
+  nuo status [--json]          gateway, service, URLs, internet, 2FA, devices, agents, features
+
+AI agents
+  nuo agents [--json]          each agent: installed, signed in
+  nuo agents install <id>      installs it, no sudo; its sign-in command is printed (a person runs it once)
+
+Pairing an iPhone or a Mac
+  nuo 2fa [--json]             sets up 2FA once: QR code / otpauth URI and 10 recovery codes, for the person
+  nuo pair [--json]            a pairing code (10 minutes) and the URLs to type in the app
+
+Away from home
+  nuo internet [--json]        the current state
+  nuo internet vpn             through your VPN (Tailscale, WireGuard): nothing to set, shows the VPN address
+  nuo internet off
+  nuo internet cloudflare --host nuo.example.com --access-id <id> --access-secret <secret> --team <team> --aud <tag>
+                               [--tunnel-from <ip of the machine running cloudflared>]
+                               without --tunnel-from: cloudflared on this machine (downloaded, its sign-in link is
+                               printed for the person to open, tunnel "nuo", DNS, user service); Access is required
+
+Features (what needs your own setup; everything that needs no key is already on)
+  nuo features [--all] [--json]          the list, with the keys each one takes
+  nuo features <id> [--json]             one feature, its keys
+  nuo features on <id> KEY=VALUE ...     checks the values, writes the env file, restarts the gateway
+  nuo features off <id>
+
+Service
+  nuo restart
+  nuo logs [-n 100]            the last lines; follows them in a terminal without -n
+  nuo update                   the same as the install command
+  nuo uninstall                removes Nuo, keeps the data
+
+Example, for an assistant:
+  nuo status --json && nuo agents install codex && nuo 2fa --json && nuo pair --json`;
 
 const file = new EnvFile();
 let dirty = false;
@@ -34,8 +65,7 @@ let dirty = false;
 /** Runs one of the gateway's own commands and returns what it printed (errors go to the terminal). */
 function cli(args: string[]): { ok: boolean; out: string } {
   releaseTerminal();
-  const r = spawnSync(process.execPath, ["run", ...args], { cwd: APP_DIR, stdio: ["ignore", "pipe", "inherit"], env: process.env, encoding: "utf8" });
-  return { ok: r.status === 0, out: r.stdout ?? "" };
+  return gatewayCli(args);
 }
 
 async function applyChanges(): Promise<void> {
@@ -176,17 +206,7 @@ async function securityStep(): Promise<boolean | undefined> {
   return true;
 }
 
-function gatewayUrls(): string[] {
-  const env = file.read();
-  const port = /^\d+$/.test(env.NUO_PORT ?? "") ? env.NUO_PORT : "8790";
-  const urls: string[] = [];
-  if (env.NUO_PUBLIC_URL) urls.push(env.NUO_PUBLIC_URL);
-  if (env.NUO_HOST === "127.0.0.1") urls.push(localUrl(env));
-  else for (const a of lanAddresses()) urls.push(`http://${a}:${port}`);
-  // The Mac app on this very Mac.
-  if (IS_MAC && env.NUO_HOST !== "127.0.0.1") urls.push(`http://localhost:${port}`);
-  return urls;
-}
+const gatewayUrls = () => gatewayUrlsOf(file.read());
 
 /** 2FA when it is not there yet, then a pairing code and where to type it. */
 async function pairStep(): Promise<boolean | undefined> {
@@ -330,15 +350,16 @@ async function menu(): Promise<void> {
     const env = file.read();
     const auth = ownerAuth();
     const what = await select("Nuo", [
-      { label: tr("Status", "État"), value: "status" },
-      { label: tr("Pair a device", "Appairer un appareil"), value: "pair", hint: auth.totp ? undefined : c.yellow(tr("2FA first", "2FA d'abord")) },
-      { label: tr("Away from home (Cloudflare)", "Hors de chez vous (Cloudflare)"), value: "internet", hint: env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : c.dim(tr("off", "désactivé")) },
-      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.listed && f.enabled(env)).length} set`, `${features().filter((f) => f.listed && f.enabled(env)).length} réglée(s)`)) },
-      { label: tr("AI agents", "Agents IA"), value: "agents" },
-      { label: tr("Step-by-step setup", "Configuration pas à pas"), value: "setup" },
-      { label: tr("Restart the gateway", "Redémarrer la passerelle"), value: "restart" },
-      { label: tr("Follow the log", "Suivre le journal"), value: "logs" },
-      { label: tr("Update Nuo", "Mettre à jour Nuo"), value: "update" },
+      { label: tr("Status", "État"), value: "status", hint: c.dim("nuo status") },
+      { label: tr("Pair a device", "Appairer un appareil"), value: "pair", hint: auth.totp ? c.dim("nuo pair") : `${c.yellow(tr("2FA first", "2FA d'abord"))}  ${c.dim("nuo pair")}` },
+      { label: tr("Away from home (VPN, Cloudflare)", "Hors de chez vous (VPN, Cloudflare)"), value: "internet", hint: `${env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : c.dim(tr("off", "désactivé"))}  ${c.dim("nuo internet")}` },
+      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.listed && f.enabled(env)).length} set`, `${features().filter((f) => f.listed && f.enabled(env)).length} réglée(s)`)) + c.dim("  nuo features") },
+      { label: tr("AI agents", "Agents IA"), value: "agents", hint: c.dim("nuo agents") },
+      { label: tr("Step-by-step setup", "Configuration pas à pas"), value: "setup", hint: c.dim("nuo setup") },
+      { label: tr("Restart the gateway", "Redémarrer la passerelle"), value: "restart", hint: c.dim("nuo restart") },
+      { label: tr("Follow the log", "Suivre le journal"), value: "logs", hint: c.dim("nuo logs") },
+      { label: tr("Update Nuo", "Mettre à jour Nuo"), value: "update", hint: c.dim("nuo update") },
+      { label: tr("Commands (scripts, AI assistant)", "Commandes (scripts, assistant IA)"), value: "help", hint: c.dim("nuo help") },
       { label: tr("Leave", "Quitter"), value: "quit" },
     ]);
     if (!what || what === "quit") return;
@@ -377,6 +398,10 @@ async function command(name: string): Promise<void> {
       spawnSync(cmd[0]!, cmd.slice(1), { stdio: "inherit" });
       return;
     }
+    case "help":
+      releaseTerminal();
+      console.log(USAGE);
+      return;
     case "update":
       return installer(["--yes", "--no-2fa"]);
     case "uninstall":
@@ -387,19 +412,27 @@ async function command(name: string): Promise<void> {
   }
 }
 
-const [arg] = process.argv.slice(2);
+const [arg, ...rest] = process.argv.slice(2);
 if (arg === "-h" || arg === "--help" || arg === "help") {
   console.log(USAGE);
   process.exit(0);
 }
-const needsTerminal = !["status", "restart", "logs", "update", "uninstall"].includes(arg ?? "");
-if (needsTerminal && !interactive()) {
-  console.error(tr("nuo: this needs a terminal (run it in an ssh session, or use: nuo status).", "nuo : il faut un terminal (lancez-le dans une session ssh, ou : nuo status)."));
-  process.exit(2);
-}
 if (!existsSync(APP_DIR)) {
   console.error(`nuo: no gateway in ${APP_DIR}: install it first (docs/install.md)`);
   process.exit(1);
+}
+if (arg && !["setup", ...SCRIPTABLE, "update", "uninstall"].includes(arg)) {
+  console.error(`nuo: unknown command "${arg}"\n\n${USAGE}`);
+  process.exit(2);
+}
+// With arguments, or without a terminal, a command asks nothing (scripts, AI assistants).
+if (arg && SCRIPTABLE.includes(arg) && (rest.length > 0 || !interactive())) process.exit(await script(arg, rest, file));
+const needsTerminal = !["update", "uninstall"].includes(arg ?? "");
+if (needsTerminal && !interactive()) {
+  console.error(arg
+    ? `nuo: ${arg} needs a terminal. Without one: nuo help lists the commands that ask nothing.`
+    : "nuo: the menu needs a terminal. Without one: nuo help lists the commands that ask nothing (nuo status --json, …).");
+  process.exit(2);
 }
 try {
   if (arg) await command(arg);
