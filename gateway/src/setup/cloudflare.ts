@@ -253,13 +253,24 @@ export async function checkFromInternet(env: Record<string, string>): Promise<vo
   }
 }
 
+/** Turns internet access off, after asking. Returns true when the env file changed. */
+export async function internetOff(file: EnvFile): Promise<boolean> {
+  if (!(await confirm(tr("Turn internet access off? Devices away from home lose the gateway.", "Couper l'accès Internet ? Les appareils hors de chez vous perdent la passerelle."), false))) return false;
+  file.set(Object.fromEntries(INTERNET_KEYS.map((k) => [k, ""])));
+  if (existsSync(TUNNEL_CONFIG)) {
+    removeTunnelService();
+    note(tr(`Tunnel service removed. The tunnel itself stays in your Cloudflare account (cloudflared tunnel delete ${TUNNEL}).`, `Service du tunnel retiré. Le tunnel reste dans votre compte Cloudflare (cloudflared tunnel delete ${TUNNEL}).`), "ok");
+  }
+  return true;
+}
+
 /** The whole wizard. Returns true when the env file changed. */
 export async function internetWizard(file: EnvFile): Promise<boolean> {
   const env = file.read();
   const on = !!env.NUO_PUBLIC_URL;
   say(tr(
-    "The apps reach the gateway from anywhere through Cloudflare: a tunnel carries the traffic (no port opened on your router), and Cloudflare Access only lets your devices in. A VPN such as Tailscale or WireGuard is the alternative: then nothing is needed here.",
-    "Les apps joignent la passerelle de partout via Cloudflare : un tunnel transporte le trafic (aucun port ouvert sur la box), et Cloudflare Access ne laisse entrer que vos appareils. L'autre solution est un VPN comme Tailscale ou WireGuard : rien à régler ici dans ce cas.",
+    "A Cloudflare Tunnel carries the traffic (no port opened on your router), and Cloudflare Access only lets your devices in. You need a domain in a Cloudflare account (the free plan is enough).",
+    "Un tunnel Cloudflare transporte le trafic (aucun port ouvert sur la box), et Cloudflare Access ne laisse entrer que vos appareils. Il faut un domaine dans un compte Cloudflare (l'offre gratuite suffit).",
   ));
   say();
   const mode = await select(tr("How?", "Comment ?"), [
@@ -269,15 +280,7 @@ export async function internetWizard(file: EnvFile): Promise<boolean> {
   ]);
   if (!mode) return false;
 
-  if (mode === "off") {
-    if (!(await confirm(tr("Turn it off? Devices away from home lose the gateway.", "La couper ? Les appareils hors de chez vous perdent la passerelle."), false))) return false;
-    file.set(Object.fromEntries(INTERNET_KEYS.map((k) => [k, ""])));
-    if (existsSync(TUNNEL_CONFIG)) {
-      removeTunnelService();
-      note(tr(`Tunnel service removed. The tunnel itself stays in your Cloudflare account (cloudflared tunnel delete ${TUNNEL}).`, `Service du tunnel retiré. Le tunnel reste dans votre compte Cloudflare (cloudflared tunnel delete ${TUNNEL}).`), "ok");
-    }
-    return true;
-  }
+  if (mode === "off") return internetOff(file);
 
   const current = env.NUO_PUBLIC_URL ? new URL(env.NUO_PUBLIC_URL).host : "";
   const host = await input(tr("Public host name of the gateway", "Nom d'hôte public de la passerelle"), {
@@ -307,17 +310,14 @@ export async function internetWizard(file: EnvFile): Promise<boolean> {
   }
   if (!values) return false;
 
-  const access = await select(tr("Protect it with Cloudflare Access?", "La protéger avec Cloudflare Access ?"), [
-    { label: tr("Yes, with a service token", "Oui, avec un jeton de service"), value: true, hint: tr("recommended", "recommandé") },
-    { label: tr("Not now", "Pas maintenant"), value: false, hint: tr("anyone can reach the gateway's sign-in", "n'importe qui peut atteindre la connexion de la passerelle") },
-  ]);
-  if (access === undefined) return false;
-  const accessValues = access ? await accessFields(env, host) : { NUO_CF_ACCESS_CLIENT_ID: "", NUO_CF_ACCESS_CLIENT_SECRET: "", NUO_CF_ACCESS_TEAM: "", NUO_CF_ACCESS_AUD: "" };
+  // Access is not optional: without it the gateway's sign-in would face the whole internet.
+  say();
+  say(c.bold(tr("Cloudflare Access", "Cloudflare Access")));
+  const accessValues = await accessFields(env, host);
   if (!accessValues) return false;
 
   file.set({ NUO_PUBLIC_URL: `https://${host}`, ...values, ...accessValues });
   note(tr(`Saved in ${file.path}.`, `Enregistré dans ${file.path}.`), "ok");
-  if (!access) note(tr("Without Access, only the gateway's own sign-in protects it from the internet.", "Sans Access, seule la connexion de la passerelle la protège d'Internet."), "warn");
   return true;
 }
 

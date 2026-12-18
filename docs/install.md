@@ -33,7 +33,7 @@ It prints its plan and waits for a yes, and shows every `sudo` command before as
    changes);
 3. runs `scripts/install.sh --from-local` from the checkout: everything listed under [Install](#install), with the
    service of the platform, and the `nuo` command in `~/.local/bin`;
-4. opens [`nuo setup`](#the-nuo-command), which goes through the rest one screen at a time.
+4. opens [`nuo setup`](#the-nuo-command): three questions, one screen each.
 
 With `--yes`, or without a terminal (an agent, a script), nothing is asked: instead of `nuo setup`, it enrols 2FA
 (unless `--no-2fa`), lists the agents it found and prints a pairing code and the next steps.
@@ -41,18 +41,27 @@ With `--yes`, or without a terminal (an agent, a script), nothing is asked: inst
 Running it again updates the checkout and the gateway, keeps `~/.secrets/nuo.env` and the data. It opens no port
 and changes no firewall rule ([Network](#network)); `nuo setup` sets up a Cloudflare Tunnel only when you choose it.
 
+`nuo setup` asks only what a first start needs:
+
+1. **AI agent**: which one Nuo talks through; it installs it and opens its sign-in when needed.
+2. **Your phone**: 2FA (a QR code for an authenticator app, ten recovery codes), then a pairing code for the app.
+3. **Away from home?** No (home Wi-Fi only), through your VPN (Tailscale, WireGuard: nothing to set, the VPN address
+   is shown), or through Cloudflare: a tunnel on this machine, always behind Cloudflare Access.
+
+Nothing else is needed for Nuo to work. The optional features stay in `nuo features`.
+
 ### The nuo command
 
-`nuo` (in `~/.local/bin`) is how the gateway is set up and run once installed. Arrow keys move, Space ticks, Enter
+`nuo` (in `~/.local/bin`) is how the gateway is set up and run once installed. Arrow keys move, Enter
 confirms, Esc goes back; what is saved stays saved if you leave halfway. The texts are in French when `LANG` (which
 ssh forwards from your computer) or `NUO_LANGUAGE` says so, in English otherwise.
 
 | Command | Does |
 |---|---|
 | `nuo` | a menu of everything below |
-| `nuo setup` | five steps: network, AI agents, features, 2FA, pairing |
-| `nuo internet` | access from the internet: a Cloudflare Tunnel on this machine (cloudflared downloaded into `~/.local/bin`, signed in, tunnel `nuo` created, DNS routed, run as the user service `nuo-tunnel`) or one elsewhere, then Cloudflare Access and a check from the outside |
-| `nuo features` | turns optional features on or off: dictation, Google accounts, booking pages, parcels, flights and trains, your own push key, webhooks and bot mail, Wallet cards, public links, INCI, terminals from the internet, language |
+| `nuo setup` | three steps: AI agent, your phone (2FA and pairing code), away from home (no, VPN or Cloudflare) |
+| `nuo internet` | access from the internet: a Cloudflare Tunnel on this machine (cloudflared downloaded into `~/.local/bin`, signed in, tunnel `nuo` created, DNS routed, run as the user service `nuo-tunnel`) or one elsewhere, then Cloudflare Access (always: a service token, the team domain and the AUD tag) and a check from the outside |
+| `nuo features` | optional features, in three families. Services, a key to paste: dictation (ElevenLabs), live parcel status beyond La Poste, live flight and train status, INCI. Google and appointments: Google accounts, booking pages. Advanced: your own push key, Wallet cards, webhooks and bot mail, public links, language, terminals from the internet |
 | `nuo agents` | installs an agent (no sudo; npm packages into `~/.npm-global`) and opens its sign-in |
 | `nuo pair` | 2FA when it is not set up, then a pairing code and the URLs to type in the app |
 | `nuo status` | service, addresses, 2FA, devices, agents, features |

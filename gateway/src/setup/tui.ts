@@ -196,38 +196,6 @@ export async function select<T>(question: string, choices: Choice<T>[], opts: { 
   }
 }
 
-/** Several choices, ticked with the space bar; undefined on Esc. */
-export async function multiselect<T>(question: string, choices: (Choice<T> & { checked?: boolean })[]): Promise<T[] | undefined> {
-  let i = 0;
-  const on = choices.map((ch) => !!ch.checked);
-  const frame = new Frame();
-  out(HIDE);
-  for (;;) {
-    const lines = [`${c.cyan("?")} ${c.bold(question)}`];
-    choices.forEach((ch, j) => {
-      const box = on[j] ? c.green("◉") : c.dim("◯");
-      const label = j === i ? c.cyan(ch.label) : ch.label;
-      lines.push(`${j === i ? c.cyan("❯") : " "} ${box} ${label}${ch.hint ? c.dim(`  ${ch.hint}`) : ""}`);
-    });
-    lines.push(c.dim(`↑↓ ${tr("to move", "pour choisir")}, ${tr("Space to tick", "Espace pour cocher")}, ${tr("Enter to confirm", "Entrée pour valider")}, Esc ${tr("to go back", "pour revenir")}`));
-    frame.draw(lines);
-    const k = await key();
-    if (k.name === "up") i = (i - 1 + choices.length) % choices.length;
-    else if (k.name === "down" || k.name === "tab") i = (i + 1) % choices.length;
-    else if (k.name === "space") on[i] = !on[i];
-    else if (k.name === "enter") {
-      const picked = choices.filter((_, j) => on[j]);
-      frame.draw([`${c.green("✔")} ${c.bold(question)} ${c.dim("·")} ${c.cyan(picked.map((p) => p.label).join(", ") || tr("none", "aucune"))}`]);
-      out(SHOW);
-      return picked.map((p) => p.value);
-    } else if (k.name === "escape") {
-      frame.draw([`${c.dim("←")} ${c.dim(question)}`]);
-      out(SHOW);
-      return undefined;
-    }
-  }
-}
-
 export type InputOptions = {
   initial?: string;
   placeholder?: string;

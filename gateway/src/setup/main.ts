@@ -3,24 +3,25 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setUpAgent, agentState } from "./agents";
-import { checkFromInternet, internetWizard, tunnelState } from "./cloudflare";
+import { checkFromInternet, internetOff, internetWizard, tunnelState } from "./cloudflare";
 import { EnvFile } from "./envfile";
-import { cleared, type Feature, features } from "./features";
+import { cleared, type Feature, features, groups } from "./features";
 import { APP_DIR, health, lanAddresses, localUrl, logsCommand, ownerAuth, restart, serviceActive, serviceKind, waitHealthy } from "./service";
-import { banner, c, confirm, input, interactive, multiselect, note, releaseTerminal, say, select, spin, step, tr } from "./tui";
+import { banner, c, confirm, input, interactive, note, releaseTerminal, say, select, spin, step, tr } from "./tui";
 
 /**
- * `nuo`: the gateway's own command once installed. Without arguments it opens a menu; `nuo setup` walks through
- * everything after an install (network, agents, features, 2FA, pairing), one step at a time.
+ * `nuo`: the gateway's own command once installed. Without arguments it opens a menu; `nuo setup` asks the three
+ * questions an install needs (which agent, pair the phone, away from home?). Everything else is optional and waits in
+ * `nuo features`, in three families.
  */
 
 const USAGE = `usage: nuo [command]
   (none)      menu
-  setup       step-by-step setup: network, agents, features, 2FA, pairing
+  setup       three steps: the AI agent, pairing your phone, access away from home
   status      what runs, how to reach it, what is on
   pair        a pairing code for a new device (sets up 2FA first when needed)
-  features    turn features on or off
-  internet    access from the internet through Cloudflare
+  features    optional features: services, Google and appointments, advanced
+  internet    access away from home through Cloudflare (Tunnel + Access)
   agents      install and sign in to the AI agents
   restart     restart the gateway
   logs        follow the gateway's log
@@ -54,22 +55,34 @@ async function applyChanges(): Promise<void> {
 
 // --- Steps ------------------------------------------------------------------------------------------------------
 
-async function networkStep(): Promise<boolean | undefined> {
+async function awayStep(): Promise<boolean | undefined> {
   const env = file.read();
-  const local = env.NUO_HOST === "127.0.0.1" || env.NUO_HOST === "localhost" || env.NUO_HOST === "::1";
-  const where = await select(tr("Who reaches the gateway?", "Qui peut joindre la passerelle ?"), [
-    { label: tr("This machine and my local network", "Cette machine et mon réseau local"), value: "lan", hint: tr("an iPhone on your Wi-Fi, a VPN", "un iPhone sur votre Wi-Fi, un VPN") },
-    { label: tr("Also from the internet, with Cloudflare", "Aussi depuis Internet, avec Cloudflare"), value: "internet", hint: env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : undefined },
-    { label: tr("This machine only", "Cette machine seulement"), value: "local", hint: tr("for a reverse proxy here", "pour un proxy inverse ici") },
-  ], { initial: env.NUO_PUBLIC_URL ? 1 : local ? 2 : 0 });
-  if (!where) return undefined;
-  if ((where === "local") !== local) {
-    file.set({ NUO_HOST: where === "local" ? "127.0.0.1" : "" });
-    dirty = true;
+  const on = !!env.NUO_PUBLIC_URL;
+  say(tr(
+    "At home, the apps reach the gateway on your Wi-Fi. Away from home they need a way in, without opening a port on your router.",
+    "À la maison, les apps joignent la passerelle par votre Wi-Fi. Hors de chez vous, il leur faut un chemin, sans ouvrir de port sur votre box.",
+  ));
+  const how = await select(tr("Away from home?", "Hors de chez vous ?"), [
+    { label: tr("No, at home only", "Non, seulement à la maison"), value: "no" },
+    { label: tr("Through my VPN", "Par mon VPN"), value: "vpn", hint: tr("Tailscale, WireGuard: nothing to set here", "Tailscale, WireGuard : rien à régler ici") },
+    { label: tr("Through Cloudflare", "Par Cloudflare"), value: "cloudflare", hint: on ? c.green(env.NUO_PUBLIC_URL!) : tr("free account and a domain, set up for you", "compte gratuit et un domaine, installé pour vous") },
+  ], { initial: on ? 2 : 0 });
+  if (!how) return undefined;
+  if (how !== "cloudflare") {
+    if (on && (await internetOff(file))) dirty = true;
+    if (how === "vpn") {
+      if (env.NUO_HOST === "127.0.0.1") note(tr("The gateway listens on this machine only (--listen local): a VPN cannot reach it. Install again without that flag.", "La passerelle n'écoute que sur cette machine (--listen local) : un VPN ne la joint pas. Réinstallez sans cette option."), "warn");
+      const vpn = lanAddresses().filter((a) => a.startsWith("100."));
+      say(tr(
+        "Install the VPN on this machine and on your devices, then use this machine's VPN address as the gateway URL in the app.",
+        "Installez le VPN sur cette machine et sur vos appareils, puis donnez à l'app l'adresse VPN de cette machine comme URL de la passerelle.",
+      ));
+      if (vpn.length) note(tr(`VPN address found: ${vpn.join(", ")}`, `Adresse VPN trouvée : ${vpn.join(", ")}`), "ok");
+    }
+    return true;
   }
-  if (where === "internet") {
-    if (await internetWizard(file)) dirty = true;
-  }
+  say();
+  if (await internetWizard(file)) dirty = true;
   return true;
 }
 
@@ -83,7 +96,7 @@ async function agentsStep(): Promise<boolean | undefined> {
     }
     const ready = agents.filter((a) => a.available && a.authenticated).length;
     say(ready ? tr(`${ready} agent(s) ready. At least one is needed to talk to Nuo.`, `${ready} agent(s) prêt(s). Il en faut au moins un pour parler à Nuo.`) : tr("No agent is ready yet: Nuo needs at least one (a Claude, ChatGPT or Grok subscription, or a local model).", "Aucun agent n'est prêt : Nuo en a besoin d'au moins un (un abonnement Claude, ChatGPT ou Grok, ou un modèle local)."));
-    const pick = await select(tr("Agents", "Agents"), [
+    const pick = await select(tr("Which agent?", "Quel agent ?"), [
       ...agents.map((a) => ({ label: a.name, value: a.id, hint: agentState(a) })),
       { label: ready ? tr("Continue", "Continuer") : tr("Continue without an agent", "Continuer sans agent"), value: "done" },
     ], { initial: agents.length });
@@ -127,59 +140,34 @@ async function turnOn(f: Feature): Promise<boolean> {
     note(`${f.title}: ${why}`, "warn");
     return false;
   }
-  if (f.id === "internet") {
-    const changed = await internetWizard(file);
-    if (changed) dirty = true;
-    return changed;
-  }
   return featureForm(f);
 }
 
-async function featuresStep(): Promise<boolean | undefined> {
-  const env = file.read();
-  const list = features();
-  say(tr("Everything is optional: Nuo works without any of these. Tick what you want, the next screens ask only for what each one needs.", "Tout est facultatif : Nuo marche sans. Cochez ce que vous voulez, les écrans suivants ne demandent que ce qu'il faut pour chacune."));
-  const picked = await multiselect(
-    tr("Features", "Fonctionnalités"),
-    list.map((f) => ({ label: f.title, value: f.id, checked: f.enabled(env), hint: f.blocked?.(env) && !f.enabled(env) ? f.blocked(env) : undefined })),
-  );
-  if (!picked) return undefined;
-  for (const f of list) {
-    const was = f.enabled(env);
-    const wants = picked.includes(f.id);
-    if (wants && !was) {
-      say();
-      say(c.bold(f.title));
-      await turnOn(f);
-    } else if (!wants && was) {
-      if (f.id === "internet") {
-        say();
-        if (await internetWizard(file)) dirty = true;
-      } else if (await confirm(tr(`Turn off ${f.title}? Its settings are cleared.`, `Désactiver ${f.title} ? Ses réglages sont effacés.`), false)) {
-        file.set(cleared(f));
-        dirty = true;
-      }
-    }
-  }
-  return true;
+const TWO_FACTOR_HELP = () => tr(
+  "Pairing asks for the code of an authenticator app (Apple Passwords, 1Password, Google Authenticator…). Next: a QR code to scan and ten recovery codes to keep offline, shown once.",
+  "L'appairage demande le code d'une app d'authentification (Mots de passe d'Apple, 1Password, Google Authenticator…). Ensuite : un QR code à scanner et dix codes de secours à garder hors ligne, affichés une seule fois.",
+);
+
+/** Sets up 2FA (QR code + recovery codes). Returns whether it is on. */
+function twoFactor(): boolean {
+  if (ownerAuth().totp) return true;
+  const r = cli(["src/cli.ts", "auth-totp-setup", "--account", process.env.USER || "owner"]);
+  // The key exists since the install, before the gateway started: no restart to ask for.
+  process.stdout.write(r.out.split("\n").filter((l) => !l.startsWith("Restart the gateway")).join("\n"));
+  if (r.ok) note(tr("2FA is on. Keep the recovery codes above somewhere safe, offline.", "La double authentification est en place. Gardez les codes de secours ci-dessus en lieu sûr, hors ligne."), "ok");
+  return r.ok && ownerAuth().totp;
 }
 
+/** `nuo 2fa`: 2FA alone, after asking. */
 async function securityStep(): Promise<boolean | undefined> {
   if (ownerAuth().totp) {
     note(tr("2FA is set up.", "La double authentification est en place."), "ok");
     return true;
   }
-  say(tr(
-    "Pairing a device asks for the code of an authenticator app (Apple Passwords, 1Password, Google Authenticator…). Next: a QR code to scan and ten recovery codes to keep offline, shown once.",
-    "L'appairage d'un appareil demande le code d'une app d'authentification (Mots de passe d'Apple, 1Password, Google Authenticator…). Ensuite : un QR code à scanner et dix codes de secours à garder hors ligne, affichés une seule fois.",
-  ));
+  say(TWO_FACTOR_HELP());
   const go = await confirm(tr("Set up 2FA now?", "Mettre en place la double authentification maintenant ?"));
   if (go === undefined) return undefined;
-  if (!go) return true;
-  const r = cli(["src/cli.ts", "auth-totp-setup", "--account", process.env.USER || "owner"]);
-  // The key exists since the install, before the gateway started: no restart to ask for.
-  process.stdout.write(r.out.split("\n").filter((l) => !l.startsWith("Restart the gateway")).join("\n"));
-  if (r.ok) note(tr("2FA is on. Keep the recovery codes above somewhere safe, offline.", "La double authentification est en place. Gardez les codes de secours ci-dessus en lieu sûr, hors ligne."), "ok");
+  if (go) twoFactor();
   return true;
 }
 
@@ -193,17 +181,14 @@ function gatewayUrls(): string[] {
   return urls;
 }
 
+/** 2FA when it is not there yet, then a pairing code and where to type it. */
 async function pairStep(): Promise<boolean | undefined> {
   if (!ownerAuth().totp) {
-    note(tr("Pairing needs 2FA first.", "L'appairage demande d'abord la double authentification."), "warn");
-    const r = await securityStep();
-    if (!r || !ownerAuth().totp) return r;
+    say(TWO_FACTOR_HELP());
+    if (!twoFactor()) return true;
+    say();
   }
-  const go = await confirm(tr("Show a pairing code now? It is valid 10 minutes.", "Afficher un code d'appairage maintenant ? Il est valable 10 minutes."));
-  if (go === undefined) return undefined;
-  if (!go) return true;
   const urls = gatewayUrls();
-  say();
   say(c.bold(tr("In the Nuo app (iPhone or Mac), « Connect a gateway »:", "Dans l'app Nuo (iPhone ou Mac), « Connecter une passerelle » :")));
   say(`  ${tr("Gateway URL", "URL de la passerelle")}  ${urls.length ? urls.map((u) => c.cyan(u)).join(c.dim(tr(" or ", " ou "))) : c.dim(`http://<${tr("this machine's address", "adresse de cette machine")}>:8790`)}`);
   say(`  ${tr("Profile", "Profil")}             ${c.cyan("owner")}`);
@@ -213,8 +198,20 @@ async function pairStep(): Promise<boolean | undefined> {
   say(`  ${tr("Pairing code", "Code d'appairage")}    ${c.bold(c.green(code))}  ${c.dim(tr("valid 10 minutes, single use", "valable 10 minutes, une seule fois"))}`);
   say(`  ${tr("Then", "Puis")}                ${tr("the current code of your authenticator app (or a recovery code)", "le code actuel de votre app d'authentification (ou un code de secours)")}`);
   say();
-  say(c.dim(tr("Pairing works only from your local network, or this machine.", "L'appairage ne marche que depuis votre réseau local, ou cette machine.")));
+  say(c.dim(tr("Pairing works only from your local network, or this machine. Another code later: nuo pair.", "L'appairage ne marche que depuis votre réseau local, ou cette machine. Un autre code plus tard : nuo pair.")));
   return true;
+}
+
+/** The setup's phone step: 2FA and the pairing code in one go, after one question. */
+async function phoneStep(): Promise<boolean | undefined> {
+  const { devices } = ownerAuth();
+  if (devices) note(tr(`${devices} device(s) already paired.`, `${devices} appareil(s) déjà appairé(s).`), "ok");
+  else say(tr("Connect the Nuo app on your iPhone (or Mac) to this gateway. Keep the phone at hand, on the same Wi-Fi.", "Connectez l'app Nuo de votre iPhone (ou Mac) à cette passerelle. Gardez le téléphone à portée, sur le même Wi-Fi."));
+  const go = await confirm(devices ? tr("Pair another device now?", "Appairer un autre appareil maintenant ?") : tr("Pair your phone now?", "Appairer votre téléphone maintenant ?"), !devices);
+  if (go === undefined) return undefined;
+  if (!go) return true;
+  say();
+  return pairStep();
 }
 
 /**
@@ -236,11 +233,9 @@ async function guarded<T>(work: () => Promise<T>): Promise<T | true> {
 async function setup(): Promise<void> {
   banner("Nuo", tr("Setup, step by step. Esc goes back, Ctrl-C leaves: what is done stays done.", "Configuration, pas à pas. Esc revient en arrière, Ctrl-C quitte : ce qui est fait reste fait."));
   const steps: [string, () => Promise<boolean | undefined>][] = [
-    [tr("Network", "Réseau"), networkStep],
-    [tr("AI agents", "Agents IA"), agentsStep],
-    [tr("Features", "Fonctionnalités"), featuresStep],
-    [tr("Security", "Sécurité"), securityStep],
-    [tr("Pairing", "Appairage"), pairStep],
+    [tr("AI agent", "Agent IA"), agentsStep],
+    [tr("Your phone", "Votre téléphone"), phoneStep],
+    [tr("Away from home", "Hors de chez vous"), awayStep],
   ];
   for (let i = 0; i < steps.length; ) {
     const [title, run] = steps[i]!;
@@ -250,12 +245,11 @@ async function setup(): Promise<void> {
       i = Math.max(0, i - 1);
       continue;
     }
-    if (i === 0 || i === 2) await applyChanges();
     i++;
   }
   await applyChanges();
   say();
-  note(tr("All set. Run nuo at any time to change something.", "C'est prêt. Lancez nuo à tout moment pour changer quelque chose."), "ok");
+  note(tr("All set. The rest is optional: nuo features (services, Google, advanced). Run nuo at any time.", "C'est prêt. Le reste est facultatif : nuo features (services, Google, avancé). Lancez nuo à tout moment."), "ok");
 }
 
 async function status(): Promise<void> {
@@ -275,36 +269,52 @@ async function status(): Promise<void> {
   row(tr("Devices", "Appareils"), String(auth.devices));
   const agents = h?.agents ?? [];
   row(tr("Agents", "Agents"), agents.length ? agents.filter((a) => a.available).map((a) => `${a.name} ${agentState(a)}`).join(c.dim(", ")) || c.yellow(tr("none installed (nuo agents)", "aucun installé (nuo agents)")) : c.dim("?"));
-  const on = features().filter((f) => f.enabled(env));
+  const on = features().filter((f) => f.group && f.enabled(env));
   row(tr("Features", "Fonctionnalités"), on.length ? on.map((f) => f.title).join(c.dim(", ")) : c.dim(tr("none (nuo features)", "aucune (nuo features)")));
 }
 
+async function featureMenu(f: Feature): Promise<void> {
+  const env = file.read();
+  if (!f.enabled(env)) await turnOn(f);
+  else {
+    const what = await select(f.title, [
+      ...(f.fields.length ? [{ label: tr("Change its settings", "Modifier ses réglages"), value: "edit" }] : []),
+      { label: tr("Turn it off", "La désactiver"), value: "off" },
+    ]);
+    if (what === "edit") await featureForm(f);
+    if (what === "off") {
+      file.set(cleared(f));
+      dirty = true;
+      note(tr(`${f.title}: off.`, `${f.title} : désactivée.`), "ok");
+    }
+  }
+  await applyChanges();
+}
+
+/** `nuo features`: a family, then its features. Nothing here is needed for Nuo to work. */
 async function featuresMenu(): Promise<void> {
+  say(c.dim(tr("All optional: Nuo works without any of these.", "Tout est facultatif : Nuo marche sans.")));
   for (;;) {
     const env = file.read();
     const list = features();
-    const id = await select(tr("Features", "Fonctionnalités"), [
-      ...list.map((f) => ({ label: f.title, value: f.id, hint: f.enabled(env) ? c.green(tr("on", "activée")) : f.blocked?.(env) ? c.dim(f.blocked(env)!) : c.dim(tr("off", "désactivée")) })),
+    const family = await select(tr("Features", "Fonctionnalités"), [
+      ...groups().map((g) => {
+        const on = list.filter((f) => f.group === g.id && f.enabled(env)).length;
+        return { label: g.title, value: g.id, hint: on ? c.green(tr(`${on} on`, `${on} activée(s)`)) : c.dim(g.hint) };
+      }),
       { label: tr("Back", "Retour"), value: "back" },
     ]);
-    if (!id || id === "back") return;
-    const f = list.find((x) => x.id === id)!;
-    if (f.id === "internet") {
-      if (await internetWizard(file)) dirty = true;
-    } else if (!f.enabled(env)) await turnOn(f);
-    else {
-      const what = await select(f.title, [
-        { label: tr("Change its settings", "Modifier ses réglages"), value: "edit" },
-        { label: tr("Turn it off", "La désactiver"), value: "off" },
+    if (!family || family === "back") return;
+    for (;;) {
+      const now = file.read();
+      const inside = list.filter((f) => f.group === family);
+      const id = await select(groups().find((g) => g.id === family)!.title, [
+        ...inside.map((f) => ({ label: f.title, value: f.id, hint: f.enabled(now) ? c.green(tr("on", "activée")) : f.blocked?.(now) ? c.dim(f.blocked(now)!) : c.dim(tr("off", "désactivée")) })),
+        { label: tr("Back", "Retour"), value: "back" },
       ]);
-      if (what === "edit") await featureForm(f);
-      if (what === "off") {
-        file.set(cleared(f));
-        dirty = true;
-        note(tr(`${f.title}: off.`, `${f.title} : désactivée.`), "ok");
-      }
+      if (!id || id === "back") break;
+      await featureMenu(inside.find((x) => x.id === id)!);
     }
-    await applyChanges();
   }
 }
 
@@ -327,8 +337,8 @@ async function menu(): Promise<void> {
     const what = await select("Nuo", [
       { label: tr("Status", "État"), value: "status" },
       { label: tr("Pair a device", "Appairer un appareil"), value: "pair", hint: auth.totp ? undefined : c.yellow(tr("2FA first", "2FA d'abord")) },
-      { label: tr("Access from the internet (Cloudflare)", "Accès depuis Internet (Cloudflare)"), value: "internet", hint: env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : c.dim(tr("off", "désactivé")) },
-      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.enabled(env)).length} on`, `${features().filter((f) => f.enabled(env)).length} activée(s)`)) },
+      { label: tr("Away from home (Cloudflare)", "Hors de chez vous (Cloudflare)"), value: "internet", hint: env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : c.dim(tr("off", "désactivé")) },
+      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.group && f.enabled(env)).length} on`, `${features().filter((f) => f.group && f.enabled(env)).length} activée(s)`)) },
       { label: tr("AI agents", "Agents IA"), value: "agents" },
       { label: tr("Step-by-step setup", "Configuration pas à pas"), value: "setup" },
       { label: tr("Restart the gateway", "Redémarrer la passerelle"), value: "restart" },

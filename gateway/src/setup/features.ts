@@ -16,9 +16,13 @@ export type Field = {
   validate?: (v: string) => string | undefined;
 };
 
+export type Group = "services" | "google" | "advanced";
+
 export type Feature = {
   id: string;
   title: string;
+  /** The family it is listed under in `nuo features`; none for internet access, which has its own entry. */
+  group?: Group;
   summary: string;
   docs: string;
   fields: Field[];
@@ -66,6 +70,15 @@ const any = (env: Record<string, string>, ...keys: string[]) => keys.some((k) =>
 /** Keys of the Internet access (Cloudflare), set by its own wizard. */
 export const INTERNET_KEYS = ["NUO_PUBLIC_URL", "NUO_TUNNEL_SOURCES", "NUO_CF_ACCESS_CLIENT_ID", "NUO_CF_ACCESS_CLIENT_SECRET", "NUO_CF_ACCESS_TEAM", "NUO_CF_ACCESS_AUD"];
 
+/** The families of `nuo features`, in order. */
+export function groups(): { id: Group; title: string; hint: string }[] {
+  return [
+    { id: "services", title: tr("Services", "Services"), hint: tr("a key to paste: dictation, parcels, flights and trains, cosmetics", "une clé à coller : dictée, colis, vols et trains, cosmétiques") },
+    { id: "google", title: tr("Google and appointments", "Google et rendez-vous"), hint: tr("calendar, mail, booking pages", "agenda, mails, pages de rendez-vous") },
+    { id: "advanced", title: tr("Advanced", "Avancé"), hint: tr("own Apple keys, webhooks, public links, language, terminals", "clés Apple, webhooks, liens publics, langue, terminaux") },
+  ];
+}
+
 export function features(): Feature[] {
   return [
     {
@@ -82,6 +95,7 @@ export function features(): Feature[] {
     },
     {
       id: "transcription",
+      group: "services",
       title: tr("Dictation and meetings (ElevenLabs)", "Dictée et réunions (ElevenLabs)"),
       summary: tr("Speech to text on the gateway; without it the apps transcribe on the device only.", "La voix en texte sur la passerelle ; sans elle, les apps transcrivent seulement sur l'appareil."),
       docs: "docs/protocol.md",
@@ -90,6 +104,7 @@ export function features(): Feature[] {
     },
     {
       id: "google",
+      group: "google",
       title: tr("Google accounts (calendar, mail)", "Comptes Google (agenda, mails)"),
       summary: tr("Connect Google accounts from the app. Needs a « Web application » OAuth client of a Google Cloud project.", "Connecter des comptes Google depuis l'app. Il faut un client OAuth « Application Web » d'un projet Google Cloud."),
       docs: "docs/protocol.md",
@@ -108,6 +123,7 @@ export function features(): Feature[] {
     },
     {
       id: "booking",
+      group: "google",
       title: tr("Public booking pages", "Pages de prise de rendez-vous publiques"),
       summary: tr("Guests book a slot in your calendar on a public host name, outside Cloudflare Access.", "Vos invités réservent un créneau dans votre agenda sur un nom d'hôte public, hors Cloudflare Access."),
       docs: "docs/calendar.md",
@@ -122,6 +138,7 @@ export function features(): Feature[] {
     },
     {
       id: "parcels",
+      group: "services",
       title: tr("Parcel tracking", "Suivi des colis"),
       summary: tr("Every carrier's status. La Poste is tracked without a key; Ship24 and 17TRACK cover the others.", "Le statut de tous les transporteurs. La Poste est suivie sans clé ; Ship24 et 17TRACK couvrent les autres."),
       docs: "docs/protocol.md",
@@ -134,6 +151,7 @@ export function features(): Feature[] {
     },
     {
       id: "travel",
+      group: "services",
       title: tr("Flights and trains", "Vols et trains"),
       summary: tr("Live status of the trips found in your mails: delays, gate, platform.", "Le statut en direct des voyages trouvés dans vos mails : retards, porte, voie."),
       docs: "docs/travel.md",
@@ -145,6 +163,7 @@ export function features(): Feature[] {
     },
     {
       id: "push",
+      group: "advanced",
       title: tr("Push with your own Apple key", "Notifications avec votre propre clé Apple"),
       summary: tr(
         "Only for apps you sign yourself. The App Store apps already get their notifications through the relay, with nothing to set.",
@@ -161,6 +180,7 @@ export function features(): Feature[] {
     },
     {
       id: "mail",
+      group: "advanced",
       title: tr("Webhooks and the bots' mail addresses", "Webhooks et adresses mail des bots"),
       summary: tr("Wake bots from outside: a webhook URL each, and <bot>@your-domain through Cloudflare Email Routing.", "Réveiller les bots depuis l'extérieur : une URL de webhook chacun, et <bot>@votre-domaine par Cloudflare Email Routing."),
       docs: "deploy/mail-worker/README.md",
@@ -174,6 +194,7 @@ export function features(): Feature[] {
     },
     {
       id: "wallet",
+      group: "advanced",
       title: tr("Apple Wallet cards", "Cartes Apple Wallet"),
       summary: tr("Bots make cards for Apple Wallet. Needs a Pass Type ID certificate.", "Les bots créent des cartes pour Apple Wallet. Il faut un certificat Pass Type ID."),
       docs: "docs/nfc-wallet.md",
@@ -182,6 +203,7 @@ export function features(): Feature[] {
     },
     {
       id: "drop",
+      group: "advanced",
       title: tr("Public links to documents", "Liens publics vers des documents"),
       summary: tr("Share a document with a link, through a drop instance.", "Partager un document par un lien, via une instance drop."),
       docs: "docs/data.md",
@@ -193,6 +215,7 @@ export function features(): Feature[] {
     },
     {
       id: "cosmetics",
+      group: "services",
       title: tr("Cosmetics ingredients (INCI)", "Ingrédients des cosmétiques (INCI)"),
       summary: tr("More products found when scanning cosmetics.", "Plus de produits reconnus au scan des cosmétiques."),
       docs: "deploy/nuo.env.example",
@@ -201,6 +224,7 @@ export function features(): Feature[] {
     },
     {
       id: "terminal",
+      group: "advanced",
       title: tr("Terminals from the internet", "Terminaux depuis Internet"),
       summary: tr("The apps open your computers' terminals away from home too, each time with Face ID.", "Les apps ouvrent les terminaux de vos ordinateurs hors de chez vous aussi, à chaque fois avec Face ID."),
       docs: "docs/companion.md",
@@ -213,6 +237,7 @@ export function features(): Feature[] {
     },
     {
       id: "language",
+      group: "advanced",
       title: tr("Language", "Langue"),
       summary: tr("The gateway's texts and the bots' language when you wrote nothing. Empty: follow the apps.", "Les textes de la passerelle et la langue des bots quand vous n'avez rien écrit. Vide : suivre les apps."),
       docs: "docs/protocol.md",
