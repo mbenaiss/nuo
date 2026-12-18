@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setUpAgent, agentState } from "./agents";
 import { checkFromInternet, internetOff, internetWizard, tunnelState } from "./cloudflare";
 import { EnvFile } from "./envfile";
-import { cleared, type Feature, features, groups } from "./features";
+import { cleared, type Feature, features } from "./features";
 import { APP_DIR, health, lanAddresses, localUrl, logsCommand, ownerAuth, restart, serviceActive, serviceKind, waitHealthy } from "./service";
 import { banner, c, confirm, input, interactive, note, releaseTerminal, say, select, spin, step, tr } from "./tui";
 
@@ -20,7 +20,7 @@ const USAGE = `usage: nuo [command]
   setup       three steps: the AI agent, pairing your phone, access away from home
   status      what runs, how to reach it, what is on
   pair        a pairing code for a new device (sets up 2FA first when needed)
-  features    optional features: services, Google and appointments, advanced
+  features    what needs your own setup: Google, booking pages, Wallet, webhooks, public links
   internet    access away from home through Cloudflare (Tunnel + Access)
   agents      install and sign in to the AI agents
   restart     restart the gateway
@@ -249,7 +249,7 @@ async function setup(): Promise<void> {
   }
   await applyChanges();
   say();
-  note(tr("All set. The rest is optional: nuo features (services, Google, advanced). Run nuo at any time.", "C'est prêt. Le reste est facultatif : nuo features (services, Google, avancé). Lancez nuo à tout moment."), "ok");
+  note(tr("All set: everything that needs no key is on. Run nuo at any time.", "C'est prêt : tout ce qui marche sans clé est activé. Lancez nuo à tout moment."), "ok");
 }
 
 async function status(): Promise<void> {
@@ -269,15 +269,8 @@ async function status(): Promise<void> {
   row(tr("Devices", "Appareils"), String(auth.devices));
   const agents = h?.agents ?? [];
   row(tr("Agents", "Agents"), agents.length ? agents.filter((a) => a.available).map((a) => `${a.name} ${agentState(a)}`).join(c.dim(", ")) || c.yellow(tr("none installed (nuo agents)", "aucun installé (nuo agents)")) : c.dim("?"));
-  const on = features().filter((f) => f.group && f.enabled(env));
+  const on = features().filter((f) => f.listed && f.enabled(env));
   row(tr("Extras", "En plus"), on.length ? on.map((f) => f.title).join(c.dim(", ")) : c.dim(tr("defaults only (nuo features)", "réglages par défaut (nuo features)")));
-}
-
-/** On, or what already works without it (most features add to something that works with nothing set), or off. */
-function featureState(f: Feature, env: Record<string, string>): string {
-  if (f.enabled(env)) return c.green(f.without ? tr("key added", "clé ajoutée") : tr("on", "activée"));
-  if (f.without) return c.dim(tr(`by default: ${f.without}`, `par défaut : ${f.without}`));
-  return c.dim(f.blocked?.(env) ?? tr("off", "désactivée"));
 }
 
 async function featureMenu(f: Feature): Promise<void> {
@@ -298,30 +291,18 @@ async function featureMenu(f: Feature): Promise<void> {
   await applyChanges();
 }
 
-/** `nuo features`: a family, then its features. Nothing here is needed for Nuo to work. */
+/** `nuo features`: what Nuo does not do on its own, because it needs your own Google, Apple or Cloudflare setup. */
 async function featuresMenu(): Promise<void> {
-  say(c.dim(tr("Everything works already. These add to it: a key for a richer service, your own Apple keys, Google.", "Tout marche déjà. Ceci ajoute un plus : une clé pour un service plus complet, vos propres clés Apple, Google.")));
+  say(c.dim(tr("Everything that needs no key is already on. Here: what needs your own Google, Apple or Cloudflare setup.", "Tout ce qui marche sans clé est déjà activé. Ici : ce qui demande votre propre réglage Google, Apple ou Cloudflare.")));
   for (;;) {
     const env = file.read();
-    const list = features();
-    const family = await select(tr("Features", "Fonctionnalités"), [
-      ...groups().map((g) => {
-        const on = list.filter((f) => f.group === g.id && f.enabled(env)).length;
-        return { label: g.title, value: g.id, hint: on ? `${c.green(tr(`${on} set`, `${on} réglée(s)`))} ${c.dim(g.hint)}` : c.dim(g.hint) };
-      }),
+    const list = features().filter((f) => f.listed);
+    const id = await select(tr("Features", "Fonctionnalités"), [
+      ...list.map((f) => ({ label: f.title, value: f.id, hint: f.enabled(env) ? c.green(tr("on", "activée")) : c.dim(f.blocked?.(env) ?? tr("off", "désactivée")) })),
       { label: tr("Back", "Retour"), value: "back" },
     ]);
-    if (!family || family === "back") return;
-    for (;;) {
-      const now = file.read();
-      const inside = list.filter((f) => f.group === family);
-      const id = await select(groups().find((g) => g.id === family)!.title, [
-        ...inside.map((f) => ({ label: f.title, value: f.id, hint: featureState(f, now) })),
-        { label: tr("Back", "Retour"), value: "back" },
-      ]);
-      if (!id || id === "back") break;
-      await featureMenu(inside.find((x) => x.id === id)!);
-    }
+    if (!id || id === "back") return;
+    await featureMenu(list.find((x) => x.id === id)!);
   }
 }
 
@@ -345,7 +326,7 @@ async function menu(): Promise<void> {
       { label: tr("Status", "État"), value: "status" },
       { label: tr("Pair a device", "Appairer un appareil"), value: "pair", hint: auth.totp ? undefined : c.yellow(tr("2FA first", "2FA d'abord")) },
       { label: tr("Away from home (Cloudflare)", "Hors de chez vous (Cloudflare)"), value: "internet", hint: env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : c.dim(tr("off", "désactivé")) },
-      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.group && f.enabled(env)).length} set`, `${features().filter((f) => f.group && f.enabled(env)).length} réglée(s)`)) },
+      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.listed && f.enabled(env)).length} set`, `${features().filter((f) => f.listed && f.enabled(env)).length} réglée(s)`)) },
       { label: tr("AI agents", "Agents IA"), value: "agents" },
       { label: tr("Step-by-step setup", "Configuration pas à pas"), value: "setup" },
       { label: tr("Restart the gateway", "Redémarrer la passerelle"), value: "restart" },

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EnvFile, parseEnv, setEnv, unsupportedValue } from "../src/setup/envfile";
-import { cleared, features, groups, valid } from "../src/setup/features";
+import { cleared, features, valid } from "../src/setup/features";
 
 const EXAMPLE = `# --- Server ---
 NUO_PORT=
@@ -80,11 +80,8 @@ describe("features", () => {
     for (const f of features()) for (const k of Object.keys(cleared(f))) expect(example).toMatch(new RegExp(`^#?\\s*${k}=`, "m"));
   });
 
-  test("every feature but internet access sits in one of the three families, none empty", () => {
-    const ids = groups().map((g) => g.id);
-    expect(ids).toEqual(["services", "google", "advanced"]);
-    for (const f of features()) expect(f.id === "internet" ? f.group : ids.includes(f.group!)).toBe(f.id === "internet" ? undefined : true);
-    for (const g of ids) expect(features().filter((f) => f.group === g).length).toBeGreaterThan(0);
+  test("nuo features lists only what does not work on its own", () => {
+    expect(features().filter((f) => f.listed).map((f) => f.id)).toEqual(["google", "booking", "mail", "wallet", "drop"]);
   });
 
   test("terminals from the internet wait for the Cloudflare Access check", () => {
