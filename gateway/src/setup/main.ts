@@ -270,7 +270,14 @@ async function status(): Promise<void> {
   const agents = h?.agents ?? [];
   row(tr("Agents", "Agents"), agents.length ? agents.filter((a) => a.available).map((a) => `${a.name} ${agentState(a)}`).join(c.dim(", ")) || c.yellow(tr("none installed (nuo agents)", "aucun installé (nuo agents)")) : c.dim("?"));
   const on = features().filter((f) => f.group && f.enabled(env));
-  row(tr("Features", "Fonctionnalités"), on.length ? on.map((f) => f.title).join(c.dim(", ")) : c.dim(tr("none (nuo features)", "aucune (nuo features)")));
+  row(tr("Extras", "En plus"), on.length ? on.map((f) => f.title).join(c.dim(", ")) : c.dim(tr("defaults only (nuo features)", "réglages par défaut (nuo features)")));
+}
+
+/** On, or what already works without it (most features add to something that works with nothing set), or off. */
+function featureState(f: Feature, env: Record<string, string>): string {
+  if (f.enabled(env)) return c.green(f.without ? tr("key added", "clé ajoutée") : tr("on", "activée"));
+  if (f.without) return c.dim(tr(`by default: ${f.without}`, `par défaut : ${f.without}`));
+  return c.dim(f.blocked?.(env) ?? tr("off", "désactivée"));
 }
 
 async function featureMenu(f: Feature): Promise<void> {
@@ -293,14 +300,14 @@ async function featureMenu(f: Feature): Promise<void> {
 
 /** `nuo features`: a family, then its features. Nothing here is needed for Nuo to work. */
 async function featuresMenu(): Promise<void> {
-  say(c.dim(tr("All optional: Nuo works without any of these.", "Tout est facultatif : Nuo marche sans.")));
+  say(c.dim(tr("Everything works already. These add to it: a key for a richer service, your own Apple keys, Google.", "Tout marche déjà. Ceci ajoute un plus : une clé pour un service plus complet, vos propres clés Apple, Google.")));
   for (;;) {
     const env = file.read();
     const list = features();
     const family = await select(tr("Features", "Fonctionnalités"), [
       ...groups().map((g) => {
         const on = list.filter((f) => f.group === g.id && f.enabled(env)).length;
-        return { label: g.title, value: g.id, hint: on ? c.green(tr(`${on} on`, `${on} activée(s)`)) : c.dim(g.hint) };
+        return { label: g.title, value: g.id, hint: on ? `${c.green(tr(`${on} set`, `${on} réglée(s)`))} ${c.dim(g.hint)}` : c.dim(g.hint) };
       }),
       { label: tr("Back", "Retour"), value: "back" },
     ]);
@@ -309,7 +316,7 @@ async function featuresMenu(): Promise<void> {
       const now = file.read();
       const inside = list.filter((f) => f.group === family);
       const id = await select(groups().find((g) => g.id === family)!.title, [
-        ...inside.map((f) => ({ label: f.title, value: f.id, hint: f.enabled(now) ? c.green(tr("on", "activée")) : f.blocked?.(now) ? c.dim(f.blocked(now)!) : c.dim(tr("off", "désactivée")) })),
+        ...inside.map((f) => ({ label: f.title, value: f.id, hint: featureState(f, now) })),
         { label: tr("Back", "Retour"), value: "back" },
       ]);
       if (!id || id === "back") break;
@@ -338,7 +345,7 @@ async function menu(): Promise<void> {
       { label: tr("Status", "État"), value: "status" },
       { label: tr("Pair a device", "Appairer un appareil"), value: "pair", hint: auth.totp ? undefined : c.yellow(tr("2FA first", "2FA d'abord")) },
       { label: tr("Away from home (Cloudflare)", "Hors de chez vous (Cloudflare)"), value: "internet", hint: env.NUO_PUBLIC_URL ? c.green(env.NUO_PUBLIC_URL) : c.dim(tr("off", "désactivé")) },
-      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.group && f.enabled(env)).length} on`, `${features().filter((f) => f.group && f.enabled(env)).length} activée(s)`)) },
+      { label: tr("Features", "Fonctionnalités"), value: "features", hint: c.dim(tr(`${features().filter((f) => f.group && f.enabled(env)).length} set`, `${features().filter((f) => f.group && f.enabled(env)).length} réglée(s)`)) },
       { label: tr("AI agents", "Agents IA"), value: "agents" },
       { label: tr("Step-by-step setup", "Configuration pas à pas"), value: "setup" },
       { label: tr("Restart the gateway", "Redémarrer la passerelle"), value: "restart" },

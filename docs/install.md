@@ -48,7 +48,9 @@ and changes no firewall rule ([Network](#network)); `nuo setup` sets up a Cloudf
 3. **Away from home?** No (home Wi-Fi only), through your VPN (Tailscale, WireGuard: nothing to set, the VPN address
    is shown), or through Cloudflare: a tunnel on this machine, always behind Cloudflare Access.
 
-Nothing else is needed for Nuo to work. The optional features stay in `nuo features`.
+Nothing else is needed for Nuo to work: everything that needs no key is on by default (parcels and trips found in the
+mails, La Poste tracking, Open Beauty Facts, dictation on the device, notifications through the App Store app's relay,
+the apps' language). Keys and your own Apple or Google settings stay in `nuo features`.
 
 ### The nuo command
 
@@ -60,8 +62,8 @@ ssh forwards from your computer) or `NUO_LANGUAGE` says so, in English otherwise
 |---|---|
 | `nuo` | a menu of everything below |
 | `nuo setup` | three steps: AI agent, your phone (2FA and pairing code), away from home (no, VPN or Cloudflare) |
-| `nuo internet` | access from the internet: a Cloudflare Tunnel on this machine (cloudflared downloaded into `~/.local/bin`, signed in, tunnel `nuo` created, DNS routed, run as the user service `nuo-tunnel`) or one elsewhere, then Cloudflare Access (always: a service token, the team domain and the AUD tag) and a check from the outside |
-| `nuo features` | optional features, in three families. Services, a key to paste: dictation (ElevenLabs), live parcel status beyond La Poste, live flight and train status, INCI. Google and appointments: Google accounts, booking pages. Advanced: your own push key, Wallet cards, webhooks and bot mail, public links, language, terminals from the internet |
+| `nuo internet` | access from the internet: a Cloudflare Tunnel on this machine (cloudflared downloaded into `~/.local/bin`, signed in, tunnel `nuo` created, DNS routed, run as the user service `nuo-tunnel`) or one elsewhere, then Cloudflare Access (always: a service token, the team domain and the AUD tag), terminals from the internet turned on (Face ID each time), and a check from the outside |
+| `nuo features` | what needs no key is already on; this adds to it, in three families. Services, a key to paste: dictation (ElevenLabs), live parcel status beyond La Poste, live flight and train status, INCI. Google and appointments: Google accounts, booking pages. Advanced: your own push key, Wallet cards, webhooks and bot mail, public links, language, terminals from the internet |
 | `nuo agents` | installs an agent (no sudo; npm packages into `~/.npm-global`) and opens its sign-in |
 | `nuo pair` | 2FA when it is not set up, then a pairing code and the URLs to type in the app |
 | `nuo status` | service, addresses, 2FA, devices, agents, features |

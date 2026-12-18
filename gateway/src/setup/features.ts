@@ -31,6 +31,8 @@ export type Feature = {
   /** Set as is when the feature is turned on. */
   fixed?: Record<string, string>;
   enabled: (env: Record<string, string>) => boolean;
+  /** What already works with nothing set, shown instead of "off": the key only adds to it. */
+  without?: string;
   /** Why it cannot be turned on yet, or undefined. */
   blocked?: (env: Record<string, string>) => string | undefined;
 };
@@ -95,8 +97,9 @@ export function features(): Feature[] {
     },
     {
       id: "transcription",
+      without: tr("dictation on the device", "dictée sur l'appareil"),
       group: "services",
-      title: tr("Dictation and meetings (ElevenLabs)", "Dictée et réunions (ElevenLabs)"),
+      title: tr("Dictation and meetings on the gateway (ElevenLabs)", "Dictée et réunions sur la passerelle (ElevenLabs)"),
       summary: tr("Speech to text on the gateway; without it the apps transcribe on the device only.", "La voix en texte sur la passerelle ; sans elle, les apps transcrivent seulement sur l'appareil."),
       docs: "docs/protocol.md",
       fields: [{ key: "NUO_ELEVENLABS_API_KEY", label: tr("ElevenLabs API key", "Clé API ElevenLabs"), help: tr("elevenlabs.io → Developers → API keys, with Speech to Text access.", "elevenlabs.io → Developers → API keys, avec l'accès Speech to Text."), secret: true, validate: valid.token }],
@@ -138,6 +141,7 @@ export function features(): Feature[] {
     },
     {
       id: "parcels",
+      without: tr("parcels found, La Poste live", "colis trouvés, La Poste en direct"),
       group: "services",
       title: tr("Live parcel status (beyond La Poste)", "Colis : statut en direct (hors La Poste)"),
       summary: tr("Parcels are found on their own (scans, mails) and La Poste is tracked without a key. Ship24 or 17TRACK give the live status of the other carriers.", "Les colis sont trouvés tout seuls (scans, mails) et La Poste est suivie sans clé. Ship24 ou 17TRACK donnent le statut en direct des autres transporteurs."),
@@ -151,6 +155,7 @@ export function features(): Feature[] {
     },
     {
       id: "travel",
+      without: tr("trips found, scheduled times", "voyages trouvés, horaires prévus"),
       group: "services",
       title: tr("Flights and trains: live status", "Vols et trains : statut en direct"),
       summary: tr("Trips are found in your mails on their own and keep their scheduled times. A key adds the live status: delays, gate, platform.", "Les voyages sont trouvés tout seuls dans vos mails et gardent leurs horaires prévus. Une clé ajoute le statut en direct : retards, porte, voie."),
@@ -163,6 +168,7 @@ export function features(): Feature[] {
     },
     {
       id: "push",
+      without: tr("through the App Store app", "via l'app de l'App Store"),
       group: "advanced",
       title: tr("Push with your own Apple key", "Notifications avec votre propre clé Apple"),
       summary: tr(
@@ -215,8 +221,9 @@ export function features(): Feature[] {
     },
     {
       id: "cosmetics",
+      without: tr("Open Beauty Facts", "Open Beauty Facts"),
       group: "services",
-      title: tr("Cosmetics ingredients (INCI)", "Ingrédients des cosmétiques (INCI)"),
+      title: tr("Cosmetics: more products (INCI API)", "Cosmétiques : plus de produits (INCI API)"),
       summary: tr("More products found when scanning cosmetics.", "Plus de produits reconnus au scan des cosmétiques."),
       docs: "deploy/nuo.env.example",
       fields: [{ key: "NUO_INCIAPI_KEY", label: tr("INCI API key", "Clé INCI API"), help: "inciapi.com/dashboard/api-keys", secret: true, validate: valid.token }],
@@ -237,6 +244,7 @@ export function features(): Feature[] {
     },
     {
       id: "language",
+      without: tr("follows the apps", "suit les apps"),
       group: "advanced",
       title: tr("Language", "Langue"),
       summary: tr("The gateway's texts and the bots' language when you wrote nothing. Empty: follow the apps.", "Les textes de la passerelle et la langue des bots quand vous n'avez rien écrit. Vide : suivre les apps."),

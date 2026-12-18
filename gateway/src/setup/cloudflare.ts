@@ -316,8 +316,10 @@ export async function internetWizard(file: EnvFile): Promise<boolean> {
   const accessValues = await accessFields(env, host);
   if (!accessValues) return false;
 
-  file.set({ NUO_PUBLIC_URL: `https://${host}`, ...values, ...accessValues });
-  note(tr(`Saved in ${file.path}.`, `Enregistré dans ${file.path}.`), "ok");
+  // With Access in place, terminals from the internet need no key either: on by default (each one still takes
+  // Face ID from outside). Advanced in nuo features turns them off.
+  file.set({ NUO_PUBLIC_URL: `https://${host}`, ...values, ...accessValues, NUO_TERMINAL_REMOTE: "1" });
+  note(tr(`Saved in ${file.path}. Terminals from the internet are on (Face ID each time).`, `Enregistré dans ${file.path}. Les terminaux depuis Internet sont activés (Face ID à chaque fois).`), "ok");
   return true;
 }
 
