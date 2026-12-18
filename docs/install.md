@@ -33,7 +33,7 @@ It prints its plan and waits for a yes, and shows every `sudo` command before as
    changes);
 3. runs `scripts/install.sh --from-local` from the checkout: everything listed under [Install](#install), with the
    service of the platform, and the `nuo` command in `~/.local/bin`;
-4. opens [`nuo setup`](#the-nuo-command): three questions, one screen each.
+4. opens [`nuo setup`](#the-nuo-command): two steps, an AI agent and pairing.
 
 With `--yes`, or without a terminal (an agent, a script), nothing is asked: instead of `nuo setup`, it enrols 2FA
 (unless `--no-2fa`), lists the agents it found and prints a pairing code and the next steps.
@@ -41,12 +41,15 @@ With `--yes`, or without a terminal (an agent, a script), nothing is asked: inst
 Running it again updates the checkout and the gateway, keeps `~/.secrets/nuo.env` and the data. It opens no port
 and changes no firewall rule ([Network](#network)); `nuo setup` sets up a Cloudflare Tunnel only when you choose it.
 
-`nuo setup` asks only what a first start needs:
+`nuo setup` asks only what the apps need to work:
 
 1. **AI agent**: which one Nuo talks through; it installs it and opens its sign-in when needed.
-2. **Your phone**: 2FA (a QR code for an authenticator app, ten recovery codes), then a pairing code for the app.
-3. **Away from home?** No (home Wi-Fi only), through your VPN (Tailscale, WireGuard: nothing to set, the VPN address
-   is shown), or through Cloudflare: a tunnel on this machine, always behind Cloudflare Access.
+2. **Pairing**: 2FA (a QR code for an authenticator app, ten recovery codes; on a Mac the code also opens in the
+   Passwords app), then a pairing code for the iPhone or Mac app (`http://localhost:8790` for the Mac app on the
+   same Mac).
+
+Away from home is not part of it: `nuo internet` offers your VPN (Tailscale, WireGuard: nothing to set, the VPN
+address is shown) or Cloudflare (a tunnel on this machine, always behind Cloudflare Access).
 
 Nothing else is needed for Nuo to work: everything that needs no key is on by default (parcels and trips found in the
 mails, La Poste tracking, Open Beauty Facts, dictation on the device, notifications through the App Store app's relay,
@@ -61,7 +64,7 @@ ssh forwards from your computer) or `NUO_LANGUAGE` says so, in English otherwise
 | Command | Does |
 |---|---|
 | `nuo` | a menu of everything below |
-| `nuo setup` | three steps: AI agent, your phone (2FA and pairing code), away from home (no, VPN or Cloudflare) |
+| `nuo setup` | two steps: AI agent, then pairing your iPhone or Mac (2FA and pairing code) |
 | `nuo internet` | access from the internet: a Cloudflare Tunnel on this machine (cloudflared downloaded into `~/.local/bin`, signed in, tunnel `nuo` created, DNS routed, run as the user service `nuo-tunnel`) or one elsewhere, then Cloudflare Access (always: a service token, the team domain and the AUD tag), terminals from the internet turned on (Face ID each time), and a check from the outside |
 | `nuo features` | only what needs your own setup: Google accounts, booking pages, webhooks and bot mail, Wallet cards, public links. What works with nothing set is on and not listed; its optional keys (ElevenLabs, Ship24, 17TRACK, AeroDataBox, SNCF, INCI API) go in the env file, or in the apps' Settings › Connectors |
 | `nuo agents` | installs an agent (no sudo; npm packages into `~/.npm-global`) and opens its sign-in |

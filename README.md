@@ -105,8 +105,9 @@ curl -fsSL https://raw.githubusercontent.com/mbenaiss/nuo/main/install.sh | bash
 ```
 
 It shows its plan and every `sudo` command before running it, installs Bun and the missing packages, runs the
-gateway as a service (systemd user service on Linux, launchd agent on macOS), then opens `nuo setup`: three questions
-(which AI agent, pair your phone, reach it away from home: no, your VPN or Cloudflare). Everything that needs no key is on; what
+gateway as a service (systemd user service on Linux, launchd agent on macOS), then opens `nuo setup`: two steps (which AI
+agent, then pairing your iPhone or Mac); the rest is set from the apps. Away from home: `nuo internet` (your VPN, or
+Cloudflare). Everything that needs no key is on; what
 needs your own setup (Google, booking pages, Wallet, webhooks) waits in `nuo features`; `nuo` opens everything as a menu. Run the install command again (or `nuo update`) to update. `bash -s -- --yes` accepts every default,
 `--dry-run` shows the plan without changing anything, `--uninstall` removes it. Options, forks and what it changes:
 [docs/install.md](docs/install.md#one-line-install).

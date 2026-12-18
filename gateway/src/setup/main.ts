@@ -6,22 +6,22 @@ import { setUpAgent, agentState } from "./agents";
 import { checkFromInternet, internetOff, internetWizard, tunnelState } from "./cloudflare";
 import { EnvFile } from "./envfile";
 import { cleared, type Feature, features } from "./features";
-import { APP_DIR, health, lanAddresses, localUrl, logsCommand, ownerAuth, restart, serviceActive, serviceKind, waitHealthy } from "./service";
+import { APP_DIR, IS_MAC, health, lanAddresses, localUrl, logsCommand, ownerAuth, restart, serviceActive, serviceKind, waitHealthy } from "./service";
 import { banner, c, confirm, input, interactive, note, releaseTerminal, say, select, spin, step, tr } from "./tui";
 
 /**
- * `nuo`: the gateway's own command once installed. Without arguments it opens a menu; `nuo setup` asks the three
- * questions an install needs (which agent, pair the phone, away from home?). Everything else is optional and waits in
- * `nuo features`, in three families.
+ * `nuo`: the gateway's own command once installed. Without arguments it opens a menu; `nuo setup` does only what the
+ * apps need to work: an AI agent, then pairing the iPhone or the Mac. The rest is optional: `nuo internet` for away
+ * from home, `nuo features` for what needs your own Google, Apple or Cloudflare setup.
  */
 
 const USAGE = `usage: nuo [command]
   (none)      menu
-  setup       three steps: the AI agent, pairing your phone, access away from home
+  setup       two steps: the AI agent, then pairing your iPhone or Mac
   status      what runs, how to reach it, what is on
   pair        a pairing code for a new device (sets up 2FA first when needed)
   features    what needs your own setup: Google, booking pages, Wallet, webhooks, public links
-  internet    access away from home through Cloudflare (Tunnel + Access)
+  internet    away from home: your VPN, or Cloudflare (Tunnel + Access)
   agents      install and sign in to the AI agents
   restart     restart the gateway
   logs        follow the gateway's log
@@ -155,6 +155,11 @@ function twoFactor(): boolean {
   // The key exists since the install, before the gateway started: no restart to ask for.
   process.stdout.write(r.out.split("\n").filter((l) => !l.startsWith("Restart the gateway")).join("\n"));
   if (r.ok) note(tr("2FA is on. Keep the recovery codes above somewhere safe, offline.", "La double authentification est en place. Gardez les codes de secours ci-dessus en lieu sûr, hors ligne."), "ok");
+  const uri = r.out.match(/otpauth:\/\/\S+/)?.[0];
+  // On a Mac there may be no phone to scan the QR code with: the Passwords app takes the otpauth link itself.
+  if (r.ok && uri && IS_MAC) {
+    if (spawnSync("open", [uri], { stdio: "ignore" }).status === 0) note(tr("The Passwords app opened to add the code. Otherwise scan the QR code above.", "L'app Mots de passe s'est ouverte pour ajouter le code. Sinon, scannez le QR code ci-dessus."), "ok");
+  }
   return r.ok && ownerAuth().totp;
 }
 
@@ -178,6 +183,8 @@ function gatewayUrls(): string[] {
   if (env.NUO_PUBLIC_URL) urls.push(env.NUO_PUBLIC_URL);
   if (env.NUO_HOST === "127.0.0.1") urls.push(localUrl(env));
   else for (const a of lanAddresses()) urls.push(`http://${a}:${port}`);
+  // The Mac app on this very Mac.
+  if (IS_MAC && env.NUO_HOST !== "127.0.0.1") urls.push(`http://localhost:${port}`);
   return urls;
 }
 
@@ -206,8 +213,8 @@ async function pairStep(): Promise<boolean | undefined> {
 async function phoneStep(): Promise<boolean | undefined> {
   const { devices } = ownerAuth();
   if (devices) note(tr(`${devices} device(s) already paired.`, `${devices} appareil(s) déjà appairé(s).`), "ok");
-  else say(tr("Connect the Nuo app on your iPhone (or Mac) to this gateway. Keep the phone at hand, on the same Wi-Fi.", "Connectez l'app Nuo de votre iPhone (ou Mac) à cette passerelle. Gardez le téléphone à portée, sur le même Wi-Fi."));
-  const go = await confirm(devices ? tr("Pair another device now?", "Appairer un autre appareil maintenant ?") : tr("Pair your phone now?", "Appairer votre téléphone maintenant ?"), !devices);
+  else say(tr("Connect the Nuo app of your iPhone or your Mac to this gateway (the iPhone on the same Wi-Fi). Everything else is set from the app.", "Connectez l'app Nuo de votre iPhone ou de votre Mac à cette passerelle (l'iPhone sur le même Wi-Fi). Le reste se règle depuis l'app."));
+  const go = await confirm(devices ? tr("Pair another device now?", "Appairer un autre appareil maintenant ?") : tr("Pair your iPhone or Mac now?", "Appairer votre iPhone ou votre Mac maintenant ?"), !devices);
   if (go === undefined) return undefined;
   if (!go) return true;
   say();
@@ -234,8 +241,7 @@ async function setup(): Promise<void> {
   banner("Nuo", tr("Setup, step by step. Esc goes back, Ctrl-C leaves: what is done stays done.", "Configuration, pas à pas. Esc revient en arrière, Ctrl-C quitte : ce qui est fait reste fait."));
   const steps: [string, () => Promise<boolean | undefined>][] = [
     [tr("AI agent", "Agent IA"), agentsStep],
-    [tr("Your phone", "Votre téléphone"), phoneStep],
-    [tr("Away from home", "Hors de chez vous"), awayStep],
+    [tr("Pairing", "Appairage"), phoneStep],
   ];
   for (let i = 0; i < steps.length; ) {
     const [title, run] = steps[i]!;
@@ -249,7 +255,8 @@ async function setup(): Promise<void> {
   }
   await applyChanges();
   say();
-  note(tr("All set: everything that needs no key is on. Run nuo at any time.", "C'est prêt : tout ce qui marche sans clé est activé. Lancez nuo à tout moment."), "ok");
+  note(tr("All set: everything that needs no key is on, the rest is set from the app.", "C'est prêt : tout ce qui marche sans clé est activé, le reste se règle depuis l'app."), "ok");
+  say(c.dim(tr("Away from home (VPN or Cloudflare): nuo internet. Everything else: nuo.", "Hors de chez vous (VPN ou Cloudflare) : nuo internet. Tout le reste : nuo.")));
 }
 
 async function status(): Promise<void> {
@@ -355,7 +362,7 @@ async function command(name: string): Promise<void> {
     case "features":
       return featuresMenu();
     case "internet":
-      if (await internetWizard(file)) dirty = true;
+      await awayStep();
       return applyChanges();
     case "agents":
       await agentsStep();

@@ -87,7 +87,7 @@ STEPS. Run each check and compare with the expected result before going on.
    them.
 8. Hand over 2FA and pairing. Tell me to run, in a terminal outside this session:
    ~/.local/bin/nuo pair     (2FA: scan the QR code, keep the recovery codes; then a pairing code, valid 10 minutes)
-   or ~/.local/bin/nuo setup for the 3 setup steps (agent, phone, away from home), nuo features for the optional ones
+   or ~/.local/bin/nuo setup for the 2 setup steps (agent, pairing), nuo internet for away from home
    and the app fields: gateway URL (http://<this machine's LAN address>:<port>, or http://localhost:<port> for the
    Mac app on this Mac), profile "owner", the pairing code, the authenticator code. Pairing only works from the
    local network.
@@ -188,7 +188,7 @@ STEPS. Run each check and compare with the expected result before going on.
    (systemctl --user restart nuo-gateway) and check that /api/health shows "authenticated":true for them.
 8. Hand over 2FA and pairing. Tell me to run, in a terminal outside this session:
    ssh -t <dest> '~/.local/bin/nuo pair'    (2FA: scan the QR code, keep the recovery codes; then a pairing code, valid 10 minutes)
-   or ssh -t <dest> '~/.local/bin/nuo setup' for the 3 setup steps (agent, phone, away from home), nuo features for the optional ones
+   or ssh -t <dest> '~/.local/bin/nuo setup' for the 2 setup steps (agent, pairing), nuo internet for away from home
    and the app fields: gateway URL (http://<host LAN address>:<port>, or my reverse proxy URL), profile "owner",
    the pairing code, the authenticator code. Pairing only works from the local network or a VPN.
 9. Away from home, if I asked: summarize the options of docs/install.md "Network" for my case. Change nothing.

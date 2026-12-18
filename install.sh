@@ -144,8 +144,8 @@ nuo_install_main() {
 
   local fresh=1
   [[ -e "$HOME/.secrets/nuo.env" ]] && fresh=0
-  # With a terminal and without --yes, the questions come after the install, in `nuo setup` (agent, phone,
-  # away from home): one screen at a time, with what is already known.
+  # With a terminal and without --yes, the questions come after the install, in `nuo setup` (agent, then
+  # pairing the iPhone or the Mac): one screen at a time, with what is already known.
   local guided=0
   if [[ "$yes" != 1 && "$dry_run" != 1 ]] && has_tty; then
     guided=1
@@ -160,7 +160,7 @@ nuo_install_main() {
   fi
   echo "  service:   $([[ "$service" == 1 ]] && { [[ "$os" == Darwin ]] && echo "launchd agent local.nuo.gateway" || echo "systemd user unit nuo-gateway.service, with linger"; } || echo "none")"
   if [[ "$guided" == 1 ]]; then
-    echo "  then:      nuo setup, 3 steps: AI agent, your phone (2FA + pairing code), away from home (VPN or Cloudflare)"
+    echo "  then:      nuo setup, 2 steps: AI agent, then pairing your iPhone or Mac (2FA + code)"
   else
     echo "  2FA:       $([[ "$twofa" == 1 ]] && echo "enrolled now if not done yet" || echo "skipped")"
   fi
