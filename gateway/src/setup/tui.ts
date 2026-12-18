@@ -300,7 +300,7 @@ export async function spin<T>(text: string, work: Promise<T>, done?: (r: T) => s
   } catch (e) {
     clearInterval(timer);
     out(`\r\x1b[K  ${c.red("✖")} ${text}: ${e instanceof Error ? e.message : String(e)}\n${SHOW}`);
-    throw e;
+    throw Object.assign(e instanceof Error ? e : new Error(String(e)), { shown: true });
   }
 }
 

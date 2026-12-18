@@ -207,6 +207,20 @@ async function pairStep(): Promise<boolean | undefined> {
   return true;
 }
 
+/**
+ * Runs a step and shows what went wrong instead of leaving: a download refused, a Cloudflare command that failed.
+ * The step then counts as done; it can be run again from the menu.
+ */
+async function guarded<T>(work: () => Promise<T>): Promise<T | true> {
+  try {
+    return await work();
+  } catch (e) {
+    releaseTerminal();
+    if (!(e as { shown?: boolean }).shown) note(e instanceof Error ? e.message : String(e), "error");
+    return true;
+  }
+}
+
 // --- Commands ---------------------------------------------------------------------------------------------------
 
 async function setup(): Promise<void> {
@@ -221,7 +235,7 @@ async function setup(): Promise<void> {
   for (let i = 0; i < steps.length; ) {
     const [title, run] = steps[i]!;
     step(i, steps.length, title);
-    const r = await run();
+    const r = await guarded(run);
     if (r === undefined) {
       i = Math.max(0, i - 1);
       continue;
@@ -313,7 +327,7 @@ async function menu(): Promise<void> {
       { label: tr("Leave", "Quitter"), value: "quit" },
     ]);
     if (!what || what === "quit") return;
-    await command(what);
+    await guarded(() => command(what));
     say();
   }
 }
@@ -375,6 +389,10 @@ if (!existsSync(APP_DIR)) {
 try {
   if (arg) await command(arg);
   else await menu();
+} catch (e) {
+  releaseTerminal();
+  note(e instanceof Error ? e.message : String(e), "error");
+  process.exit(1);
 } finally {
   releaseTerminal();
 }

@@ -104,9 +104,10 @@ On a Debian or Ubuntu machine, or a Mac, as the user that will own the gateway:
 curl -fsSL https://raw.githubusercontent.com/mbenaiss/nuo/main/install.sh | bash
 ```
 
-It asks a few questions (each with a default), shows every `sudo` command before running it, then installs Bun and
-the missing packages, runs the gateway as a service (systemd user service on Linux, launchd agent on macOS), enrols
-the 2FA second factor and prints a pairing code. Run it again to update. `bash -s -- --yes` accepts every default,
+It shows its plan and every `sudo` command before running it, installs Bun and the missing packages, runs the
+gateway as a service (systemd user service on Linux, launchd agent on macOS), then opens `nuo setup`: network and
+internet access through Cloudflare, AI agents, optional features, 2FA and pairing, one screen at a time. Later,
+`nuo` opens the same settings as a menu. Run the install command again (or `nuo update`) to update. `bash -s -- --yes` accepts every default,
 `--dry-run` shows the plan without changing anything, `--uninstall` removes it. Options, forks and what it changes:
 [docs/install.md](docs/install.md#one-line-install).
 
@@ -118,8 +119,7 @@ on a server over ssh, and reports what it did.
 
 Nuo drives the agent CLIs you already use, with your own account: log in to at least one on the gateway machine
 (`claude` then `/login`, `codex login`, `agy`, `grok`, `opencode auth login` or `ori login` for OpenRouter), or run local models with Ollama,
-which needs no account. The installer lists the ones it found and how to install
-the missing ones.
+which needs no account. `nuo agents` installs them and opens their sign-in.
 
 ### Pair
 

@@ -25,23 +25,42 @@ On the machine that will run the gateway, as the user that will own it (not root
 curl -fsSL https://raw.githubusercontent.com/mbenaiss/nuo/main/install.sh | bash
 ```
 
-It asks a few questions, each with a default (Enter keeps it): the folder of the source checkout, the port, whether
-the local network or only this machine reaches the gateway, service or not, 2FA now or later. It prints its plan and
-waits for a yes, and shows every `sudo` command before asking to run it. Then it:
+It prints its plan and waits for a yes, and shows every `sudo` command before asking to run it. Then it:
 
 1. installs `git` with apt when it is missing (macOS: the Xcode Command Line Tools must be there,
    `xcode-select --install`);
 2. clones the repository into `~/.local/share/nuo`, or updates that checkout (it stops when the checkout has local
    changes);
 3. runs `scripts/install.sh --from-local` from the checkout: everything listed under [Install](#install), with the
-   service of the platform;
-4. enrols the 2FA second factor when it is not set up yet: a QR code for your authenticator app and ten recovery
-   codes, printed once;
-5. checks `GET /api/health`, lists the agents the gateway found and how to install or log in to the missing ones;
-6. prints a pairing code and the gateway URL to type in the app.
+   service of the platform, and the `nuo` command in `~/.local/bin`;
+4. opens [`nuo setup`](#the-nuo-command), which goes through the rest one screen at a time.
 
-Running it again updates the checkout and the gateway, keeps `~/.secrets/nuo.env` and the data, and skips the 2FA
-enrolment. It opens no port and changes no firewall rule ([Network](#network)).
+With `--yes`, or without a terminal (an agent, a script), nothing is asked: instead of `nuo setup`, it enrols 2FA
+(unless `--no-2fa`), lists the agents it found and prints a pairing code and the next steps.
+
+Running it again updates the checkout and the gateway, keeps `~/.secrets/nuo.env` and the data. It opens no port
+and changes no firewall rule ([Network](#network)); `nuo setup` sets up a Cloudflare Tunnel only when you choose it.
+
+### The nuo command
+
+`nuo` (in `~/.local/bin`) is how the gateway is set up and run once installed. Arrow keys move, Space ticks, Enter
+confirms, Esc goes back; what is saved stays saved if you leave halfway. The texts are in French when `LANG` (which
+ssh forwards from your computer) or `NUO_LANGUAGE` says so, in English otherwise.
+
+| Command | Does |
+|---|---|
+| `nuo` | a menu of everything below |
+| `nuo setup` | five steps: network, AI agents, features, 2FA, pairing |
+| `nuo internet` | access from the internet: a Cloudflare Tunnel on this machine (cloudflared downloaded into `~/.local/bin`, signed in, tunnel `nuo` created, DNS routed, run as the user service `nuo-tunnel`) or one elsewhere, then Cloudflare Access and a check from the outside |
+| `nuo features` | turns optional features on or off: dictation, Google accounts, booking pages, parcels, flights and trains, your own push key, webhooks and bot mail, Wallet cards, public links, INCI, terminals from the internet, language |
+| `nuo agents` | installs an agent (no sudo; npm packages into `~/.npm-global`) and opens its sign-in |
+| `nuo pair` | 2FA when it is not set up, then a pairing code and the URLs to type in the app |
+| `nuo status` | service, addresses, 2FA, devices, agents, features |
+| `nuo restart`, `nuo logs` | the service |
+| `nuo update`, `nuo uninstall` | the installer, from the checkout |
+
+Each feature asks only for what it needs, checks the format, writes `~/.secrets/nuo.env` in place (comments and order
+kept, mode 600) and restarts the gateway. Secrets are typed hidden; Enter on an empty secret keeps the current one.
 
 Options go after `bash -s --`, for example `curl -fsSL <url> | bash -s -- --yes --port 8791`. Each one also has an
 environment variable, for scripts:
@@ -55,7 +74,7 @@ environment variable, for scripts:
 | `--port <n>` | `NUO_INSTALL_PORT` | `8790` | `NUO_PORT` of a new env file |
 | `--listen all\|local` | `NUO_INSTALL_LISTEN` | `all` | `local` writes `NUO_HOST=127.0.0.1` into a new env file: only this machine (a reverse proxy or tunnel on it) reaches the gateway |
 | `--no-service` | `NUO_INSTALL_SERVICE=0` | service | no systemd unit or launchd agent: you start the gateway yourself (the installer prints the command) |
-| `--no-2fa` | `NUO_INSTALL_2FA=0` | enrol | skip the 2FA enrolment and the pairing code |
+| `--no-2fa` | `NUO_INSTALL_2FA=0` | enrol | with `--yes` or no terminal: skip the 2FA enrolment and the pairing code |
 | `--account <label>` | `NUO_INSTALL_ACCOUNT` | user name | label of the 2FA entry in the authenticator app |
 | `--dry-run` | | | print the plan and change nothing (the code it would run is fetched into a temporary folder, removed at the end) |
 | `--uninstall` | | | see [Uninstall](#uninstall) |
