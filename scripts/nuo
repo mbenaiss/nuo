@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# The `nuo` command, installed into ~/.local/bin by scripts/install.sh: the gateway's setup and admin tool
+# (gateway/src/setup/main.ts), run with the gateway's Bun and folders whatever the shell's PATH. `nuo help` lists
+# its commands. Written for bash 3.2 (macOS).
+set -euo pipefail
+
+export NUO_HOME="${NUO_HOME:-$HOME/nuo}"
+# Where the one-line install keeps its checkout, for `nuo update`; scripts/install.sh writes the real one here.
+export NUO_CHECKOUT="${NUO_CHECKOUT:-$HOME/.local/share/nuo}"
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.npm-global/bin:$HOME/.opencode/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+app="$NUO_HOME/app"
+if [[ ! -f "$app/src/setup/main.ts" ]]; then
+  echo "nuo: no gateway in $app: install it first (https://github.com/mbenaiss/nuo/blob/main/docs/install.md)" >&2
+  exit 1
+fi
+command -v bun >/dev/null || { echo "nuo: bun is missing (expected in ~/.bun/bin): run the install command again" >&2; exit 1; }
+cd "$app"
+exec bun run src/setup/main.ts "$@"

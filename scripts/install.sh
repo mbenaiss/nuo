@@ -84,7 +84,7 @@ if [[ -n "$HOST" ]]; then
   done
   remote_tmp="$(ssh -n "$HOST" 'mktemp -d /tmp/nuo-install.XXXXXX')"
   trap 'ssh -n "$HOST" "rm -rf $remote_tmp" || true' EXIT
-  files=(scripts/install.sh scripts/nuo-notify scripts/profile-os-setup.sh scripts/profile-os-remove.sh scripts/nuo-agent scripts/nuo-firewall deploy/)
+  files=(scripts/install.sh scripts/nuo scripts/nuo-notify scripts/profile-os-setup.sh scripts/profile-os-remove.sh scripts/nuo-agent scripts/nuo-firewall deploy/)
   if ((FROM_LOCAL)); then
     files+=(gateway/)
     [[ -d "$ROOT/private/gateway" ]] && files+=(private/gateway/)
@@ -203,6 +203,7 @@ uninstall() {
     fi
   fi
   if [[ -f "$HOME/.local/bin/nuo-notify" ]]; then did "remove ~/.local/bin/nuo-notify"; run rm -f "$HOME/.local/bin/nuo-notify"; fi
+  if [[ -f "$HOME/.local/bin/nuo" ]]; then did "remove ~/.local/bin/nuo"; run rm -f "$HOME/.local/bin/nuo"; fi
   if [[ -d "$APP" ]]; then did "remove the gateway code $APP"; run rm -rf "$APP"; fi
   if [[ -d "$R/os" ]]; then did "remove the helpers $R/os"; run rm -rf "$R/os"; fi
   if ((PURGE)); then
@@ -424,6 +425,50 @@ if [[ -f "$notify_src" ]] && ! cmp -s "$notify_src" "$HOME/.local/bin/nuo-notify
 else
   echo "  nuo-notify up to date"
 fi
+# The nuo command (setup and admin). It names the checkout `nuo update` runs the installer from, when this is one.
+nuo_src="$ROOT/scripts/nuo"
+[[ -f "$SRC/scripts/nuo" ]] && nuo_src="$SRC/scripts/nuo"
+if [[ -f "$nuo_src" ]]; then
+  checkout=""
+  [[ "$FROM_LOCAL" == 1 && -d "$ROOT/.git" && -f "$ROOT/install.sh" ]] && checkout="$ROOT"
+  nuo_tmp="$(mktemp)"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ -n "$checkout" && "$line" == 'export NUO_CHECKOUT='* ]]; then
+      # shellcheck disable=SC2016 # written for the nuo script to expand.
+      printf 'export NUO_CHECKOUT="${NUO_CHECKOUT:-%s}"\n' "$checkout"
+    else
+      printf '%s\n' "$line"
+    fi
+  done <"$nuo_src" >"$nuo_tmp"
+  if cmp -s "$nuo_tmp" "$HOME/.local/bin/nuo"; then
+    echo "  nuo up to date"
+  else
+    did "install ~/.local/bin/nuo (the setup and admin command)"
+    run install_file 755 "$nuo_tmp" "$HOME/.local/bin/nuo"
+  fi
+  rm -f "$nuo_tmp"
+fi
+# How the commands printed below call nuo, and ~/.local/bin on the PATH of the user's next shells.
+NUO_CMD=nuo
+case ":$USER_PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *)
+    # shellcheck disable=SC2088 # printed for the user to type
+    NUO_CMD="~/.local/bin/nuo"
+    rc=""
+    if [[ "$OS" == Darwin || "${SHELL:-}" == */zsh ]]; then
+      rc="$HOME/.zshrc"
+    elif ! grep -qs '\.local/bin' "$HOME/.profile"; then
+      # Debian's and Ubuntu's ~/.profile already add ~/.local/bin at login, once the folder exists.
+      rc="$HOME/.bashrc"
+    fi
+    if [[ -n "$rc" ]] && ! grep -qs '# nuo command' "$rc"; then
+      did "add ~/.local/bin to the PATH in $rc, for the nuo command"
+      # shellcheck disable=SC2016 # expanded by the user's shell.
+      ((DRY_RUN)) || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # nuo command\n' >>"$rc"
+    fi
+    ;;
+esac
 
 gateway_cli() { (cd "$APP" && NUO_HOME="$R" NUO_SECRETS_FILE="$SECRETS_FILE" bun run "$@" </dev/null); }
 
@@ -664,14 +709,12 @@ lan_addresses() {
 
 port="$(gw_port)"
 listen_host="$(env_value NUO_HOST)"
-if [[ "$OS" == Linux ]]; then
-  restart_cmd="systemctl --user restart $UNIT"
-  logs_cmd="journalctl --user -u $UNIT -f"
-else
-  restart_cmd="launchctl kickstart -k $(mac_domain)/$LABEL"
-  logs_cmd="tail -f $MAC_LOG"
+restart_cmd="cd $APP && NUO_HOME=$R $BUN_CMD --env-file=$R/config/env run src/index.ts"
+
+if [[ "${NUO_SETUP_FOLLOWS:-}" == 1 ]] && ! ((DRY_RUN)); then
+  # The one-line installer opens `nuo setup` next, which walks through what the steps below list.
+  exit 0
 fi
-((NO_SERVICE)) && restart_cmd="cd $APP && NUO_HOME=$R $BUN_CMD --env-file=$R/config/env run src/index.ts"
 
 echo
 echo "Next steps (docs/install.md):"
@@ -682,8 +725,9 @@ if ((NO_SERVICE)); then
   if ((healthy)); then next "Restart the gateway you started (stop it, then run it again):"; else next "Start the gateway (no service was installed) and leave it running:"; fi
   more "  $restart_cmd"
 fi
-((totp_ready)) || next "2FA, needed to pair: cd $APP && $BUN_CMD run src/cli.ts auth-totp-setup"
-if ! ((PAIR && totp_ready)) || ((DRY_RUN)); then next "Pairing code: cd $APP && $BUN_CMD run src/pair.ts   (valid 10 minutes)"; fi
+next "Set everything up, one step at a time (network, internet access with Cloudflare, AI agents, features, 2FA,"
+more "pairing):  $NUO_CMD setup        Later, $NUO_CMD opens a menu."
+if ! ((PAIR && totp_ready)) || ((DRY_RUN)); then next "Or only 2FA and a pairing code: $NUO_CMD pair"; fi
 next "Pair an app: gateway URL, profile \"owner\", the pairing code, then the current code of your authenticator app."
 more "Pairing works only from your local network or this machine."
 if [[ "$listen_host" == 127.0.0.1 || "$listen_host" == localhost || "$listen_host" == ::1 ]]; then
@@ -700,8 +744,4 @@ else
   [[ "$OS" == Darwin ]] && more "From the Mac app on this Mac: http://localhost:$port"
 fi
 more "Get the iPhone, Apple Watch and Mac apps from the App Store: docs/getting-started.md"
-next "Away from home: a VPN (WireGuard, Tailscale) is simplest; tunnels and reverse proxies are under \"Network\" in"
-more "docs/install.md. This script opened no port and changed no firewall rule."
-next "Optional settings (push, calendar, speech to text...) go in $SECRETS_FILE, then:"
-more "  $restart_cmd"
-((NO_SERVICE)) || more "Logs: $logs_cmd"
+next "Day to day: $NUO_CMD status, $NUO_CMD logs, $NUO_CMD restart. All settings: $SECRETS_FILE"

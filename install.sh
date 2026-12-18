@@ -7,7 +7,7 @@
 
 nuo_usage() {
   cat <<'EOF'
-Nuo installer: clones the repository, installs the gateway as a service, sets up 2FA and prints a pairing code.
+Nuo installer: clones the repository, installs the gateway as a service, then opens nuo setup to configure it.
 
 usage: install.sh [options]          (from a pipe: curl -fsSL <url> | bash -s -- [options])
   --yes, -y           accept the defaults and every confirmation, sudo commands included (NUO_INSTALL_YES=1)
@@ -60,15 +60,6 @@ nuo_install_main() {
   # Answers are read from the terminal: when piped from curl, stdin is the script itself.
   has_tty() { [[ -t 0 ]] || (exec </dev/tty) 2>/dev/null; }
   read_tty() { if [[ -t 0 ]]; then read -r "$@"; else read -r "$@" </dev/tty; fi; }
-  ask() { # var question default
-    local answer=""
-    if [[ "$yes" == 1 ]] || ! has_tty; then
-      printf -v "$1" '%s' "$3"
-      return 0
-    fi
-    read_tty -p "    $2 [$3] " answer || true
-    printf -v "$1" '%s' "${answer:-$3}"
-  }
   confirm() {
     local answer=""
     [[ "$yes" == 1 ]] && return 0
@@ -153,25 +144,12 @@ nuo_install_main() {
 
   local fresh=1
   [[ -e "$HOME/.secrets/nuo.env" ]] && fresh=0
-  if [[ "$yes" != 1 ]] && has_tty; then
-    say "Questions (Enter keeps the default)"
-    ask dir "Folder for the Nuo source checkout?" "$dir"
-    dir="${dir/#\~/$HOME}"
-    if [[ "$fresh" == 1 ]]; then
-      ask port "Gateway port?" "${port:-8790}"
-      [[ "$port" =~ ^[0-9]+$ ]] || die "the port must be a number"
-      local reach=""
-      ask reach "Reachable from your local network (an iPhone on your Wi-Fi), or this machine only? all/local" "${listen:-all}"
-      [[ "$reach" == all || "$reach" == local ]] || die "answer all or local"
-      listen="$reach"
-    else
-      echo "    port and listening address: kept from ~/.secrets/nuo.env"
-    fi
-    local a=""
-    ask a "Run the gateway as a service that starts by itself? y/n" "$([[ "$service" == 1 ]] && echo y || echo n)"
-    [[ "$a" == [yY]* ]] && service=1 || service=0
-    ask a "Set up 2FA now (needed to pair an app; shows a QR code to scan)? y/n" "$([[ "$twofa" == 1 ]] && echo y || echo n)"
-    [[ "$a" == [yY]* ]] && twofa=1 || twofa=0
+  # With a terminal and without --yes, the questions come after the install, in `nuo setup` (network, internet
+  # access, agents, features, 2FA, pairing): one screen at a time, with what is already known.
+  local guided=0
+  if [[ "$yes" != 1 && "$dry_run" != 1 ]] && has_tty; then
+    guided=1
+    twofa=0
   fi
 
   say "Plan"
@@ -181,7 +159,12 @@ nuo_install_main() {
     echo "  network:   port ${port:-8790}, $([[ "$listen" == local ]] && echo "this machine only" || echo "all interfaces (pairing is accepted from the local network only)")"
   fi
   echo "  service:   $([[ "$service" == 1 ]] && { [[ "$os" == Darwin ]] && echo "launchd agent local.nuo.gateway" || echo "systemd user unit nuo-gateway.service, with linger"; } || echo "none")"
-  echo "  2FA:       $([[ "$twofa" == 1 ]] && echo "enrolled now if not done yet" || echo "skipped")"
+  if [[ "$guided" == 1 ]]; then
+    echo "  then:      nuo setup, step by step: network, internet access (Cloudflare), AI agents, features, 2FA, pairing"
+  else
+    echo "  2FA:       $([[ "$twofa" == 1 ]] && echo "enrolled now if not done yet" || echo "skipped")"
+  fi
+  echo "  options:   --port, --listen, --dir, --no-service... (--help); with no terminal or --yes, no questions"
   echo "  missing system packages and Bun are installed; each sudo command is shown and asked for first"
   [[ "$need_git" == 1 ]] && echo "  git:       sudo apt-get update && sudo apt-get install -y git ca-certificates"
   [[ "$dry_run" == 1 ]] || confirm "Go ahead?" || die "nothing was changed"
@@ -247,12 +230,19 @@ nuo_install_main() {
     engine_args+=(--setup-2fa --pair)
     [[ -n "$account" ]] && engine_args+=(--account "$account")
   fi
-  bash "$checkout/scripts/install.sh" "${engine_args[@]}" <"$engine_in"
+  if [[ "$guided" == 1 ]]; then
+    NUO_SETUP_FOLLOWS=1 bash "$checkout/scripts/install.sh" "${engine_args[@]}" <"$engine_in"
+    say "Setup"
+    # The terminal, not the pipe from curl: the setup reads keys one at a time.
+    "$HOME/.local/bin/nuo" setup </dev/tty >/dev/tty 2>&1 || echo "  the setup stopped: run nuo setup to go on"
+  else
+    bash "$checkout/scripts/install.sh" "${engine_args[@]}" <"$engine_in"
+  fi
 
   cat <<EOF
 
-Update later: run the same command again. Uninstall: add --uninstall (--purge also deletes your data).
-Checkout: $dir. Documentation: $dir/docs/install.md
+Change anything later: nuo (a menu), nuo setup, nuo status. Update: nuo update, or the same install command.
+Uninstall: add --uninstall (--purge also deletes your data). Documentation: $dir/docs/install.md
 EOF
 }
 
