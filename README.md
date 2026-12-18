@@ -91,10 +91,10 @@ You download the apps and install only the gateway, on a machine of yours. No Xc
 
 | Device | Where |
 |---|---|
-| iPhone and Apple Watch | App Store (coming soon) |
+| iPhone, iPad and Apple Watch | [App Store](https://apps.apple.com/app/nuo-personal-ai/id6824418813) |
 | Mac | Mac App Store (coming soon) |
 
-Until they are published, build them from source ([docs/development.md](docs/development.md)).
+Until the Mac app is published, build it from source ([docs/development.md](docs/development.md)).
 
 ### Gateway
 
