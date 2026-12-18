@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
+import { envFilePath, parseEnv } from "./envfile";
+
 /**
  * A small terminal UI for `nuo setup`: menus moved with the arrow keys, check lists, text fields and notes. No
  * dependency: raw mode on stdin and ANSI sequences. Esc goes back a step, Ctrl-C leaves.
@@ -301,7 +304,19 @@ export async function spin<T>(text: string, work: Promise<T>, done?: (r: T) => s
   }
 }
 
-// Language of the setup texts: French when the terminal or NUO_LANGUAGE asks for it, English otherwise.
-const lang = (process.env.NUO_LANGUAGE || process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || "").toLowerCase();
+// Language of the setup texts: NUO_LANGUAGE (environment, then the gateway's env file), else the terminal's locale
+// (ssh forwards LANG from the computer); French or English.
+function setupLanguage(): string {
+  if (process.env.NUO_LANGUAGE) return process.env.NUO_LANGUAGE;
+  try {
+    const path = envFilePath();
+    const fromFile = existsSync(path) ? parseEnv(readFileSync(path, "utf8")).NUO_LANGUAGE : undefined;
+    if (fromFile) return fromFile;
+  } catch {
+    // An unreadable env file leaves the locale to decide.
+  }
+  return process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || "";
+}
+const lang = setupLanguage().toLowerCase();
 export const french = /^fr/.test(lang);
 export const tr = (en: string, fr: string) => (french ? fr : en);
