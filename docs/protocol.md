@@ -344,6 +344,9 @@ account that did not authorize Gmail stays refused (`400`), and other profiles n
 | `POST /api/secrets/entries` | `{source, key, value, createSource?}` | `201` source — appends `KEY=value`; `createSource` starts a new `.env` file in the folder or an existing subfolder (step-up) |
 | `PUT /api/secrets/entries` | `{source, key, value}` | source — rewrites that line only, keeping `export`, quoting and comments (step-up) |
 | `DELETE /api/secrets/entries?source=&key=` | | source (step-up) |
+| `GET /api/connectors` | | `{editable, connectors: [{id, symbol, title, summary, keyUrl, connected, fields: [{key, label, help?, placeholder?, secret, optional, set}], redirectUri?}]}`: the outside services and whether their keys are set, never a value ([Connectors](#connectors)) |
+| `PUT /api/connectors/:id` | `{values: {KEY: value}}` | connector — writes those keys to the gateway's env file and applies them at once; `""` removes an optional one (owner, Face ID–signed) |
+| `DELETE /api/connectors/:id` | | connector — removes every key of the connector (owner, Face ID–signed) |
 
 Collections (`/api/data/…`), reminders (`/api/reminders…`), dashboards (`/api/dashboards…`) and documents
 (`/api/docs/…`) are specified in [data.md](data.md).
@@ -409,6 +412,26 @@ Agents never see a Google token: the profile's `nuo` MCP server lists the Google
 `gmail_search`, `gmail_read`, `gmail_draft`, `gmail_drafts`, `gmail_send`, `drive_search`, `drive_read`, `calendar_list`,
 `calendar_events`, `calendar_create`, `calendar_delete`) and forwards each call to `POST /api/google/tools/:name`
 (local token), which runs it with that profile's accounts and returns `{text}`.
+
+### Connectors
+
+The apps connect the outside services from Settings › Connectors, also offered once right after pairing, so the gateway
+itself only needs installing. Each connector is a few keys of the gateway's env file (`~/nuo/config/env`): Google's OAuth
+client (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`), dictation
+(`NUO_ELEVENLABS_API_KEY`), flights (`NUO_AERODATABOX_KEY`), trains (`NUO_SNCF_API_KEY`), parcels
+(`NUO_SHIP24_API_KEY`, `NUO_SEVENTEENTRACK_API_KEY`, either one) and cosmetics (`NUO_INCIAPI_KEY`); no other variable
+can be written this way. Titles and help come in the request's language, so the apps hold no list of their own.
+
+`PUT` and `DELETE` are signed like the secrets' calls (`X-Nuo-Action-Nonce`, `X-Nuo-Action-Signature`), from the
+owner profile's devices only, at most 20 every 10 minutes, but also from the internet: a key here only lets the gateway
+call a service for the user. Each change is logged (`connector_update`, `connector_clear`, key names only) and pushed to
+every device. The file is replaced atomically, mode 600 at most, keeping its comments and order; then the gateway updates
+its own environment and rebuilds what reads these keys (parcel trackers, trip sources, transcription, the Google client),
+so the new key works without a restart. A gateway without that file answers `409`.
+
+When a bot needs a Google service no account has, its tool's error tells it to answer with the `::connect` card
+([Rich content](#rich-content)): one tap signs the user in to Google (setting up the client first if needed), and the card
+sends « Gmail is connected now. Go on with what I asked. » back to the bot.
 
 ### Device tools
 
@@ -1427,6 +1450,10 @@ platform as `gate`. `trip_track` returns it for a trip the gateway follows, `url
 `::email {account, draftId, to, cc, bcc, subject, body}` a Gmail draft: `gmail_draft` (a new one) and `gmail_drafts` (one
 already in the mailbox) return the line for the bot to copy. The card loads the current version (`GET /api/google/drafts/:id`), saves edits (`PUT`) and sends after a native
 confirmation (`POST …/send`); without the gateway it shows the line's fields, read only.
+`::connect {service, account?}` a service the request needs: `gmail`, `calendar` or `drive` (a Google account; `account`
+to sign that one in again), or a connector id (`transcription`, `flights`, `trains`, `parcels`, `cosmetics`). Its button
+runs Google's sign-in or opens the connector's keys, then sends a message so the bot goes on; an earlier card whose service
+is connected since just says so.
 
 Three cards cover a workout, a meal and the house. Every field is optional except the ones named first; texts are
 in the user's language and shown as written, while a bare number (`9.6`, or `"9,6"`) gets the unit the card adds.

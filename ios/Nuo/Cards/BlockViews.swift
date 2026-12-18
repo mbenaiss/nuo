@@ -84,6 +84,8 @@ struct BlockView: View {
             ConversationLinkCard(payload: payload)
         case let .email(payload):
             EmailDraftCard(payload: payload)
+        case let .connect(payload):
+            ConnectCard(payload: payload)
         case let .workout(payload):
             WorkoutCard(payload: payload)
         case let .meal(payload):

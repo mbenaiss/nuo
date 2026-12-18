@@ -414,6 +414,14 @@ struct ConversationLinkPayload: Hashable {
     var title: String?
 }
 
+/// `::connect`: a service the request needs and the user has not connected (`gmail`, `calendar`, `drive`, or a gateway
+/// connector such as `trains`), with a button that connects it right in the conversation.
+struct ConnectPayload: Hashable {
+    var service: String
+    /// A Google account to sign in to again.
+    var account: String?
+}
+
 /// `::email`: a Gmail draft a bot prepared, which the user reads, edits and sends from the card. Also the body of the
 /// gateway's `GET|PUT /api/google/drafts/:id`.
 struct EmailDraftPayload: Hashable, Codable, Sendable {
@@ -478,6 +486,7 @@ indirect enum ResponseBlock: Hashable {
     case artifact(ArtifactPayload)
     case conversation(ConversationLinkPayload)
     case email(EmailDraftPayload)
+    case connect(ConnectPayload)
     case workout(WorkoutPayload)
     case meal(MealPayload)
     case recipe(RecipePayload)

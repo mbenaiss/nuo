@@ -369,7 +369,7 @@ describe("Google tools for the profile's bots", () => {
     const dead = await local(t, "gmail_search", { query: "x", account: "asso@example.com" });
     expect(dead.status).toBe(409);
     expect(dead.data.error).toContain("must be connected again");
-    expect(dead.data.error).toContain("[Settings › Google accounts](nuo://settings/google)");
+    expect(dead.data.error).toContain(`::connect {"service":"gmail","account":"asso@example.com"}`);
     const alerts = () => t.pusher.sent.filter((s) => s.payload.category === "nuo.security");
     expect(alerts()).toHaveLength(1);
     expect(alerts()[0]!.payload).toMatchObject({ title: "Google account disconnected", body: expect.stringContaining("asso@example.com"), destination: { kind: "settings" } });

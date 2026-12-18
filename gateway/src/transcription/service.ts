@@ -50,6 +50,32 @@ export interface SpeechToText {
   transcribe(request: TranscriptionRequest, signal?: AbortSignal): Promise<Transcript>;
   /** Opens the connection to the provider ahead of an upload; never throws. */
   warm(): Promise<void>;
+  /** False while the provider has no key (`LiveSpeechToText`): the gateway then answers that it does not transcribe. */
+  readonly available?: boolean;
+}
+
+/** The provider of the current keys: a key set from the apps' Connecteurs screen works without a restart. */
+export class LiveSpeechToText implements SpeechToText {
+  current?: SpeechToText;
+
+  get available() {
+    return !!this.current;
+  }
+  get provider() {
+    return this.current?.provider ?? "none";
+  }
+  get model() {
+    return this.current?.model ?? "none";
+  }
+
+  transcribe(request: TranscriptionRequest, signal?: AbortSignal): Promise<Transcript> {
+    if (!this.current) return Promise.reject(new HttpError(404, "transcription is not configured"));
+    return this.current.transcribe(request, signal);
+  }
+
+  async warm() {
+    await this.current?.warm();
+  }
 }
 
 const RATE_WINDOW_MS = 10 * 60_000;
@@ -104,6 +130,10 @@ export class TranscriptionService {
       this.profiles.set(dir, p);
     }
     return p;
+  }
+
+  get available(): boolean {
+    return this.stt.available !== false;
   }
 
   info() {
@@ -183,6 +213,10 @@ export class ProfileTranscriptions {
   ) {
     this.prune();
     for (const record of store.all()) if (record.status === "running") void this.resume(record);
+  }
+
+  get available(): boolean {
+    return this.service.available;
   }
 
   info() {
@@ -488,15 +522,27 @@ async function parse(req: Request): Promise<{ request: TranscriptionRequest; job
 
 /** `NUO_TRANSCRIPTION_PROVIDER` picks the service (default `elevenlabs`); undefined when it lacks its key. */
 export function transcriptionFromEnv(env: Record<string, string | undefined> = process.env): TranscriptionService | undefined {
+  const stt = speechToTextFromEnv(env);
+  return stt ? new TranscriptionService(stt) : undefined;
+}
+
+function speechToTextFromEnv(env: Record<string, string | undefined>, warn = true): SpeechToText | undefined {
   const provider = (env.NUO_TRANSCRIPTION_PROVIDER?.trim() || "elevenlabs").toLowerCase();
   switch (provider) {
     case "elevenlabs": {
       const key = env.NUO_ELEVENLABS_API_KEY?.trim();
       if (!key) return undefined;
-      return new TranscriptionService(new ElevenLabsSpeechToText(key, { model: env.NUO_ELEVENLABS_STT_MODEL?.trim() || undefined }));
+      return new ElevenLabsSpeechToText(key, { model: env.NUO_ELEVENLABS_STT_MODEL?.trim() || undefined });
     }
     default:
-      console.warn(`[transcription] unknown NUO_TRANSCRIPTION_PROVIDER "${provider}": the apps transcribe on the device only`);
+      if (warn) console.warn(`[transcription] unknown NUO_TRANSCRIPTION_PROVIDER "${provider}": the apps transcribe on the device only`);
       return undefined;
   }
+}
+
+/** Always a service, answering « not configured » while there is no key; `reload` picks up a key set since. */
+export function liveTranscriptionFromEnv(env: Record<string, string | undefined> = process.env): { service: TranscriptionService; reload: () => void } {
+  const stt = new LiveSpeechToText();
+  stt.current = speechToTextFromEnv(env);
+  return { service: new TranscriptionService(stt), reload: () => (stt.current = speechToTextFromEnv(env, false)) };
 }

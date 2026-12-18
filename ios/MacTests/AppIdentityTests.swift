@@ -21,7 +21,7 @@ struct AppIdentityTests {
         "nuo.eventAlerts.defaultAlert", "nuo.eventAlerts.origin", "nuo.eventAlerts.mode",
         "nuo.eventAlerts.margin", "nuo.eventAlerts.overrides", "nuo.eventAlerts.leaveLog",
         "nuo.recordings.keepAudio", "nuo.recordings.template", "nuo.recordings.botId",
-        "nuo.recordings.deleted", "nuo.recordings.pendingStops", "nuo.relay.declined", "nuo.watchAsk.recent",
+        "nuo.recordings.deleted", "nuo.recordings.pendingStops", "nuo.relay.declined", "nuo.connectors.offered", "nuo.watchAsk.recent",
         "nuo.dictation.model", "nuo.dictation.language", "nuo.dictation.cloud", "nuo.dictation.ready",
         "nuo.dictation.compiledCacheBuild", "nuo.voice.voiceIdentifier", "nuo.leave.marginMin",
         "nuo.mac.calendar.mode", "nuo.folders", "nuo.folders.byConversation", "nuo.meeting.template",

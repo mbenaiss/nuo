@@ -20,7 +20,8 @@ import { migrateOwnerLayout } from "../profiles/migrate";
 import { OWNER, type Profile } from "../profiles/registry";
 import { ProfileSet } from "../profiles/set";
 import { startServer } from "./server";
-import { GoogleOAuth, type GoogleOAuthOptions } from "../google/oauth";
+import { GoogleOAuth, googleOAuthOptionsFromEnv, type GoogleOAuthOptions } from "../google/oauth";
+import { Connectors } from "../connectors/service";
 import type { BridgeOptions } from "../device/bridge";
 import type { SecretsOptions } from "../secrets/store";
 import type { ScanOptions } from "../scan/service";
@@ -85,6 +86,11 @@ export interface AppOptions {
   device?: BridgeOptions;
   /** The owner's secret files (NUO_SECRETS_DIR, default ~/.secrets); without it the secrets routes do not exist. */
   secrets?: SecretsOptions;
+  /**
+   * The outside services' keys the apps set (Connecteurs): the env file they are written to, the live environment
+   * (tests), and what to rebuild once one changes. The Google client is reconfigured here.
+   */
+  connectors?: { envFile?: string; env?: Record<string, string | undefined>; onChange?: (keys: string[]) => void };
   /** Parcel trackers (NUO_LAPOSTE_OKAPI_KEY, NUO_SHIP24_API_KEY, NUO_SEVENTEENTRACK_API_KEY, NUO_SEVENTEENTRACK_BROWSER) and the product bases' fetch (tests). */
   scan?: Partial<ScanOptions>;
   /** The Pass Type ID certificate that signs Wallet cards (NUO_WALLET_CERT_PATH), shared by every profile. */
@@ -108,6 +114,16 @@ export function createApp(o: AppOptions) {
   migrateOwnerLayout(global, { dataOverride, claudeConfigDir: o.claudeConfigDir });
   let profiles: ProfileSet;
   const googleOAuth = new GoogleOAuth(o.google);
+  const connectorEnv = o.connectors?.env ?? process.env;
+  const connectors = new Connectors({
+    envFile: o.connectors?.envFile,
+    env: connectorEnv,
+    google: () => ({ configured: googleOAuth.configured, redirectUri: googleOAuth.redirectUri }),
+    onChange: (keys) => {
+      if (keys.some((k) => k.startsWith("GOOGLE_OAUTH_"))) googleOAuth.configure(googleOAuthOptionsFromEnv(connectorEnv));
+      o.connectors?.onChange?.(keys);
+    },
+  });
   const google = {
     oauth: googleOAuth,
     sharedElsewhere: (email: string, self: string) => profiles.all().some((s) => s.id !== self && !!s.google?.has(email)),
@@ -133,7 +149,7 @@ export function createApp(o: AppOptions) {
     machineToken: o.machineToken,
     // Called while the set is being built: the layout comes as an argument, `profiles` is not assigned yet.
     stack: (p, layout) => {
-      const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, wallet: o.wallet, transcription: o.transcription, wake };
+      const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, wallet: o.wallet, transcription: o.transcription, wake, connectors };
       if (p.id === OWNER) {
         return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, companions: o.companions, secrets: o.secrets, muscu: o.muscu };
       }

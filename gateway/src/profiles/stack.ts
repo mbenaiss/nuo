@@ -36,6 +36,7 @@ import type { CommandSpawner } from "../scheduler/command";
 import { Scheduler, type SchedulerOptions } from "../scheduler/scheduler";
 import { SecretMask } from "../secrets/mask";
 import { SecretStore, type SecretsOptions } from "../secrets/store";
+import type { Connectors } from "../connectors/service";
 import { createScanServices, type ScanOptions, type ScanServices } from "../scan/service";
 import { TrackerChain } from "../scan/tracking";
 import { Wallet, type WalletOptions } from "../wallet/service";
@@ -92,6 +93,8 @@ export interface StackOptions {
   device?: BridgeOptions;
   /** Owner only: the secret files of the gateway's machine user. */
   secrets?: SecretsOptions;
+  /** The outside services' keys (gateway-wide): every profile sees them, the owner's devices change them. */
+  connectors?: Connectors;
   /** Parcel tracking keys and product bases; every profile shares the gateway's tracking keys. */
   scan?: Partial<ScanOptions>;
   wallet?: WalletOptions;
@@ -141,6 +144,7 @@ export class ProfileStack {
   readonly gogDrafts?: GogDrafts;
   readonly device: DeviceBridge;
   readonly secrets?: SecretStore;
+  readonly connectors?: Connectors;
   readonly scan: ScanServices;
   readonly wallet: Wallet;
   readonly homeWidgets: HomeWidgets;
@@ -314,6 +318,7 @@ export class ProfileStack {
       o.wake ?? {},
     );
     if (this.owner && o.secrets) this.secrets = new SecretStore(o.secrets);
+    this.connectors = o.connectors;
     this.transcription = o.transcription?.at(join(layout.data, "transcriptions"));
     const photographed = (code: string) => `cosmetic.photo.${code}`;
     const google = this.google;

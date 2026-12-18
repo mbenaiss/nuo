@@ -41,6 +41,15 @@ type Row = { email: string; sub: string | null; scopes: string; token_enc: strin
 const EARLY_REFRESH_MS = 60_000;
 
 /** One profile's Google accounts: refresh tokens sealed in its nuo.db, which only the gateway user can read. */
+/**
+ * What a tool tells the bot when a service is missing: answer with the app's connect card, whose button runs the
+ * Google sign-in right there, rather than an explanation of where the setting is.
+ */
+export function connectCard(service: GoogleService, account?: string): string {
+  const card = JSON.stringify({ service, ...(account ? { account } : {}) });
+  return `Answer with one short sentence, then the card \`::connect ${card}\` alone on its line: the user connects it there with one tap, then asks again. Do not look for another way in.`;
+}
+
 export class GoogleAccounts {
   private key?: Buffer;
   private cache = new Map<string, { token: string; expiresAt: number }>();
@@ -154,16 +163,16 @@ export class GoogleAccounts {
   resolve(service: GoogleService, email?: string): string {
     const all = this.list();
     const label = SERVICE_LABELS[service];
-    if (!all.length) throw new HttpError(404, "No Google account is connected to this profile: the user can add one in the Nuo app, Settings › Google Accounts.");
+    if (!all.length) throw new HttpError(404, `No Google account is connected to this profile (Settings › Google Accounts in the Nuo app). ${connectCard(service)}`);
     if (email) {
       const a = all.find((x) => x.email === email.trim().toLowerCase());
       if (!a) throw new HttpError(404, `The account ${email} is not connected. Connected accounts: ${all.map((x) => x.email).join(", ")}.`);
-      if (!a.services.includes(service)) throw new HttpError(403, `The account ${a.email} has not authorized ${label}: the user must connect it again with ${label} in Settings › Google Accounts.`);
+      if (!a.services.includes(service)) throw new HttpError(403, `The account ${a.email} has not authorized ${label} (Settings › Google Accounts). ${connectCard(service, a.email)}`);
       return a.email;
     }
     const withService = all.filter((x) => x.services.includes(service));
     if (withService.length === 1) return withService[0]!.email;
-    if (!withService.length) throw new HttpError(403, `No connected account has authorized ${label}: the user can add it in Settings › Google Accounts.`);
+    if (!withService.length) throw new HttpError(403, `No connected account has authorized ${label} (Settings › Google Accounts). ${connectCard(service)}`);
     throw new HttpError(400, `Several accounts have ${label}: set account to one of ${withService.map((x) => x.email).join(", ")}.`);
   }
 
@@ -203,7 +212,7 @@ export class GoogleAccounts {
           this.o.revoked?.(r.email);
         }
         this.db.query("UPDATE google_accounts SET status = 'error', last_error = ?, updated_at = ? WHERE email = ?").run(msg, this.iso(), r.email);
-        throw new HttpError(409, `The account ${r.email} must be connected again by the user: ${msg} The user was notified; give them the link [Settings › Google accounts](nuo://settings/google) to reconnect it, and do not retry.`);
+        throw new HttpError(409, `The account ${r.email} must be connected again by the user: ${msg} The user was notified; do not retry. ${connectCard(servicesOf(r.scopes.split(" "))[0] ?? "gmail", r.email)}`);
       }
       throw new HttpError(502, (e as Error)?.message ?? String(e));
     }

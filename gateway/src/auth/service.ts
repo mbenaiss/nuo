@@ -45,6 +45,8 @@ export type AuthEventType =
   | "secret_create"
   | "secret_update"
   | "secret_delete"
+  | "connector_update"
+  | "connector_clear"
   | "action_key"
   | "bot_policy"
   | "relay_key"

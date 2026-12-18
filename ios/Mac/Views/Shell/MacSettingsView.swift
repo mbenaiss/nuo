@@ -27,7 +27,7 @@ struct MacSettingsView: View {
 }
 
 private enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, gateway, calendars, botAccess, google, secrets, computers, security, notifications, dictation, tools, speed
+    case general, gateway, calendars, botAccess, connectors, google, secrets, computers, security, notifications, dictation, tools, speed
 
     var id: String { rawValue }
 
@@ -37,6 +37,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .gateway: String(localized: "Gateway")
         case .calendars: String(localized: "Calendars")
         case .botAccess: String(localized: "Bot Access")
+        case .connectors: String(localized: "Connectors")
         case .google: String(localized: "Google")
         case .secrets: String(localized: "Secrets")
         case .computers: String(localized: "Computers")
@@ -54,6 +55,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .gateway: "server.rack"
         case .calendars: "calendar"
         case .botAccess: "hand.raised"
+        case .connectors: "point.3.connected.trianglepath.dotted"
         case .google: "person.crop.circle.badge.checkmark"
         case .secrets: "key"
         case .computers: "laptopcomputer"
@@ -71,6 +73,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .gateway: GatewaySettings()
         case .calendars: CalendarSettingsView()
         case .botAccess: BotAccessSettingsView()
+        case .connectors: ConnectorsView()
         case .google: GoogleAccountsView()
         case .secrets: SecretsView()
         case .computers: ComputersView()

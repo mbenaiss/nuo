@@ -1,6 +1,6 @@
 import { dropFromEnv } from "./data/drop";
 import { muscuFromEnv } from "./muscu/service";
-import { transcriptionFromEnv } from "./transcription/service";
+import { liveTranscriptionFromEnv } from "./transcription/service";
 import { join } from "node:path";
 import { allRuntimes, getRuntime, runtimesFor } from "./agents/registry";
 import { LAUNCHER, profileHost } from "./agents/host";
@@ -45,6 +45,23 @@ const profileRuntime = await prepareProfileRuntime().catch((e) => {
   return undefined;
 });
 
+// Built from the keys of the env file, and rebuilt in place when the apps change one (Connecteurs): the services that
+// hold them see the new keys at their next call, with no restart.
+const parcelTracker = trackerFromEnv(process.env, fetch, () => parcelBrowser.ensure());
+const products: { inciApiKey?: string } = { inciApiKey: process.env.NUO_INCIAPI_KEY || undefined };
+const tripSources = tripSourcesFromEnv(process.env);
+const transcription = liveTranscriptionFromEnv();
+function applyKeys() {
+  parcelTracker.adopt(trackerFromEnv(process.env, fetch, () => parcelBrowser.ensure()));
+  products.inciApiKey = process.env.NUO_INCIAPI_KEY || undefined;
+  const sources = tripSourcesFromEnv(process.env);
+  for (const kind of ["flight", "train"] as const) {
+    if (sources[kind]) tripSources[kind] = sources[kind] as never;
+    else delete tripSources[kind];
+  }
+  transcription.reload();
+}
+
 const app = createApp({
   layout: { home: layout.nuo, config: process.env.NUO_CONFIG_DIR || undefined, data: process.env.NUO_DATA_DIR || undefined },
   port: Number(process.env.NUO_PORT) || 8790,
@@ -84,13 +101,14 @@ const app = createApp({
   companions: companionOptionsFromEnv(),
   google: googleOAuthOptionsFromEnv(),
   secrets: secretsOptionsFromEnv(process.env, join(layout.config, "env")),
+  connectors: { envFile: join(layout.config, "env"), onChange: applyKeys },
   scan: {
-    tracker: trackerFromEnv(process.env, fetch, () => parcelBrowser.ensure()),
-    products: { inciApiKey: process.env.NUO_INCIAPI_KEY || undefined },
-    trips: { sources: tripSourcesFromEnv(process.env), mailScan: process.env.NUO_TRIPS_MAIL_SCAN !== "0" },
+    tracker: parcelTracker,
+    products,
+    trips: { sources: tripSources, mailScan: process.env.NUO_TRIPS_MAIL_SCAN !== "0" },
   },
   wallet: walletOptionsFromEnv(),
-  transcription: transcriptionFromEnv(),
+  transcription: transcription.service,
   data: { drop: dropFromEnv() },
   muscu: muscuFromEnv(),
   wake: wakeOptionsFromEnv(),
