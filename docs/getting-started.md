@@ -20,10 +20,10 @@ is for working on Nuo's code ([development.md](development.md)).
 
 | Device | Where |
 |---|---|
-| iPhone and Apple Watch | App Store (coming soon) |
+| iPhone, iPad and Apple Watch | [App Store](https://apps.apple.com/app/nuo-personal-ai/id6824418813) |
 | Mac | Mac App Store (coming soon) |
 
-Until they are published, build them from source ([development.md](development.md)). The apps' interface is in
+Until the Mac app is published, build it from source ([development.md](development.md)). The apps' interface is in
 French for now. To look around before installing anything, tap "Essayer la démo" at the bottom of the pairing
 screen: sample bots and data, nothing leaves the device, "Quitter la démo" in the settings brings the pairing back.
 

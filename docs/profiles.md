@@ -2,8 +2,8 @@
 
 One gateway host serves a few people (the owner and 2–3 friends), each in their own **profile**: their own
 bots, conversations, data, documents, calendars, devices and 2FA, and their own agent logins. Nobody uses the
-owner's Claude/Codex/Gemini/Grok/OpenCode/OpenRouter accounts but the owner. The app is not on the App Store: see
-[distribution.md](distribution.md) for installing it on a friend's iPhone or Mac.
+owner's Claude/Codex/Gemini/Grok/OpenCode/OpenRouter accounts but the owner. Friends get the app from the
+[App Store](https://apps.apple.com/app/nuo-personal-ai/id6824418813); [distribution.md](distribution.md) covers installing your own builds on their iPhone or Mac.
 
 ## Model
 
