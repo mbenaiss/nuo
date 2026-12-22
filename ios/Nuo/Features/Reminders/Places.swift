@@ -74,7 +74,14 @@ final class PlacesStore {
         guard let api else { return }
         withAnimation(.snappy) { places.removeAll { $0.id == place.id } }
         WorkspaceCache.shared.store(places, "places")
-        try? await api.deletePlace(id: place.id)
+        do {
+            try await api.deletePlace(id: place.id)
+        } catch {
+            self.error = error.localizedDescription
+            Haptics.error()
+            withAnimation(.snappy) { places = (places + [place]).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+            WorkspaceCache.shared.store(places, "places")
+        }
     }
 
     func place(id: String) -> Place? { places.first { $0.id == id } }

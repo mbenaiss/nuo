@@ -141,7 +141,7 @@ struct ProjectEditorSheet: View {
         if areaId != original.areaId { patch["areaId"] = areaId.map(JSONValue.string) ?? .null }
         if deadlineString != original.deadline { patch["deadline"] = deadlineString.map(JSONValue.string) ?? .null }
         if someday != original.someday { patch["someday"] = .bool(someday) }
-        if !patch.isEmpty { await store.updateProject(original.id, patch: patch) }
+        if !patch.isEmpty, await !store.updateProject(original.id, patch: patch) { return }
         Haptics.success()
         dismiss()
     }
@@ -208,7 +208,7 @@ struct AreaEditorSheet: View {
             var patch: [String: JSONValue] = [:]
             if cleanTitle != area.title { patch["title"] = .string(cleanTitle) }
             if cleanEmoji != (area.emoji ?? "") { patch["emoji"] = cleanEmoji.isEmpty ? .null : .string(cleanEmoji) }
-            if !patch.isEmpty { await store.updateArea(area.id, patch: patch) }
+            if !patch.isEmpty, await !store.updateArea(area.id, patch: patch) { return }
         } else if await store.createArea(title: cleanTitle, emoji: cleanEmoji.isEmpty ? nil : cleanEmoji) == nil {
             return
         }

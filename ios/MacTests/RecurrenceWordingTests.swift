@@ -16,6 +16,19 @@ struct RecurrenceWordingTests {
         #expect(RepeatText.short("0 9 * * *") == "Every day")
     }
 
+    @Test func repeatRulesOutsideThePickerAreReadWithoutBeingRewritten() {
+        #expect(RepeatText.describe("0 9 * * 1-3").contains("Mon"))
+        #expect(RepeatText.describe("0 9 * * 0-6") == "Every day at 9:00")
+        #expect(RepeatText.describe("0 9 */2 * *") == "Recurring")
+        #expect(RepeatChoice(rule: "0 9 * * 1") == .weekly)
+        #expect(RepeatChoice(rule: "0 9 15 * *") == .monthly)
+        // Several times a day, or every other day: opening the reminder must not turn them into a daily one.
+        for rule in ["0 8,20 * * *", "0 */6 * * *", "0 9 */2 * *"] {
+            #expect(RepeatChoice(rule: rule) == .custom)
+            #expect(RepeatChoice(rule: rule).rule(due: .now, original: rule) == rule)
+        }
+    }
+
     @Test func scheduleDescriptionsNameTheDaysAndTheCadence() {
         let weekdays = TaskSchedule(kind: "cron", expr: "0 8 * * 1-5", timezone: "Europe/Paris", at: nil)
         #expect(ScheduleText.describe(weekdays) == "Mon-Fri at 8:00")

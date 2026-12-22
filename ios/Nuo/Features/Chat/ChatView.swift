@@ -91,7 +91,7 @@ struct ChatView: View {
             .sheet(item: $scanSheet) { target in
                 switch target {
                 case let .cosmetic(code):
-                    CosmeticSheetView(barcode: code, onAsk: { store.send(prompt: "Cosmétique scanné : \(code)") })
+                    CosmeticSheetView(barcode: code, onAsk: { store.sendOrQueue("Cosmétique scanné : \(code)") })
                 case let .parcel(detection):
                     ParcelSheetView(detection: detection)
                 }
@@ -116,9 +116,9 @@ struct ChatView: View {
             .sheet(item: $productSheet) { target in
                 ProductSheetView(
                     barcode: target.barcode, botName: store.config?.name,
-                    onAsk: target.fromScan ? { store.send(prompt: "Code-barres scanné : \(target.barcode)") } : nil
+                    onAsk: target.fromScan ? { store.sendOrQueue("Code-barres scanné : \(target.barcode)") } : nil
                 ) { prompt in
-                    store.send(prompt: prompt)
+                    store.sendOrQueue(prompt)
                 }
             }
             .onChange(of: store.localCommand) { _, command in
@@ -787,7 +787,7 @@ private struct ChatBottomBar: View {
         .animation(.snappy, value: scroll.showsJump)
         .animation(.snappy, value: store.errorMessage)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: store.turnPhase != nil)
-        .turnDoneBeat($turnFinishedAt, running: store.turnPhase != nil, failed: store.errorMessage != nil)
+        .turnDoneBeat($turnFinishedAt, running: store.turnPhase != nil, failed: store.errorMessage != nil || store.messages.last?.stopReason == .cancelled)
     }
 
     private var paletteVisible: Bool { store.paletteQuery != nil }

@@ -1,70 +1,5 @@
 import SwiftUI
 
-private enum RepeatChoice: String, CaseIterable, Identifiable {
-    case none, daily, weekdays, weekly, monthly, yearly, custom
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .none: String(localized: "Never")
-        case .daily: String(localized: "Every day")
-        case .weekdays: String(localized: "Weekdays")
-        case .weekly: String(localized: "Every week")
-        case .monthly: String(localized: "Every month")
-        case .yearly: String(localized: "Every year")
-        case .custom: String(localized: "Custom")
-        }
-    }
-
-    init(rule: String?) {
-        guard let rule else { self = .none; return }
-        switch rule {
-        case "daily": self = .daily
-        case "weekly": self = .weekly
-        case "monthly": self = .monthly
-        case "yearly": self = .yearly
-        default:
-            let fields = rule.split(separator: " ").map(String.init)
-            guard fields.count == 5 else { self = .custom; return }
-            switch (fields[2], fields[3], fields[4]) {
-            case ("*", "*", "*"): self = .daily
-            case ("*", "*", "1-5"), ("*", "*", "1,2,3,4,5"): self = .weekdays
-            case let ("*", "*", days) where !days.contains(",") && !days.contains("-"): self = .weekly
-            case let (day, "*", "*") where Int(day) != nil: self = .monthly
-            case let (day, month, "*") where Int(day) != nil && Int(month) != nil: self = .yearly
-            default: self = .custom
-            }
-        }
-    }
-
-    /// Cron anchored on the due date (time, weekday, day of month).
-    func rule(due: Date?, original: String?) -> String? {
-        let calendar = Calendar.current
-        guard let due else {
-            switch self {
-            case .none: return nil
-            case .daily: return "daily"
-            case .weekdays: return "0 9 * * 1-5"
-            case .weekly: return "weekly"
-            case .monthly: return "monthly"
-            case .yearly: return "yearly"
-            case .custom: return original
-            }
-        }
-        let parts = calendar.dateComponents([.minute, .hour, .day, .month, .weekday], from: due)
-        let m = parts.minute ?? 0, h = parts.hour ?? 9
-        switch self {
-        case .none: return nil
-        case .daily: return "\(m) \(h) * * *"
-        case .weekdays: return "\(m) \(h) * * 1-5"
-        case .weekly: return "\(m) \(h) * * \((parts.weekday ?? 1) - 1)"
-        case .monthly: return "\(m) \(h) \(parts.day ?? 1) * *"
-        case .yearly: return "\(m) \(h) \(parts.day ?? 1) \(parts.month ?? 1) *"
-        case .custom: return original
-        }
-    }
-}
-
 extension EnvironmentValues {
     /// Set by a host that shows the editor inline (the Mac inspector): no Cancel/OK, changes are saved as they happen.
     @Entry var isEmbeddedEditor = false
@@ -267,7 +202,8 @@ struct ReminderDetailSheet: View {
         autosave = Task {
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            await save()
+            // On its own: the next keystroke cancels this wait, never a save already on its way.
+            Task { await save() }
         }
     }
 
@@ -275,7 +211,7 @@ struct ReminderDetailSheet: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 quick(String(localized: "In 1 hour")) { Date().addingTimeInterval(3600) }
-                quick(String(localized: "Tonight")) { Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date()) ?? Date() }
+                quick(String(localized: "Tonight")) { ReminderParser.parse("x ce soir").dueAt ?? Date() }
                 quick(String(localized: "Tomorrow 9 AM")) { ReminderNotifications.tomorrowMorning() }
                 quick(String(localized: "Monday 9 AM")) { ReminderParser.parse("x lundi 9h").dueAt ?? Date() }
                 quick(String(localized: "In 1 week")) { ReminderParser.parse("x dans 1 semaine").dueAt ?? Date() }
