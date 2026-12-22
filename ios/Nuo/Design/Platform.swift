@@ -130,6 +130,15 @@ enum Haptics {
     #endif
 }
 
+#if os(iOS)
+enum Keyboard {
+    /// Resigns whichever field holds the focus, also one left behind by a screen that is gone.
+    @MainActor static func dismiss() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+#endif
+
 enum PlatformPasteboard {
     @MainActor static func copy(_ text: String) {
         #if canImport(UIKit)

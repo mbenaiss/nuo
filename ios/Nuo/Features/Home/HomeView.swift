@@ -41,9 +41,9 @@ struct HomeView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
-        .simultaneousGesture(TapGesture().onEnded { dismissKeyboard() })
+        .simultaneousGesture(TapGesture().onEnded { Keyboard.dismiss() })
         // A field left focused on a screen that is gone (a chat, the search sheet) keeps the keyboard up over the dock.
-        .onAppear { dismissKeyboard() }
+        .onAppear { Keyboard.dismiss() }
         .refreshable {
             async let health: Void = session.refreshHealth()
             await bots.load()
@@ -265,10 +265,6 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 60)
-    }
-
-    private func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func openLatest(_ bot: Bot) async {
