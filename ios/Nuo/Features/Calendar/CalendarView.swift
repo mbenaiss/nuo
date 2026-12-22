@@ -148,6 +148,9 @@ struct CalendarView: View {
             AgendaListView(selectedDay: $selectedDay, jump: jump, showsAccessCard: showsAccessCard, onDismissAccess: { accessDismissed = true }) { item in
                 detail = item
             }
+            // The keyboard covers the list rather than shrinking it: a resize makes the scroll position realign on
+            // the start of a day, so the list jumped. Scrolling closes the keyboard, nothing stays out of reach.
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         case .day, .threeDays, .week:
             TimeGridView(days: gridDays, selectedUid: detail?.uid, showsHeader: mode != .day, onSelect: { detail = $0 }, onCreate: { start, end in
                 editor = EventEditorTarget(item: nil, draft: EventDraft(title: "", start: start, end: end, calendarId: bridge.defaultCalendarId))
@@ -550,13 +553,20 @@ struct AgendaListView: View {
                                 }
                                 .accessibilityLabel("Hide")
                             }
+                            .padding(.horizontal, Spacing.gutter)
                     }
-                    if let error = store.error { StaleBanner(message: error) { Task { await store.load() } } }
+                    if let error = store.error {
+                        StaleBanner(message: error) { Task { await store.load() } }
+                            .padding(.horizontal, Spacing.gutter)
+                    }
                     if !store.loaded {
                         SkeletonRows(count: 5)
+                            .padding(.horizontal, Spacing.gutter)
                     }
                     ForEach(days, id: \.self) { day in
+                        // The margins belong to each day: around the stack, aligning a day's leading edge shifts the list.
                         AgendaDaySection(day: day, now: context.date, onSelect: onSelect)
+                            .padding(.horizontal, Spacing.gutter)
                             .id(day)
                             .onAppear {
                                 if day == days.first, hasEarlier {
@@ -568,7 +578,6 @@ struct AgendaListView: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, Spacing.gutter)
                 .padding(.top, Spacing.sm)
                 .padding(.bottom, Spacing.xxl)
             }
