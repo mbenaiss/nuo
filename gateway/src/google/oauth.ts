@@ -125,6 +125,11 @@ export class GoogleOAuth {
     return !!(this.o.clientId && this.o.clientSecret && this.o.redirectUri);
   }
 
+  /** A client set or changed from the apps' Connecteurs screen; connections already started keep their state. */
+  configure(o: Pick<GoogleOAuthOptions, "clientId" | "clientSecret" | "redirectUri">) {
+    this.o = { ...this.o, clientId: o.clientId, clientSecret: o.clientSecret, redirectUri: o.redirectUri };
+  }
+
   get redirectUri(): string | undefined {
     return this.o.redirectUri;
   }

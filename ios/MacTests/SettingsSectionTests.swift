@@ -5,6 +5,10 @@ final class SettingsSectionTests: XCTestCase {
         XCTAssertEqual(SettingsSection(link: URL(string: "nuo://settings/google")!), .google)
     }
 
+    func testTheConnectorsLinkOpensConnectors() {
+        XCTAssertEqual(SettingsSection(link: URL(string: "nuo://settings/connectors")!), .connectors)
+    }
+
     func testSettingsWithoutASectionOpensNoScreenInside() {
         XCTAssertNil(SettingsSection(link: URL(string: "nuo://settings")!))
     }

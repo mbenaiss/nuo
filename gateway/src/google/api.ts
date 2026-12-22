@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { HttpError } from "../bots/service";
 import { isEmail } from "../calendar/validate";
 import { zonedToUtc } from "../scheduler/cron";
-import { SERVICE_LABELS, type GoogleAccounts } from "./accounts";
+import { connectCard, SERVICE_LABELS, type GoogleAccounts } from "./accounts";
 import { t } from "../i18n/language";
 import type { GoogleService } from "./oauth";
 import type { GogDrafts } from "./gog";
@@ -286,7 +286,7 @@ export class GoogleTools {
 
   private listAccounts(): string {
     const all = this.accounts.list();
-    if (!all.length) return "No Google account connected. The user can add some in the Nuo app: Settings › Google Accounts.";
+    if (!all.length) return `No Google account connected (Settings › Google Accounts in the Nuo app). If the user asked for something that needs one, ${connectCard("gmail").replace(/^Answer/, "answer")}`;
     return all
       .map((x) => `- ${x.email}: ${x.services.map((s) => SERVICE_LABELS[s]).join(", ") || "no service"}${x.status === "error" ? ` (to connect again: ${x.lastError ?? "error"})` : ""}`)
       .join("\n");

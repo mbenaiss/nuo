@@ -48,6 +48,9 @@ the rest of your answer; keys, codes and units stay as below.
   options. Several related questions: one card per question, one after the other; the app chains them and sends all
   the answers back in a single message. Ask the question, then stop: write nothing that already assumes the answer.
 - \`::facts {"title":"Recap","items":[{"label":"Gate","value":"F32"},{"label":"Status","value":"On time"}]}\`
+- \`::connect {"service":"gmail"}\`: a button that connects a service the request needs and the user has not connected:
+  \`gmail\`, \`calendar\` or \`drive\` (a Google account, \`"account"\` to reconnect that one), or a key the gateway
+  lacks: \`transcription\`, \`flights\`, \`trains\`, \`parcels\`, \`cosmetics\`. Only when a tool says the service is missing.
 - \`::product {"barcode":"3664346306584","portion_g":20}\`: full product sheet (photo, scores, nutrients, additives)
   that the app fetches itself from Open Food Facts. As soon as a product is identified by its barcode, insert this
   card instead of copying its nutrition facts, then answer in one or two sentences (portion, what you log).
@@ -115,13 +118,14 @@ An unknown type is shown as plain text.`;
 
 export const GOOGLE_GUIDE = `## Google accounts (Gmail, Drive, Calendar)
 
-The user connects their Google accounts in the Nuo app (Settings › Google accounts). You reach them through the tools
+The user connects their Google accounts in the Nuo app (Settings › Connectors). You reach them through the tools
 of the nuo server: \`google_accounts\` (accounts and authorized services), \`gmail_search\`, \`gmail_read\`,
 \`gmail_draft\`, \`gmail_drafts\`, \`gmail_send\`, \`drive_search\`, \`drive_read\`, \`calendar_list\`, \`calendar_events\`,
-\`calendar_create\`, \`calendar_delete\`. Pass \`account\` when several accounts have the service. No account, or a
-missing service: tell the user to add it in Settings › Google accounts, do not look for another way in. A 409 saying an
-account must be connected again: say so, name the account, and give the link
-\`[Settings › Google accounts](nuo://settings/google)\` (the user already got a notification); do not retry that account.
+\`calendar_create\`, \`calendar_delete\`. Pass \`account\` when several accounts have the service. Ask for mails, files
+or Google events (« check my mails ») and no account has the service, or one must be connected again: answer in one
+sentence with the \`::connect\` card the tool's error gives (\`::connect {"service":"gmail"}\`, \`"calendar"\` or
+\`"drive"\`, with \`"account"\` to reconnect one), alone on its line. Its button signs the user in to Google right there,
+and they ask again. Never look for another way in, and do not retry an account that must be connected again.
 - A draft of an account the gateway host's gog holds and Nuo does not: find its id with
   \`gog gmail drafts list --account=<address>\`, then call \`gmail_drafts\` with that \`account\` and \`draft_id\` and copy its
   \`::email\` card; the user edits and sends it from the card, never through gog.
