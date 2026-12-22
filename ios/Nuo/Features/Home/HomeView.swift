@@ -40,8 +40,7 @@ struct HomeView: View {
             .padding(.bottom, 110)
         }
         .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.immediately)
-        .simultaneousGesture(TapGesture().onEnded { Keyboard.dismiss() })
+        .dismissesKeyboardOnTouch()
         // A field left focused on a screen that is gone (a chat, the search sheet) keeps the keyboard up over the dock.
         .onAppear { Keyboard.dismiss() }
         .refreshable {

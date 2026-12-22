@@ -137,6 +137,15 @@ enum Keyboard {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
+
+extension View {
+    /// A scroll or a tap puts the keyboard away; the tap still reaches what it touched. Goes on the content, before
+    /// the `safeAreaInset` that holds the field: a tap in the field must keep the keyboard.
+    func dismissesKeyboardOnTouch() -> some View {
+        scrollDismissesKeyboard(.immediately)
+            .simultaneousGesture(TapGesture().onEnded { Keyboard.dismiss() })
+    }
+}
 #endif
 
 enum PlatformPasteboard {

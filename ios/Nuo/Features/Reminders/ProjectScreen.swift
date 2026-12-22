@@ -101,6 +101,8 @@ struct ProjectScreen: View {
         .listSectionSpacing(Spacing.md)
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
+        // Only a scroll here: a tap can be giving the focus to the notes, or to the field from a heading's +.
+        .scrollDismissesKeyboard(.immediately)
         .navigationTitle(ReminderFiling.titled(project.emoji, project.title))
         .refreshable { await store.loadProject(project.id) }
         .toolbar {
@@ -300,6 +302,7 @@ struct AreaScreen: View {
         .listSectionSpacing(Spacing.md)
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
+        .dismissesKeyboardOnTouch()
         .navigationTitle(ReminderFiling.titled(area.emoji, area.title))
         .refreshable { await store.load() }
         .toolbar {

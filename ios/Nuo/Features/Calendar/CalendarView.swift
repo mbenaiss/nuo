@@ -61,8 +61,7 @@ struct CalendarView: View {
                 content
             }
             .background(Color.canvas)
-            .scrollDismissesKeyboard(.immediately)
-            .simultaneousGesture(TapGesture().onEnded { Keyboard.dismiss() })
+            .dismissesKeyboardOnTouch()
             .navigationTitle(AgendaText.monthTitle(selectedDay))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -357,7 +356,8 @@ struct MonthAgendaView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            if proxy.size.width > proxy.size.height {
+            // The bottom inset holds the keyboard: opening it must not turn a portrait screen into a wide one.
+            if proxy.size.width > proxy.size.height + proxy.safeAreaInsets.bottom {
                 HStack(spacing: 0) {
                     ScrollView { grid }
                         .scrollIndicators(.hidden)

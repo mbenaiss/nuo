@@ -352,8 +352,19 @@ struct TimeGridView: View {
         Color.clear
             .frame(width: columnWidth * CGFloat(days.count), height: hourHeight * 24)
             .contentShape(Rectangle())
-            .gesture(creationGesture(columnWidth: columnWidth))
-            #if os(macOS)
+            #if os(iOS)
+            .gesture(CreationPress { start, location in
+                update(from: start, to: location, columnWidth: columnWidth)
+            } onEnd: { completed in
+                if completed { finishCreation() } else { creating = nil }
+            })
+            #else
+            .gesture(DragGesture(minimumDistance: 4)
+                .onChanged { update(from: $0.startLocation, to: $0.location, columnWidth: columnWidth) }
+                .onEnded { value in
+                    update(from: value.startLocation, to: value.location, columnWidth: columnWidth)
+                    finishCreation()
+                })
             .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { value in
                 let index = min(days.count - 1, max(0, Int(value.location.x / columnWidth)))
                 let start = snappedMinutes(value.location.y)
@@ -362,33 +373,10 @@ struct TimeGridView: View {
             #endif
     }
 
-    private func creationGesture(columnWidth: CGFloat) -> some Gesture {
-        #if os(iOS)
-        LongPressGesture(minimumDuration: 0.35)
-            .sequenced(before: DragGesture(minimumDistance: 0))
-            .onChanged { value in
-                guard case let .second(true, drag?) = value else { return }
-                update(drag, columnWidth: columnWidth)
-            }
-            .onEnded { value in
-                guard case let .second(true, drag) = value else { creating = nil; return }
-                if let drag { update(drag, columnWidth: columnWidth) }
-                finishCreation()
-            }
-        #else
-        DragGesture(minimumDistance: 4)
-            .onChanged { update($0, columnWidth: columnWidth) }
-            .onEnded { value in
-                update(value, columnWidth: columnWidth)
-                finishCreation()
-            }
-        #endif
-    }
-
-    private func update(_ drag: DragGesture.Value, columnWidth: CGFloat) {
-        let index = min(days.count - 1, max(0, Int(drag.startLocation.x / columnWidth)))
-        let a = snappedMinutes(drag.startLocation.y)
-        let b = snappedMinutes(drag.location.y) + Double(CalendarMetrics.snapMinutes)
+    private func update(from start: CGPoint, to location: CGPoint, columnWidth: CGFloat) {
+        let index = min(days.count - 1, max(0, Int(start.x / columnWidth)))
+        let a = snappedMinutes(start.y)
+        let b = snappedMinutes(location.y) + Double(CalendarMetrics.snapMinutes)
         if creating == nil { Haptics.selection() }
         creating = (index, min(a, b), max(max(a, b), min(a, b) + Double(CalendarMetrics.snapMinutes) * 2))
     }
@@ -420,6 +408,46 @@ struct TimeGridView: View {
             .allowsHitTesting(false)
     }
 }
+
+#if os(iOS)
+/// Press and hold, then drag. UIKit's recognizer rather than a SwiftUI long press sequenced with a drag: that one
+/// claims every touch on the grid and keeps it from scrolling.
+private struct CreationPress: UIGestureRecognizerRepresentable {
+    /// Where the press began and where the finger is now, in the grid's coordinates.
+    let onChange: (CGPoint, CGPoint) -> Void
+    /// False when the system interrupted the press.
+    let onEnd: (Bool) -> Void
+
+    final class Coordinator { var start: CGPoint? }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.35
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let location = context.converter.localLocation
+        switch recognizer.state {
+        case .began:
+            context.coordinator.start = location
+            onChange(location, location)
+        case .changed:
+            onChange(context.coordinator.start ?? location, location)
+        case .ended:
+            context.coordinator.start = nil
+            onEnd(true)
+        case .cancelled, .failed:
+            context.coordinator.start = nil
+            onEnd(false)
+        default:
+            break
+        }
+    }
+}
+#endif
 
 /// An event in a time grid. Editable blocks follow a drag (move, possibly to another day) and a drag on their
 /// bottom edge (resize), snapped to 15 minutes, then write through EventKit.
