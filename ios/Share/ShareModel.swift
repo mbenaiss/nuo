@@ -294,7 +294,7 @@ final class ShareModel {
 
     static func describe(_ error: any Error) -> String {
         switch error as? ShareGateway.Failure {
-        case .offline: String(localized: "Gateway unreachable. Check your connection or that dev is online.")
+        case .offline: String(localized: "Gateway unreachable. Check your connection, or that the gateway's machine is on.")
         case .unauthorized: String(localized: "Session expired. Open Nuo to sign in again.")
         case .tooLarge: String(localized: "Upload too large for the gateway (images 10 MB, files 50 MB max).")
         case let .rejected(status, message): message.map { String(localized: "The gateway refused the upload (\(status)): \($0)") } ?? String(localized: "The gateway refused the upload (\(status)).")

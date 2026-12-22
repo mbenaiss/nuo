@@ -12,6 +12,8 @@ struct BotEditorView: View {
         Group {
             if let store {
                 BotEditorForm(store: store)
+                    // Swiped away too, not only closed: the last edits may still wait for their save.
+                    .onDisappear { Task { await store.saveNow() } }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.canvas)
             }
@@ -86,11 +88,8 @@ private struct BotEditorForm: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        Task { await store.saveNow() }
-                        dismiss()
-                    }
-                    .tint(Color.ink)
+                    Button("Close") { dismiss() }
+                        .tint(Color.ink)
                 }
                 // The status sits under the title: as a trailing item it got truncated next to the tools button.
                 ToolbarItem(placement: .principal) {
@@ -377,7 +376,7 @@ private struct BotEditorForm: View {
     private var advanced: some View {
         EditorSection(title: "Advanced") {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Working folder on dev").font(.caption).foregroundStyle(Color.text2)
+                Text("Working folder on the gateway's machine").font(.caption).foregroundStyle(Color.text2)
                 TextField("Bot folder (default)", text: Binding(get: { store.config.workdir ?? "" }, set: { store.config.workdir = $0.isEmpty ? nil : $0 }))
                     .font(.system(.subheadline, design: .monospaced))
                     .textInputAutocapitalization(.never)
