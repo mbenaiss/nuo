@@ -524,6 +524,7 @@ struct ReminderBucketView: View {
         .listSectionSpacing(Spacing.md)
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
+        .dismissesKeyboardOnTouch()
         .navigationTitle(bucket.label)
         .refreshable { await store.load() }
         .animation(.snappy(duration: 0.3), value: groups.map(\.id))
