@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { dayKey } from "../calendar/availability";
 import type { BotMemory, MemoryTopic, MemoryTopicFile } from "../protocol";
 import { HttpError } from "./service";
 
@@ -59,7 +60,7 @@ export class MemoryStore {
     if (line.length > MAX_FACT_CHARS) throw new HttpError(400, `fact is limited to ${MAX_FACT_CHARS} characters`);
     const current = this.read(slug).content;
     const sep = current && !current.endsWith("\n") ? "\n" : "";
-    return this.write(slug, `${current}${sep}- ${now.toISOString().slice(0, 10)} ${line}\n`);
+    return this.write(slug, `${current}${sep}- ${dayKey(now.getTime())} ${line}\n`);
   }
 
   /** True once the bot has kept anything: the index or a topic file. */

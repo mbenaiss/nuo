@@ -1609,7 +1609,9 @@ export class Runner {
     }
     const durationMs = Date.now() - startedAt;
     const answeredBy = agent && model !== undefined ? { agent, ...(model ? { model } : {}) } : {};
-    if (stopReason === "error") this.emit({ type: "error", conversationId, message: error || "the agent failed" });
+    const lang = this.store.uiLanguage();
+    const failure = stopReason === "error" ? error || t("runner.unknownError", {}, lang) : undefined;
+    if (failure) this.emit({ type: "error", conversationId, message: failure });
     if (this.store.conversation(conversationId)) {
       this.store.addMessage({
         id: messageId,
@@ -1635,8 +1637,8 @@ export class Runner {
       this.recordContext(conversationId, config, model, usage, estimateTokens([sent, out, thoughts]), compacted ? 1 : 0);
     }
     this.emit({ type: "message.end", conversationId, messageId, durationMs, steps: steps.length, stopReason, ...answeredBy });
-    this.outcomes.set(conversationId, { messageId, text: out, stopReason, ...(stopReason === "error" ? { error: error || "the agent failed" } : {}) });
-    const body = stopReason === "error" ? `Erreur : ${error ?? ""}` : out;
+    this.outcomes.set(conversationId, { messageId, text: out, stopReason, ...(failure ? { error: failure } : {}) });
+    const body = failure ? t("push.error", { error: failure }, lang) : out;
     const handled = this.endLiveActivities(conversationId, messageId, config, stopReason, body, startedAt, steps.length);
     if (stopReason !== "cancelled" && config) this.pushIfAway(conv, config, body, { messageId, skip: handled });
     this.scheduleIdleCompaction(conversationId);

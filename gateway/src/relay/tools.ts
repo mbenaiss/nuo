@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { FINANCE_COLLECTIONS } from "../auth/policy";
 import { HttpError } from "../bots/service";
+import { dayKey } from "../calendar/availability";
 import type { DataServices } from "../data/service";
 import { REMINDER_TZ } from "../data/reminders";
 import { zonedToUtc } from "../scheduler/cron";
@@ -101,7 +102,7 @@ export async function runRelayTool(d: DataServices, name: string, a: Args, now =
     case "note_add": {
       const title = text(a.title);
       if (!title || typeof a.content !== "string") throw new HttpError(400, "title and content are required");
-      const day = new Date(now).toISOString().slice(0, 10);
+      const day = dayKey(now);
       const base = `notes/${day}-${slug(title)}`;
       let path = `${base}.md`;
       for (let n = 2; existsSync(d.docs.resolve(path).abs); n++) path = `${base}-${n}.md`;

@@ -1,6 +1,8 @@
 import type { Database } from "bun:sqlite";
+import { dayKey } from "../calendar/availability";
 import { asApp, NOW_SQL } from "../data/db";
 import { REMINDER_TZ, Reminders } from "../data/reminders";
+import { addDays } from "../goals/progress";
 import { wallTime, zonedToUtc } from "../scheduler/cron";
 import { DEADLINE_KINDS, PAPER_CATEGORIES, type DeadlineKind } from "./kinds";
 import { euros, frenchDate } from "./trains";
@@ -276,9 +278,9 @@ export class Papers {
   /** The deadlines of the documents due within `days` (and those past, still open, of the last 30 days). */
   upcoming(days: number): UpcomingDeadline[] {
     const now = this.clock();
-    const today = new Date(now).toISOString().slice(0, 10);
-    const until = new Date(now + days * 86_400_000).toISOString().slice(0, 10);
-    const since = new Date(now - 30 * 86_400_000).toISOString().slice(0, 10);
+    const today = dayKey(now);
+    const until = addDays(today, days);
+    const since = addDays(today, -30);
     const rows = this.db.query("SELECT id, titre, expediteur, echeances FROM papiers WHERE archived_at IS NULL").all() as Row[];
     const done = new Set(
       (this.db.query(`SELECT id FROM reminders WHERE source_ref LIKE '${SOURCE}:%' AND (done_at IS NOT NULL OR archived_at IS NOT NULL)`).all() as { id: string }[]).map((r) => r.id),

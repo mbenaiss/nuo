@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { INJECTED_MEMORY_BYTES, INJECTED_SUMMARY_CHARS, MAX_TOPIC_BYTES, MAX_TOPICS, memoryExcerpt } from "../src/bots/memory";
+import { INJECTED_MEMORY_BYTES, INJECTED_SUMMARY_CHARS, MAX_TOPIC_BYTES, MAX_TOPICS, memoryExcerpt, MemoryStore } from "../src/bots/memory";
 import { memorySection } from "../src/bots/instructions";
 import { NuoTools, toolDefinitions } from "../src/mcp/nuo-server";
 import { MEMORY_REVIEW_PROMPT, isMemoryReviewTask } from "../src/scheduler/memory-review";
@@ -32,6 +32,12 @@ async function makeBot(over: Record<string, unknown> = {}) {
 
 const topic = (bot: { id: string }, name: string) => `/api/bots/${bot.id}/memory/topics/${name}`;
 const reviews = async (botId: string) => (await t.api("GET", `/api/schedules?botId=${botId}`)).data.filter((task: ScheduledTask) => isMemoryReviewTask(t.app.store, task));
+
+test("a fact kept after midnight carries the Paris day", async () => {
+  await setup();
+  const memory = new MemoryStore(join(t.profileHome, "memory"));
+  expect(memory.add("coach", "Court le mardi", new Date("2026-10-17T22:30:00Z")).content).toBe("- 2026-10-18 Court le mardi\n");
+});
 
 describe("memory topic files", () => {
   test("write, list, read and delete a topic next to the index", async () => {
