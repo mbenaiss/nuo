@@ -218,15 +218,17 @@ final class ConversationStore {
         return labels
     }
 
-    /// The user's next message after each answer, from which its question cards read what was picked.
-    var replies: [String: String] {
-        var replies: [String: String] = [:]
-        var next: String?
-        for message in messages.withoutTaskPrompts.reversed() {
+    /// The user's messages after each answer, oldest first, from which its question cards read what was picked.
+    var replies: [String: ArraySlice<String>] {
+        let shown = messages.withoutTaskPrompts
+        let said = shown.filter { $0.role == .user }.map(\.text)
+        var replies: [String: ArraySlice<String>] = [:]
+        var next = 0
+        for message in shown {
             if message.role == .user {
-                next = message.text
-            } else if let next {
-                replies[message.id] = next
+                next += 1
+            } else if next < said.count {
+                replies[message.id] = said[next...]
             }
         }
         return replies
@@ -711,6 +713,12 @@ final class ConversationStore {
     func send(prompt: String) {
         guard !isRunning else { return }
         submit(text: prompt, attachments: [])
+    }
+
+    /// The answer to a question card: the next cards can be answered while the bot works on the first one.
+    func sendOrQueue(_ prompt: String) {
+        guard isRunning else { return submit(text: prompt, attachments: []) }
+        queued.append(QueuedPrompt(text: prompt, attachments: []))
     }
 
     func retry() {

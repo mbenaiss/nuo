@@ -2,13 +2,16 @@ import SwiftUI
 
 /// Where a message's question cards stand in the conversation.
 struct QuestionContext: Equatable {
-    /// The user's message that came after the card's message: once there is one, the card is answered.
-    var reply: String?
-    /// False while the bot is still writing, or answering another message.
+    /// The user's messages after the card's message, oldest first, then the ones waiting for the running turn to end.
+    var replies: [String] = []
+    var queued: [String] = []
+    /// The questions of each question card of the message: with several cards, each one is answered on its own.
+    var cards: [[QuestionPayload]] = []
+    /// False while the bot is still writing the message, or answering another one when the message has a single card.
     var canAnswer = true
 }
 
-/// `::question` markers of one message, asked one after the other; the answers go back to the bot as one message.
+/// Consecutive `::question` markers, asked one after the other; the answers go back to the bot as one message.
 struct QuestionCard: View {
     let questions: [QuestionPayload]
     @Environment(\.sendCardPrompt) private var sendPrompt
@@ -21,7 +24,7 @@ struct QuestionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
             header
-            if let reply = context.reply {
+            if let reply {
                 answered(reply)
             } else {
                 asking
@@ -33,13 +36,17 @@ struct QuestionCard: View {
 
     private var index: Int { min(step, questions.count - 1) }
     private var isLast: Bool { index == questions.count - 1 }
-    private var interactive: Bool { context.canAnswer && context.reply == nil && sendPrompt != nil }
+    /// The user's message that answered this card.
+    private var reply: String? {
+        QuestionReply.reply(to: questions, among: context.cards, in: context.replies, queued: context.queued)
+    }
+    private var interactive: Bool { context.canAnswer && reply == nil && sendPrompt != nil }
 
     private var header: some View {
         HStack(spacing: Spacing.xs) {
             Kicker(text: questions.count > 1 ? String(localized: "Questions") : String(localized: "Question"), symbol: "questionmark.bubble.fill")
             Spacer(minLength: 0)
-            if context.reply != nil {
+            if reply != nil {
                 Label("Answered", systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.good)
@@ -237,13 +244,13 @@ struct QuestionCard: View {
     private func send() {
         let all = questions.indices.map { answers[$0] ?? QuestionAnswer() }
         Haptics.send()
-        sendPrompt?.send(QuestionReply.message(for: questions, answers: all))
+        sendPrompt?.answer(QuestionReply.message(for: questions, answers: all, named: context.cards.count > 1))
     }
 
     // MARK: - Answered
 
     private func answered(_ reply: String) -> some View {
-        let found = QuestionReply.answers(in: reply, for: questions)
+        let found = QuestionReply.answers(in: reply, for: questions, among: context.cards)
         return VStack(alignment: .leading, spacing: Spacing.sm) {
             ForEach(Array(questions.enumerated()), id: \.offset) { position, question in
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
