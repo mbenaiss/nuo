@@ -221,6 +221,17 @@ test("agent failure ends the message with an error and drops the session", async
   expect(t.runtime.starts.at(-1)!.resumeId).toBe("s1");
 });
 
+test("the push of a failed answer speaks the app's language", async () => {
+  const { conv } = await setup();
+  await t.api("POST", "/api/devices", { apnsToken: "ab".repeat(32), environment: "development" });
+  // No app connected: the answer goes out as a push.
+  sock!.close();
+  await Bun.sleep(50);
+  await t.api("POST", `/api/conversations/${conv.id}/prompt`, { text: "boom" });
+  while (!t.pusher.sent.length) await Bun.sleep(20);
+  expect(t.pusher.sent[0]!.payload.body).toBe("Error: agent crashed");
+});
+
 test("voice prompts get a brevity prefix and images are stored", async () => {
   const { conv, sock } = await setup();
   const png = Buffer.from("89504e470d0a1a0a", "hex").toString("base64");

@@ -297,7 +297,7 @@ final class ConversationStore {
     private func run(_ command: BotCommand, args: String) {
         switch command.kind {
         case .tool, .prompt:
-            send(prompt: args.isEmpty ? "/\(command.name)" : "/\(command.name) \(args)")
+            sendOrQueue(args.isEmpty ? "/\(command.name)" : "/\(command.name) \(args)")
         case .open:
             guard let raw = command.action.url, let url = URL(string: raw), url.scheme?.hasPrefix("http") == true else {
                 show(String(localized: "Invalid link for /\(command.name)."))
@@ -967,7 +967,7 @@ final class ConversationStore {
             let adopted = adoptedMessageId == messageId
             // The gateway publishes a bot's files when the answer ends and stores the card with their link.
             let publishesFiles = messages.first(where: { $0.id == messageId })?.text.contains("::artifact") == true
-            finishTurn(messageId: messageId)
+            finishTurn(sendsQueued: stopReason != .error, messageId: messageId)
             // Deltas before the snapshot were not seen one by one: take the persisted text.
             if adopted || publishesFiles { Task { await reload() } }
             switch stopReason {

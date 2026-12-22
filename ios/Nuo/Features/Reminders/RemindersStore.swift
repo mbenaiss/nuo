@@ -361,6 +361,7 @@ final class RemindersStore {
         do {
             let reminder = try await api.updateReminder(id: id, patch: patch)
             withAnimation(.snappy) { apply(reminder) }
+            error = nil
             return true
         } catch {
             self.error = error.localizedDescription
@@ -531,7 +532,9 @@ final class RemindersStore {
     private func attempt<T>(_ body: (any NuoAPI) async throws -> T) async -> T? {
         guard let api else { return nil }
         do {
-            return try await body(api)
+            let value = try await body(api)
+            error = nil
+            return value
         } catch {
             Haptics.error()
             self.error = error.localizedDescription
@@ -546,9 +549,11 @@ final class RemindersStore {
         return area
     }
 
-    func updateArea(_ id: String, patch: [String: JSONValue]) async {
-        guard let area = await attempt({ try await $0.updateArea(id: id, patch: patch) }) else { return }
+    @discardableResult
+    func updateArea(_ id: String, patch: [String: JSONValue]) async -> Bool {
+        guard let area = await attempt({ try await $0.updateArea(id: id, patch: patch) }) else { return false }
         withAnimation(.snappy) { replaceArea(area) }
+        return true
     }
 
     func deleteArea(_ id: String) async {
@@ -565,10 +570,12 @@ final class RemindersStore {
         return project
     }
 
-    func updateProject(_ id: String, patch: [String: JSONValue]) async {
-        guard let project = await attempt({ try await $0.updateProject(id: id, patch: patch) }) else { return }
+    @discardableResult
+    func updateProject(_ id: String, patch: [String: JSONValue]) async -> Bool {
+        guard let project = await attempt({ try await $0.updateProject(id: id, patch: patch) }) else { return false }
         withAnimation(.snappy) { replaceProject(project) }
         if patch["areaId"] != nil { await load() }
+        return true
     }
 
     /// Completes (or cancels) the project; its open reminders are completed with it unless `keepOpen`.

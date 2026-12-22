@@ -771,7 +771,7 @@ private struct ChatPaneBottomBar: View {
         .animation(.snappy(duration: 0.25), value: tagQuery != nil)
         .animation(.snappy, value: store.errorMessage)
         .animation(.snappy(duration: 0.25), value: store.turnPhase != nil)
-        .turnDoneBeat($turnFinishedAt, running: store.turnPhase != nil, failed: store.errorMessage != nil)
+        .turnDoneBeat($turnFinishedAt, running: store.turnPhase != nil, failed: store.errorMessage != nil || store.messages.last?.stopReason == .cancelled)
         .onChange(of: tagQuery) { _, _ in tags.highlight = 0 }
     }
 

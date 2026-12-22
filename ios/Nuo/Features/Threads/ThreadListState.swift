@@ -15,6 +15,8 @@ final class ThreadListState {
     private(set) var hits: [ConversationSearchHit] = []
     /// The query the hits answer: until then, no « nothing found ».
     private(set) var answered = ""
+    /// The gateway could not answer the last query: the list then holds titles only.
+    private(set) var searchFailed = false
 
     init(projectId: String? = nil) { self.projectId = projectId }
 
@@ -60,6 +62,7 @@ final class ThreadListState {
         let text = trimmed
         guard text.count >= 2 else {
             hits = []
+            searchFailed = false
             answered = text
             return
         }
@@ -68,11 +71,13 @@ final class ThreadListState {
         let found = try? await api.searchConversations(text, botId: botId, projectId: projectId)
         guard !Task.isCancelled else { return }
         hits = found ?? []
+        searchFailed = found == nil
         answered = text
     }
 
     /// Says why the list is empty, when it is.
     func emptyReason() -> (title: String, message: String?) {
+        if searches, searchFailed { return (String(localized: "Search Unavailable"), String(localized: "The gateway isn't responding.")) }
         if searches { return (String(localized: "No Conversations"), String(localized: "No conversation mentions “\(trimmed)”. Try fewer words.")) }
         if !filter.isEmpty { return (String(localized: "Nothing matches these filters"), nil) }
         if showsArchive { return (String(localized: "No archived conversations"), String(localized: "An archived conversation leaves the list but the search still finds it.")) }

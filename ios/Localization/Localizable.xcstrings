@@ -2169,10 +2169,40 @@
     },
     "%lld fewer intervals on time than on %@" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fewer interval on time than on %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fewer intervals on time than on %@"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld intervalles à l'heure de moins que le %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld intervalle à l'heure de moins que le %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld intervalles à l'heure de moins que le %@"
+                }
+              }
+            }
           }
         }
       }
@@ -2621,10 +2651,40 @@
     },
     "%lld more intervals on time than on %@" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more interval on time than on %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more intervals on time than on %@"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld intervalles à l'heure de plus que le %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld intervalle à l'heure de plus que le %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld intervalles à l'heure de plus que le %@"
+                }
+              }
+            }
           }
         }
       }
@@ -2975,10 +3035,40 @@
     },
     "%lld reps fewer than on %@" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rep fewer than on %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reps fewer than on %@"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld reps de moins que le %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rep de moins que le %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reps de moins que le %@"
+                }
+              }
+            }
           }
         }
       }
@@ -3025,10 +3115,40 @@
     },
     "%lld reps more than on %@" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rep more than on %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reps more than on %@"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld reps de plus que le %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rep de plus que le %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reps de plus que le %@"
+                }
+              }
+            }
           }
         }
       }
@@ -3131,10 +3251,40 @@
     },
     "%lld rounds" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld round"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rounds"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld tours"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tours"
+                }
+              }
+            }
           }
         }
       }
@@ -4858,7 +5008,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un widget qu'un bot a fait pour vous. Demandez-le : « Fais-moi un widget qui affiche… », puis choisissez-le ici."
+            "value" : "Un widget qu'un bot a fait pour toi. Demande-le : « Fais-moi un widget qui affiche… », puis choisis-le ici."
           }
         }
       }
@@ -6688,15 +6838,39 @@
     "Alerts, %lld unread" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alerts, %lld unread"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alerts, %lld unread"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alerts, %lld unread"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alertes, %lld non lues"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alertes, %lld non lue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alertes, %lld non lues"
+                }
+              }
+            }
           }
         }
       }
@@ -18558,7 +18732,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Événements"
+            "value" : "Évènements"
           }
         }
       }
@@ -20709,22 +20883,6 @@
         }
       }
     },
-    "Gateway unreachable. Check your connection or that dev is online." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gateway unreachable. Check your connection or that dev is online."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passerelle injoignable. Vérifie ta connexion ou que dev est en ligne."
-          }
-        }
-      }
-    },
     "Gateway unreachable. Check your connection or the address." : {
       "localizations" : {
         "en" : {
@@ -20737,6 +20895,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passerelle injoignable. Vérifie ta connexion ou l'adresse."
+          }
+        }
+      }
+    },
+    "Gateway unreachable. Check your connection, or that the gateway's machine is on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gateway unreachable. Check your connection, or that the gateway's machine is on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passerelle injoignable. Vérifie ta connexion, ou que la machine de la passerelle est allumée."
           }
         }
       }
@@ -25568,7 +25742,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lister les événements, estimer les trajets entre chaque lieu, puis trier les mails non lus par urgence."
+            "value" : "Lister les évènements, estimer les trajets entre chaque lieu, puis trier les mails non lus par urgence."
           }
         }
       }
@@ -26263,10 +26437,40 @@
     },
     "Lowest round: %lld reps" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lowest round: %lld rep"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lowest round: %lld reps"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tour le plus faible : %lld reps"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tour le plus faible : %lld rep"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tour le plus faible : %lld reps"
+                }
+              }
+            }
           }
         }
       }
@@ -33570,7 +33774,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un des widgets que vos bots ont faits. Demandez-en un à un bot : « Fais-moi un widget qui affiche… »"
+            "value" : "Un des widgets que tes bots ont faits. Demandes-en un à un bot : « Fais-moi un widget qui affiche… »"
           }
         }
       }
@@ -38876,15 +39080,39 @@
     "Recordings, %lld in progress" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recordings, %lld in progress"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Recordings, %lld in progress"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Recordings, %lld in progress"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrements, %lld en cours"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enregistrement, %lld en cours"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enregistrements, %lld en cours"
+                }
+              }
+            }
           }
         }
       }
@@ -39764,7 +39992,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirez-le, ou demandez à un bot de le refaire."
+            "value" : "Retire-le, ou demande à un bot de le refaire."
           }
         }
       }
@@ -40473,10 +40701,40 @@
     },
     "Rest %lld seconds" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rest %lld second"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rest %lld seconds"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repos de %lld secondes"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Repos de %lld seconde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Repos de %lld secondes"
+                }
+              }
+            }
           }
         }
       }
@@ -47949,6 +48207,22 @@
         }
       }
     },
+    "The bot wasn't deleted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot wasn't deleted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bot n'a pas été supprimé"
+          }
+        }
+      }
+    },
     "The bot will forget everything it has kept. This cannot be undone." : {
       "localizations" : {
         "en" : {
@@ -49940,7 +50214,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le widget s'affiche dès que Nuo joint votre passerelle."
+            "value" : "Le widget s'affiche dès que Nuo joint ta passerelle."
           }
         }
       }
@@ -52100,7 +52374,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez longuement, Modifier le widget, puis choisissez-en un fait par vos bots."
+            "value" : "Touche longuement, Modifier le widget, puis choisis-en un fait par tes bots."
           }
         }
       }
@@ -54246,7 +54520,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voir vos widgets"
+            "value" : "Voir tes widgets"
           }
         }
       }
@@ -55785,22 +56059,6 @@
         }
       }
     },
-    "Working folder on dev" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Working folder on dev"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dossier de travail sur dev"
-          }
-        }
-      }
-    },
     "Working folder: %@" : {
       "localizations" : {
         "en" : {
@@ -56976,15 +57234,39 @@
     "and %lld more…" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "and %lld more…"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more…"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "et %lld autres…"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "et %lld autre…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "et %lld autres…"
+                }
+              }
+            }
           }
         }
       }
@@ -63341,6 +63623,22 @@
         }
       }
     },
+    "Working folder on the gateway's machine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working folder on the gateway's machine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier de travail sur la machine de la passerelle"
+          }
+        }
+      }
+    },
     "working…" : {
       "localizations" : {
         "en" : {
@@ -63912,15 +64210,39 @@
     "… %lld lines above" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "… %lld lines above"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "… %lld line above"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "… %lld lines above"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "… %lld lignes au-dessus"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "… %lld ligne au-dessus"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "… %lld lignes au-dessus"
+                }
+              }
+            }
           }
         }
       }

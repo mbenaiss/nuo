@@ -107,6 +107,12 @@ describe("papers", () => {
     expect(papers.upcoming(60)).toMatchObject([{ title: "Payer la taxe foncière", done: true }]);
   });
 
+  test("just after midnight, today is the Paris day", () => {
+    const papers = new Papers(db(), () => Date.parse("2027-01-15T23:30:00Z"));
+    papers.save(paperInput({ ...TAX, deadlines: [{ title: "Dernier rappel", date: "2027-01-16", kind: "payment" }] }));
+    expect(papers.upcoming(0)).toMatchObject([{ title: "Dernier rappel" }]);
+  });
+
   test("bad input says what to fix", () => {
     expect(() => paperInput({ title: "Facture EDF" })).toThrow("deadlines is required");
     expect(() => paperInput({ ...TAX, category: "Divers" })).toThrow("category must be one of");

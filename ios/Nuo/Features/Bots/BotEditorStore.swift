@@ -156,16 +156,20 @@ final class BotEditorStore {
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            await self?.saveNow()
+            guard !Task.isCancelled, let self else { return }
+            // `saveNow` cancels the pending save: left in place, this one would cancel its own request.
+            saveTask = nil
+            await saveNow()
         }
     }
 
-    func saveNow() async {
+    /// False when the gateway did not take the draft.
+    @discardableResult
+    func saveNow() async -> Bool {
         saveTask?.cancel()
         saveTask = nil
-        guard bot.draft != config || bot.published == nil else { return }
-        if bot.draft == nil, config == published { return }
+        guard bot.draft != config || bot.published == nil else { return true }
+        if bot.draft == nil, config == published { return true }
         saving = true
         defer { saving = false }
         do {
@@ -173,8 +177,10 @@ final class BotEditorStore {
             bot = updated
             bots.upsert(updated)
             error = nil
+            return true
         } catch {
             self.error = error.localizedDescription
+            return false
         }
     }
 
@@ -196,7 +202,11 @@ final class BotEditorStore {
     func publish(note: String?) async -> Bool {
         publishing = true
         defer { publishing = false }
-        await saveNow()
+        // Publishing the previous draft would drop the edits that were not saved.
+        guard await saveNow() else {
+            Haptics.error()
+            return false
+        }
         do {
             let updated = try await session.api.publish(botId: bot.id, note: note)
             bot = updated

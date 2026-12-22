@@ -191,20 +191,19 @@ enum ReminderParser {
 
         // Absolute offsets win over everything else.
         var due: Date?
+        var day: Date?
         if let groups = work.take(#"\sdans\s+(\d+|une?|deux|trois|quatre|cinq|six|dix|quinze|vingt|trente)\s*(minutes?|min|heures?|h|jours?|j|semaines?|mois)(?=\s)"#),
            let amountText = groups[1], let unit = groups[2]?.lowercased() {
             let amount = Int(amountText) ?? numberWords[amountText.lowercased()] ?? 1
             let component: Calendar.Component = unit.hasPrefix("min") ? .minute : unit.hasPrefix("h") ? .hour
                 : unit.hasPrefix("j") ? .day : unit.hasPrefix("s") ? .weekOfYear : .month
-            due = calendar.date(byAdding: component, value: amount, to: now)
-            if [.day, .weekOfYear, .month].contains(component), let date = due {
-                due = calendar.date(bySettingHour: defaultHour, minute: 0, second: 0, of: date)
-            }
+            let date = calendar.date(byAdding: component, value: amount, to: now)
+            // Days on, the hour may follow: « dans 3 jours à 14h ».
+            if [.day, .weekOfYear, .month].contains(component) { day = date } else { due = date }
         }
 
-        var day: Date?
         var impliedHour: Int?
-        if due == nil {
+        if due == nil, day == nil {
             if work.take(#"\s(?:apr[eè]s-demain|apr[eè]s demain)(?=\s)"#) != nil {
                 day = calendar.date(byAdding: .day, value: 2, to: now)
             } else if let groups = work.take(#"\sdemain(?:\s+(matin|midi|soir|apr[eè]s-midi))?(?=\s)"#) {
@@ -276,6 +275,11 @@ enum ReminderParser {
         } else if let day {
             let at = time ?? impliedHour.map { ($0, 0) } ?? (defaultHour, 0)
             result.dueAt = calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: day)
+            // « aujourd'hui » in the afternoon, « ce soir » at 20:00: an hour nobody typed is never one already gone.
+            if time == nil, let implied = result.dueAt, implied <= now, calendar.isDate(day, inSameDayAs: now) {
+                let later = now.addingTimeInterval(3600)
+                result.dueAt = calendar.isDate(later, inSameDayAs: now) ? later : calendar.date(bySettingHour: 23, minute: 59, second: 0, of: now)
+            }
         } else if let time {
             var date = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: now) ?? now
             if date <= now { date = calendar.date(byAdding: .day, value: 1, to: date) ?? date }
@@ -304,15 +308,20 @@ enum ReminderParser {
 
     private static func date(day: Int, month: Int?, year: Int?, now: Date, calendar: Calendar) -> Date? {
         let today = calendar.dateComponents([.year, .month, .day], from: now)
+        if month == nil {
+            // « le 31 »: the next month that has one.
+            guard let first = calendar.date(from: DateComponents(year: today.year, month: today.month, day: 1, hour: 12)) else { return nil }
+            return (0...12).lazy.compactMap { offset -> Date? in
+                guard let start = calendar.date(byAdding: .month, value: offset, to: first),
+                      let days = calendar.range(of: .day, in: .month, for: start), days.contains(day) else { return nil }
+                return calendar.date(byAdding: .day, value: day - 1, to: start)
+            }.first { calendar.startOfDay(for: $0) >= calendar.startOfDay(for: now) }
+        }
         var components = DateComponents(year: year.map { $0 < 100 ? 2000 + $0 : $0 } ?? today.year, month: month ?? today.month, day: day, hour: 12)
         guard var date = calendar.date(from: components), calendar.component(.day, from: date) == day else { return nil }
         if year == nil, calendar.startOfDay(for: date) < calendar.startOfDay(for: now) {
-            if month == nil {
-                date = calendar.date(byAdding: .month, value: 1, to: date) ?? date
-            } else {
-                components.year = (components.year ?? 0) + 1
-                date = calendar.date(from: components) ?? date
-            }
+            components.year = (components.year ?? 0) + 1
+            date = calendar.date(from: components) ?? date
         }
         return date
     }

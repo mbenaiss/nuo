@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(BotsStore.self) private var bots
     @Environment(AppRouter.self) private var router
     @State private var pendingDelete: Bot?
+    @State private var deleteError: String?
     @State private var showsSchedules = SchedulesDemo.opensScreen
     @State private var showsMemory = MemoryDemo.opensScreen
     @State private var showsAlerts = false
@@ -68,12 +69,22 @@ struct HomeView: View {
             Button("Delete Bot", role: .destructive) {
                 guard let bot = pendingDelete else { return }
                 Task {
-                    try? await bots.delete(bot)
-                    Haptics.success()
+                    do {
+                        try await bots.delete(bot)
+                        Haptics.success()
+                    } catch {
+                        Haptics.error()
+                        deleteError = error.localizedDescription
+                    }
                 }
             }
         } message: {
             Text("Its conversations and versions will be deleted.")
+        }
+        .alert("The bot wasn't deleted", isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(deleteError ?? "")
         }
     }
 
@@ -265,7 +276,13 @@ struct HomeView: View {
             router.openChat(botId: bot.id, conversationId: running)
             return
         }
-        let latest = try? await session.api.conversations(botId: bot.id).first
+        let latest: Conversation?
+        do {
+            latest = try await session.api.conversations(botId: bot.id).first
+        } catch {
+            // Offline: the last conversation this device knows, rather than a new one.
+            latest = ThreadsStore.shared.conversations(botId: bot.id).max { $0.updatedAt < $1.updatedAt }
+        }
         router.openChat(botId: bot.id, conversationId: latest?.id)
     }
 }
