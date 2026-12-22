@@ -55,7 +55,7 @@ struct ChatView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .toolbarBackground(Color.canvas, for: .navigationBar)
-            .environment(\.sendCardPrompt, CardPromptSender { prompt in store.send(prompt: prompt) })
+            .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
             .sheet(item: $store.permissionCard) { prompt in
                 PermissionSheet(prompt: prompt, botName: store.config?.name ?? String(localized: "The bot")) { option, rule in
@@ -266,7 +266,7 @@ struct ChatView: View {
                 }
                 ForEach(transcriptItems) { item in
                     TranscriptRowView(
-                        item: item, store: store, answeredBy: answerLabels[item.message.id], reply: replies[item.message.id])
+                        item: item, store: store, answeredBy: answerLabels[item.message.id], replies: replies[item.message.id] ?? [])
                         .padding(.top, item.row.joint.spacing)
                 }
                 if store.isCompacting && store.liveMessageId == nil {
@@ -548,7 +548,7 @@ private struct TranscriptRowView: View {
     let item: TranscriptItem
     let store: ConversationStore
     let answeredBy: String?
-    let reply: String?
+    let replies: ArraySlice<String>
 
     var body: some View {
         let message = item.message
@@ -564,7 +564,7 @@ private struct TranscriptRowView: View {
         case let .assistant(part):
             AssistantMessageView(
                 message: message, isLive: message.id == store.liveMessageId, startedAt: store.turnStartedAt,
-                answeredBy: answeredBy, reply: reply, canAnswer: reply == nil && !store.isRunning, part: part)
+                answeredBy: answeredBy, replies: replies, queued: store.queued.map(\.text), canAnswer: !store.isRunning, part: part)
         case .whole:
             if let notice = message.notice {
                 NoticeChip(payload: notice).padding(.vertical, 6)

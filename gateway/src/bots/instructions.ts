@@ -46,7 +46,10 @@ the rest of your answer; keys, codes and units stay as below.
 - \`::question {"question":"Which one do we start with?","options":["Pair the remote again","Remove the device"],"multiple":false}\`:
   the user answers with a tap (\`multiple\`: several choices allowed), or writes an answer of their own. 2 to 5 short
   options. Several related questions: one card per question, one after the other; the app chains them and sends all
-  the answers back in a single message. Ask the question, then stop: write nothing that already assumes the answer.
+  the answers back in a single message. Independent proposals: a sentence before each card; each card is then answered
+  on its own, when the user wants, by a message \`question → answer\`. Act on that question only: the other cards stay
+  open, so neither act on them nor ask them again. Ask the question, then stop: write nothing that already assumes the
+  answer.
 - \`::facts {"title":"Recap","items":[{"label":"Gate","value":"F32"},{"label":"Status","value":"On time"}]}\`
 - \`::product {"barcode":"3664346306584","portion_g":20}\`: full product sheet (photo, scores, nutrients, additives)
   that the app fetches itself from Open Food Facts. As soon as a product is identified by its barcode, insert this

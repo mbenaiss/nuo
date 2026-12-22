@@ -101,6 +101,47 @@ struct QuestionCardTests {
         #expect(QuestionReply.answers(in: "Et la lumière du couloir ?", for: [pairing]) == [nil])
     }
 
+    /// Three proposals in one answer, a sentence before each: one card each, with the same options.
+    private var proposals: [[QuestionPayload]] {
+        ["J'ajoute l'atelier de Mila ?", "Je relance le plombier ?", "Je mets un rappel de départ ?"].map {
+            [QuestionPayload(question: $0, options: ["Oui, fais-le", "Plus tard", "Non merci"])]
+        }
+    }
+
+    @Test func answeringOneCardLeavesTheOthersOpen() {
+        let cards = proposals
+        let yes = QuestionReply.message(for: cards[1], answers: [QuestionAnswer(choices: ["Oui, fais-le"])], named: true)
+        #expect(yes == "Je relance le plombier ? → Oui, fais-le")
+        #expect(cards.map { QuestionReply.reply(to: $0, among: cards, in: [yes]) } == [nil, yes, nil])
+        #expect(QuestionReply.answers(in: yes, for: cards[1], among: cards) == [QuestionAnswer(choices: ["Oui, fais-le"])])
+
+        // The bot's follow-up question was answered in between, and the next answer waits for the running turn.
+        let later = "Je mets un rappel de départ ? → 20 minutes avant"
+        let replies = [yes, "Plutôt demain matin"]
+        #expect(cards.map { QuestionReply.reply(to: $0, among: cards, in: replies, queued: [later]) } == [nil, yes, later])
+        #expect(QuestionReply.answers(in: later, for: cards[2], among: cards) == [QuestionAnswer(other: "20 minutes avant")])
+    }
+
+    @Test func aReplyToTheWholeAnswerClosesEveryCard() {
+        let cards = proposals
+        let typed = "Fais les deux premières"
+        #expect(cards.map { QuestionReply.reply(to: $0, among: cards, in: [typed, "Merci"]) } == [typed, typed, typed])
+        // A queued message is not said yet.
+        #expect(QuestionReply.reply(to: cards[0], among: cards, in: [], queued: [typed]) == nil)
+    }
+
+    @Test func aBareAnswerIsNotShownOnEveryCard() {
+        let cards = proposals
+        #expect(cards.map { QuestionReply.answers(in: "Oui, fais-le", for: $0, among: cards) } == [[nil], [nil], [nil]])
+        #expect(QuestionReply.answers(in: "Oui, fais-le", for: cards[0], among: [cards[0]]) == [QuestionAnswer(choices: ["Oui, fais-le"])])
+        #expect(QuestionReply.answers(in: "Salon", for: [rooms], among: [[pairing], [rooms]]) == [QuestionAnswer(choices: ["Salon"])])
+    }
+
+    @Test func aLoneCardIsAnsweredByTheNextMessage() {
+        #expect(QuestionReply.reply(to: [pairing], among: [[pairing]], in: ["Et la lumière ?", "Merci"]) == "Et la lumière ?")
+        #expect(QuestionReply.reply(to: [pairing], among: [[pairing]], in: [], queued: ["Merci"]) == nil)
+    }
+
     @Test func optionsHoldingACommaStillMatch() {
         let options = ["Oui, ce soir", "Oui", "Non"]
         #expect(QuestionReply.choices(in: "Oui, ce soir", options: options) == ["Oui, ce soir"])

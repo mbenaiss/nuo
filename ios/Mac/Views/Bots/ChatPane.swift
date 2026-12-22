@@ -97,7 +97,7 @@ struct ChatPane: View {
             .toolbar { toolbar }
             .hostsFullPages()
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
-            .environment(\.sendCardPrompt, CardPromptSender { prompt in store.send(prompt: prompt) })
+            .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
     }
 
@@ -324,7 +324,7 @@ struct ChatPane: View {
                 MacEmptyChat(store: store).padding(.top, 90)
             }
             ForEach(transcriptItems) { item in
-                MacTranscriptRow(item: item, store: store, answeredBy: answerLabels[item.message.id], reply: replies[item.message.id])
+                MacTranscriptRow(item: item, store: store, answeredBy: answerLabels[item.message.id], replies: replies[item.message.id] ?? [])
                     .padding(.top, item.row.joint.spacing)
             }
             if store.isCompacting && store.liveMessageId == nil {
@@ -485,7 +485,7 @@ private struct MacTranscriptRow: View {
     let item: TranscriptItem
     let store: ConversationStore
     let answeredBy: String?
-    let reply: String?
+    let replies: ArraySlice<String>
 
     var body: some View {
         let message = item.message
@@ -500,7 +500,7 @@ private struct MacTranscriptRow: View {
         case let .assistant(part):
             AssistantMessageView(
                 message: message, isLive: message.id == store.liveMessageId, startedAt: store.turnStartedAt,
-                answeredBy: answeredBy, reply: reply, canAnswer: reply == nil && !store.isRunning, part: part)
+                answeredBy: answeredBy, replies: replies, queued: store.queued.map(\.text), canAnswer: !store.isRunning, part: part)
         case .whole:
             if let notice = message.notice {
                 NoticeChip(payload: notice).padding(.vertical, 6)

@@ -187,8 +187,10 @@ struct AssistantMessageView: View {
     var startedAt: Date?
     /// « Codex · GPT-5.6 Sol » when this answer came from another agent or model than the one before.
     var answeredBy: String?
-    /// The user's message that followed this answer, if any.
-    var reply: String?
+    /// The user's messages that followed this answer, then the ones waiting for the running turn to end.
+    var replies: ArraySlice<String> = []
+    var queued: [String] = []
+    /// False while the bot answers another message.
     var canAnswer = true
     /// The blocks a chat row shows, which the chat chose; without it the view shows the whole answer.
     var part: AssistantPart?
@@ -227,7 +229,7 @@ struct AssistantMessageView: View {
                     .foregroundStyle(Color.ink)
                 case let .card(block):
                     BlockView(block: block)
-                        .environment(\.questionContext, QuestionContext(reply: reply, canAnswer: canAnswer && !isLive))
+                        .environment(\.questionContext, questionContext(of: block))
                         .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 12)).combined(with: .scale(scale: 0.98)), removal: .opacity))
                 }
             }
@@ -247,6 +249,17 @@ struct AssistantMessageView: View {
         .task(id: isLive ? nil : FileScan(messageId: message.id, length: message.text.utf8.count, linker: linker)) {
             files = isLive ? [] : linker?.files(message.text) ?? []
         }
+    }
+
+    /// Cards kept apart by text can each be answered while the bot works on another one: that answer is queued.
+    private func questionContext(of block: ResponseBlock) -> QuestionContext {
+        guard case .questions = block, !isLive else { return QuestionContext(canAnswer: false) }
+        // The whole message, not only this row's `part`.
+        let cards = ResponseBlockParser.parse(message.text).compactMap { block -> [QuestionPayload]? in
+            guard case let .questions(questions) = block else { return nil }
+            return questions
+        }
+        return QuestionContext(replies: Array(replies), queued: queued, cards: cards, canAnswer: canAnswer || cards.count > 1)
     }
 
     @ViewBuilder

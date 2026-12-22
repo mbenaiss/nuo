@@ -54,6 +54,8 @@ struct TranscriptExpander: Equatable {
 /// Equatable wrapper so changing the closure does not invalidate every card on each update.
 struct CardPromptSender: Equatable {
     let send: @MainActor (String) -> Void
+    /// The answer to a question card, which waits its turn when the bot is busy with the answer to another card.
+    let answer: @MainActor (String) -> Void
     static func == (lhs: Self, rhs: Self) -> Bool { true }
 }
 
