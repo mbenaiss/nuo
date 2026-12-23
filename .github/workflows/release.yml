@@ -1,0 +1,62 @@
+name: Release
+
+# Publishes the gateway: when VERSION in gateway/src/version.ts has no release yet, the checks run, then the tag
+# gateway-v<version> and its GitHub release are created (docs/development.md, "Releasing the gateway").
+on:
+  push:
+    branches: [main]
+    paths: ["gateway/src/version.ts", ".github/workflows/release.yml"]
+  # To try again after a failure.
+  workflow_dispatch:
+
+concurrency:
+  group: gateway-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -nE 's/^export const VERSION = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' gateway/src/version.ts)"
+          [ -n "$version" ] || { echo "no x.y.z version in gateway/src/version.ts"; exit 1; }
+          released="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')"
+          new=true
+          if grep -qxF "gateway-v$version" <<<"$released"; then new=false; fi
+          echo "version $version, new: $new"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "new=$new" >>"$GITHUB_OUTPUT"
+
+  check:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    uses: ./.github/workflows/gateway.yml
+
+  publish:
+    needs: [version, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Notes
+        run: scripts/gateway-release-notes.sh "$VERSION" >"$RUNNER_TEMP/notes.md" && cat "$RUNNER_TEMP/notes.md"
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "gateway-v$VERSION" --target "$GITHUB_SHA" --title "Gateway $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

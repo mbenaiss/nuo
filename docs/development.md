@@ -88,6 +88,14 @@ server from your checkout (with your [private overlay](private-overlay.md)), use
 `scripts/install.sh --host you@your-server --from-local` ([install.md](install.md#install)), and
 `scripts/deploy-gateway.sh` for later changes.
 
+### Releasing the gateway
+
+Change `VERSION` in `gateway/src/version.ts` in a pull request. Once it is merged, the Release workflow runs the
+gateway's checks, then creates the tag `gateway-v<version>` and its release on GitHub. The notes are
+`.github/releases/<version>.md` when that file exists, else the list of commits that touched the gateway since the
+previous release. If it fails, run it again from the Actions tab. The apps have their own versions and do not go
+through it.
+
 ## Building with your own Apple account
 
 Signing settings live in `ios/Local.xcconfig`, which git ignores; `ios/Base.xcconfig` holds neutral defaults that
