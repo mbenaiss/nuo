@@ -76,7 +76,7 @@ describe("connectors", () => {
     const c = await withConnectors();
     const out = await c.list();
     expect(out.editable).toBe(true);
-    expect(out.connectors.map((x: { id: string }) => x.id)).toEqual(["google", "transcription", "flights", "trains", "parcels", "cosmetics"]);
+    expect(out.connectors.map((x: { id: string }) => x.id)).toEqual(["google", "transcription", "flights", "trains", "parcels", "cosmetics", "vigie"]);
     const trains = out.connectors.find((x: { id: string }) => x.id === "trains");
     expect(trains).toMatchObject({ connected: false, keyUrl: expect.stringContaining("sncf"), fields: [{ key: "NUO_SNCF_API_KEY", secret: true, optional: false, set: false }] });
     expect(out.connectors.find((x: { id: string }) => x.id === "google").connected).toBe(false);

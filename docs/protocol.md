@@ -344,9 +344,12 @@ account that did not authorize Gmail stays refused (`400`), and other profiles n
 | `POST /api/secrets/entries` | `{source, key, value, createSource?}` | `201` source — appends `KEY=value`; `createSource` starts a new `.env` file in the folder or an existing subfolder (step-up) |
 | `PUT /api/secrets/entries` | `{source, key, value}` | source — rewrites that line only, keeping `export`, quoting and comments (step-up) |
 | `DELETE /api/secrets/entries?source=&key=` | | source (step-up) |
-| `GET /api/connectors` | | `{editable, connectors: [{id, symbol, title, summary, keyUrl, connected, fields: [{key, label, help?, placeholder?, secret, optional, set}], redirectUri?}]}`: the outside services and whether their keys are set, never a value ([Connectors](#connectors)) |
+| `GET /api/connectors` | | `{editable, connectors: [{id, symbol, title, summary, keyUrl, connected, fields: [{key, label, help?, placeholder?, secret, optional, set}], redirectUri?, signIn?}]}`: the outside services and whether their keys are set, never a value ([Connectors](#connectors)) |
 | `PUT /api/connectors/:id` | `{values: {KEY: value}}` | connector — writes those keys to the gateway's env file and applies them at once; `""` removes an optional one (owner, Face ID–signed) |
-| `DELETE /api/connectors/:id` | | connector — removes every key of the connector (owner, Face ID–signed) |
+| `DELETE /api/connectors/:id` | | connector — removes every key of the connector (owner, Face ID–signed); a service the user signs in to is signed out too |
+| `POST /api/connectors/:id/sign-in` | | `{url, expiresAt}`: the service's own sign-in page, valid 10 minutes (any device of the profile) |
+| `POST /api/connectors/:id/sign-in/complete` | `{state, code?, iss?, error?}` | connector — what the service sent back, from the device that started; `409` or `502` when it is refused |
+| `DELETE /api/connectors/:id/sign-in` | | connector — forgets this profile's sign-in |
 
 Collections (`/api/data/…`), reminders (`/api/reminders…`), dashboards (`/api/dashboards…`) and documents
 (`/api/docs/…`) are specified in [data.md](data.md).
@@ -419,8 +422,8 @@ The apps connect the outside services from Settings › Connectors, also offered
 itself only needs installing. Each connector is a few keys of the gateway's env file (`~/nuo/config/env`): Google's OAuth
 client (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`), dictation
 (`NUO_ELEVENLABS_API_KEY`), flights (`NUO_AERODATABOX_KEY`), trains (`NUO_SNCF_API_KEY`), parcels
-(`NUO_SHIP24_API_KEY`, `NUO_SEVENTEENTRACK_API_KEY`, either one) and cosmetics (`NUO_INCIAPI_KEY`); no other variable
-can be written this way. Titles and help come in the request's language, so the apps hold no list of their own.
+(`NUO_SHIP24_API_KEY`, `NUO_SEVENTEENTRACK_API_KEY`, either one), cosmetics (`NUO_INCIAPI_KEY`) and Vigie's
+address (`NUO_VIGIE_URL`, [below](#services-the-user-signs-in-to)); no other variable can be written this way. Titles and help come in the request's language, so the apps hold no list of their own.
 
 `PUT` and `DELETE` are signed like the secrets' calls (`X-Nuo-Action-Nonce`, `X-Nuo-Action-Signature`), from the
 owner profile's devices only, at most 20 every 10 minutes, but also from the internet: a key here only lets the gateway
@@ -432,6 +435,28 @@ so the new key works without a restart. A gateway without that file answers `409
 When a bot needs a Google service no account has, its tool's error tells it to answer with the `::connect` card
 ([Rich content](#rich-content)): one tap signs the user in to Google (setting up the client first if needed), and the card
 sends « Gmail is connected now. Go on with what I asked. » back to the bot.
+
+#### Services the user signs in to
+
+Some services answer the bots through an MCP server of their own that only takes a sign-in (OAuth 2.1), no key. Today
+that is Vigie, a self-hosted analytics tool. The owner gives its address once for the gateway (`NUO_VIGIE_URL`); then
+each profile signs in for itself, and Vigie asks which one of its projects to open.
+
+- `signIn` on the connector says where that stands: `{state: signed_out | signed_in | expired, available, scope?,
+  expiresAt?}`, `scope` being the project; `connected` is then true only while signed in.
+- `POST …/sign-in` registers the gateway with the service (dynamic registration, PKCE) and returns its page, which the app
+  opens in the system's sign-in sheet. The service sends the browser to `GET /oauth/mcp/callback` on the public booking
+  host, the only address the service has to allow; the connector's `redirectUri` shows it.
+- That callback decides nothing: it hands `state`, `code`, `iss` and `error` to the app through
+  `nuo://connector/connected`, and the app posts them to `…/sign-in/complete`. Only the device that started the sign-in can
+  finish it.
+- The token is stored encrypted, per profile, and only sent to the address it was given for. It is never shown to an agent:
+  the agent's tool server is a bridge to `POST /api/remote-mcp/:id` (local token only), where the gateway adds the token.
+- Only the tools the service declares read-only are listed and run, and their answers are marked as external content.
+- The general bot has these tools by default; for another bot, tick the service among its tool servers.
+- When the access ends, one notification says so, the state becomes `expired`, and the bot answers with the `::connect` card.
+
+Each step is logged: `service_connect`, `service_disconnect`, `service_error`.
 
 ### Device tools
 
@@ -1451,8 +1476,8 @@ platform as `gate`. `trip_track` returns it for a trip the gateway follows, `url
 already in the mailbox) return the line for the bot to copy. The card loads the current version (`GET /api/google/drafts/:id`), saves edits (`PUT`) and sends after a native
 confirmation (`POST …/send`); without the gateway it shows the line's fields, read only.
 `::connect {service, account?}` a service the request needs: `gmail`, `calendar` or `drive` (a Google account; `account`
-to sign that one in again), or a connector id (`transcription`, `flights`, `trains`, `parcels`, `cosmetics`). Its button
-runs Google's sign-in or opens the connector's keys, then sends a message so the bot goes on; an earlier card whose service
+to sign that one in again), or a connector id (`transcription`, `flights`, `trains`, `parcels`, `cosmetics`,
+`vigie`). Its button runs Google's sign-in, opens the connector's keys or its own sign-in page, then sends a message so the bot goes on; an earlier card whose service
 is connected since just says so.
 
 Three cards cover a workout, a meal and the house. Every field is optional except the ones named first; texts are

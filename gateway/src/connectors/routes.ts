@@ -3,7 +3,8 @@ import type { AuthContext, AuthEventType, AuthService } from "../auth/service";
 import type { Device } from "../store/store";
 import { appHeader } from "../compat/app-names";
 import { t } from "../i18n/language";
-import type { Connectors } from "./service";
+import type { RemoteServices } from "../remote-mcp/service";
+import type { Connectors, ConnectorView } from "./service";
 
 type Ctx = { req: Request; params: string[]; url: URL; device: Device; ip: string; auth: AuthContext };
 export type ConnectorsRoute = [string, RegExp, (ctx: Ctx) => unknown];
@@ -17,7 +18,17 @@ const RATE_MAX = 20;
  * every device. Unlike the secrets folder this works away from home too: a key here only lets the gateway call a
  * service on the user's behalf, and the person connecting a service from a conversation is rarely at home.
  */
-export function connectorsRoutes(c: Connectors, auth: AuthService, owner: boolean, now: () => number = Date.now): ConnectorsRoute[] {
+export function connectorsRoutes(c: Connectors, auth: AuthService, owner: boolean, remote?: RemoteServices, now: () => number = Date.now): ConnectorsRoute[] {
+  /** The address of such a service is the gateway's, the sign-in this profile's: here the two meet. */
+  const own = (v: ConnectorView): ConnectorView => {
+    const signIn = remote?.view(v.id);
+    return signIn ? { ...v, connected: signIn.state === "signed_in", signIn, ...(remote!.redirectUri ? { redirectUri: remote!.redirectUri } : {}) } : v;
+  };
+  const by = (d: Device) => ({ deviceId: d.id, deviceName: d.name });
+  const signIns = (): RemoteServices => {
+    if (!remote) throw new HttpError(404, t("connectors.unknown"));
+    return remote;
+  };
   const recent = new Map<string, number[]>();
 
   const guarded = async (type: AuthEventType, ctx: Ctx, run: (body: Record<string, unknown>) => unknown): Promise<unknown> => {
@@ -69,12 +80,38 @@ export function connectorsRoutes(c: Connectors, auth: AuthService, owner: boolea
       "GET",
       /^\/api\/connectors$/,
       () => {
-        const list = c.list();
+        const all = c.list();
+        const list = { ...all, connectors: all.connectors.map(own) };
         // Another profile's devices see the services, but the keys are the owner's to change.
         return owner ? list : { ...list, editable: false };
       },
     ],
-    ["PUT", /^\/api\/connectors\/([a-z0-9-]+)$/, (ctx) => guarded("connector_update", ctx, (b) => c.save(ctx.params[0]!, b.values))],
-    ["DELETE", /^\/api\/connectors\/([a-z0-9-]+)$/, (ctx) => guarded("connector_clear", ctx, () => c.clear(ctx.params[0]!))],
+    ["PUT", /^\/api\/connectors\/([a-z0-9-]+)$/, (ctx) => guarded("connector_update", ctx, (b) => own(c.save(ctx.params[0]!, b.values)))],
+    ["DELETE", /^\/api\/connectors\/([a-z0-9-]+)$/, (ctx) => guarded("connector_clear", ctx, () => {
+      const cleared = c.clear(ctx.params[0]!);
+      if (remote?.knows(cleared.id)) remote.signOut(cleared.id, by(ctx.device));
+      return own(cleared);
+    })],
+    // Signing in changes no key of the gateway: any paired device of the profile does it for that profile alone, as for
+    // a Google account. The service's own page asks who the user is.
+    ["POST", /^\/api\/connectors\/([a-z0-9-]+)\/sign-in$/, ({ params, device }) => signIns().begin(params[0]!, device.id)],
+    [
+      "POST",
+      /^\/api\/connectors\/([a-z0-9-]+)\/sign-in\/complete$/,
+      async ({ req, params, device }) => {
+        const back = await req.json().catch(() => undefined);
+        if (!back || typeof back !== "object" || Array.isArray(back)) throw new HttpError(400, "invalid JSON body");
+        await signIns().complete(params[0]!, by(device), back as Record<string, unknown>);
+        return own(c.get(params[0]!));
+      },
+    ],
+    [
+      "DELETE",
+      /^\/api\/connectors\/([a-z0-9-]+)\/sign-in$/,
+      ({ params, device }) => {
+        signIns().signOut(params[0]!, by(device));
+        return own(c.get(params[0]!));
+      },
+    ],
   ];
 }

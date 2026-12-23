@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// `::connect`: the bot needs a service the user has not connected. One button connects it right here (Google's sign-in,
-/// or the key of a gateway connector), then the conversation goes on by itself.
+/// the key of a gateway connector, or its own sign-in), then the conversation goes on by itself.
 struct ConnectCard: View {
     let payload: ConnectPayload
 
@@ -13,6 +13,7 @@ struct ConnectCard: View {
     @State private var working = false
     @State private var error: String?
     @State private var editing: Connector?
+    @State private var editable = true
     /// After the Google client is set up from this card, sign-in follows at once.
     @State private var signInAfterSetup = false
 
@@ -76,7 +77,7 @@ struct ConnectCard: View {
         .card()
         .task { await refresh() }
         .sheet(item: $editing) { connector in
-            ConnectorKeysSheet(connector: connector, api: connectorsAPI) { saved in
+            ConnectorKeysSheet(connector: connector, api: connectorsAPI, editable: editable) { saved in
                 editing = nil
                 self.connector = saved
                 guard saved.connected else { return }
@@ -92,6 +93,7 @@ struct ConnectCard: View {
 
     private var buttonTitle: String {
         if case .google(_, _?) = target { return String(localized: "Reconnect") }
+        if connector?.signIn?.isExpired == true { return String(localized: "Reconnect") }
         return String(localized: "Connect \(title)")
     }
 
@@ -137,12 +139,22 @@ struct ConnectCard: View {
                 }
                 done(result.message)
             case let .connector(id):
-                if connector == nil { connector = try await connectorsAPI?.connectors().connector(id) }
+                guard let connectorsAPI else { return }
+                // Asked again: its address may have been set since, from this card or elsewhere.
+                let state = try await connectorsAPI.connectors()
+                connector = state.connector(id)
+                editable = state.editable
                 guard let connector else {
                     error = String(localized: "This gateway does not know this service: update it.")
                     return
                 }
-                editing = connector
+                guard connector.signIn != nil, connector.isSetUp else {
+                    editing = connector
+                    return
+                }
+                guard let signedIn = try await ConnectorSignInFlow.run(api: connectorsAPI, id: id, session: webAuthenticationSession) else { return }
+                self.connector = signedIn
+                done(String(localized: "\(signedIn.title) is connected."))
             }
         } catch {
             Haptics.error()

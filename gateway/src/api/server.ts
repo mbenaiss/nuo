@@ -42,6 +42,8 @@ import type { HealthInsights } from "../health/service";
 import { secretsRoutes } from "../secrets/routes";
 import { connectorsRoutes } from "../connectors/routes";
 import type { Connectors } from "../connectors/service";
+import { remoteCallback, remoteLocalRoutes } from "../remote-mcp/routes";
+import { REMOTE_CALLBACK_PATH, type RemoteServices } from "../remote-mcp/service";
 import type { SecretStore } from "../secrets/store";
 import { scanLocalRoutes, scanRoutes } from "../scan/routes";
 import type { ScanServices } from "../scan/service";
@@ -114,6 +116,8 @@ export interface ProfileDeps {
   device?: DeviceBridge;
   secrets?: SecretStore;
   connectors?: Connectors;
+  /** The services the user signs in to, for this profile (src/remote-mcp). */
+  remote?: RemoteServices;
   /** The owner profile: only its devices change the connectors' keys. */
   owner?: boolean;
   scan?: ScanServices;
@@ -170,6 +174,7 @@ async function dispatch<C extends { req: Request }>(routes: Route<(ctx: C & { pa
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const fail = (status: number, error: string) => json({ error }, status);
 const noContent = () => new Response(null, { status: 204 });
+const REMOTE_MCP_PATH = /^\/api\/remote-mcp\//;
 const CONNECTORS_PATH = /^\/api\/connectors(\/|$)/;
 const TRANSCRIPTION_JOB = /^\/api\/transcriptions\/([0-9a-f-]{36})$/;
 
@@ -684,7 +689,8 @@ function profileApi(d: ProfileDeps) {
   const deviceApi = d.device ? deviceRoutes(d.device, d.car, ringCar) : undefined;
   const deviceLocalApi = d.device ? deviceLocalRoutes(d.device, goalGuard, d.car, d.healthInsights) : undefined;
   const secretsApi = d.secrets ? secretsRoutes(d.secrets, d.auth) : undefined;
-  const connectorsApi = d.connectors ? connectorsRoutes(d.connectors, d.auth, !!d.owner) : undefined;
+  const connectorsApi = d.connectors ? connectorsRoutes(d.connectors, d.auth, !!d.owner, d.remote) : undefined;
+  const remoteLocalApi = d.remote ? remoteLocalRoutes(d.remote) : undefined;
   const scanApi = d.scan ? scanRoutes(d.scan) : undefined;
   const scanLocalApi = d.scan ? scanLocalRoutes(d.scan) : undefined;
   const walletLocalApi = d.wallet ? walletLocalRoutes(d.wallet) : undefined;
@@ -702,7 +708,7 @@ function profileApi(d: ProfileDeps) {
     if ((ws.data.scope ?? "app") !== "app") return;
     for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, remoteLocalApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -892,6 +898,11 @@ export function startServer(s: ServerDeps): Server<SocketData> {
         return { res: (await dispatch(a.companionLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       }
       if (a.googleLocalApi && GOOGLE_PATH.test(path)) return { res: (await dispatch(a.googleLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (a.remoteLocalApi && REMOTE_MCP_PATH.test(path)) {
+        // A report may take a minute; Bun's 10 s idle default would cut it.
+        server.timeout(req, 180);
+        return { res: (await dispatch(a.remoteLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      }
       if (a.deviceLocalApi && DEVICE_PATH.test(path)) return { res: (await dispatch(a.deviceLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.scanLocalApi && SCAN_TOOLS_PATH.test(path)) return { res: (await dispatch(a.scanLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.walletLocalApi && WALLET_TOOLS_PATH.test(path)) return { res: (await dispatch(a.walletLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
@@ -1131,6 +1142,8 @@ export function startServer(s: ServerDeps): Server<SocketData> {
         if (s.pushRelay?.hosts.has(requestHost(req))) return secure(await s.pushRelay.handle(req, path, origin.ip), origin);
         // Google sends the user's browser here, outside Cloudflare Access and without any gateway credential.
         if (s.google && path === CALLBACK_PATH && req.method === "GET") return googleCallback(s.google, url, (id) => s.profiles.stack(id)?.google, (id, deviceId) => s.profiles.stack(id)?.store.appNaming(deviceId));
+        // Back from a service the user signs in to (Vigie), in the same way.
+        if (path === REMOTE_CALLBACK_PATH && req.method === "GET") return remoteCallback(url);
         // The booking hostname is a separate, unauthenticated site of the owner: it never reaches the gate or any app route.
         const booking = s.profiles.owner.calendar;
         if (booking.bookingHosts.has(requestHost(req))) return booking.site.handle(req, path, url, origin.ip);

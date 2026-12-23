@@ -260,6 +260,10 @@ private struct EventRow: View {
         case ("google_disconnect", _): String(localized: "Google account disconnected")
         case ("google_send", _): String(localized: "Email sent from a card")
         case ("google_error", _): String(localized: "Google access needs renewing")
+        case ("service_connect", true): String(localized: "Service connected")
+        case ("service_connect", false): String(localized: "Service sign-in failed")
+        case ("service_disconnect", _): String(localized: "Service disconnected")
+        case ("service_error", _): String(localized: "Service access ended")
         case ("secret_reveal", true): String(localized: "Secret shown")
         case ("secret_reveal", false): String(localized: "Secret display refused")
         case ("secret_create", true): String(localized: "Secret added")
@@ -282,9 +286,9 @@ private struct EventRow: View {
         }
     }
 
-    /// File and name of the secret, or the computer and what was done on it; other events keep their detail to the raw log.
+    /// File and name of the secret, the computer and what was done on it, or the service; other events keep their detail to the raw log.
     private var detail: String? {
-        ["secret_", "companion_", "terminal_"].contains { event.type.hasPrefix($0) } ? event.detail : nil
+        ["secret_", "companion_", "terminal_", "service_"].contains { event.type.hasPrefix($0) } ? event.detail : nil
     }
 
     var body: some View {

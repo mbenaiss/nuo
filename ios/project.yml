@@ -485,6 +485,7 @@ targets:
       - path: Nuo/Cards/WeatherSymbols.swift
       - path: Nuo/Cards/QuestionReply.swift
       - path: Nuo/Network/SecretsProtocol.swift
+      - path: Nuo/Network/ConnectorSignIn.swift
       - path: Nuo/Features/Files/DocMerge.swift
       - path: Nuo/Features/Calendar/WallClock.swift
       - path: Nuo/Features/Reminders/RepeatText.swift

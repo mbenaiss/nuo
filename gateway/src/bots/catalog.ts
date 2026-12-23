@@ -46,28 +46,39 @@ export function parseDotenv(text: string): Record<string, string> {
 }
 
 export class ToolCatalog {
-  private defs: ToolServerDef[] = [];
+  private fileDefs: ToolServerDef[] = [];
 
-  constructor(private path: string) {
+  /** `remote`: the services the user signs in to (src/remote-mcp), listed once they have an address. */
+  constructor(
+    private path: string,
+    private remote?: { servers(): ToolServerDef[]; knows(id: string): boolean },
+  ) {
     this.reload();
   }
 
   reload() {
     if (!existsSync(this.path)) {
-      this.defs = [];
+      this.fileDefs = [];
       return;
     }
     const data = JSON.parse(readFileSync(this.path, "utf8"));
     if (!Array.isArray(data)) throw new Error(`${this.path}: expected an array of tool servers`);
-    this.defs = data.map((d: ToolServerDef) => ({ ...d, tools: d.tools ?? [], args: d.args ?? [], description: d.description ?? "" }));
+    this.fileDefs = data.map((d: ToolServerDef) => ({ ...d, tools: d.tools ?? [], args: d.args ?? [], description: d.description ?? "" }));
+  }
+
+  /** The file wins: a server installed there under the same id stays the one the bots use. */
+  private get defs(): ToolServerDef[] {
+    const own = new Set(this.fileDefs.map((d) => d.id));
+    return [...this.fileDefs, ...(this.remote?.servers() ?? []).filter((d) => !own.has(d.id))];
   }
 
   list(): ToolServer[] {
     return this.defs.map(({ id, name, description, tools }) => ({ id, name, description, tools }));
   }
 
+  /** A remote service without its address stays known: a bot that had it can still be saved. */
   has(id: string) {
-    return this.defs.some((d) => d.id === id);
+    return this.fileDefs.some((d) => d.id === id) || !!this.remote?.knows(id);
   }
 
   /**

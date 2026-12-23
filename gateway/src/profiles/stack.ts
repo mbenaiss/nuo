@@ -37,6 +37,7 @@ import { Scheduler, type SchedulerOptions } from "../scheduler/scheduler";
 import { SecretMask } from "../secrets/mask";
 import { SecretStore, type SecretsOptions } from "../secrets/store";
 import type { Connectors } from "../connectors/service";
+import { RemoteServices } from "../remote-mcp/service";
 import { createScanServices, type ScanOptions, type ScanServices } from "../scan/service";
 import { TrackerChain } from "../scan/tracking";
 import { Wallet, type WalletOptions } from "../wallet/service";
@@ -95,6 +96,8 @@ export interface StackOptions {
   secrets?: SecretsOptions;
   /** The outside services' keys (gateway-wide): every profile sees them, the owner's devices change them. */
   connectors?: Connectors;
+  /** The services the user signs in to: their addresses (the live environment) and the agents' bridge to them. */
+  remote?: { env: Record<string, string | undefined>; bridge?: { command: string; args: string[] }; fetch?: typeof fetch };
   /** Parcel tracking keys and product bases; every profile shares the gateway's tracking keys. */
   scan?: Partial<ScanOptions>;
   wallet?: WalletOptions;
@@ -145,6 +148,7 @@ export class ProfileStack {
   readonly device: DeviceBridge;
   readonly secrets?: SecretStore;
   readonly connectors?: Connectors;
+  readonly remote: RemoteServices;
   readonly scan: ScanServices;
   readonly wallet: Wallet;
   readonly homeWidgets: HomeWidgets;
@@ -175,7 +179,20 @@ export class ProfileStack {
     this.pusher = recordingPusher(quietPusher(o.pusher, this.quiet), this.store, this.hub);
     this.latency = new LatencyRecorder(this.store);
     this.latency.attach(this.hub);
-    this.catalog = new ToolCatalog(join(layout.config, "tools.json"));
+    this.remote = new RemoteServices({
+      env: o.remote?.env ?? {},
+      bridge: o.remote?.bridge,
+      fetch: o.remote?.fetch,
+      meta: { get: (k) => this.store.getMeta(k), set: (k, v) => this.store.setMeta(k, v) },
+      authKey: o.authKey,
+      now: o.authNow,
+      audit: (type, ok, info) => this.auth.event(type, ok, info),
+      ended: (service) => {
+        const lang = this.store.uiLanguage();
+        this.alert(t("connectors.signIn.endedTitle", { service: service.name }, lang), t("connectors.signIn.endedBody", { service: service.name }, lang));
+      },
+    });
+    this.catalog = new ToolCatalog(join(layout.config, "tools.json"), this.remote);
     this.agents = new AgentDirectory(o.runtimes);
     if (this.owner || o.browser) {
       this.browser = new BrowserManager(o.browser, (r) => {
@@ -237,7 +254,7 @@ export class ProfileStack {
     this.machine = this.owner ? (o.machine ?? NO_MACHINE_TOOLS) : NO_MACHINE_TOOLS;
     const secretFiles = this.owner && o.secrets ? new SecretStore(o.secrets) : undefined;
     const mask = secretFiles ? new SecretMask(() => secretFiles.allValues(), undefined, () => this.store.uiLanguage()) : undefined;
-    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, worktreeNote: (at) => this.code?.note(at) ?? "", projectNote: (id, root) => this.projects.note(id, root) }, this.machine);
+    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, remote: this.remote, worktreeNote: (at) => this.code?.note(at) ?? "", projectNote: (id, root) => this.projects.note(id, root) }, this.machine);
     const masked = mask && ((text: string) => mask.mask(text));
     const autoTitle = o.runner?.autoTitle ?? process.env.NUO_AUTO_TITLE !== "0";
     this.projects = new Projects({
@@ -423,6 +440,7 @@ export class ProfileStack {
 
   start(endpoint: NuoEndpoint) {
     this.runner.setNuoEndpoint({ url: endpoint.url, token: this.localToken });
+    this.remote.endpoint = { url: endpoint.url, token: this.localToken };
     void this.runner.eraseSecrets().then((n) => n && console.log(`[secret] ${this.id}: erased ${n} secret conversation(s) left by the last run`));
     const resumed = this.runner.resumeInterrupted();
     if (resumed.length) console.log(`[runner] ${this.id}: resuming ${resumed.length} interrupted turn(s)`);
