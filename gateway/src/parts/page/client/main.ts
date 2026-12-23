@@ -4,6 +4,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { PageData, RoomAssets } from "../data";
 import { limit, step, still, weakest, type Motion, type Standing } from "../tipping";
 import { canPlace, openInRoom, roomModel } from "./ar";
+import { dimensions } from "./dimensions";
 import { making } from "./making";
 import { pla, realThing } from "./matter";
 import { goesOn, readRoom, table as tableTop } from "./room";
@@ -16,6 +17,8 @@ import { css } from "./style";
 const TABLE = new THREE.Color(0x9a7650);
 
 type Vec = [number, number, number];
+/** What was touched, and the way its side looks. */
+type Spot = { at: THREE.Vector3; normal?: THREE.Vector3 };
 type Mode = "edit" | "try" | "make";
 
 const read = <T>(id: string) => JSON.parse(document.getElementById(id)!.textContent!) as T;
@@ -120,6 +123,12 @@ async function start() {
     edit.add(mesh);
     return { mesh, name: r.name };
   });
+  const sizes = dimensions((node) => document.body.append(node));
+  let sized = true;
+  edit.add(sizes.group);
+  /** Around what is shown. */
+  const resizeAll = () => sizes.around(editable.reduce((b, e, i) => (e.node.visible ? b.union(new THREE.Box3().setFromBufferAttribute(solids[i]!.geometry.getAttribute("position") as THREE.BufferAttribute)) : b), new THREE.Box3()));
+  resizeAll();
   const marks = new THREE.Group();
   edit.add(marks);
   const dot = (p: THREE.Vector3) => {
@@ -226,7 +235,7 @@ async function start() {
 
   const views: Partial<Record<Mode, { position: THREE.Vector3; target: THREE.Vector3 }>> = {};
   const frames: Record<Mode, () => [THREE.Box3, Vec]> = {
-    edit: () => [used, [0.62, -0.85, 0.5]],
+    edit: () => [sized ? used.clone().expandByScalar(sizes.gap() * 0.8) : used, [0.62, -0.85, 0.5]],
     try: () => [seen, table === undefined ? [0.75, -1, 0.12] : [0.42, -1, 0.3]],
     make: () => [steps[current]!.box, [0.5, -0.95, 0.5]],
   };
@@ -309,7 +318,7 @@ async function start() {
   type Tool = "cut" | "measure" | "pieces" | "change";
   let tool: Tool | undefined;
   let axis: 0 | 1 | 2 = 0;
-  let first: THREE.Vector3 | undefined;
+  let first: Spot | undefined;
   let picked: { at: THREE.Vector3; normal: THREE.Vector3; part: string } | undefined;
 
   function applyCut(share: number) {
@@ -347,13 +356,17 @@ async function start() {
       slide(0.5);
       return [el("div", { class: "box panel" }, el("div", { class: "row" }, axes, range, value)), bar];
     }
-    if (tool === "measure" && !tags.length) return [el("div", { class: "box panel soft", style: "text-align:center" as never }, t("measureHint")), bar];
+    if (tool === "measure") {
+      const mark = el("span", {}, sized ? "✓" : "");
+      const all = el("button", { class: "check", onclick: () => ((sized = !sized), (mark.textContent = sized ? "✓" : ""), (dirty = true)) }, el("span", {}, t("allSizes")), mark);
+      return [el("div", { class: "box panel" }, el("div", { class: "soft hint" }, t(first ? "measureNext" : "measureHint")), all), bar];
+    }
     if (tool === "pieces") {
       const list = el("div", { class: "box panel" });
       const line = (name: string, color: string, node: THREE.Object3D) => {
         const mark = el("span", {}, node.visible ? "✓" : "");
         list.append(
-          el("button", { class: "check", style: "margin:0" as never, onclick: () => ((node.visible = !node.visible), (mark.textContent = node.visible ? "✓" : ""), (dirty = true)) }, el("span", {}, el("i", { class: "swatch", style: `background:${color}` as never }), name), mark),
+          el("button", { class: "check", style: "margin:0" as never, onclick: () => ((node.visible = !node.visible), (mark.textContent = node.visible ? "✓" : ""), resizeAll(), (dirty = true)) }, el("span", {}, el("i", { class: "swatch", style: `background:${color}` as never }), name), mark),
         );
       };
       for (const e of editable) line(e.name, e.color, e.node);
@@ -658,26 +671,32 @@ async function start() {
     }
     if (mode !== "edit" || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || e.target !== canvas) return;
     if (tool !== "measure" && tool !== "change") return;
-    const hit = aim(e, editable.filter((x) => x.node.visible).map((x) => x.outside));
-    if (!hit) return;
+    const shown = editable.filter((x) => x.node.visible);
+    const hit = aim(e, [...shown.map((x) => x.outside), ...(tool === "measure" ? ghosts.filter((g) => g.mesh.visible).map((g) => g.mesh) : [])]);
     if (tool === "change") {
+      if (!hit) return;
       clearMarks();
       picked = { at: hit.point, normal: hit.face!.normal, part: editable.find((x) => x.outside === hit.object)!.name };
       dot(hit.point);
       return refresh();
     }
-    const at = snap(hit);
+    const spot = hit ? { at: snap(hit), normal: hit.face!.normal.clone() } : beside(e, shown.map((x) => x.outside));
+    if (!spot) return;
     if (!first) {
       clearMarks();
-      first = at;
-      dot(at);
+      first = spot;
+      dot(spot.at);
       return refresh();
     }
-    dot(at);
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([first, at]), new THREE.LineBasicMaterial({ color: 0xff6a2b, depthTest: false }));
+    const { from, to, free } = between(first, spot);
+    marks.clear();
+    dot(from);
+    dot(to);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: 0xff6a2b, depthTest: false }));
     line.renderOrder = 5;
     marks.add(line);
-    tag(`${number(first.distanceTo(at), 1)} mm`, first.clone().add(at).multiplyScalar(0.5));
+    const mm = `${number(from.distanceTo(to), 1)} mm`;
+    tag(free ? t("freeSpace", { mm }) : mm, from.clone().add(to).multiplyScalar(0.5));
     first = undefined;
     refresh();
   });
@@ -685,6 +704,85 @@ async function start() {
     held = false;
     controls.enabled = true;
   });
+
+  /**
+   * Two sides that face each other are measured straight across, wherever they were touched: the opening of a hook,
+   * the slot of a stand, a thickness. The two edges of an opening seen from the side stand for its sides. Anything
+   * else, from one point to the other.
+   */
+  function between(a: Spot, b: Spot): { from: THREE.Vector3; to: THREE.Vector3; free: boolean } {
+    const meshes = editable.filter((x) => x.node.visible).map((x) => x.outside);
+    const meet = (from: THREE.Vector3, along: THREE.Vector3) => {
+      ray.set(from, along);
+      return ray.intersectObjects(meshes, true)[0];
+    };
+    const faced = (n: THREE.Vector3, m: THREE.Vector3) => n.dot(m) < -0.998;
+    const across = a.normal ? b.at.clone().sub(a.at).dot(a.normal) : 0;
+    if (a.normal && b.normal && faced(a.normal, b.normal) && Math.abs(across) > 0.05) {
+      const met = across > 0 ? meet(a.at.clone().addScaledVector(a.normal, 0.02), a.normal) : undefined;
+      return { from: a.at, to: a.at.clone().addScaledVector(a.normal, across), free: across > 0 && (!met || met.distance > across - 0.1) };
+    }
+    const backs = editable.filter((x) => x.node.visible).map((x) => x.inside);
+    const thickness = (at: THREE.Vector3, way: THREE.Vector3) => {
+      ray.set(at.clone().addScaledVector(way, 0.05), way);
+      return ray.intersectObjects(backs, true)[0]?.distance ?? 0;
+    };
+    // One side was touched, and the wall that faces it anywhere on its edge.
+    for (const [s, o] of [[a, b], [b, a]] as const) {
+      const met = s.normal && meet(s.at.clone().addScaledVector(s.normal, 0.02), s.normal);
+      if (!s.normal || !met || !faced(s.normal, met.face!.normal)) continue;
+      const past = o.at.clone().sub(met.point).dot(s.normal);
+      if (past > -3.5 && past < thickness(met.point, s.normal) + 1) return { from: s.at, to: met.point, free: true };
+    }
+    const along = b.at.clone().sub(a.at);
+    const long = along.length();
+    along.normalize();
+    /** The side of the opening next to a point, unless the point is on the far side of that wall. */
+    const side = (middle: THREE.Vector3, way: THREE.Vector3) => {
+      const met = meet(middle, way);
+      if (!met) return undefined;
+      const past = long / 2 - met.distance;
+      return past > -3.5 && past < Math.min(6, thickness(met.point, way) * 0.6) ? met : undefined;
+    };
+    // Edges are rounded or cut: what counts is a little further in, where the two sides are flat.
+    const inward = [a.normal, b.normal, camera.position.clone().sub(a.at).normalize()].filter((n) => n && Math.abs(n.dot(along)) < 0.5) as THREE.Vector3[];
+    const middle = a.at.clone().add(b.at).multiplyScalar(0.5);
+    for (const at of [...inward.flatMap((n) => [4, 8, 1.5].map((deep) => middle.clone().addScaledVector(n, -deep))), middle]) {
+      const [p, q] = [side(at, along.clone().negate()), side(at, along)];
+      if (!p || !q || !faced(p.face!.normal, q.face!.normal)) continue;
+      const n = p.face!.normal;
+      return { from: p.point, to: p.point.clone().addScaledVector(n, q.point.clone().sub(p.point).dot(n)), free: true };
+    }
+    return { from: a.at, to: b.at, free: false };
+  }
+
+  /** A finger just next to the part, in the empty space, means the closest point of its outline. */
+  function beside(e: PointerEvent, meshes: THREE.Mesh[]): Spot | undefined {
+    let best: THREE.Vector3 | undefined;
+    let least = 28;
+    const a = new THREE.Vector4();
+    const all = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    for (const m of meshes) {
+      const points = m.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const screen = new Float32Array(points.count * 3);
+      for (let i = 0; i < points.count; i++) {
+        a.set(points.getX(i), points.getY(i), points.getZ(i), 1).applyMatrix4(all);
+        screen.set([((a.x / a.w + 1) / 2) * innerWidth - e.clientX, ((1 - a.y / a.w) / 2) * innerHeight - e.clientY, a.w], i * 3);
+      }
+      for (let i = 0; i < points.count; i++) {
+        const j = i % 3 === 2 ? i - 2 : i + 1;
+        const [x, y, u, v] = [screen[i * 3]!, screen[i * 3 + 1]!, screen[j * 3]! - screen[i * 3]!, screen[j * 3 + 1]! - screen[i * 3 + 1]!];
+        const s = Math.min(1, Math.max(0, -(x * u + y * v) / (u * u + v * v || 1)));
+        const d = Math.hypot(x + s * u, y + s * v);
+        if (d >= least) continue;
+        least = d;
+        // What is halfway on the screen is not halfway along the edge.
+        const [near, far] = [(1 - s) / screen[i * 3 + 2]!, s / screen[j * 3 + 2]!];
+        best = new THREE.Vector3().fromBufferAttribute(points, i).lerp(new THREE.Vector3().fromBufferAttribute(points, j), far / (near + far));
+      }
+    }
+    return best && { at: best };
+  }
 
   /** A finger is wide: near a corner of the part, the corner is what was meant. */
   function snap(hit: THREE.Intersection): THREE.Vector3 {
@@ -728,6 +826,7 @@ async function start() {
     }
     if (!dirty) return;
     dirty = false;
+    sizes.place(camera, mode === "edit" && sized);
     if (mode === "edit") {
       renderer.setRenderTarget(null);
       renderer.render(edit, camera);

@@ -40,7 +40,8 @@ recommends. It then shows a first version early, and goes on testing while the u
 
 One file, no network, on iPhone, on the Mac or in a browser (`src/parts/page/`, drawn with three.js, 2 to 4 MB of photographs included):
 
-- **Editor**: turn the part, cut it, measure between two points, hide a piece, tap a spot and say what to change there.
+- **Editor**: its sizes are drawn around it from the start. Turn the part, cut it, measure between two points (the two
+  sides of an opening give its free space, straight across), hide a piece, tap a spot and say what to change there.
   The apps put that sentence, with the coordinates of the spot, in the composer; elsewhere it is copied.
 - **Try it**: the part on a desk or in a kitchen, with what it holds: photographs of real rooms, their light, real wood,
   a scanned plant (`src/parts/page/assets/`). It is pushed where the user keeps a finger, as hard as the slider says, and

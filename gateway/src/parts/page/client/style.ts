@@ -32,6 +32,8 @@ textarea{width:100%;height:64px;margin:8px 0 0;padding:8px 10px;border-radius:12
 .box button.main{width:100%;height:42px;border-radius:21px;background:var(--accent);color:#fff;font-weight:600}
 .box button.main:disabled{opacity:.4}
 .tag{position:fixed;transform:translate(-50%,-50%);padding:3px 9px;border-radius:12px;font-weight:600;font-size:13px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.hint{min-height:2.7em}
+.size{font-size:12px;padding:2px 7px;box-shadow:none;color:var(--accent-ink)}
 .force{background:#ff4a12;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);margin-top:-16px}
 .swatch{width:14px;height:14px;border-radius:7px;display:inline-block;margin-right:8px;vertical-align:-2px;border:.5px solid var(--line)}
 .check{width:100%;display:flex;justify-content:space-between;min-height:36px;align-items:center;text-align:left}

@@ -1,7 +1,7 @@
 const en = {
   edit: "Editor", try: "Try it", make: "Make it",
   cut: "Cut", measure: "Measure", pieces: "Parts", change: "Change", recenter: "Recenter",
-  measureHint: "Tap two points", changeHint: "Tap the spot to change", changeAsk: "What should change here?",
+  measureHint: "Tap two points: two sides of an opening give its free space", measureNext: "Now the second point", freeSpace: "{mm} free", allSizes: "Overall sizes", changeHint: "Tap the spot to change", changeAsk: "What should change here?",
   send: "Send to the bot", copy: "Copy", copied: "Copied: paste it in the conversation", sent: "Ready in the conversation",
   spot: "On the 3D part “{title}”, at {part} {side} (x {x}, y {y}, z {z} mm): {text}",
   top: "on its top", bottom: "underneath", front: "on its front", back: "at its back", left: "on its left", right: "on its right",
@@ -22,7 +22,7 @@ type Strings = typeof en;
 const fr: Strings = {
   edit: "Éditeur", try: "Essayer", make: "Fabriquer",
   cut: "Coupe", measure: "Mesurer", pieces: "Pièces", change: "Modifier", recenter: "Recentrer",
-  measureHint: "Touche deux points", changeHint: "Touche l’endroit à changer", changeAsk: "Que faut-il changer ici ?",
+  measureHint: "Touche deux points : les deux côtés d’une ouverture donnent l’espace libre", measureNext: "Maintenant, le deuxième point", freeSpace: "{mm} libres", allSizes: "Cotes de la pièce", changeHint: "Touche l’endroit à changer", changeAsk: "Que faut-il changer ici ?",
   send: "Envoyer au bot", copy: "Copier", copied: "Copié : colle-le dans la conversation", sent: "Prêt dans la conversation",
   spot: "Sur la pièce 3D « {title} », {part} {side} (x {x}, y {y}, z {z} mm) : {text}",
   top: "sur le dessus", bottom: "en dessous", front: "à l’avant", back: "à l’arrière", left: "à gauche", right: "à droite",
