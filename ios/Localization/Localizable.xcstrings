@@ -33065,6 +33065,22 @@
         }
       }
     },
+    "Nuo records your voice and the other participants', then transcribes the whole meeting at once on this Mac when it ends." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo records your voice and the other participants', then transcribes the whole meeting at once on this Mac when it ends."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo enregistre ta voix et celle des autres participants, puis transcrit toute la réunion en une fois sur ce Mac dès qu'elle se termine."
+          }
+        }
+      }
+    },
     "Nuo records your voice and the other participants', transcribes the whole meeting at once when it ends, then writes the summary." : {
       "localizations" : {
         "en" : {
@@ -38667,6 +38683,22 @@
         }
       }
     },
+    "Ready to use, without a gateway" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to use, without a gateway"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisable sans passerelle"
+          }
+        }
+      }
+    },
     "Ready · %@ on device" : {
       "localizations" : {
         "en" : {
@@ -38919,6 +38951,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnecter"
+          }
+        }
+      }
+    },
+    "Record a meeting and read its transcript: everything happens on this Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record a meeting and read its transcript: everything happens on this Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistre une réunion et lis sa transcription : tout se passe sur ce Mac."
           }
         }
       }
@@ -47195,6 +47243,22 @@
         }
       }
     },
+    "Talk to your bots, wherever you are. Pair this Mac with your gateway to get started." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk to your bots, wherever you are. Pair this Mac with your gateway to get started."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parle à tes bots, où que tu sois. Appaire ce Mac avec ta passerelle pour commencer."
+          }
+        }
+      }
+    },
     "Talk to your bots, wherever you are. Pair this iPhone with your gateway to get started." : {
       "localizations" : {
         "en" : {
@@ -49923,6 +49987,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le train pour **%@** part à 9 h 42 et arrive à 14 h 05."
+          }
+        }
+      }
+    },
+    "The transcript stays on this Mac: copy it before you quit Nuo. To have a bot write the summary, pair Nuo with your gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transcript stays on this Mac: copy it before you quit Nuo. To have a bot write the summary, pair Nuo with your gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transcription reste sur ce Mac : copie-la avant de quitter Nuo. Pour qu'un bot rédige le compte rendu, appaire Nuo avec ta passerelle."
           }
         }
       }

@@ -127,6 +127,9 @@ final class MeetingRecorder {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private weak var session: SessionStore?
     @ObservationIgnored private weak var bots: BotsStore?
+    /// Started before pairing, when the window says that everything stays on the Mac: still true if a gateway is paired
+    /// before the meeting ends.
+    @ObservationIgnored private var startedUnpaired = false
     @ObservationIgnored private var generation: Task<Void, Never>?
     @ObservationIgnored private var transcribing: Task<Void, Never>?
     @ObservationIgnored private var transcriber: MeetingTranscriber?
@@ -261,6 +264,7 @@ final class MeetingRecorder {
             participants = Self.participants(of: current)
         }
         phase = .starting
+        startedUnpaired = session == nil || session?.phase == .pairing
         activeEngine = engine
         if opensWindowOnStart { showWindow() }
 
@@ -517,7 +521,7 @@ final class MeetingRecorder {
     /// Transcribes the whole meeting once it is over: the gateway's service first, the Mac's engine when it fails.
     /// Does nothing once `transcriber` is no longer this meeting's (a new one started, or it was discarded).
     private func finish(_ transcriber: MeetingTranscriber) async {
-        if useCloud, !isRetranscribing, await finishInCloud(transcriber) { return }
+        if useCloud, !startedUnpaired, !isRetranscribing, await finishInCloud(transcriber) { return }
         await finishOnMac(transcriber)
     }
 

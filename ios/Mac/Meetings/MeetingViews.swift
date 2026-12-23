@@ -252,8 +252,12 @@ private struct MeetingIssueBanner: View {
 
 /// The window opened with no meeting: what is about to happen, and how to start.
 private struct MeetingIdleView: View {
+    @Environment(SessionStore.self) private var session
     @State private var recorder = MeetingRecorder.shared
     @State private var models = DictationModelStore.shared
+
+    private var paired: Bool { session.phase != .pairing }
+    private var usesCloud: Bool { paired && recorder.useCloud }
 
     var body: some View {
         @Bindable var recorder = recorder
@@ -266,7 +270,9 @@ private struct MeetingIdleView: View {
                 .background(Color.accentSoft, in: Circle())
             VStack(spacing: Spacing.xs) {
                 Text("Transcribe a Meeting").font(.title2.weight(.semibold))
-                Text("Nuo records your voice and the other participants', transcribes the whole meeting at once when it ends, then writes the summary.")
+                Text(paired
+                     ? String(localized: "Nuo records your voice and the other participants', transcribes the whole meeting at once when it ends, then writes the summary.")
+                     : String(localized: "Nuo records your voice and the other participants', then transcribes the whole meeting at once on this Mac when it ends."))
                     .font(.callout)
                     .foregroundStyle(Color.text2)
                     .multilineTextAlignment(.center)
@@ -286,12 +292,14 @@ private struct MeetingIdleView: View {
                 .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.line))
             }
             VStack(spacing: Spacing.xs) {
-                Toggle("Online transcription, with speakers", isOn: $recorder.useCloud)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    .fixedSize()
+                if paired {
+                    Toggle("Online transcription, with speakers", isOn: $recorder.useCloud)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .fixedSize()
+                }
                 HStack(spacing: Spacing.xs) {
-                    Text(recorder.useCloud ? String(localized: "Without network:") : String(localized: "On the Mac:")).font(.caption).foregroundStyle(Color.text2)
+                    Text(usesCloud ? String(localized: "Without network:") : String(localized: "On the Mac:")).font(.caption).foregroundStyle(Color.text2)
                     Picker("Transcription engine", selection: $recorder.engine) {
                         ForEach(MeetingEngine.allCases) { Text($0.title).tag($0) }
                     }
@@ -307,7 +315,8 @@ private struct MeetingIdleView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: Spacing.sm) {
-                MeetingTemplateMenu()
+                // The meeting type only shapes the summary, which a bot writes.
+                if paired { MeetingTemplateMenu() }
                 Picker("Language", selection: $recorder.language) {
                     ForEach(MeetingLanguage.allCases) { language in
                         Text(language == .auto && recorder.engine == .apple ? String(localized: "Auto language (French)") : language.title).tag(language)
@@ -333,7 +342,7 @@ private struct MeetingIdleView: View {
                         .font(.caption)
                         .foregroundStyle(Color.text2)
                 }
-                Label(recorder.useCloud
+                Label(usesCloud
                       ? String(localized: "After the meeting, only the voice is sent to your gateway, which has it transcribed, then the audio is deleted.")
                       : recorder.engine.keepsAudio
                       ? String(localized: "Everything stays on this Mac; the audio is kept until the next meeting so it can be transcribed again with Whisper.")
@@ -367,6 +376,7 @@ private struct MeetingTemplateMenu: View {
 // MARK: - Notes
 
 private struct MeetingNotepad: View {
+    @Environment(SessionStore.self) private var session
     @State private var recorder = MeetingRecorder.shared
 
     var body: some View {
@@ -375,7 +385,7 @@ private struct MeetingNotepad: View {
             HStack {
                 Text("My Notes").font(.headline)
                 Spacer()
-                if recorder.phase != .stopped { MeetingTemplateMenu().controlSize(.small) }
+                if recorder.phase != .stopped, session.phase != .pairing { MeetingTemplateMenu().controlSize(.small) }
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.top, Spacing.md)
@@ -593,6 +603,7 @@ private struct MeetingNoteToolbar: View {
     @State private var riskyBot: Bot?
     @Binding var pane: MeetingWindow.Pane
     @Environment(BotsStore.self) private var bots
+    @Environment(SessionStore.self) private var session
     @State private var recorder = MeetingRecorder.shared
 
     var body: some View {
@@ -605,7 +616,8 @@ private struct MeetingNoteToolbar: View {
             .labelsHidden()
             .fixedSize()
             Spacer()
-            if pane == .note {
+            // No bot before pairing: nothing to choose, and the empty menus pushed the tabs out of the pane.
+            if pane == .note, session.phase != .pairing {
                 MeetingTemplateMenu()
                 botMenu
                 if recorder.noteState != .none, recorder.noteState != .generating {
@@ -649,6 +661,7 @@ private struct MeetingNoteToolbar: View {
 struct MeetingNoteView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(BotsStore.self) private var bots
+    @Environment(SessionStore.self) private var session
     @State private var recorder = MeetingRecorder.shared
     @State private var creating = false
     @State private var confirmDelete = false
@@ -679,7 +692,12 @@ struct MeetingNoteView: View {
         case .generating, .ready:
             MarkdownView(document: MarkdownDocument(recorder.note), basePath: "reunions")
         case .none:
-            pending
+            if session.phase == .pairing {
+                Text("The transcript stays on this Mac: copy it before you quit Nuo. To have a bot write the summary, pair Nuo with your gateway.")
+                    .foregroundStyle(Color.text2)
+            } else {
+                pending
+            }
         }
     }
 
