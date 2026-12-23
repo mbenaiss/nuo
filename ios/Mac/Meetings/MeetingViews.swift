@@ -396,7 +396,9 @@ private struct MeetingNotepad: View {
                     .scrollContentBackground(.hidden)
                     .padding(.horizontal, Spacing.md)
                 if recorder.notes.isEmpty {
-                    Text("A word, an idea, a decision… in any order.\nYour notes stay as they are in the summary; the transcript fills in the rest.")
+                    Text(session.phase == .pairing
+                         ? String(localized: "A word, an idea, a decision… in any order.")
+                         : String(localized: "A word, an idea, a decision… in any order.\nYour notes stay as they are in the summary; the transcript fills in the rest."))
                         .foregroundStyle(Color.text3)
                         .padding(.horizontal, Spacing.md + 5)
                         .allowsHitTesting(false)
