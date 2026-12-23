@@ -4,7 +4,7 @@ export const EXAMPLE = `// A phone stand in one band, printed on its side: no su
 export const params = { phoneWidth: 71.9, phoneHeight: 150, phoneDepth: 11, phoneMass: 204, angle: 65, width: 64, band: 5 };
 
 export default (cad, p) => {
-  const { draw, drawRoundedRectangle, ribbon, softFillet } = cad;
+  const { draw, ribbon, softFillet } = cad;
   const a = (p.angle * Math.PI) / 180;
   const up = [Math.cos(a), Math.sin(a)]; // along the back rest, in the side view (Y to the back, Z up)
   const h = p.band / 2;
@@ -16,9 +16,6 @@ export default (cad, p) => {
   const solid = (outline) => outline.sketchOnPlane("YZ", -p.width / 2).extrude(p.width);
   let stand = solid(loop).fuse(solid(rest));
 
-  // The cable comes up through the foot and leaves by the back.
-  const slot = drawRoundedRectangle(14, 60, 6).translate(0, -20).sketchOnPlane("XY", -1).extrude(24);
-  stand = stand.cut(slot);
   stand = softFillet(stand, 1.2, (e) => e.either([(f) => f.inPlane("YZ", -p.width / 2), (f) => f.inPlane("YZ", p.width / 2)]));
 
   // The phone with its case, leaning on the rest: checked against the stand, never exported.
@@ -100,6 +97,8 @@ Millimetres, Z up, front toward -Y. \`cad\` holds all of replicad:
 ## A part that prints well
 
 - Walls 2 to 3 mm, 1.2 at least; a snap or a clip 1.5 to 2; around a screw as much plastic as the screw is wide.
+- A plug needs its own room: about 25 mm straight out of the port, then the bend of the cable. A stand that charges the
+  phone upright holds it that much above the desk; say so when a part leaves no room for it.
 - Room between two parts: 0.2 mm to press together, 0.3 to slide, 0.5 for a lid; around something bought 0.3 to 0.5.
 - Holes print small: add 0.3 mm to the diameter (M3: 3.4; heat-set insert M3: 4.0).
 - Print without supports: nothing leaning over 45°, ceilings under 30 mm, a chamfer rather than a fillet on the edges
