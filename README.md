@@ -53,6 +53,8 @@ Watch the [full demo (70 s)](https://mbenaiss.github.io/nuo/media/nuo-demo.mp4).
   ([how](docs/health.md#trends-explained)).
 - **NFC tags and Wallet cards.** A bot writes or reads an NFC sticker with the iPhone, and makes cards with a code to
   add to Apple Wallet ([how](docs/nfc-wallet.md)).
+- **3D parts.** Ask for a phone stand or a box: a bot designs it in real CAD, checks that it prints and fits, and shows it
+  in 3D, ready for the slicer ([how](docs/3d-parts.md)).
 - **Goals and habits.** « 3 workouts a week », « 10,000 steps 5 days a week »: Nuo counts them in Health and Muscu,
   tells you when one is reached, and proposes a free slot of your calendar for what is missing ([how](docs/goals.md)).
 - **Trips.** Flights and trains found in your booking mails (Gmail) are followed like parcels: delays, gate or platform,

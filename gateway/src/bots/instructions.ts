@@ -458,6 +458,17 @@ export interface MacAccess {
   list(): { name: string; access: { browser: boolean; commands: boolean } }[];
 }
 
+/** The 3D workshop (src/parts/cli.ts). `cli`: the command that runs it. */
+export function partSection(cli: string): string {
+  return `## 3D parts (stand, hook, box, spare part… to look at or to print)
+
+Asked for an object in 3D, or for a change to one you made, use your 3D workshop: \`${cli} guide\` first (how to
+work, the functions, an example), then a script in \`artifacts/\` and \`${cli} build artifacts/<name>.js\`. It makes an
+exact CAD solid with real fillets, checks it (closed, walls, overhangs, collisions, balance) and draws six views in a
+PNG. Open that PNG, correct what is wrong or ugly, build again, and only then show the \`.stl\` or \`.3mf\`. Never write
+the triangles of a part by hand or with another library, and never say that a part fits or prints without that report.`;
+}
+
 /**
  * For the bots that have a shell: the `mac-*` commands run through it, so an `ask` bot shows its card for each one.
  * Nothing is said of a computer on which the user turned nothing on for the bots.
@@ -535,7 +546,7 @@ session are erased when the user leaves the conversation.`;
 export const SECRET_MEMORY = Symbol("secret conversation");
 
 /** `userLanguage`: the user's preferred language in English ("French"), when an app has said it. */
-export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory | typeof SECRET_MEMORY = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess): string {
+export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory | typeof SECRET_MEMORY = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess, partCli?: string): string {
   const parts = [config.instructions.trim(), languageRule(config.language, userLanguage), SPEED_RULE];
   if (externalWorkdir) {
     parts.push(`## Working directory\n\nYour working directory is \`${externalWorkdir}\`: read and change the files there, with absolute paths.`);
@@ -544,6 +555,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   if (data) parts.push(dataSection(config.permissionPolicy, data, schema));
   if (browser && config.permissionPolicy === "auto") parts.push(browserSection(browser));
   if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
+  if (partCli && config.permissionPolicy !== "readonly") parts.push(partSection(partCli));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
   if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
   parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PAPERWORK_GUIDE, PROACTIVE_RULE, GOALS_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
@@ -570,7 +582,7 @@ export function relayInstructions(config: BotConfig, userLanguage?: string): str
 export function secretInstructions(ws: Workspace, config: BotConfig, userLanguage?: string): string {
   const external = config.workdir && config.workdir !== ws.botDir ? config.workdir : undefined;
   const schema = ws.data && config.permissionPolicy === "auto" ? schemaSummary(ws.data.db) : "";
-  return effectiveInstructions(config, external, SECRET_MEMORY, ws.data, ws.browser, schema, userLanguage, ws.macs);
+  return effectiveInstructions(config, external, SECRET_MEMORY, ws.data, ws.browser, schema, userLanguage, ws.macs, ws.partCli);
 }
 
 export interface Workspace {
@@ -580,6 +592,8 @@ export interface Workspace {
   data?: DataPaths;
   browser?: BrowserAccess;
   macs?: MacAccess;
+  /** The command of the 3D workshop. */
+  partCli?: string;
   /** The agent runs as the profile's Linux user: its folder must be writable by it. */
   shared?: boolean;
 }
@@ -595,7 +609,7 @@ export async function prepareWorkspace(ws: Workspace, config: BotConfig, memory:
   mkdirSync(dirname(ws.instructionsPath), { recursive: true });
   const external = config.workdir && config.workdir !== ws.botDir ? config.workdir : undefined;
   const schema = ws.data && config.permissionPolicy === "auto" ? schemaSummary(ws.data.db) : "";
-  await Bun.write(ws.instructionsPath, effectiveInstructions(config, external, memory, ws.data, ws.browser, schema, userLanguage, ws.macs));
+  await Bun.write(ws.instructionsPath, effectiveInstructions(config, external, memory, ws.data, ws.browser, schema, userLanguage, ws.macs, ws.partCli));
   const target = relative(ws.botDir, ws.instructionsPath);
   for (const f of INSTRUCTION_FILES) {
     const link = join(ws.botDir, f);

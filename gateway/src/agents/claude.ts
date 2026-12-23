@@ -118,7 +118,7 @@ export class ClaudeRuntime extends AcpRuntime {
     return { available: true, authenticated: ok, ...(ok ? {} : { note: "run `claude` then /login" }) };
   }
 
-  /** Exposes aliases like `opus` ("Opus 5.5") under stable ids such as `claude-opus-5-5`. */
+  /** Exposes aliases like `opus` ("Opus 5.6") under stable ids such as `claude-opus-5-6`. */
   protected canonicalModelId(option: { value: string; name: string }): string {
     const m = /^(opus|sonnet|haiku|fable)\s+([\d.]+)$/i.exec(option.name.trim());
     if (m) return `claude-${m[1]!.toLowerCase()}-${m[2]!.replace(/\./g, "-")}`;
@@ -127,10 +127,10 @@ export class ClaudeRuntime extends AcpRuntime {
 
   protected async fallbackModels(): Promise<ModelInfo[]> {
     return [
-      { id: "claude-opus-5-5", name: "Opus 5.5", isDefault: true, efforts: EFFORTS },
-      { id: "claude-sonnet-5", name: "Sonnet 5", efforts: EFFORTS },
-      { id: "claude-haiku-4-5", name: "Haiku 4.5" },
-      { id: "claude-opus-4-8", name: "Opus 4.8", efforts: EFFORTS },
+      { id: "claude-opus-5-6", name: "Opus 5.6", isDefault: true, efforts: EFFORTS },
+      { id: "claude-sonnet-5-6", name: "Sonnet 5.6", efforts: EFFORTS },
+      { id: "claude-haiku-5-5", name: "Haiku 5.5" },
+      { id: "claude-opus-5-5", name: "Opus 5.5", efforts: EFFORTS },
     ];
   }
 }

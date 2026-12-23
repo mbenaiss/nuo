@@ -1,0 +1,40 @@
+# 3D parts
+
+Ask a bot for an object (« a stand for my iPhone, with room for the cable ») and it designs it, checks its own work,
+then shows it in the conversation, to turn around, share or send to a slicer. The bot has a workshop for it,
+`gateway/src/parts/`, run through its shell:
+
+```sh
+bun run ~/nuo/app/src/parts/cli.ts guide                        # what the bot reads first
+bun run ~/nuo/app/src/parts/cli.ts build artifacts/support.js   # script → files, checks and views
+bun run ~/nuo/app/src/parts/cli.ts check part.stl               # the same checks on a part made elsewhere
+```
+
+A profile's agents have the same command as `nuo-part`.
+
+## What it does
+
+The bot writes a short script with named dimensions. [replicad](https://replicad.xyz) turns it into an exact solid with
+OpenCascade, the kernel of FreeCAD, compiled to WebAssembly: nothing to install on the host, no graphics card. `build`
+writes next to the script:
+
+| File | For |
+|---|---|
+| `.stl`, or `.3mf` when the part has a color or several pieces | the app's 3D view and the slicer |
+| `-<piece>.stl` | each piece of an assembly, laid as it is printed |
+| `.step` | Fusion 360, FreeCAD… to edit it by hand |
+| `.png` | six views for the bot: two corners, from below, front, right, and a cut |
+
+and reports, as errors or warnings the bot corrects before showing anything: a surface that is not closed, loose pieces,
+walls under 0.8 mm, faces that need supports, too little plastic on the bed, a part larger than the printer
+(256 × 256 × 256 mm unless told otherwise), pieces that overlap. The object the part is made for goes in the script as a
+reference: the report says whether they collide, how much room is left, and whether it all tips over.
+
+The estimates are geometric. They do not slice the part, and do not know the strength of the plastic or of a print.
+
+## Limits
+
+- Technical and everyday objects: stands, hooks, boxes, brackets, spare parts. Not figurines or organic shapes.
+- The result depends on the model that runs the bot; pick the strongest one, in the conversation or for the bot.
+- The script runs with the rights of the bot's shell: a bot in « ask » shows a card for the command, and a read-only bot
+  is not told of the workshop.

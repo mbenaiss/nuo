@@ -39,6 +39,8 @@ export class BotService {
     private restricted = false,
     private browser?: BrowserAccess,
     private macs?: MacAccess,
+    /** The command of the 3D workshop, as this profile's agents run it. */
+    private partCli?: string,
     /** Where the bots' image logos live; without it a config cannot carry one. */
     private logos?: LogoStore,
   ) {
@@ -63,6 +65,7 @@ export class BotService {
       ...(data ? { data } : {}),
       ...(this.browser ? { browser: this.browser } : {}),
       ...(this.macs ? { macs: this.macs } : {}),
+      ...(this.partCli ? { partCli: this.partCli } : {}),
       ...(this.restricted ? { shared: true } : {}),
     };
   }
