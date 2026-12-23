@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { findBinary, PROFILE_RUNTIME_DIR } from "../agents/host";
 import { NUO_MCP_SERVER } from "../runner/runner";
 import { pageScript } from "../parts/page/page";
+import { REMOTE_BRIDGE } from "../remote-mcp/service";
 import { AGENT_GATEWAY_ENV } from "../browser/profile";
 
 const BROWSER_SCRIPT = fileURLToPath(new URL("../../scripts/nuo-chrome.sh", import.meta.url));
@@ -13,6 +14,8 @@ const BROWSER_CLI = fileURLToPath(new URL("../browser/agent-cli.ts", import.meta
 export interface ProfileRuntime {
   /** The built-in `nuo` MCP server as a profile's user starts it. */
   nuoMcp: { command: string; args: string[] };
+  /** The bridge to the services the user signs in to (src/remote-mcp). */
+  httpMcp: { command: string; args: string[] };
   /** A copy of the gateway user's lightpanda, for the profile's bots to browse. */
   lightpanda?: string;
 }
@@ -38,7 +41,7 @@ function link(target: string, path: string) {
 
 /**
  * Profile users cannot reach anything in the gateway user's home (bun, the gateway code): the gateway keeps a
- * copy of bun, a bundle of the `nuo` MCP server and a link to the Claude CLI bundled with claude-agent-acp, copies of agy and lightpanda, the browser script, `nuo-browser` and the 3D workshop `nuo-part` in
+ * copy of bun, bundles of the `nuo` MCP server and of the MCP bridge, a link to the Claude CLI bundled with claude-agent-acp, copies of agy and lightpanda, the browser script, `nuo-browser` and the 3D workshop `nuo-part` in
  * /srv/nuo/runtime (created by scripts/profile-os-setup.sh, owned by the gateway user, world-readable).
  * Returns undefined when that folder is not set up.
  */
@@ -54,6 +57,9 @@ export async function prepareProfileRuntime(dir = PROFILE_RUNTIME_DIR): Promise<
   const out = await Bun.build({ entrypoints: [NUO_MCP_SERVER], target: "bun", outdir: dir, naming: "nuo-mcp.js" });
   if (!out.success) throw new Error(`cannot bundle the nuo MCP server: ${out.logs.map(String).join("; ")}`);
   chmodSync(join(dir, "nuo-mcp.js"), 0o644);
+  const bridge = await Bun.build({ entrypoints: [REMOTE_BRIDGE], target: "bun", outdir: dir, naming: "nuo-mcp-http.js" });
+  if (!bridge.success) throw new Error(`cannot bundle the MCP bridge: ${bridge.logs.map(String).join("; ")}`);
+  chmodSync(join(dir, "nuo-mcp-http.js"), 0o644);
   copyIfChanged(BROWSER_SCRIPT, join(bin, "nuo-chrome"));
   const cli = await Bun.build({ entrypoints: [BROWSER_CLI], target: "bun", outdir: dir, naming: "nuo-browser.js" });
   if (!cli.success) throw new Error(`cannot bundle nuo-browser: ${cli.logs.map(String).join("; ")}`);
@@ -83,5 +89,5 @@ export async function prepareProfileRuntime(dir = PROFILE_RUNTIME_DIR): Promise<
   if (agy) copyIfChanged(realpathSync(agy), join(bin, "agy"));
   const lightpanda = findBinary("lightpanda");
   if (lightpanda) copyIfChanged(realpathSync(lightpanda), join(bin, "lightpanda"));
-  return { nuoMcp: { command: join(bin, "bun"), args: ["run", join(dir, "nuo-mcp.js")] }, ...(lightpanda ? { lightpanda: join(bin, "lightpanda") } : {}) };
+  return { nuoMcp: { command: join(bin, "bun"), args: ["run", join(dir, "nuo-mcp.js")] }, httpMcp: { command: join(bin, "bun"), args: ["run", join(dir, "nuo-mcp-http.js")] }, ...(lightpanda ? { lightpanda: join(bin, "lightpanda") } : {}) };
 }

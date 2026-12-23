@@ -126,8 +126,8 @@ const PAGE_HEADERS: Record<string, string> = {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Redirects to the app (which closes the authentication sheet); the page is what a regular browser shows. */
-function backToApp(params: Record<string, string>, title: string, text: string, appName = APP_NAME): Response {
-  const location = `${appLink(APP_RETURN_URL, appName)}?${new URLSearchParams(params)}`;
+export function backToApp(params: Record<string, string>, title: string, text: string, appName = APP_NAME, returnUrl = APP_RETURN_URL): Response {
+  const location = `${appLink(returnUrl, appName)}?${new URLSearchParams(params)}`;
   const page = `<!doctype html><html lang="${t("google.pageLang")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <style>body{font:17px -apple-system,system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f6f5f2;color:#1b1b1b}main{max-width:26rem;padding:2rem;text-align:center}a{color:inherit}</style></head>
 <body><main><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="${esc(location)}">${esc(t("google.backToNuo"))}</a></p></main></body></html>`;

@@ -4,6 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { HttpError } from "../bots/service";
 import { t } from "../i18n/language";
 import { deleteEntry, parseEnv, renderEnv, setEntry } from "../secrets/envfile";
+import type { SignInView } from "../remote-mcp/service";
 import { CONNECTORS, connectorById, isConnected, type ConnectorDef, type FieldFormat } from "./catalog";
 
 export interface ConnectorsOptions {
@@ -25,8 +26,10 @@ export interface ConnectorView {
   keyUrl: string;
   connected: boolean;
   fields: { key: string; label: string; help?: string; placeholder?: string; secret: boolean; optional: boolean; set: boolean }[];
-  /** Google only: the address to list on the OAuth client. */
+  /** The address to list on Google's OAuth client, or to allow on a service the user signs in to. */
   redirectUri?: string;
+  /** A service the user signs in to once it has its address; `connected` then says whether they are. */
+  signIn?: SignInView;
 }
 
 export interface ConnectorsList {

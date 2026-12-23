@@ -23,11 +23,15 @@ struct Connector: Codable, Identifiable, Hashable, Sendable {
     var keyUrl: String
     var connected: Bool
     var fields: [ConnectorField]
-    /// Google only: the address to list on the OAuth client.
+    /// The address to list on Google's OAuth client, or to allow on a service the user signs in to.
     var redirectUri: String?
+    /// A service the user signs in to once it has its address; `connected` then says whether they are.
+    var signIn: ConnectorSignIn?
 
     var keyLink: URL? { URL(string: keyUrl) }
     var isGoogle: Bool { id == "google" }
+    /// Every required field is set: what is left is signing in.
+    var isSetUp: Bool { fields.allSatisfy { $0.optional || $0.set } }
 }
 
 struct ConnectorsState: Codable, Sendable {
@@ -46,6 +50,10 @@ protocol NuoConnectorsAPI: Sendable {
     func saveConnector(id: String, values: [String: String]) async throws -> Connector
     /// Removes every key of the connector.
     func clearConnector(id: String) async throws -> Connector
+    /// The service's own sign-in page. Unlike a key, signing in is the profile's: nothing to sign with Face ID.
+    func startConnectorSignIn(id: String) async throws -> ConnectorSignInStart
+    func completeConnectorSignIn(id: String, back: ConnectorSignInBack) async throws -> Connector
+    func signOutConnector(id: String) async throws -> Connector
 }
 
 extension NuoClient: NuoConnectorsAPI {
@@ -58,6 +66,18 @@ extension NuoClient: NuoConnectorsAPI {
 
     func clearConnector(id: String) async throws -> Connector {
         try await signed("DELETE", "/api/connectors/\(id)", body: Optional<String>.none, reason: String(localized: "Remove this service"))
+    }
+
+    func startConnectorSignIn(id: String) async throws -> ConnectorSignInStart {
+        try await request("POST", "/api/connectors/\(id)/sign-in")
+    }
+
+    func completeConnectorSignIn(id: String, back: ConnectorSignInBack) async throws -> Connector {
+        try await request("POST", "/api/connectors/\(id)/sign-in/complete", body: back)
+    }
+
+    func signOutConnector(id: String) async throws -> Connector {
+        try await request("DELETE", "/api/connectors/\(id)/sign-in")
     }
 }
 

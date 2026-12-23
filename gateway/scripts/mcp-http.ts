@@ -9,6 +9,9 @@
  * to connect to when the name in MCP_URL cannot be resolved here.
  */
 import { endpoint, tokenFromEnvironment } from "../src/bots/http-tool";
+import { eventData } from "../src/remote-mcp/sse";
+
+export { eventData };
 
 export interface BridgeOptions {
   url: string;
@@ -69,12 +72,6 @@ export function createBridge(opts: BridgeOptions) {
   }
 
   return { handle };
-}
-
-/** The last `data:` payload of a server-sent-events answer, which is where the JSON-RPC response is. */
-export function eventData(body: string): string {
-  const lines = body.split(/\r?\n/).filter((line) => line.startsWith("data:"));
-  return lines.length ? lines[lines.length - 1]!.slice(5).trim() : "";
 }
 
 async function main() {
