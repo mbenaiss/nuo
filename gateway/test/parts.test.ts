@@ -32,7 +32,7 @@ const png = (file: string) => {
 
 describe("the guide's phone stand", () => {
   test("is a closed solid that holds the phone without touching it or tipping over", async () => {
-    const r = await buildPart(write("support.js", EXAMPLE), path("support"));
+    const r = await buildPart(write("support.js", EXAMPLE), path("support"), { step: true });
     expect(at(r, "error")).toEqual([]);
     expect(at(r, "ok")).toContain("closed solid");
     expect(at(r, "ok")).toContain("Stand and iPhone are 0.30 mm apart at the closest");
@@ -110,7 +110,7 @@ describe("scripts", () => {
       path("boite"),
       { params: { hauteur: "30" } },
     );
-    expect(r.files.map((f) => f.path)).toEqual(["boite.3mf", "boite-boite-a-vis.stl", "boite-couvercle.stl", "boite.step", "boite.png"].map(path));
+    expect(r.files.map((f) => f.path)).toEqual(["boite.3mf", "boite-boite-a-vis.stl", "boite-couvercle.stl", "boite.png"].map(path));
     const lid = analyse(readSTL(new Uint8Array(readFileSync(path("boite-couvercle.stl")))), 0);
     expect(boxSize(lid.box)[2]).toBeCloseTo(3, 3);
     expect(at(r, "ok").some((l) => l.startsWith("Boîte à vis: 50.0 × 40.0 × 30.0 mm"))).toBe(true);

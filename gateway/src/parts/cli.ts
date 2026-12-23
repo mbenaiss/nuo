@@ -12,7 +12,7 @@ import type { Vec } from "./mesh";
 const name = process.env.NUO_PART_NAME ?? `bun run ${process.argv[1]}`;
 const USAGE = `usage:
   ${name} guide                     how to design a part, with an example: read it first
-  ${name} build <script.js> [--out <path without extension>] [--set <parameter>=<value>]... [--bed 256x256x256] [--min-wall 0.8]
+  ${name} build <script.js> [--out <path without extension>] [--set <parameter>=<value>]... [--bed 256x256x256] [--min-wall 0.8] [--step]
   ${name} check <file.stl> [--bed …] [--min-wall …]`;
 
 function limitsFrom(bed: string | undefined, wall: string | undefined): Limits {
@@ -41,7 +41,7 @@ async function main(argv: string[]): Promise<number> {
   if (command !== "build" && command !== "check") throw new PartError(USAGE);
   const { values, positionals } = parseArgs({
     args: rest,
-    options: { out: { type: "string" }, set: { type: "string", multiple: true }, bed: { type: "string" }, "min-wall": { type: "string" } },
+    options: { out: { type: "string" }, set: { type: "string", multiple: true }, bed: { type: "string" }, "min-wall": { type: "string" }, step: { type: "boolean" } },
     allowPositionals: true,
     strict: true,
   });
@@ -58,7 +58,7 @@ async function main(argv: string[]): Promise<number> {
       return [s.slice(0, at), s.slice(at + 1)];
     }),
   );
-  return print(await buildPart(file, out, { params, limits }));
+  return print(await buildPart(file, out, { params, limits, step: values.step }));
 }
 
 main(process.argv.slice(2)).then(
