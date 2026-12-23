@@ -8,11 +8,12 @@
     "pair": "bun run src/pair.ts",
     "sync-seed": "bun run scripts/sync-seed.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/parts/page/client",
+    "lint": "bun run typecheck"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6",
+    "@types/three": "^0.188.0",
     "bun-types": "^1.4.3",
     "typescript": "^7.0.2"
   },
@@ -21,6 +22,7 @@
     "@modelcontextprotocol/sdk": "^1.29.0",
     "qrcode": "1.5.4",
     "replicad": "1.2.2",
-    "replicad-opencascadejs": "1.2.1"
+    "replicad-opencascadejs": "1.2.1",
+    "three": "0.188.0"
   }
 }

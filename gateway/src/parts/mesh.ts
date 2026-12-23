@@ -144,6 +144,8 @@ const FLAT = 0.985;
 const BED_GAP = 0.05;
 /** Below this height above the bed, a chamfer or a fillet prints on the squashed first layers; a flat ceiling does not. */
 const FIRST_LAYERS = 0.8;
+/** A rounded edge that hangs higher than this over the bed shows. */
+const ROUGH = 0.3;
 
 const isFlat = (normal: Vec) => normal[2] < -FLAT * length(normal);
 
@@ -173,6 +175,10 @@ export interface Analysis {
   footprint: [number, number][];
   /** mm², leaning faces and flat ceilings apart: a short ceiling is bridged. */
   overhang: { leaning: number; ceilings: number };
+  /** mm² of rounded edge against the bed: no support, but printed rough. */
+  rounded: number;
+  /** mm². */
+  area: number;
   thin?: Thickness;
 }
 
@@ -185,9 +191,13 @@ export function analyse(m: Mesh, minWall: number): Analysis {
   const overhang = { leaning: 0, ceilings: 0 };
   const touching: [number, number][] = [];
   let contact = 0;
+  let skin = 0;
+  let rounded = 0;
+  let roundedTo = bed;
   normals.forEach((n, f) => {
     const area = length(n) / 2;
     if (!area) return;
+    skin += area;
     const corners = [0, 1, 2].map((k) => point(m, m.faces[f * 3 + k]!));
     const lowest = Math.min(...corners.map((c) => c[2]));
     if (isFlat(n) && Math.max(...corners.map((c) => c[2])) < bed + BED_GAP) {
@@ -195,6 +205,9 @@ export function analyse(m: Mesh, minWall: number): Analysis {
       for (const c of corners) touching.push([c[0], c[1]]);
     } else if (isOverhang(n, lowest, bed)) {
       overhang[isFlat(n) ? "ceilings" : "leaning"] += area;
+    } else if (n[2] < -OVERHANG * length(n)) {
+      rounded += area;
+      roundedTo = Math.max(roundedTo, ...corners.map((c) => c[2]));
     }
   });
   const total = volume.reduce((s, v) => s + v, 0);
@@ -210,6 +223,8 @@ export function analyse(m: Mesh, minWall: number): Analysis {
     contact,
     footprint: hull(touching),
     overhang,
+    rounded: roundedTo > bed + ROUGH ? rounded : 0,
+    area: skin,
     thin: open || !minWall ? undefined : thickness(m, normals, minWall),
   };
 }

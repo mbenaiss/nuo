@@ -46,3 +46,44 @@ enum ArtifactSave {
     }
     #endif
 }
+
+/// What a page a bot made hands to the user's next message.
+enum PageAsk {
+    static let longest = 2000
+
+    static func text(in body: Any) -> String? {
+        guard let ask = (body as? [String: Any])?["ask"] as? String else { return nil }
+        let text = ask.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : String(text.prefix(longest))
+    }
+
+    /// After what the user had started to write.
+    static func draft(_ draft: String, adding text: String) -> String {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : draft + "\n" + text
+    }
+}
+
+/// An object a page a bot made wants to show through the camera: a USDZ file.
+struct PageModel {
+    static let largest = 60_000_000
+
+    let title: String
+    let data: Data
+
+    init?(_ body: Any) {
+        guard let fields = body as? [String: Any], let text = fields["usdz"] as? String, text.utf8.count < Self.largest * 4 / 3,
+              let data = Data(base64Encoded: text), data.starts(with: [0x50, 0x4B, 0x03, 0x04]) else { return nil }
+        self.data = data
+        title = (fields["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The camera's screen shows the name of the file.
+    func write() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("models", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = String(title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-").prefix(80))
+        let file = directory.appendingPathComponent(name.isEmpty || name.hasPrefix(".") ? "part" : name).appendingPathExtension("usdz")
+        try data.write(to: file, options: .atomic)
+        return file
+    }
+}

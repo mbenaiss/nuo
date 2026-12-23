@@ -98,6 +98,17 @@ function ribbon(points: Point2[], thickness: number, radius: number | number[] =
   return pen.close();
 }
 
+/** A circle whose rim is cut by `count` round grooves: extruded with a twist, a fluted foot, a knob, a vase. */
+function fluted(radius: number, count: number, depth: number): replicad.Drawing {
+  const wide = (2 * Math.PI * radius) / count;
+  if (!(count >= 3 && depth > 0 && depth < wide / 2)) throw new Error(`fluted: a depth of ${depth} mm needs fewer grooves (at most ${Math.floor((Math.PI * radius) / depth) - 1})`);
+  const at = (i: number, r: number): Point2 => [r * Math.cos((i * Math.PI) / count), r * Math.sin((i * Math.PI) / count)];
+  const pen = replicad.draw(at(0, radius));
+  // A groove then a rounded ridge, so that no edge is sharp.
+  for (let i = 0; i < count; i++) pen.threePointsArcTo(at(i * 2 + 1.4, radius - depth * 0.35), at(i * 2 + 0.7, radius - depth)).threePointsArcTo(at(i * 2 + 2, radius), at(i * 2 + 1.7, radius + depth * 0.05));
+  return pen.close();
+}
+
 type Edges = FinderFunction<EdgeFinder, replicad.AnyShape>;
 
 const FONT_FOLDERS = ["/usr/share/fonts", "/usr/local/share/fonts", "/System/Library/Fonts/Supplemental", "/Library/Fonts"];
@@ -124,6 +135,7 @@ export function toolkit(note: (text: string) => void) {
   return {
     ...replicad,
     ribbon,
+    fluted,
     softFillet: eased("fillet"),
     softChamfer: eased("chamfer"),
     /** Loads a TTF for drawText: the one given, else a bold sans of this machine. */

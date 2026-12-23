@@ -21,7 +21,8 @@ writes next to the script:
 
 | File | For |
 |---|---|
-| `.stl`, or `.3mf` when the part has a color or several pieces | the app's 3D view and the slicer |
+| `.html` | the page the user opens from the conversation (below) |
+| `.stl`, or `.3mf` when the part has a color or several pieces | the slicer, or the app's plain 3D view |
 | `-<piece>.stl` | each piece of an assembly, laid as it is printed |
 | `.step` | Fusion 360, FreeCAD… to edit it by hand |
 | `.png` | six views for the bot: two corners, from below, front, right, and a cut |
@@ -29,9 +30,30 @@ writes next to the script:
 and reports, as errors or warnings the bot corrects before showing anything: a surface that is not closed, loose pieces,
 walls under 0.8 mm, faces that need supports, too little plastic on the bed, a part larger than the printer
 (256 × 256 × 256 mm unless told otherwise), pieces that overlap. The object the part is made for goes in the script as a
-reference: the report says whether they collide, how much room is left, and whether it all tips over.
+reference: the report says whether they collide, how much room is left, whether it all tips over, and from which push. For
+a part held by a table or a wall, it says how much it bends under its load and what would break it.
 
-The estimates are geometric. They do not slice the part, and do not know the strength of the plastic or of a print.
+When something essential is open (which phone, which case, how it is fixed), the bot asks first, with the option it
+recommends. It then shows a first version early, and goes on testing while the user looks at it.
+
+## The page
+
+One file, no network, on iPhone, on the Mac or in a browser (`src/parts/page/`, drawn with three.js, 2 to 4 MB of photographs included):
+
+- **Editor**: turn the part, cut it, measure between two points, hide a piece, tap a spot and say what to change there.
+  The apps put that sentence, with the coordinates of the spot, in the composer; elsewhere it is copied.
+- **Try it**: the part on a desk or in a kitchen, with what it holds: photographs of real rooms, their light, real wood,
+  a scanned plant (`src/parts/page/assets/`). It is pushed where the user keeps a finger, as hard as the slider says, and
+  an arrow shows the force: it holds, slides or falls. A part that hangs is loaded instead: it bends, reddens where it
+  suffers, and says when it would break. Several pieces come apart and back together.
+- **See it here**, on an iPhone or an iPad: the camera opens and the part stands on the user's own table, at its real size.
+  A part fixed to a desk or a wall is placed by the top of that desk, or against that wall, and slid to its edge.
+- **Make it**: each piece printed layer by layer, walls and filling as a slicer lays them, then the assembly step by step, the settings and what to buy.
+
+Tipping and sliding are computed from the shape, the weights and an ordinary friction (0.35). Bending and breaking come
+from finite elements on small cubes (`strength.ts`), checked against the formula of a beam within 20 %. They are orders of
+magnitude: they know neither the layers of a print nor its flaws. The weights are estimates too, the slicer has the last
+word. Never hang anything over someone on the strength of this page.
 
 ## Printing with Forma
 

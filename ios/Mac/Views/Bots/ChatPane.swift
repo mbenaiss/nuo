@@ -95,7 +95,7 @@ struct ChatPane: View {
             .navigationTitle(store.config?.name ?? String(localized: "Bot"))
             .modifier(ChatTitles(conversationId: store.conversation?.id, subtitle: subtitle))
             .toolbar { toolbar }
-            .hostsFullPages()
+            .hostsFullPages { store.draft = PageAsk.draft(store.draft, adding: $0) }
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)

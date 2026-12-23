@@ -52,7 +52,8 @@ import { newId, now, preview, type StoredConversation, type Store } from "../sto
 import { cardsFromToolText } from "./tool-cards";
 import { decodeAttachments, filesNote, saveWorkspaceFile, type SavedFile } from "./attachments";
 import { folderNote } from "../device/folder";
-import { publishArtifacts } from "./artifacts";
+import { publishArtifacts, type ArtifactOptions } from "./artifacts";
+import { LiveCards } from "./live-cards";
 import type { Hub } from "./hub";
 import { MCP_IDLE_MS, McpPool, type ToolContent } from "./mcp";
 import { AgentEnv } from "./agent-env";
@@ -1493,49 +1494,62 @@ export class Runner {
           break;
       }
     };
+    const files = ((): ArtifactOptions | undefined => {
+      if (!bot) return undefined;
+      const ws = this.bots.workspace(bot.id);
+      const bases = [ws.botDir, ...(config?.workdir ? [config.workdir] : [])];
+      return {
+        bases,
+        roots: [...bases, this.bots.attachmentsRoot(bot.id)],
+        save: (mime, bytes, name) => this.media.saveBytes(mime, bytes, name),
+        lang: this.store.uiLanguage(),
+      };
+    })();
+    const cards = files && new LiveCards(files, handle);
+    const show = (e: RunEvent) => (cards ? cards.push(e) : handle(e));
     // Secret values never leave the gateway in what the bot writes, whatever it was asked.
     const mask = this.opts.mask;
     const textMask = mask?.stream();
     const thoughtMask = mask?.stream();
     const onEvent = (e: RunEvent) => {
-      if (!mask) return handle(e);
+      if (!mask) return show(e);
       switch (e.type) {
         case "text": {
           const text = textMask!.push(e.text);
-          return text ? handle({ ...e, text }) : undefined;
+          return text ? show({ ...e, text }) : undefined;
         }
         case "thought": {
           const text = thoughtMask!.push(e.text);
-          return text ? handle({ ...e, text }) : undefined;
+          return text ? show({ ...e, text }) : undefined;
         }
         case "tool.start": {
           // The text written before the tool is still held back: released after it, the paragraph break would land mid-word.
           const held = textMask!.flush();
-          if (held) handle({ type: "text", text: held });
-          return handle({ ...e, title: mask.mask(e.title) });
+          if (held) show({ type: "text", text: held });
+          return show({ ...e, title: mask.mask(e.title) });
         }
         case "subagent":
-          return handle({
+          return show({
             ...e,
             ...(e.title ? { title: mask.mask(e.title) } : {}),
             ...(e.description ? { description: mask.mask(e.description) } : {}),
             ...(e.result ? { result: mask.mask(e.result) } : {}),
           });
         case "tool.detail":
-          return handle({ ...e, detail: mask.mask(e.detail) });
+          return show({ ...e, detail: mask.mask(e.detail) });
         case "subagent.tool":
-          return handle(e.title ? { ...e, title: mask.mask(e.title) } : e);
+          return show(e.title ? { ...e, title: mask.mask(e.title) } : e);
         case "subagent.text":
-          return handle({ ...e, text: mask.mask(e.text) });
+          return show({ ...e, text: mask.mask(e.text) });
         default:
-          return handle(e);
+          return show(e);
       }
     };
     const flushMasks = () => {
       const thought = thoughtMask?.flush();
-      if (thought) handle({ type: "thought", text: thought });
+      if (thought) show({ type: "thought", text: thought });
       const text = textMask?.flush();
-      if (text) handle({ type: "text", text });
+      if (text) show({ type: "text", text });
     };
 
     let stopReason: Message["stopReason"] = "end_turn";
@@ -1589,6 +1603,7 @@ export class Runner {
     }
     if (stopReason === "end_turn" && !this.lives.get(conversationId)?.session.awaitsBackground) this.cut?.delete(conversationId);
     flushMasks();
+    if (cards) out = await cards.end(() => out).catch(() => out);
 
     for (const s of steps) if (s.status === "running") s.status = "failed";
     for (const sa of subagents.values()) {
@@ -1599,16 +1614,7 @@ export class Runner {
       for (const step of sa.steps) if (step.status === "running") step.status = sa.state === "completed" ? "completed" : "failed";
       publishSubagent(sa);
     }
-    if (bot && /^::(artifact|image)\b/m.test(out)) {
-      const ws = this.bots.workspace(bot.id);
-      const bases = [ws.botDir, ...(config?.workdir ? [config.workdir] : [])];
-      out = await publishArtifacts(out, {
-        bases,
-        roots: [...bases, this.bots.attachmentsRoot(bot.id)],
-        save: (mime, bytes, name) => this.media.saveBytes(mime, bytes, name),
-        lang: this.store.uiLanguage(),
-      }).catch(() => out);
-    }
+    if (files && /^::(artifact|image)\b/m.test(out)) out = await publishArtifacts(out, files).catch(() => out);
     const durationMs = Date.now() - startedAt;
     const answeredBy = agent && model !== undefined ? { agent, ...(model ? { model } : {}) } : {};
     const lang = this.store.uiLanguage();

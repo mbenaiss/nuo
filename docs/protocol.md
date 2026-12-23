@@ -1459,9 +1459,16 @@ attachment is also kept in media and returned with a `url` in the persisted mess
 Assistant text may contain card lines (LocalAI convention): a line `::<kind> {json}` on its own,
 e.g. `::weather {...}`, `::flight {...}`, `::image {"url": "/api/media/abc.png", "caption": "…"}`,
 `::place {...}`, `::chart {...}`, `::callout {...}`, `::facts {...}`. Unknown kinds render as text.
-`::artifact {path, title?}` is a file the bot wrote: at the end of the turn the gateway copies it to the media store and
-gives the app `{title, name, mime, size, url}`, or `{title, name, error}`. `::image` may name a file of the bot the same
+`::artifact {path, title?}` is a file the bot wrote: as soon as the line is whole, the gateway copies the file to the
+media store and gives the app `{title, name, mime, size, url}`; a file that is not there yet is tried again at the end of
+the turn, and gets `{title, name, error}` if it is still missing. A file changed after it was shown is copied again at the
+end, and its card then has the new `url`. `::image` may name a file of the bot the same
 way (`"url": "artifacts/preview.png"`). The app shows STL, 3MF and OBJ files in 3D, in the chat and in the docs; bots make them with the 3D workshop ([3d-parts.md](3d-parts.md)).
+A web page opens full screen. It can hand a text to the user's next message with
+`window.webkit.messageHandlers.nuo.postMessage({ ask: "…" })`: the app closes the page and writes it in the composer,
+2000 characters at most, and never sends it. On an iPhone or an iPad,
+`window.webkit.messageHandlers.nuoAR.postMessage({ title: "…", usdz: "<base64>" })` shows a USDZ file through the camera,
+at its real size, 60 MB at most. A page must also work without it (a browser, an older app).
 `::chart` takes up to 3 series (`points` of `{x, y}`, or `x_labels` with `values`, `null` for a gap), a target band
 (`target_min`/`target_max`) or line (`target`), an `average` and a `caption`. `::metrics {title, items: [{label,
 value, sub?, tone?}], caption?}` shows big figures, `tone` good, warn or bad coloring each against its target.

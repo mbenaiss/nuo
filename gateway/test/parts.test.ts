@@ -7,7 +7,10 @@ import { buildPart, checkFile, type Report } from "../src/parts/build";
 import { readSTL } from "../src/parts/files";
 import { findForma, sendToForma, type Forma } from "../src/parts/forma";
 import { EXAMPLE, guide } from "../src/parts/guide";
-import { analyse, boxSize, type Vec } from "../src/parts/mesh";
+import { analyse, boxSize, type Mesh, type Vec } from "../src/parts/mesh";
+import type { PageData, RoomAssets } from "../src/parts/page/data";
+import { limit, step, still, weakest, type Standing } from "../src/parts/page/tipping";
+import { strength } from "../src/parts/strength";
 import { prepareProfileRuntime } from "../src/profiles/runtime";
 import { botConfig } from "./helpers";
 
@@ -33,12 +36,12 @@ const png = (file: string) => {
 
 describe("the guide's phone stand", () => {
   test("is a closed solid that holds the phone without touching it or tipping over", async () => {
-    const r = await buildPart(write("support.js", EXAMPLE), path("support"));
+    const r = await buildPart(write("support.js", EXAMPLE.replace(/color: "#\w+", /, "")), path("support"));
     expect(at(r, "error")).toEqual([]);
     expect(at(r, "ok")).toContain("closed solid");
     expect(at(r, "ok")).toContain("Stand and iPhone are 0.30 mm apart at the closest");
     expect(at(r, "ok").some((l) => l.startsWith("with iPhone, the centre of mass is") && l.endsWith("inside the edge of the foot"))).toBe(true);
-    expect(r.files.map((f) => f.path)).toEqual([path("support.stl"), path("support.step"), path("support.png")]);
+    expect(r.files.map((f) => f.path)).toEqual([path("support.html"), path("support.stl"), path("support.step"), path("support.png")]);
     expect(png(path("support.png"))).toEqual([1440, 840]);
     expect(readFileSync(path("support.step"), "utf8")).toStartWith("ISO-10303-21");
     // Laid on its side for printing: its width is its height on the bed.
@@ -111,7 +114,7 @@ describe("scripts", () => {
       path("boite"),
       { params: { hauteur: "30" } },
     );
-    expect(r.files.map((f) => f.path)).toEqual(["boite.3mf", "boite-boite-a-vis.stl", "boite-couvercle.stl", "boite.step", "boite.png"].map(path));
+    expect(r.files.map((f) => f.path)).toEqual(["boite.html", "boite.3mf", "boite-boite-a-vis.stl", "boite-couvercle.stl", "boite.step", "boite.png"].map(path));
     const lid = analyse(readSTL(new Uint8Array(readFileSync(path("boite-couvercle.stl")))), 0);
     expect(boxSize(lid.box)[2]).toBeCloseTo(3, 3);
     expect(at(r, "ok").some((l) => l.startsWith("Boîte à vis: 50.0 × 40.0 × 30.0 mm"))).toBe(true);
@@ -153,6 +156,95 @@ describe("the command", () => {
     expect(Bun.spawnSync([join(runtime, "bin", "nuo-part"), "guide"]).stdout.toString()).toBe(`${guide("nuo-part")}\n`);
   }, 30_000);
 });
+
+const block = (a: Vec, b: Vec): Mesh => ({
+  points: Float64Array.from([a[0], b[0]].flatMap((x) => [a[1], b[1]].flatMap((y) => [a[2], b[2]].flatMap((z) => [x, y, z])))),
+  faces: Uint32Array.from([0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]),
+});
+
+describe("trying a part", () => {
+  const cube: Standing = { mass: 1, center: [0, 0, 50], inertia: 1000, foot: [[-20, -20], [20, -20], [20, 20], [-20, 20]], floor: 0 };
+
+  test("a push high up tips it over, a push low down slides it", () => {
+    expect(limit(cube, [0, 0, 100], [1, 0, 0])).toEqual({ force: 0.2, how: "tips" });
+    expect(limit(cube, [0, 0, 20], [1, 0, 0])).toEqual({ force: 0.35, how: "slides" });
+    expect(limit(cube, [0, 0, 100], [0, 0, -1]).how).toBe("holds");
+    expect(weakest(cube, [0, 0, 100]).verdict.force).toBeCloseTo(0.2, 5);
+  });
+
+  test("it falls when pushed past its limit, and stays up below it", () => {
+    const { points } = block([-20, -20, 0], [20, 20, 100]);
+    const pushed = (force: number) => {
+      let m = still();
+      for (let i = 0; i < 600; i++) m = step(cube, m, points, [0, 0, 100], [1, 0, 0], force, 1 / 240);
+      return m;
+    };
+    expect(pushed(0.15)).toMatchObject({ angle: 0, down: false });
+    expect(pushed(0.25).down).toBe(true);
+    expect(pushed(0.25).angle).toBeCloseTo(Math.PI / 2, 2);
+  });
+
+  test("a beam held at one end bends and breaks about as the formula says", () => {
+    const [long, wide, high] = [80, 20, 8];
+    const s = strength(block([0, 0, 0], [long, wide, high]), [block([-10, -5, -5], [0, 25, 13])], [block([79, 0, 8], [83, 20, 18])])!;
+    const inertia = (wide * high ** 3) / 12;
+    expect(s.bend / ((9.81 * long ** 3) / (3 * 1900 * inertia))).toBeWithin(0.85, 1.2);
+    expect(s.breaks / (32 / ((9.81 * long * (high / 2)) / inertia))).toBeWithin(0.8, 1.05);
+    expect(s.at[0]).toBeLessThan(10);
+  }, 30_000);
+
+  test("a hook on a table says what it bears, and its page carries what the user tries it with", async () => {
+    const r = await buildPart(
+      write(
+        "crochet.js",
+        `export default ({ ribbon, drawRectangle: r }) => ({
+          title: "Crochet </script><b>",
+          parts: [{ name: "Crochet", shape: ribbon([[30, 27], [-3, 27], [-3, -2.5], [40, -2.5], [40, -30], [0, -30]], 5, 6).sketchOnPlane("YZ").extrude(20), lay: (s) => s.rotate(90, [0, 0, 0], [0, 1, 0]) }],
+          references: [
+            { name: "Bureau", shape: r(200, 100).translate(0, 50).sketchOnPlane("XY").extrude(24.6), fixed: true, press: true, look: "wood" },
+            { name: "Sac", shape: r(10, 20).translate(10, 10).sketchOnPlane("XY", -27.5).extrude(10), mass: 900 },
+          ],
+          steps: [{ title: "Clipser", adds: ["Crochet"] }], buy: ["Patins"], print: { walls: 4 },
+        })`,
+      ),
+      path("crochet"),
+      { limits: { bed: [180, 180, 180], minWall: 0.8 }, forma: true },
+    );
+    expect(at(r, "ok")).toContain("Crochet grips Bureau, as intended");
+    const all = r.lines.map((l) => l.text);
+    expect(all.some((l) => /^under Sac \(900 g\), it bends by \d/.test(l))).toBe(true);
+    expect(all.some((l) => /^it would break around \d+\.\d kg, near x /.test(l))).toBe(true);
+    const html = readFileSync(path("crochet.html"), "utf8");
+    expect(html).toContain("<title>Crochet &#60;/script&#62;&#60;b&#62;</title>");
+    expect(html.match(/<\/script>/g)).toHaveLength(3);
+    const room: RoomAssets = JSON.parse(html.match(/id="room">(.*?)<\/script>/s)![1]!);
+    expect([room.background, room.light, room.wood, room.relief, room.wallpaper].every((p) => p.startsWith("data:image/webp;base64,"))).toBe(true);
+    expect(Object.keys(room.props)).toEqual(["plant", "notebook"]);
+    const data: PageData = JSON.parse(html.match(/id="part">(.*?)<\/script>/s)![1]!);
+    expect(data).toMatchObject({ title: "Crochet </script><b>", place: "desk", buy: ["Patins"], print: { walls: 4, infill: 15, material: "PLA", forma: true }, held: { load: 0.9 } });
+    expect(data.standing).toBeUndefined();
+    expect(data.references.map((x) => [x.name, x.fixed, x.look, x.mass])).toEqual([["Bureau", true, "wood", undefined], ["Sac", false, undefined, 900]]);
+    // Printed on its side: its layers pile up along X.
+    expect(data.parts[0]!.up.map(Math.abs)).toEqual([1, 0, 0]);
+    const points = Buffer.from(data.parts[0]!.mesh.points, "base64").length;
+    expect(Buffer.from(data.parts[0]!.bent!.moves, "base64").length).toBe(points);
+  }, 30_000);
+
+  test("a design is told what it got wrong", () => {
+    const run = (extra: string) => buildPart(write(`faux-${Bun.hash(extra)}.js`, `export default ({ makeSphere }) => ({ parts: [{ name: "Boule", shape: makeSphere(10) }], ${extra} })`), path("faux"));
+    expect(run('steps: [{ title: "Poser", adds: ["Bille"] }]')).rejects.toThrow('the step "Poser" adds "Bille", which is neither a part nor a reference');
+    expect(run('place: "jardin"')).rejects.toThrow("place is one of desk, kitchen");
+  });
+});
+
+test("a fluted foot twists, narrows and prints without supports", async () => {
+  const r = await buildPart(
+    write("pied.js", `export default ({ fluted }) => fluted(55, 30, 3).sketchOnPlane("XY").extrude(60, { twistAngle: 25, extrusionProfile: { profile: "linear", endFactor: 0.75 } })`),
+    path("pied"),
+  );
+  expect(at(r, "error")).toEqual([]);
+  expect(at(r, "ok")).toContain("prints without supports");
+}, 30_000);
 
 test("bots with a shell are told of the workshop, read-only ones are not", () => {
   const text = (permissionPolicy: "auto" | "ask" | "readonly", forma = false) => effectiveInstructions(botConfig({ permissionPolicy }), undefined, "", undefined, undefined, "", undefined, undefined, { cli: "nuo-part", forma });

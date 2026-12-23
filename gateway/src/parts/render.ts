@@ -25,7 +25,7 @@ const INK: Vec = [38, 40, 46];
 const REFERENCE: Vec = [70, 130, 220];
 const WARNING: Vec = [232, 72, 42];
 const CUT: Vec = [226, 150, 60];
-const PALETTE = ["#AEB6C1", "#E3A857", "#7FB38A", "#C78BB0", "#8DA6D8", "#D98C73"];
+export const PALETTE = ["#AEB6C1", "#E3A857", "#7FB38A", "#C78BB0", "#8DA6D8", "#D98C73"];
 
 interface View {
   title: string;
@@ -88,11 +88,17 @@ function creases(m: Mesh, normals: Vec[]): [Vec, Vec][] {
   return out;
 }
 
+/** A black part shows no shape: drawn dark grey. */
+const readable = (c: Vec): Vec => {
+  const lack = 90 - Math.max(...c);
+  return lack > 0 ? (c.map((v) => v + lack) as Vec) : c;
+};
+
 function prepare(items: Drawn[]): Prepared[] {
   let part = 0;
   return items.map((item) => {
     const normals = faceNormals(item.mesh);
-    const color = item.reference ? REFERENCE : rgb(item.color ?? PALETTE[part++ % PALETTE.length]!);
+    const color = item.reference ? REFERENCE : readable(rgb(item.color ?? PALETTE[part++ % PALETTE.length]!));
     return { item, normals, color, bed: box([item.mesh]).min[2], creases: creases(item.mesh, normals) };
   });
 }

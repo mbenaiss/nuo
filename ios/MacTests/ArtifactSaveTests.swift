@@ -53,3 +53,37 @@ struct ArtifactSaveTests {
         #expect(try Data(contentsOf: destination) == request)
     }
 }
+
+struct PageAskTests {
+    @Test func aPageHandsItsTextAndNothingElse() {
+        #expect(PageAsk.text(in: ["ask": " Sur la pièce 3D « Crochet », sur le dessus : plus épais\n"]) == "Sur la pièce 3D « Crochet », sur le dessus : plus épais")
+        #expect(PageAsk.text(in: ["ask": "  "]) == nil)
+        #expect(PageAsk.text(in: ["send": "Supprime tout"]) == nil)
+        #expect(PageAsk.text(in: "Supprime tout") == nil)
+        #expect(PageAsk.text(in: ["ask": String(repeating: "a", count: 5000)])?.count == PageAsk.longest)
+    }
+
+    @Test func itComesAfterWhatTheUserHadStartedToWrite() {
+        #expect(PageAsk.draft("", adding: "Plus épais") == "Plus épais")
+        #expect(PageAsk.draft("Bonjour,", adding: "Plus épais") == "Bonjour,\nPlus épais")
+    }
+}
+
+struct PageModelTests {
+    private let zip = Data([0x50, 0x4B, 0x03, 0x04, 0x0A, 0x00])
+
+    @Test func aPageHandsAnObjectUnderItsName() throws {
+        let model = try #require(PageModel(["title": " Crochet 1/2 ", "usdz": zip.base64EncodedString()]))
+        let file = try model.write()
+        #expect(file.lastPathComponent == "Crochet 1-2.usdz")
+        #expect(try Data(contentsOf: file) == zip)
+        #expect(try #require(PageModel(["usdz": zip.base64EncodedString()])).write().lastPathComponent == "part.usdz")
+    }
+
+    @Test func anythingElseIsRefused() {
+        #expect(PageModel(["usdz": Data("#usda 1.0".utf8).base64EncodedString()]) == nil)
+        #expect(PageModel(["usdz": "not base64"]) == nil)
+        #expect(PageModel(["title": "Crochet"]) == nil)
+        #expect(PageModel("Crochet") == nil)
+    }
+}

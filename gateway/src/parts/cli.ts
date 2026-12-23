@@ -32,7 +32,7 @@ function print({ files, lines }: Report): number {
   console.log();
   const order = { error: 0, warning: 1, ok: 2 };
   for (const l of [...lines].sort((a, b) => order[a.level] - order[b.level])) console.log(`${l.level.toUpperCase().padEnd(7)} ${l.text}`);
-  console.log(`\nNow open ${files.find((f) => f.path.endsWith(".png"))!.path} and look at the six views before you show anything.`);
+  console.log(`\nNow open ${files.find((f) => f.path.endsWith(".png"))!.path} and look at the six views before you show anything.${files.some((f) => f.path.endsWith(".html")) ? " Then show the .html, not the .stl." : ""}`);
   return lines.some((l) => l.level === "error") ? 1 : 0;
 }
 
@@ -72,7 +72,7 @@ async function main(argv: string[]): Promise<number> {
       return [s.slice(0, at), s.slice(at + 1)];
     }),
   );
-  return print(await buildPart(file, out, { params, limits }));
+  return print(await buildPart(file, out, { params, limits, forma: !!findForma() }));
 }
 
 main(process.argv.slice(2)).then(

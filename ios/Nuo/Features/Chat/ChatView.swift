@@ -96,7 +96,7 @@ struct ChatView: View {
                     ParcelSheetView(detection: detection)
                 }
             }
-            .hostsFullPages()
+            .hostsFullPages { store.draft = PageAsk.draft(store.draft, adding: $0) }
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
             .sheet(item: $details) { ThreadDetailsView(conversationId: $0.id, opened: $0) }
             .sheet(isPresented: $showsSubagents) {
