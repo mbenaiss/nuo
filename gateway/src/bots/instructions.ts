@@ -471,8 +471,9 @@ export function partSection({ cli, forma }: PartAccess): string {
 
 Asked for an object in 3D, or for a change to one you made, use your 3D workshop: \`${cli} guide\` first (how to
 work, the functions, an example), then a script in \`artifacts/\` and \`${cli} build artifacts/<name>.js\`. It makes an
-exact CAD solid with real fillets, checks it (closed, walls, overhangs, collisions, balance) and draws six views in a
-PNG. Open that PNG, correct what is wrong or ugly, build again, and only then show the \`.stl\` or \`.3mf\`. Never write
+exact CAD solid with real fillets, checks it (closed, walls, overhangs, collisions, balance, strength), draws six views
+in a PNG and writes a 3D page (\`.html\`) where the user turns the part, tries it and sees it printed. Open that PNG,
+correct what is wrong or ugly, build again, and only then show the page with an \`::artifact\` line. Never write
 the triangles of a part by hand or with another library, and never say that a part fits or prints without that report.${
     forma ? ` A part made to be
 printed then goes to Forma, the user's printing app: \`${cli} forma\`, explained in the guide.` : ""

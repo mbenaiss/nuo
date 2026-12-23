@@ -213,9 +213,12 @@ enum FullPage: Identifiable {
 extension EnvironmentValues {
     /// Opens a card's page from the screen that hosts the conversation (see `hostsFullPages`).
     @Entry var presentPage: ((FullPage) -> Void)?
+    /// What a page a bot made hands to the user's next message: it is written in the composer, never sent.
+    @Entry var askFromPage: ((String) -> Void)?
 }
 
 private struct FullPageHost: ViewModifier {
+    let onAsk: (String) -> Void
     @State private var page: FullPage?
 
     func body(content: Content) -> some View {
@@ -223,18 +226,24 @@ private struct FullPageHost: ViewModifier {
         #if os(iOS)
         content
             .environment(\.presentPage) { page = $0 }
-            .fullScreenCover(item: $page) { $0.view }
+            .fullScreenCover(item: $page) { $0.view.environment(\.askFromPage, ask) }
         #else
         content
             .environment(\.presentPage) { page = $0 }
-            .sheet(item: $page) { $0.view }
+            .sheet(item: $page) { $0.view.environment(\.askFromPage, ask) }
         #endif
+    }
+
+    private func ask(_ text: String) {
+        page = nil
+        onAsk(text)
     }
 }
 
 extension View {
     /// Shows the pages that the cards below open, so they stay up however the list under them changes.
-    func hostsFullPages() -> some View { modifier(FullPageHost()) }
+    /// `onAsk` puts what a page asks for in the composer.
+    func hostsFullPages(onAsk: @escaping (String) -> Void) -> some View { modifier(FullPageHost(onAsk: onAsk)) }
 }
 
 /// A web page or SVG from a bot, full screen, with sharing (which also saves it to Files).
@@ -242,10 +251,11 @@ struct ArtifactPageView: View {
     let title: String
     let file: URL
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.askFromPage) private var askFromPage
 
     var body: some View {
         NavigationStack {
-            HTMLWebView(source: .file(file))
+            HTMLWebView(source: .file(file), onAsk: askFromPage)
                 .ignoresSafeArea(edges: .bottom)
                 .navigationTitle(title)
                 #if os(iOS)
@@ -274,11 +284,18 @@ struct HTMLWebView {
     }
 
     let source: Source
+    /// Lets the page write in the composer: `webkit.messageHandlers.nuo.postMessage({ ask: "…" })`.
+    var onAsk: ((String) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     private func makeWebView(_ coordinator: Coordinator) -> WKWebView {
-        let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let configuration = WKWebViewConfiguration()
+        if let onAsk {
+            coordinator.onAsk = onAsk
+            configuration.userContentController.add(coordinator, name: "nuo")
+        }
+        let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         #if os(iOS)
         webView.isOpaque = false
@@ -298,8 +315,14 @@ struct HTMLWebView {
         }
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var loaded: Source?
+        var onAsk: ((String) -> Void)?
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame, let text = PageAsk.text(in: message.body) else { return }
+            onAsk?(text)
+        }
 
         @MainActor
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

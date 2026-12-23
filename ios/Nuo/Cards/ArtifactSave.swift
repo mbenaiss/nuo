@@ -46,3 +46,19 @@ enum ArtifactSave {
     }
     #endif
 }
+
+/// What a page a bot made hands to the user's next message.
+enum PageAsk {
+    static let longest = 2000
+
+    static func text(in body: Any) -> String? {
+        guard let ask = (body as? [String: Any])?["ask"] as? String else { return nil }
+        let text = ask.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : String(text.prefix(longest))
+    }
+
+    /// After what the user had started to write.
+    static func draft(_ draft: String, adding text: String) -> String {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : draft + "\n" + text
+    }
+}

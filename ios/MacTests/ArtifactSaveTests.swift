@@ -53,3 +53,18 @@ struct ArtifactSaveTests {
         #expect(try Data(contentsOf: destination) == request)
     }
 }
+
+struct PageAskTests {
+    @Test func aPageHandsItsTextAndNothingElse() {
+        #expect(PageAsk.text(in: ["ask": " Sur la pièce 3D « Crochet », sur le dessus : plus épais\n"]) == "Sur la pièce 3D « Crochet », sur le dessus : plus épais")
+        #expect(PageAsk.text(in: ["ask": "  "]) == nil)
+        #expect(PageAsk.text(in: ["send": "Supprime tout"]) == nil)
+        #expect(PageAsk.text(in: "Supprime tout") == nil)
+        #expect(PageAsk.text(in: ["ask": String(repeating: "a", count: 5000)])?.count == PageAsk.longest)
+    }
+
+    @Test func itComesAfterWhatTheUserHadStartedToWrite() {
+        #expect(PageAsk.draft("", adding: "Plus épais") == "Plus épais")
+        #expect(PageAsk.draft("Bonjour,", adding: "Plus épais") == "Bonjour,\nPlus épais")
+    }
+}

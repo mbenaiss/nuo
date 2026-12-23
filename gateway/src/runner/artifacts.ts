@@ -45,6 +45,10 @@ export interface ArtifactOptions {
   save: (mime: string, bytes: Uint8Array, name: string) => Promise<string>;
   /** The language of the `error` the user reads on a card that could not be published. */
   lang?: UiLanguage;
+  /** The turn is not over: a file that cannot be published yet keeps its line as the bot wrote it. */
+  later?: boolean;
+  /** The file behind a published card, and when it was last written. */
+  saved?: (file: string, at: number) => void;
 }
 
 async function firstExisting(paths: string[]): Promise<string> {
@@ -104,11 +108,13 @@ export async function publishArtifacts(text: string, o: ArtifactOptions): Promis
       const name = basename(real);
       const mime = artifactMime(name);
       const url = `/api/media/${await o.save(mime, new Uint8Array(await Bun.file(real).arrayBuffer()), name)}`;
+      o.saved?.(real, info.mtimeMs);
       line =
         kind === "image" && isPicture(mime)
           ? `::image ${JSON.stringify({ ...rest, url })}`
           : `::artifact ${JSON.stringify({ ...rest, title, name, mime, size: info.size, url })}`;
     } catch (e) {
+      if (o.later) continue;
       const lang = o.lang ?? DEFAULT_UI_LANGUAGE;
       const error =
         e instanceof ArtifactError

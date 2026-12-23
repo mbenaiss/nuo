@@ -5,6 +5,8 @@ import { extname, join } from "node:path";
 import { rfdState } from "../src/agents/acp";
 import { subagentTitle } from "../src/agents/antigravity";
 import { publishArtifacts } from "../src/runner/artifacts";
+import { LiveCards } from "../src/runner/live-cards";
+import type { RunEvent } from "../src/agents/types";
 import { effectiveInstructions } from "../src/bots/instructions";
 import { botConfig, Socket, startTestApp, type TestApp } from "./helpers";
 
@@ -210,6 +212,61 @@ describe("files the bots publish", () => {
     expect(cards[0]).toMatchObject({ title: "Cache-pot à menthe", name: "cache-pot.stl", mime: "model/stl", url: "/api/media/m1.stl" });
     expect(cards[1]).toMatchObject({ title: "Aperçu", name: "apercu-perdu.png", error: "File not found" });
     expect(cards[2].error).toBe("File outside the bot's workspace");
+  });
+
+  describe("while the bot is still working", () => {
+    const LINE = '::artifact {"path":"artifacts/charges-gecina.html","title":"Contrôle"}';
+    const card = (n: number) => `::artifact ${JSON.stringify({ title: "Contrôle", name: "charges-gecina.html", mime: "text/html", size: SIZE, url: `/api/media/m${n}.html` })}`;
+    function live() {
+      const w = workspace();
+      const seen: string[] = [];
+      let out = "";
+      const cards = new LiveCards({ bases: [w.bot], roots: [w.bot], save: w.save }, (e) => {
+        seen.push(e.type === "text" ? e.text : e.type);
+        if (e.type === "text") out += e.text;
+      });
+      const write = (text: string, by = 7) => {
+        for (let i = 0; i < text.length; i += by) cards.push({ type: "text", text: text.slice(i, i + by) });
+      };
+      return { ...w, cards, seen, write, end: () => cards.end(() => out) };
+    }
+    const tool = { type: "tool.start", toolCallId: "1", title: "Bash" } as RunEvent;
+
+    test("a file is there as soon as its line is written, and what follows waits for it", async () => {
+      const l = live();
+      l.write(`Première version :\n${LINE}`);
+      l.cards.push(tool);
+      l.write("Je vérifie la solidité.\n:: pas une carte\n");
+      expect(l.seen.join("")).toBe("Première version :\n");
+      await Bun.sleep(30);
+      expect(l.seen.join("|")).toStartWith(`${"Première version :\n".match(/.{1,7}/gs)!.join("|")}|${card(1)}|tool.start|Je véri`);
+      expect(await l.end()).toBe(`Première version :\n${card(1)}Je vérifie la solidité.\n:: pas une carte\n`);
+      expect(l.saved).toHaveLength(1);
+    });
+
+    test("two versions of one file are two cards", async () => {
+      const l = live();
+      l.write(`${LINE}\nMieux :\n`);
+      await Bun.sleep(30);
+      l.write(`${LINE}\nVoilà.`);
+      expect(await l.end()).toBe(`${card(1)}\nMieux :\n${card(2)}\nVoilà.`);
+    });
+
+    test("a file changed after it was shown is the last one at the end", async () => {
+      const l = live();
+      l.write(`${LINE}\n`);
+      await Bun.sleep(30);
+      writeFileSync(join(l.bot, "artifacts", "charges-gecina.html"), PAGE.toUpperCase());
+      expect(await l.end()).toBe(`${card(2).replace(/"size":\d+/, `"size":${Buffer.byteLength(PAGE.toUpperCase())}`)}\n`);
+    });
+
+    test("a line whose file is not written yet goes through untouched", async () => {
+      const l = live();
+      const late = '::artifact {"path":"artifacts/plus-tard.pdf"}';
+      l.write(`${late}\nIl arrive.`);
+      expect(await l.end()).toBe(`${late}\nIl arrive.`);
+      expect(l.saved).toHaveLength(0);
+    });
   });
 });
 
