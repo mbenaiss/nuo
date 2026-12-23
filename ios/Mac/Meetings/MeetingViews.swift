@@ -376,6 +376,7 @@ private struct MeetingTemplateMenu: View {
 // MARK: - Notes
 
 private struct MeetingNotepad: View {
+    @Environment(SessionStore.self) private var session
     @State private var recorder = MeetingRecorder.shared
 
     var body: some View {
@@ -384,7 +385,7 @@ private struct MeetingNotepad: View {
             HStack {
                 Text("My Notes").font(.headline)
                 Spacer()
-                if recorder.phase != .stopped { MeetingTemplateMenu().controlSize(.small) }
+                if recorder.phase != .stopped, session.phase != .pairing { MeetingTemplateMenu().controlSize(.small) }
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.top, Spacing.md)
@@ -602,6 +603,7 @@ private struct MeetingNoteToolbar: View {
     @State private var riskyBot: Bot?
     @Binding var pane: MeetingWindow.Pane
     @Environment(BotsStore.self) private var bots
+    @Environment(SessionStore.self) private var session
     @State private var recorder = MeetingRecorder.shared
 
     var body: some View {
@@ -614,7 +616,8 @@ private struct MeetingNoteToolbar: View {
             .labelsHidden()
             .fixedSize()
             Spacer()
-            if pane == .note {
+            // No bot before pairing: nothing to choose, and the empty menus pushed the tabs out of the pane.
+            if pane == .note, session.phase != .pairing {
                 MeetingTemplateMenu()
                 botMenu
                 if recorder.noteState != .none, recorder.noteState != .generating {
