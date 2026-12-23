@@ -323,6 +323,9 @@ scripts/install.sh --host alex@192.0.2.10 --from-local         # same, plus pack
 Both restart the gateway; database migrations run at start. A backup first is cheap:
 `scripts/backup.sh --host alex@192.0.2.10 --out ~/nuo-backups`.
 
+The one-line install and `nuo update` follow the `main` branch. To stay on a published version, give the installer
+the tag of a [release](https://github.com/mbenaiss/nuo/releases): `--ref gateway-v1.1.0`.
+
 ## Apps built under an earlier name
 
 The gateway and the apps share names built on the app's name: the signed messages (`nuo-auth:v1:…`,
