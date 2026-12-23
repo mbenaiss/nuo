@@ -126,7 +126,7 @@ function layOut(meshes: Mesh[]): Mesh[] {
 }
 
 /** Builds the part a script describes, writes its files next to `out` and says what to know before printing it. */
-export async function buildPart(script: string, out: string, o: { params?: Record<string, string>; limits?: Limits; step?: boolean } = {}): Promise<Report> {
+export async function buildPart(script: string, out: string, o: { params?: Record<string, string>; limits?: Limits } = {}): Promise<Report> {
   const limits = o.limits ?? DEFAULT_LIMITS;
   await startKernel();
   const notes: string[] = [];
@@ -163,7 +163,7 @@ export async function buildPart(script: string, out: string, o: { params?: Recor
     await write(`${out}.3mf`, write3MF(design.parts.map((p, i): NamedMesh => ({ name: p.name, color: p.color, mesh: moved(used[i]!, down) }))), "to show, assembled");
     for (const [i, p] of design.parts.entries()) await write(`${out}-${slug(p.name)}.stl`, writeSTL([layOut([laid[i]!])[0]!]), "one part, laid for printing");
   }
-  if (o.step) await write(`${out}.step`, exportSTEP(design.parts.map((p) => ({ name: p.name, shape: p.shape.clone(), ...(p.color ? { color: p.color } : {}) }))), "for a CAD program");
+  await write(`${out}.step`, exportSTEP(design.parts.map((p) => ({ name: p.name, shape: p.shape.clone(), ...(p.color ? { color: p.color } : {}) }))), "to edit in Fusion 360, FreeCAD…");
   const drawn: Drawn[] = [...design.parts.map((p, i) => ({ mesh: used[i]!, color: p.color })), ...references.map((_, i) => ({ mesh: around[i]!, reference: true }))];
   await write(`${out}.png`, drawSheet(drawn, design.parts.map((p, i) => ({ mesh: onBed[i]!, color: p.color })), design.section), "your views, to check");
 

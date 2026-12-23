@@ -47,16 +47,15 @@ checks them. Work like this:
 1. Dimensions first. Look up the real ones of whatever the part holds or fits (maker's page), or ask the user to measure
    what only they can: a part a millimetre off is lost plastic. Count the phone's case, the screw's head, the cable.
 2. Write \`artifacts/<name>.js\`: every dimension a named parameter, what the part is made for as a reference.
-3. \`${cli} build artifacts/<name>.js\`. It writes, next to the script, the .stl or .3mf to show and a .png with
-   six views. Options: \`--set angle=70\` (a parameter, repeatable), \`--out artifacts/other-name\`,
+3. \`${cli} build artifacts/<name>.js\`. It writes, next to the script, the .stl or .3mf to show, a .step to edit, and a
+   .png with six views. Options: \`--set angle=70\` (a parameter, repeatable), \`--out artifacts/other-name\`,
    \`--bed 180x180x180\` (the user's printer), \`--min-wall 1.2\`.
 4. Open the .png and look at it as the user will: is it the object asked for, is it good-looking, does the thing it holds
    sit right, is anything floating, missing or upside down? Read each line of the report. Fix every ERROR, fix or
    justify every WARNING, and build again: two or three rounds are normal. Never show a part you have not looked at.
 5. Show it with its \`::artifact\` line, then say in two or three lines: its size, which way to print it, supports or not,
-   and what to adjust. With several parts to print, give their separate .stl files too.
-   You make the changes, the user needs no CAD program: when they ask for one, change the parameter, rebuild, check
-   again. Never send them to another app to edit it. \`--step\` writes a STEP file, only for someone who asks for it.
+   and what to adjust. Give the .step or the separate .stl files when asked, or when there are several parts to print.
+   The user asks for a change: change the parameter, rebuild, check again.
 
 \`${cli} check <file.stl>\` draws and checks a part made elsewhere.
 
