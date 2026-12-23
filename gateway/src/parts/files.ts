@@ -1,3 +1,4 @@
+import { inflateRawSync } from "node:zlib";
 import { zip } from "../wallet/zip";
 import { cross, length, point, sub, weld, type Mesh } from "./mesh";
 
@@ -78,4 +79,47 @@ export function write3MF(parts: NamedMesh[]): Uint8Array {
     },
     { name: "3D/3dmodel.model", data: text(model), deflate: true },
   ]);
+}
+
+export interface ObjectInfo {
+  name: string;
+  color?: string;
+  min: [number, number, number];
+  max: [number, number, number];
+}
+
+/** The objects of a 3MF of ours, in order; null for one made elsewhere, whose objects can be nested or moved. */
+export function objectsOf3MF(bytes: Uint8Array): ObjectInfo[] | null {
+  const model = entry(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), "3D/3dmodel.model")?.toString("utf8");
+  if (!model || /<components|\stransform=/.test(model)) return null;
+  const unescape = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
+  const colors = [...model.matchAll(/<base [^>]*displaycolor="(#[0-9A-F]{6})/g)].map((m) => m[1]!);
+  const objects = [...model.matchAll(/<object id="\d+" type="model" name="([^"]*)" pid="1" pindex="(\d+)">(.*?)<\/object>/gs)].map(([, name, index, body]) => {
+    const min: ObjectInfo["min"] = [Infinity, Infinity, Infinity];
+    const max: ObjectInfo["max"] = [-Infinity, -Infinity, -Infinity];
+    for (const v of body!.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"/g)) {
+      for (const k of [0, 1, 2]) {
+        min[k] = Math.min(min[k]!, +v[k + 1]!);
+        max[k] = Math.max(max[k]!, +v[k + 1]!);
+      }
+    }
+    return { name: unescape(name!), color: colors[+index!], min, max };
+  });
+  return objects.length && objects.length === [...model.matchAll(/<object /g)].length ? objects : null;
+}
+
+function entry(file: Buffer, name: string): Buffer | undefined {
+  const end = file.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  if (end < 0) return undefined;
+  let at = file.readUInt32LE(end + 16);
+  for (let n = file.readUInt16LE(end + 10); n > 0; n--) {
+    const [size, nameSize, extra, comment, local] = [file.readUInt32LE(at + 20), file.readUInt16LE(at + 28), file.readUInt16LE(at + 30), file.readUInt16LE(at + 32), file.readUInt32LE(at + 42)];
+    if (file.toString("utf8", at + 46, at + 46 + nameSize) === name) {
+      const from = local + 30 + file.readUInt16LE(local + 26) + file.readUInt16LE(local + 28);
+      const data = file.subarray(from, from + size);
+      return file.readUInt16LE(at + 10) === 8 ? inflateRawSync(data) : data;
+    }
+    at += 46 + nameSize + extra + comment;
+  }
+  return undefined;
 }

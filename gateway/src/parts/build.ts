@@ -58,7 +58,7 @@ const USUAL_FILL = 0.45;
 
 const mm = (v: number) => v.toFixed(1);
 const place = (v: Vec) => `x ${mm(v[0])}, y ${mm(v[1])}, z ${mm(v[2])}`;
-const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "part";
+export const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "part";
 
 const isShape = (v: unknown): v is Shape3D => !!v && typeof (v as Shape3D).mesh === "function" && typeof (v as Shape3D).clone === "function";
 

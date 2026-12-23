@@ -8,6 +8,7 @@ then shows it in the conversation, to turn around, share or send to a slicer. Th
 bun run ~/nuo/app/src/parts/cli.ts guide                        # what the bot reads first
 bun run ~/nuo/app/src/parts/cli.ts build artifacts/support.js   # script → files, checks and views
 bun run ~/nuo/app/src/parts/cli.ts check part.stl               # the same checks on a part made elsewhere
+bun run ~/nuo/app/src/parts/cli.ts forma artifacts/support.stl  # put it in Forma, to print it
 ```
 
 A profile's agents have the same command as `nuo-part`.
@@ -31,6 +32,17 @@ walls under 0.8 mm, faces that need supports, too little plastic on the bed, a p
 reference: the report says whether they collide, how much room is left, and whether it all tips over.
 
 The estimates are geometric. They do not slice the part, and do not know the strength of the plastic or of a print.
+
+## Printing with Forma
+
+Forma is an app that slices a part and prints it on a Bambu Lab A1 mini. When it is one of the gateway's tool servers
+(id `forma` in `config/tools.json`, through `scripts/mcp-http.ts`), the bots are told of the `forma` command and hand it
+every part made to be printed: the file goes in Forma's library as a new design, `--design <id>` gives an existing one a
+new version, and Forma's own alerts come back to the bot. The checks then use its 180 × 180 × 180 mm.
+
+`--print` also asks for a print: Forma slices it and gives the time and the weight. **Nothing prints from Nuo.** The token
+of the tool server can only ask; the user confirms in Forma, once the bed is clear. The agents of the other profiles do
+not have the command: they cannot read the gateway's configuration.
 
 ## Limits
 

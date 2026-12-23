@@ -39,7 +39,15 @@ export default (cad, p) => {
   };
 };`;
 
-export const guide = (cli: string) => `# Making a 3D part
+const FORMA_STEP = (cli: string) => `6. The user prints with Forma, their own app (Bambu Lab A1 mini, 180 × 180 × 180 mm: the limit the checks use here). A part
+   made to be printed goes there as soon as it is right, without asking: \`${cli} forma artifacts/<name>.stl --name "<title
+   in the user's language>"\`. It takes the single .stl, or the .3mf of a part in several colors printed as one; for an
+   assembly send each \`-<piece>.stl\`. Keep the design id it prints: a corrected part goes back with \`--design <id>\`.
+   When the user asks to print it, add \`--print\` (\`--material PETG\` or \`TPU\` if they say so): Forma prepares it and gives
+   time and weight. Only the user can start the print, in Forma, once the bed is clear: say so, and never that it prints.
+`;
+
+export const guide = (cli: string, forma = false) => `# Making a 3D part
 
 You write a script, \`${cli} build\` turns it into an exact solid (OpenCascade, through replicad), writes the files and
 checks them. Work like this:
@@ -56,7 +64,7 @@ checks them. Work like this:
 5. Show it with its \`::artifact\` line, then say in two or three lines: its size, which way to print it, supports or not,
    and what to adjust. Give the .step or the separate .stl files when asked, or when there are several parts to print.
    The user asks for a change: change the parameter, rebuild, check again.
-
+${forma ? FORMA_STEP(cli) : ""}
 \`${cli} check <file.stl>\` draws and checks a part made elsewhere.
 
 ## The script

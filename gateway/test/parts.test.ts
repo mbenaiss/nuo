@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { effectiveInstructions } from "../src/bots/instructions";
 import { buildPart, checkFile, type Report } from "../src/parts/build";
 import { readSTL } from "../src/parts/files";
+import { findForma, sendToForma, type Forma } from "../src/parts/forma";
 import { EXAMPLE, guide } from "../src/parts/guide";
 import { analyse, boxSize, type Vec } from "../src/parts/mesh";
 import { prepareProfileRuntime } from "../src/profiles/runtime";
@@ -154,8 +155,111 @@ describe("the command", () => {
 });
 
 test("bots with a shell are told of the workshop, read-only ones are not", () => {
-  const text = (permissionPolicy: "auto" | "ask" | "readonly") => effectiveInstructions(botConfig({ permissionPolicy }), undefined, "", undefined, undefined, "", undefined, undefined, "nuo-part");
+  const text = (permissionPolicy: "auto" | "ask" | "readonly", forma = false) => effectiveInstructions(botConfig({ permissionPolicy }), undefined, "", undefined, undefined, "", undefined, undefined, { cli: "nuo-part", forma });
   expect(text("auto")).toContain("`nuo-part guide` first");
   expect(text("ask")).toContain("`nuo-part build artifacts/<name>.js`");
-  expect(text("readonly")).not.toContain("nuo-part");
+  expect(text("readonly", true)).not.toContain("nuo-part");
+  expect(text("auto")).not.toContain("Forma");
+  expect(text("auto", true)).toContain("`nuo-part forma`");
+});
+
+describe("Forma, the printing app", () => {
+  const TOKEN = "agent-token";
+  /** A Forma server that answers what the real one does (its docs/API.md), and keeps what it was asked. */
+  function server(over: { alerts?: object[]; status?: string } = {}) {
+    const asked: { route: string; body: any }[] = [];
+    let looks = 0;
+    const http = Bun.serve({
+      port: 0,
+      async fetch(req) {
+        const { pathname, search } = new URL(req.url);
+        const raw = req.headers.get("content-type") === "application/octet-stream";
+        asked.push({ route: `${req.method} ${pathname}${search}`, body: raw ? (await req.arrayBuffer()).byteLength : req.method === "POST" ? await req.json() : undefined });
+        if (req.headers.get("authorization") !== `Bearer ${TOKEN}`) return Response.json({ error: { code: "unauthorized", message: "Jeton refusé." } }, { status: 401 });
+        const request = (status: string) => ({ id: "r1", status, estimatedSeconds: 5400, estimatedGrams: 41.6, warnings: [], errorMessage: status === "failed" ? "OrcaSlicer a échoué." : null });
+        if (pathname === "/v1/assets") return Response.json({ id: "a1", watertight: true }, { status: 201 });
+        if (pathname.startsWith("/v1/print-requests")) return Response.json(request(req.method === "POST" || looks++ < 1 ? "slicing" : (over.status ?? "awaitingConfirmation")));
+        const version = pathname.endsWith("/versions") ? 2 : 1;
+        return Response.json({ summary: { id: "d1", name: asked.at(-1)!.body.recipe.name, version, size: [40, 40, 10], evaluationFailed: false }, issues: [], report: { alerts: over.alerts ?? [] } }, { status: 201 });
+      },
+    });
+    return { asked, http, forma: { url: `http://localhost:${http.port}/mcp`, token: TOKEN } as Forma };
+  }
+
+  test("is found through its tool server, with the token its env file holds", () => {
+    const env = write("forma.env", "FORMA_AGENT_TOKEN=abc\n");
+    const tools = write("tools.json", JSON.stringify([{ id: "forma", name: "Forma", command: "bun", envFile: env, env: { MCP_URL: "https://forma.example.com/mcp", MCP_TOKEN_VAR: "FORMA_AGENT_TOKEN", MCP_ADDRESS: "192.0.2.54" } }]));
+    expect(findForma(tools)).toEqual({ url: "https://forma.example.com/mcp", token: "abc", address: "192.0.2.54" });
+    expect(findForma(write("none.json", "[]"))).toBeUndefined();
+    expect(findForma(path("missing.json"))).toBeUndefined();
+  });
+
+  test("gets a part, its corrected version, and a print request the user confirms", async () => {
+    const { asked, http, forma } = server();
+    try {
+      await buildPart(write("rond.js", `export default ({ drawCircle: c }) => c(20).sketchOnPlane("XY").extrude(10)`), path("rond"));
+      const first = await sendToForma(forma, path("rond.stl"), { name: "Cale ronde" });
+      expect(first.ok).toBe(true);
+      expect(first.lines[0]).toBe('In Forma: "Cale ronde", design d1, version 1, 40 × 40 × 10 mm');
+      expect(asked.map((a) => a.route)).toEqual(["POST /v1/assets?filename=rond.stl", "POST /v1/designs"]);
+      expect(asked[0]!.body).toBe(readFileSync(path("rond.stl")).length);
+      expect(asked[1]!.body.recipe).toEqual({
+        version: 1, name: "Cale ronde", units: "mm", source: { site: "file", title: "Cale ronde" },
+        parts: [{ id: "piece", name: "Cale ronde", root: { op: "mesh", asset: "a1" } }],
+      });
+      asked.length = 0;
+      const second = await sendToForma(forma, path("rond.stl"), { design: "d1", print: { material: "PETG" }, pause: 1 });
+      expect(asked.map((a) => a.route)).toEqual(["POST /v1/assets?filename=rond.stl", "POST /v1/designs/d1/versions", "POST /v1/print-requests", "GET /v1/print-requests/r1", "GET /v1/print-requests/r1"]);
+      expect(asked[2]!.body).toEqual({ designId: "d1", version: 2, settings: { material: "PETG" } });
+      expect(second).toMatchObject({ ok: true });
+      expect(second.lines.at(-1)).toStartWith("Print request ready, 90 min, 42 g of PETG. Nothing prints yet");
+    } finally {
+      http.stop(true);
+    }
+  }, 30_000);
+
+  test("keeps the pieces and colors of a 3MF, centred on the bed", async () => {
+    const { asked, http, forma } = server();
+    try {
+      await buildPart(
+        write("duo.js", `export default ({ makeCylinder: c }) => ({ parts: [
+          { name: "Fond & bord", color: "#c12e1f", shape: c(10, 4, [30, 0, 5]) }, { name: "Étoile", color: "#FFFFFF", shape: c(5, 2, [30, 0, 9]) }] })`),
+        path("duo"),
+      );
+      await sendToForma(forma, path("duo.3mf"));
+      const { parts } = asked[1]!.body.recipe;
+      expect(parts.map((p: any) => [p.id, p.name, p.color, p.root.child])).toEqual([
+        ["piece-1-fond-bord", "Fond & bord", "#C12E1F", { op: "mesh", asset: "a1", object: 0, place: false }],
+        ["piece-2-etoile", "Étoile", "#FFFFFF", { op: "mesh", asset: "a1", object: 1, place: false }],
+      ]);
+      const [x, y, z] = parts[0].root.v;
+      expect(x).toBeCloseTo(-30, 0);
+      expect(y).toBeCloseTo(0, 0);
+      expect(z).toBeCloseTo(0, 3);
+    } finally {
+      http.stop(true);
+    }
+  }, 30_000);
+
+  test("is in the guide only when it is there", () => {
+    expect(guide("nuo-part", true)).toContain("`nuo-part forma artifacts/<name>.stl");
+    expect(guide("nuo-part")).not.toContain("Forma");
+  });
+
+  test("says what is wrong: a part it cannot print, a refusal, a failed slicing", async () => {
+    const file = path("rond.stl");
+    const bad = server({ alerts: [{ severity: "blocking", title: "Trop grand", message: "190 mm" }, { severity: "info", title: "Note", message: "x" }] });
+    const failed = server({ status: "failed" });
+    try {
+      const r = await sendToForma(bad.forma, file, { print: { material: "PLA" } });
+      expect(r.ok).toBe(false);
+      expect(r.lines).toContain("ERROR   Trop grand: 190 mm");
+      expect(bad.asked.some((a) => a.route.includes("print-requests"))).toBe(false);
+      expect((await sendToForma(failed.forma, file, { print: { material: "PLA" }, pause: 1 })).lines.at(-1)).toBe("ERROR   the print request is failed: OrcaSlicer a échoué.");
+      await expect(sendToForma({ ...bad.forma, token: "x" }, file)).rejects.toThrow("Forma refused (401): Jeton refusé.");
+    } finally {
+      bad.http.stop(true);
+      failed.http.stop(true);
+    }
+  });
 });

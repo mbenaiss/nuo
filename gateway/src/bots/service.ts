@@ -4,7 +4,7 @@ import type { Layout } from "../paths";
 import type { Bot, BotConfig, BotMemory, MemoryTopic, MemoryTopicFile, PermissionPolicy, ToolRule } from "../protocol";
 import type { AgentDirectory } from "../runner/runtimes";
 import type { Store } from "../store/store";
-import type { ToolCatalog } from "./catalog";
+import { FORMA, type ToolCatalog } from "./catalog";
 import { validateCommands } from "./commands";
 import { prepareWorkspace, type BrowserAccess, type InjectedMemory, type MacAccess, type Workspace } from "./instructions";
 import { MemoryStore } from "./memory";
@@ -65,7 +65,7 @@ export class BotService {
       ...(data ? { data } : {}),
       ...(this.browser ? { browser: this.browser } : {}),
       ...(this.macs ? { macs: this.macs } : {}),
-      ...(this.partCli ? { partCli: this.partCli } : {}),
+      ...(this.partCli ? { parts3d: { cli: this.partCli, forma: !this.restricted && this.catalog.has(FORMA) } } : {}),
       ...(this.restricted ? { shared: true } : {}),
     };
   }

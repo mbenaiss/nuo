@@ -11,6 +11,9 @@ export interface ToolServerDef extends ToolServer {
   env?: Record<string, string>;
 }
 
+/** The tool server of Forma, the app that prints: the 3D workshop reaches it too (src/parts/forma.ts). */
+export const FORMA = "forma";
+
 export const expandHome = (p: string) => (p === "~" ? homedir() : p.startsWith("~/") ? homedir() + p.slice(1) : p);
 
 function baseEnv(): Record<string, string> {
