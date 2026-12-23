@@ -2,6 +2,9 @@ import SwiftUI
 
 struct PairingView: View {
     @Environment(SessionStore.self) private var session
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
     @State private var gateway = SessionStore.defaultGateway
     @State private var profile = ""
     @State private var code = ""
@@ -30,7 +33,7 @@ struct PairingView: View {
                     MascotView(state: .idle, size: MascotMetrics.hero)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Welcome to Nuo").font(.largeTitle.bold()).foregroundStyle(Color.ink)
-                        Text("Talk to your bots, wherever you are. Pair this iPhone with your gateway to get started.")
+                        Self.introduction
                             .font(.body).foregroundStyle(Color.text2)
                     }
                 }
@@ -44,6 +47,10 @@ struct PairingView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 }
+
+                #if os(macOS)
+                if !session.isDemo { meetingWithoutGateway }
+                #endif
 
                 VStack(alignment: .leading, spacing: 10) {
                     SectionHeader(title: "Gateway")
@@ -159,6 +166,30 @@ struct PairingView: View {
             if value.count == 6, value.allSatisfy(\.isNumber), canPair { Task { await pair() } }
         }
     }
+
+    private static var introduction: Text {
+        #if os(macOS)
+        return Text("Talk to your bots, wherever you are. Pair this Mac with your gateway to get started.")
+        #else
+        return Text("Talk to your bots, wherever you are. Pair this iPhone with your gateway to get started.")
+        #endif
+    }
+
+    #if os(macOS)
+    /// The one feature that works with the user's own data before pairing.
+    private var meetingWithoutGateway: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Ready to use, without a gateway")
+            Text("Record a meeting and read its transcript: everything happens on this Mac.")
+                .font(.footnote).foregroundStyle(Color.text2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { openWindow(id: MacWindow.meeting) } label: {
+                Label("Transcribe a Meeting", systemImage: "waveform")
+            }
+            .buttonStyle(InkButtonStyle(prominent: false))
+        }
+    }
+    #endif
 
     /// App Review and anyone without a gateway yet get in through the demo: pairing needs a gateway on the same network.
     private var noGateway: some View {
