@@ -43,6 +43,9 @@ struct CalendarView: View {
     @State private var path: [CalendarRoute] = []
     /// Bumped to make the list scroll to `selectedDay` (a tap, not a scroll).
     @State private var jump = 0
+    /// Height of the quick add field and what is under it, keyboard closed: room kept at the end of the list.
+    @State private var listInset: CGFloat = 0
+    @State private var keyboardShown = false
     @AppStorage(AppIdentity.local(.calendarAccessDismissed)) private var accessDismissed = false
 
     enum CalendarRoute: Hashable { case bookings, settings }
@@ -61,6 +64,11 @@ struct CalendarView: View {
                 content
             }
             .background(Color.canvas)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+                if !keyboardShown { listInset = inset }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
             .dismissesKeyboardOnTouch()
             .navigationTitle(AgendaText.monthTitle(selectedDay))
             .navigationBarTitleDisplayMode(.inline)
@@ -145,9 +153,13 @@ struct CalendarView: View {
     private var content: some View {
         switch mode {
         case .list:
-            AgendaListView(selectedDay: $selectedDay, jump: jump, showsAccessCard: showsAccessCard, onDismissAccess: { accessDismissed = true }) { item in
+            AgendaListView(selectedDay: $selectedDay, jump: jump, bottomInset: listInset, showsAccessCard: showsAccessCard,
+                           onDismissAccess: { accessDismissed = true }) { item in
                 detail = item
             }
+            // The list runs under the quick add field, which rides on the keyboard: an inset that moves makes the
+            // scroll position realign on the start of a day, so the list jumped each time the keyboard came or went.
+            .ignoresSafeArea(edges: .bottom)
         case .day, .threeDays, .week:
             TimeGridView(days: gridDays, selectedUid: detail?.uid, showsHeader: mode != .day, onSelect: { detail = $0 }, onCreate: { start, end in
                 editor = EventEditorTarget(item: nil, draft: EventDraft(title: "", start: start, end: end, calendarId: bridge.defaultCalendarId))
@@ -514,6 +526,8 @@ struct EventQuickAddBar: View {
 struct AgendaListView: View {
     @Binding var selectedDay: Date
     let jump: Int
+    /// What covers the bottom of the list, when it runs under it.
+    var bottomInset: CGFloat = 0
     var showsAccessCard = false
     var onDismissAccess: () -> Void = {}
     let onSelect: (AgendaItem) -> Void
@@ -550,13 +564,20 @@ struct AgendaListView: View {
                                 }
                                 .accessibilityLabel("Hide")
                             }
+                            .padding(.horizontal, Spacing.gutter)
                     }
-                    if let error = store.error { StaleBanner(message: error) { Task { await store.load() } } }
+                    if let error = store.error {
+                        StaleBanner(message: error) { Task { await store.load() } }
+                            .padding(.horizontal, Spacing.gutter)
+                    }
                     if !store.loaded {
                         SkeletonRows(count: 5)
+                            .padding(.horizontal, Spacing.gutter)
                     }
                     ForEach(days, id: \.self) { day in
+                        // The margins belong to each day: around the stack, aligning a day's leading edge shifts the list.
                         AgendaDaySection(day: day, now: context.date, onSelect: onSelect)
+                            .padding(.horizontal, Spacing.gutter)
                             .id(day)
                             .onAppear {
                                 if day == days.first, hasEarlier {
@@ -568,9 +589,8 @@ struct AgendaListView: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, Spacing.gutter)
                 .padding(.top, Spacing.sm)
-                .padding(.bottom, Spacing.xxl)
+                .padding(.bottom, Spacing.xxl + bottomInset)
             }
             .scrollPosition($position, anchor: .topLeading)
             .scrollIndicators(.hidden)
