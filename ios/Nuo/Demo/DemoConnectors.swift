@@ -1,7 +1,7 @@
 import Foundation
 
-/// The demo's connectors, in memory: Google is set up, dictation and parcels have their key, the trips have none.
-/// Saving a key only marks it set; nothing leaves the device.
+/// The demo's connectors, in memory: Google is set up, dictation and parcels have their key, the trips have none,
+/// and Vigie waits for a sign-in. Saving a key only marks it set, signing in opens no page; nothing leaves the device.
 actor DemoConnectors {
     static let shared = DemoConnectors()
 
@@ -41,6 +41,12 @@ actor DemoConnectors {
                 summary: String(localized: "La Poste and Colissimo parcels are followed without a key. Ship24 or 17TRACK add the other carriers."),
                 keyUrl: "https://dashboard.ship24.com/integrations/api-keys", connected: true,
                 fields: [key("NUO_SHIP24_API_KEY", String(localized: "Ship24 key"), set: true, optional: true), key("NUO_SEVENTEENTRACK_API_KEY", String(localized: "17TRACK key"), set: false, optional: true)]),
+            Connector(
+                id: "vigie", symbol: "chart.bar.xaxis", title: String(localized: "Vigie (analytics)"),
+                summary: String(localized: "Ask your bots for the figures of your sites and apps: visits, funnels, retention, users, dashboards. Read only."),
+                keyUrl: "", connected: false,
+                fields: [ConnectorField(key: "NUO_VIGIE_URL", label: String(localized: "Address of your Vigie"), placeholder: "https://vigie.example.com", secret: false, optional: false, set: true)],
+                redirectUri: "https://rdv.example.com/oauth/mcp/callback", signIn: ConnectorSignIn(state: "signed_out", available: true)),
         ])
     }
 
@@ -56,6 +62,7 @@ actor DemoConnectors {
             state.connectors[index].fields[field].set = !value.trimmingCharacters(in: .whitespaces).isEmpty
         }
         let fields = state.connectors[index].fields
+        guard state.connectors[index].signIn == nil else { return signOut(at: index) }
         let required = fields.filter { !$0.optional }
         state.connectors[index].connected = required.isEmpty ? fields.contains(where: \.set) : required.allSatisfy(\.set)
         return state.connectors[index]
@@ -64,6 +71,30 @@ actor DemoConnectors {
     func clear(id: String) throws -> Connector {
         guard let index = state.connectors.firstIndex(where: { $0.id == id }) else { throw NuoError.notFound }
         for field in state.connectors[index].fields.indices { state.connectors[index].fields[field].set = false }
+        return signOut(at: index)
+    }
+
+    func startSignIn(id: String) throws -> ConnectorSignInStart {
+        guard state.connector(id)?.signIn != nil else { throw NuoError.notFound }
+        return ConnectorSignInStart(url: URL(string: "nuo://connector/connected?state=demo&code=demo")!)
+    }
+
+    func completeSignIn(id: String) throws -> Connector {
+        guard let index = state.connectors.firstIndex(where: { $0.id == id }) else { throw NuoError.notFound }
+        state.connectors[index].signIn = ConnectorSignIn(state: "signed_in", available: true, scope: "1024", expiresAt: Date().addingTimeInterval(86400 * 30))
+        state.connectors[index].connected = true
+        return state.connectors[index]
+    }
+
+    func signOut(id: String) throws -> Connector {
+        guard let index = state.connectors.firstIndex(where: { $0.id == id }) else { throw NuoError.notFound }
+        return signOut(at: index)
+    }
+
+    private func signOut(at index: Int) -> Connector {
+        if state.connectors[index].signIn != nil {
+            state.connectors[index].signIn = ConnectorSignIn(state: "signed_out", available: state.connectors[index].isSetUp)
+        }
         state.connectors[index].connected = false
         return state.connectors[index]
     }
@@ -73,4 +104,7 @@ extension DemoBackend: NuoConnectorsAPI {
     func connectors() async throws -> ConnectorsState { await DemoConnectors.shared.list() }
     func saveConnector(id: String, values: [String: String]) async throws -> Connector { try await DemoConnectors.shared.save(id: id, values: values) }
     func clearConnector(id: String) async throws -> Connector { try await DemoConnectors.shared.clear(id: id) }
+    func startConnectorSignIn(id: String) async throws -> ConnectorSignInStart { try await DemoConnectors.shared.startSignIn(id: id) }
+    func completeConnectorSignIn(id: String, back: ConnectorSignInBack) async throws -> Connector { try await DemoConnectors.shared.completeSignIn(id: id) }
+    func signOutConnector(id: String) async throws -> Connector { try await DemoConnectors.shared.signOut(id: id) }
 }

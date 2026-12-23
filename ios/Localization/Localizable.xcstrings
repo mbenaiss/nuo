@@ -65286,6 +65286,246 @@
           }
         }
       }
+    },
+    "Address to allow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address to allow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse à autoriser"
+          }
+        }
+      }
+    },
+    "If the sign-in is refused, allow this address in the service's settings, character for character." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the sign-in is refused, allow this address in the service's settings, character for character."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si la connexion est refusée, autorise cette adresse dans les réglages du service, au caractère près."
+          }
+        }
+      }
+    },
+    "Access until" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access until"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès jusqu'au"
+          }
+        }
+      }
+    },
+    "Sign Out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign Out"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se déconnecter"
+          }
+        }
+      }
+    },
+    "Sign In Again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In Again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter"
+          }
+        }
+      }
+    },
+    "Your access ended: your bots read this service again once you sign in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your access ended: your bots read this service again once you sign in."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton accès a pris fin : tes bots reliront ce service dès que tu te reconnectes."
+          }
+        }
+      }
+    },
+    "The service opens its own sign-in page. Each profile signs in for itself, and the access stays on your gateway, never on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service opens its own sign-in page. Each profile signs in for itself, and the access stays on your gateway, never on this device."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service ouvre sa propre page de connexion. Chaque profil se connecte pour lui-même, et l'accès reste sur ta passerelle, jamais sur cet appareil."
+          }
+        }
+      }
+    },
+    "This service has no address yet: the owner of the gateway gives it here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This service has no address yet: the owner of the gateway gives it here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce service n'a pas encore d'adresse : le propriétaire de la passerelle la donne ici."
+          }
+        }
+      }
+    },
+    "Service connected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service connected"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service connecté"
+          }
+        }
+      }
+    },
+    "Service sign-in failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service sign-in failed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion au service échouée"
+          }
+        }
+      }
+    },
+    "Service disconnected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service disconnected"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service déconnecté"
+          }
+        }
+      }
+    },
+    "Service access ended" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service access ended"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès au service terminé"
+          }
+        }
+      }
+    },
+    "Vigie (analytics)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vigie (analytics)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vigie (analytics)"
+          }
+        }
+      }
+    },
+    "Ask your bots for the figures of your sites and apps: visits, funnels, retention, users, dashboards. Read only." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask your bots for the figures of your sites and apps: visits, funnels, retention, users, dashboards. Read only."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande à tes bots les chiffres de tes sites et apps : visites, entonnoirs, rétention, utilisateurs, dashboards. Lecture seule."
+          }
+        }
+      }
+    },
+    "Address of your Vigie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address of your Vigie"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse de ton Vigie"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

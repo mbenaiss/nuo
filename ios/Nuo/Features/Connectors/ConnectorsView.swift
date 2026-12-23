@@ -1,8 +1,9 @@
+import AuthenticationServices
 import SwiftUI
 
 /// Réglages › Connecteurs, and the step after pairing: every outside service the bots use, connected from here.
-/// Google accounts sign in with one tap; the other services take a key pasted once. Nothing is set on the gateway
-/// machine itself, beyond installing it.
+/// Google accounts sign in with one tap; the other services take a key pasted once, or an address then a sign-in. Nothing
+/// is set on the gateway machine itself, beyond installing it.
 struct ConnectorsView: View {
     /// Shown right after pairing: a welcome header, and a Done button that closes the sheet.
     var onboarding = false
@@ -48,7 +49,8 @@ struct ConnectorsView: View {
                     ForEach(services) { connector in
                         Button { editing = connector } label: { ConnectorRow(connector: connector) }
                             .buttonStyle(.plain)
-                            .disabled(state?.editable == false)
+                            // Signing in is each profile's own, even where the keys are not theirs to change.
+                            .disabled(state?.editable == false && connector.signIn == nil)
                     }
                 } header: {
                     Text("Services")
@@ -76,8 +78,9 @@ struct ConnectorsView: View {
         }
         .task { await load() }
         .refreshable { await load() }
-        .sheet(item: $editing) { connector in
-            ConnectorKeysSheet(connector: connector, api: api) { saved in
+        // An address saved without signing in shows too.
+        .sheet(item: $editing, onDismiss: { Task { await load() } }) { connector in
+            ConnectorKeysSheet(connector: connector, api: api, editable: state?.editable != false) { saved in
                 editing = nil
                 replace(saved)
                 notice = saved.connected ? String(localized: "\(saved.title) is connected.") : nil
@@ -186,6 +189,8 @@ private struct ConnectorRow: View {
             Spacer(minLength: 0)
             if connector.connected {
                 Badge(text: String(localized: "Connected"), dot: .good)
+            } else if connector.signIn?.isExpired == true {
+                Text("Reconnect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.bad)
             } else {
                 Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accent)
             }
@@ -195,17 +200,42 @@ private struct ConnectorRow: View {
     }
 }
 
-/// The keys of one connector: where to get them, a field each, saved together with one Face ID.
+enum ConnectorSignInFlow {
+    /// The service's sign-in page, then the gateway finishes with what came back. Nil when the user closed the page.
+    @MainActor static func run(api: any NuoConnectorsAPI, id: String, session: WebAuthenticationSession) async throws -> Connector? {
+        let start = try await api.startConnectorSignIn(id: id)
+        do {
+            // The demo backend answers with the app's own callback: there is no page to open.
+            let callback = AppIdentity.isAppScheme(start.url.scheme) ? start.url : try await session.authenticate(using: start.url, callbackURLScheme: "nuo")
+            return try await api.completeConnectorSignIn(id: id, back: ConnectorSignInBack(url: callback))
+        } catch let failure as ASWebAuthenticationSessionError where failure.code == .canceledLogin {
+            return nil
+        }
+    }
+}
+
+/// The keys of one connector: where to get them, a field each, saved together with one Face ID. A service the user signs
+/// in to takes its address here, then opens its sign-in page.
 struct ConnectorKeysSheet: View {
-    let connector: Connector
     let api: (any NuoConnectorsAPI)?
+    /// False when the keys are not this device's to change: only the sign-in is offered.
+    let editable: Bool
     let onSaved: (Connector) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @State private var connector: Connector
     @State private var values: [String: String] = [:]
     @State private var saving = false
     @State private var error: String?
     @State private var confirmsRemove = false
+
+    init(connector: Connector, api: (any NuoConnectorsAPI)?, editable: Bool = true, onSaved: @escaping (Connector) -> Void) {
+        self.api = api
+        self.editable = editable
+        self.onSaved = onSaved
+        _connector = State(initialValue: connector)
+    }
 
     /// What the user typed; a field left empty keeps the key the gateway has.
     private var typed: [String: String] {
@@ -233,7 +263,8 @@ struct ConnectorKeysSheet: View {
                 }
                 .cardRows()
                 if connector.isGoogle { googleSteps }
-                ForEach(connector.fields) { field in
+                if let signIn = connector.signIn { signInSection(signIn) }
+                ForEach(editable ? connector.fields : []) { field in
                     Section {
                         Group {
                             if field.secret {
@@ -256,10 +287,20 @@ struct ConnectorKeysSheet: View {
                     }
                     .cardRows()
                 }
+                if connector.signIn != nil, !connector.connected, let uri = connector.redirectUri {
+                    Section {
+                        redirectRow(uri)
+                    } header: {
+                        Text("Address to allow")
+                    } footer: {
+                        Text("If the sign-in is refused, allow this address in the service's settings, character for character.")
+                    }
+                    .cardRows()
+                }
                 if let error {
                     Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.bad) }.cardRows()
                 }
-                if connector.connected {
+                if editable, connector.connected || (connector.signIn != nil && connector.isSetUp) {
                     Section {
                         Button(role: .destructive) { confirmsRemove = true } label: {
                             Label("Remove This Service", systemImage: "minus.circle")
@@ -279,7 +320,7 @@ struct ConnectorKeysSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()
-                    } else {
+                    } else if editable {
                         Button("Save") { Task { await save() } }.disabled(!canSave)
                     }
                 }
@@ -297,6 +338,53 @@ struct ConnectorKeysSheet: View {
         #endif
     }
 
+    /// Once the service has its address: whether this profile is signed in, to what, until when.
+    @ViewBuilder private func signInSection(_ signIn: ConnectorSignIn) -> some View {
+        if connector.isSetUp {
+            Section {
+                if connector.connected {
+                    if let scope = signIn.scope { LabeledContent("Project", value: scope) }
+                    if let end = signIn.expiresAt { LabeledContent("Access until", value: end.formatted(date: .long, time: .omitted)) }
+                }
+                Button { Task { await self.signIn() } } label: {
+                    Label(connector.connected || signIn.isExpired ? String(localized: "Sign In Again") : String(localized: "Sign In"), systemImage: "person.crop.circle.badge.checkmark")
+                        .foregroundStyle(Color.accent)
+                }
+                .disabled(saving)
+                if connector.connected {
+                    Button(role: .destructive) { Task { await signOut() } } label: {
+                        Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                    .disabled(saving)
+                }
+            } footer: {
+                if signIn.isExpired {
+                    Text("Your access ended: your bots read this service again once you sign in.")
+                } else {
+                    Text("The service opens its own sign-in page. Each profile signs in for itself, and the access stays on your gateway, never on this device.")
+                }
+            }
+            .cardRows()
+        } else if !editable {
+            Section { Text("This service has no address yet: the owner of the gateway gives it here.").foregroundStyle(Color.text2) }.cardRows()
+        }
+    }
+
+    private func redirectRow(_ uri: String) -> some View {
+        HStack {
+            Text(uri).font(.footnote.monospaced()).foregroundStyle(Color.ink).lineLimit(2).textSelection(.enabled)
+            Spacer(minLength: 8)
+            Button {
+                PlatformPasteboard.copy(uri)
+                Haptics.success()
+            } label: {
+                Image(systemName: "doc.on.doc")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Copy the redirect URI")
+        }
+    }
+
     /// Google's client in four steps, with the redirect address to copy.
     @ViewBuilder private var googleSteps: some View {
         Section {
@@ -308,20 +396,7 @@ struct ConnectorKeysSheet: View {
             }
             .font(.footnote)
             .foregroundStyle(Color.text2)
-            if let uri = connector.redirectUri {
-                HStack {
-                    Text(uri).font(.footnote.monospaced()).foregroundStyle(Color.ink).lineLimit(2).textSelection(.enabled)
-                    Spacer(minLength: 8)
-                    Button {
-                        PlatformPasteboard.copy(uri)
-                        Haptics.success()
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Copy the redirect URI")
-                }
-            }
+            if let uri = connector.redirectUri { redirectRow(uri) }
         } header: {
             Text("Set up once")
         } footer: {
@@ -343,9 +418,42 @@ struct ConnectorKeysSheet: View {
         do {
             let saved = try await api.saveConnector(id: connector.id, values: typed)
             Haptics.success()
-            onSaved(saved)
+            guard saved.signIn != nil, saved.isSetUp, !saved.connected else { return onSaved(saved) }
+            // The address was only half of it: its sign-in page opens at once.
+            connector = saved
+            values = [:]
+            await signIn()
         } catch NuoError.stepUpCancelled {
             return
+        } catch {
+            Haptics.error()
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func signIn() async {
+        guard let api else { return }
+        saving = true
+        defer { saving = false }
+        error = nil
+        do {
+            guard let signedIn = try await ConnectorSignInFlow.run(api: api, id: connector.id, session: webAuthenticationSession) else { return }
+            Haptics.success()
+            onSaved(signedIn)
+        } catch {
+            Haptics.error()
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func signOut() async {
+        guard let api else { return }
+        saving = true
+        defer { saving = false }
+        error = nil
+        do {
+            connector = try await api.signOutConnector(id: connector.id)
+            Haptics.success()
         } catch {
             Haptics.error()
             self.error = error.localizedDescription

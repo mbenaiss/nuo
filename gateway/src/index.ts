@@ -78,6 +78,7 @@ const app = createApp({
       host,
       runtimes: runtimesFor(host),
       nuoMcp: profileRuntime?.nuoMcp,
+      httpMcp: profileRuntime?.httpMcp,
       ...(profileRuntime?.lightpanda ? { browserMcp: lightpandaMcp(profileRuntime.lightpanda) } : {}),
       commandSpawner: launcherSpawner(`nuo-${profile.id}`, LAUNCHER),
       ...(cdpPort && profileRuntime ? { browser: { cdpPort, idleMs: browserEnv.idleMs, backend: launcherBrowser(host, { port: cdpPort, dir: join(agentHome, PROFILE_BROWSER_DIR) }) } } : {}),

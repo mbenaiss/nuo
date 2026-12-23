@@ -86,6 +86,8 @@ export interface RunnerOptions {
   mask?: SecretMask;
   /** A real browser every bot gets, whatever its permissions: the lightpanda MCP server. */
   browserMcp?: McpServerSpec;
+  /** The services the user signs in to with OAuth (src/remote-mcp). */
+  remote?: { servers(): { id: string }[]; revision(ids: string[]): string };
   /** What the agent is told of the git worktree its conversation works in (src/code/). */
   worktreeNote?: (at: ConversationWorktree | undefined) => string;
   /** What the agent is told of the project its conversation is in; `root` is where the gateway leaves this bot files, unset for a bot without tools. */
@@ -1965,6 +1967,12 @@ export class Runner {
     return [{ name: "nuo", command: custom?.command ?? process.execPath, args: custom?.args ?? ["run", NUO_MCP_SERVER], env }];
   }
 
+  /** The general bot, which sees everything, also gets every service the user signs in to; another bot has it ticked. */
+  private toolServers(config: BotConfig): string[] {
+    if (!config.overview) return config.toolServers;
+    return [...new Set([...config.toolServers, ...(this.opts.remote?.servers() ?? []).map((d) => d.id)])];
+  }
+
   private browserSpec(config: BotConfig): McpServerSpec[] {
     const spec = this.opts.browserMcp;
     return spec && !config.toolServers.includes(spec.name) ? [spec] : [];
@@ -1980,7 +1988,9 @@ export class Runner {
     if (secret && !this.runtimes.get(agent)?.forget) throw new Error(t("runner.secretNotForAgent", { agent: this.runtimes.get(agent)?.name ?? agent }, this.store.uiLanguage()));
     const model = override?.model || (await this.brain(conv, config)).model;
     const effort = override?.effort || conv.effort || (agent === config.agent ? config.effort : undefined);
-    const key = JSON.stringify([agent, config.instructions, config.toolServers, config.workdir, config.permissionPolicy, !!config.noTools, !!relay, secret]);
+    const toolServers = this.toolServers(config);
+    const remote = config.noTools || relay ? "" : (this.opts.remote?.revision(toolServers) ?? "");
+    const key = JSON.stringify([agent, config.instructions, toolServers, config.workdir, config.permissionPolicy, !!config.noTools, !!relay, secret, remote]);
     const existing = this.lives.get(conv.id);
     if (existing && existing.key === key) {
       if (existing.model !== model || existing.effort !== effort) {
@@ -2012,7 +2022,7 @@ export class Runner {
       ? []
       : relay
         ? this.nuoSpec(conv, config, true)
-        : [...this.catalog.specs(config.toolServers, extraEnv, config.workdir).filter((sp) => sp.name !== "nuo"), ...this.nuoSpec(conv, config), ...this.browserSpec(config)];
+        : [...this.catalog.specs(toolServers, extraEnv, config.workdir).filter((sp) => sp.name !== "nuo"), ...this.nuoSpec(conv, config), ...this.browserSpec(config)];
     const opts: SessionOptions = {
       workdir: relay ? this.bots.relayDir(botId) : secret ? this.bots.secretDir(conv.id) : ws.botDir,
       model,

@@ -25,7 +25,7 @@ export interface ConnectorDef {
   symbol: string;
   title: MessageKey;
   summary: MessageKey;
-  /** Where to get the key, opened from the app. */
+  /** Where to get the key, opened from the app; empty when there is none to get. */
   keyUrl: string;
   fields: ConnectorField[];
   /** All the required fields set; a connector of optional fields only needs one of them. */
@@ -89,6 +89,14 @@ export const CONNECTORS: ConnectorDef[] = [
     summary: "connectors.cosmetics.summary",
     keyUrl: "https://inciapi.com/dashboard/api-keys",
     fields: [token("NUO_INCIAPI_KEY", "connectors.cosmetics.key")],
+  },
+  {
+    id: "vigie",
+    symbol: "chart.bar.xaxis",
+    title: "connectors.vigie.title",
+    summary: "connectors.vigie.summary",
+    keyUrl: "",
+    fields: [{ key: "NUO_VIGIE_URL", label: "connectors.vigie.url", help: "connectors.vigie.urlHelp", placeholder: "https://vigie.example.com", secret: false, format: "url" }],
   },
 ];
 

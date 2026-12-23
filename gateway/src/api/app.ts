@@ -35,6 +35,8 @@ export interface ProfileExecution {
   host: AgentHost;
   /** The built-in `nuo` MCP server as the profile's user can start it. */
   nuoMcp?: { command: string; args: string[] };
+  /** The bridge to a tool server reached over HTTP (scripts/mcp-http.ts), as this profile's user starts it. */
+  httpMcp?: { command: string; args: string[] };
   commandSpawner?: CommandSpawner;
   /** The profile's own browser (src/browser/profile.ts); without it the profile has none. */
   browser?: BrowserOptions;
@@ -91,6 +93,8 @@ export interface AppOptions {
    * (tests), and what to rebuild once one changes. The Google client is reconfigured here.
    */
   connectors?: { envFile?: string; env?: Record<string, string | undefined>; onChange?: (keys: string[]) => void };
+  /** How the services the user signs in to are reached (tests). */
+  remoteFetch?: typeof fetch;
   /** Parcel trackers (NUO_LAPOSTE_OKAPI_KEY, NUO_SHIP24_API_KEY, NUO_SEVENTEENTRACK_API_KEY, NUO_SEVENTEENTRACK_BROWSER) and the product bases' fetch (tests). */
   scan?: Partial<ScanOptions>;
   /** The Pass Type ID certificate that signs Wallet cards (NUO_WALLET_CERT_PATH), shared by every profile. */
@@ -128,6 +132,7 @@ export function createApp(o: AppOptions) {
     oauth: googleOAuth,
     sharedElsewhere: (email: string, self: string) => profiles.all().some((s) => s.id !== self && !!s.google?.has(email)),
   };
+  const remote = { env: connectorEnv, fetch: o.remoteFetch };
   const hooksHost = [...(o.wake?.hosts ?? [])][0];
   const wake = { hooksBaseUrl: hooksHost ? `https://${hooksHost}` : undefined, mailDomain: o.wake?.mailDomain, ownerEmails: new Set(o.wake?.ownerEmails ?? []) };
   const pusher =
@@ -149,13 +154,14 @@ export function createApp(o: AppOptions) {
     machineToken: o.machineToken,
     // Called while the set is being built: the layout comes as an argument, `profiles` is not assigned yet.
     stack: (p, layout) => {
-      const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, wallet: o.wallet, transcription: o.transcription, wake, connectors };
+      const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, wallet: o.wallet, transcription: o.transcription, wake, connectors, remote };
       if (p.id === OWNER) {
         return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, companions: o.companions, secrets: o.secrets, muscu: o.muscu };
       }
       const exec = o.profileExecution?.(p, layout.agentHome);
       return {
         ...shared,
+        remote: { ...remote, bridge: exec?.httpMcp },
         runtimes: exec?.runtimes ?? NO_AGENTS,
         host: exec?.host,
         runner: { ...o.runner, ...(exec?.nuoMcp ? { nuoMcp: { ...exec.nuoMcp, home: exec.host.home } } : {}), ...(exec ? { codexHome: `${exec.host.home}/.codex` } : {}), browserMcp: exec?.browserMcp, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR), shared: true } },

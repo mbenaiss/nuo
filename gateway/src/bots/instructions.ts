@@ -53,7 +53,7 @@ the rest of your answer; keys, codes and units stay as below.
 - \`::facts {"title":"Recap","items":[{"label":"Gate","value":"F32"},{"label":"Status","value":"On time"}]}\`
 - \`::connect {"service":"gmail"}\`: a button that connects a service the request needs and the user has not connected:
   \`gmail\`, \`calendar\` or \`drive\` (a Google account, \`"account"\` to reconnect that one), or a key the gateway
-  lacks: \`transcription\`, \`flights\`, \`trains\`, \`parcels\`, \`cosmetics\`. Only when a tool says the service is missing.
+  lacks: \`transcription\`, \`flights\`, \`trains\`, \`parcels\`, \`cosmetics\`, or a sign-in: \`vigie\`. Only when a tool says the service is missing.
 - \`::product {"barcode":"3664346306584","portion_g":20}\`: full product sheet (photo, scores, nutrients, additives)
   that the app fetches itself from Open Food Facts. As soon as a product is identified by its barcode, insert this
   card instead of copying its nutrition facts, then answer in one or two sentences (portion, what you log).
