@@ -5013,6 +5013,22 @@
         }
       }
     },
+    "A word, an idea, a decision… in any order." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A word, an idea, a decision… in any order."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un mot, une idée, une décision… en vrac."
+          }
+        }
+      }
+    },
     "A word, an idea, a decision… in any order.\nYour notes stay as they are in the summary; the transcript fills in the rest." : {
       "localizations" : {
         "en" : {
