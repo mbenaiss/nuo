@@ -8,6 +8,7 @@
  * tool server can take it straight from ~/.secrets/nuo.env under its own name). MCP_ADDRESS is the host or IP
  * to connect to when the name in MCP_URL cannot be resolved here.
  */
+import { endpoint, tokenFromEnvironment } from "../src/bots/http-tool";
 
 export interface BridgeOptions {
   url: string;
@@ -70,28 +71,10 @@ export function createBridge(opts: BridgeOptions) {
   return { handle };
 }
 
-/** Where the request really goes, and what has to travel with it for the server to recognise itself. */
-export function endpoint(target: string, address?: string) {
-  if (!address) return { url: target, extra: { headers: {} as Record<string, string>, init: {} } };
-  const asked = new URL(target);
-  const name = asked.hostname;
-  asked.hostname = address;
-  return {
-    url: asked.toString(),
-    extra: { headers: { host: name }, init: { tls: { serverName: name } } },
-  };
-}
-
 /** The last `data:` payload of a server-sent-events answer, which is where the JSON-RPC response is. */
 export function eventData(body: string): string {
   const lines = body.split(/\r?\n/).filter((line) => line.startsWith("data:"));
   return lines.length ? lines[lines.length - 1]!.slice(5).trim() : "";
-}
-
-export function tokenFromEnvironment(env: Record<string, string | undefined>): string | undefined {
-  if (env.MCP_TOKEN) return env.MCP_TOKEN;
-  const named = env.MCP_TOKEN_VAR;
-  return named ? env[named] : undefined;
 }
 
 async function main() {

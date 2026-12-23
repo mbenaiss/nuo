@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createBridge, endpoint, eventData, tokenFromEnvironment } from "../scripts/mcp-http";
+import { createBridge, eventData } from "../scripts/mcp-http";
+import { endpoint, tokenFromEnvironment } from "../src/bots/http-tool";
 
 const URL = "https://printer.nuo.example.com/mcp";
 

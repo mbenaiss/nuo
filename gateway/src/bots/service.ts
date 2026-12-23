@@ -4,7 +4,7 @@ import type { Layout } from "../paths";
 import type { Bot, BotConfig, BotMemory, MemoryTopic, MemoryTopicFile, PermissionPolicy, ToolRule } from "../protocol";
 import type { AgentDirectory } from "../runner/runtimes";
 import type { Store } from "../store/store";
-import type { ToolCatalog } from "./catalog";
+import { FORMA, type ToolCatalog } from "./catalog";
 import { validateCommands } from "./commands";
 import { prepareWorkspace, type BrowserAccess, type InjectedMemory, type MacAccess, type Workspace } from "./instructions";
 import { MemoryStore } from "./memory";
@@ -39,6 +39,8 @@ export class BotService {
     private restricted = false,
     private browser?: BrowserAccess,
     private macs?: MacAccess,
+    /** The command of the 3D workshop, as this profile's agents run it. */
+    private partCli?: string,
     /** Where the bots' image logos live; without it a config cannot carry one. */
     private logos?: LogoStore,
   ) {
@@ -63,6 +65,7 @@ export class BotService {
       ...(data ? { data } : {}),
       ...(this.browser ? { browser: this.browser } : {}),
       ...(this.macs ? { macs: this.macs } : {}),
+      ...(this.partCli ? { parts3d: { cli: this.partCli, forma: !this.restricted && this.catalog.has(FORMA) } } : {}),
       ...(this.restricted ? { shared: true } : {}),
     };
   }

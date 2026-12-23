@@ -227,7 +227,7 @@ export class ProfileStack {
     const macs = companions ? { cli: `bun run ${layout.nuo}/app/src/cli.ts`, list: () => companions.list() } : undefined;
     this.media = new MediaStore(join(layout.data, "media"));
     this.logos = new LogoStore(this.media);
-    this.bots = new BotService(this.store, this.catalog, this.agents, layout, !this.owner, browserAccess, macs, this.logos);
+    this.bots = new BotService(this.store, this.catalog, this.agents, layout, !this.owner, browserAccess, macs, this.owner ? `bun run ${layout.nuo}/app/src/parts/cli.ts` : "nuo-part", this.logos);
     if (this.owner) {
       this.bots.seed(join(layout.config, "bots.seed.json"));
       this.bots.migrateFolders((from, to) => moveClaudeProject(from, to, o.claudeConfigDir));
