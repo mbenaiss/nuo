@@ -9,12 +9,14 @@ export interface PackedMesh {
 }
 
 /** Drawn as the real thing instead of a plain solid. */
-export type Look = "phone" | "wood" | "metal" | "fabric" | "glass";
+export type Look = "phone" | "headphones" | "wood" | "metal" | "fabric" | "glass";
 
 export interface PagePart {
   name: string;
   color: string;
   mesh: PackedMesh;
+  /** The way its layers pile up, as it is used. */
+  up: [number, number, number];
   /** As it lies on the bed, when it is printed another way than it is used. */
   laid?: PackedMesh;
   /** Where it comes from when it is put together with the others. */
@@ -59,4 +61,30 @@ export interface PageData {
   steps: PageStep[];
   buy: string[];
   print: { bed: [number, number, number]; walls: number; infill: number; material: string; forma: boolean };
+}
+
+/** A scanned object: millimetres, Z up, standing at 0. Base64 of floats, and of signed bytes for the normals. */
+export interface PackedProp {
+  points: string;
+  normals: string;
+  uvs: string;
+  faces: string;
+  /** Start, count, material. */
+  groups: [number, number, number][];
+  /** Pictures as data URLs. */
+  materials: { color?: string; normal?: string; rough?: string; /** Leaves cut out of the picture. */ cut?: boolean; two?: boolean }[];
+}
+
+/** The photographs of the place the part is tried in (page/assets), as data URLs. */
+export interface RoomAssets {
+  background: string;
+  light: string;
+  wood: string;
+  relief: string;
+  /** Millimetres the picture of the wood shows, and whether its grain runs along its width. */
+  woodSize: number;
+  woodAcross: boolean;
+  wallpaper: string;
+  exposure: number;
+  props: Record<string, PackedProp>;
 }

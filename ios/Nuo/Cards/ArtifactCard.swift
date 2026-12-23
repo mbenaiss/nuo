@@ -1,4 +1,5 @@
 #if os(iOS)
+import ARKit
 import PassKit
 #endif
 import QuickLook
@@ -255,7 +256,7 @@ struct ArtifactPageView: View {
 
     var body: some View {
         NavigationStack {
-            HTMLWebView(source: .file(file), onAsk: askFromPage)
+            HTMLWebView(source: .file(file), onAsk: askFromPage, placesModels: true)
                 .ignoresSafeArea(edges: .bottom)
                 .navigationTitle(title)
                 #if os(iOS)
@@ -286,6 +287,9 @@ struct HTMLWebView {
     let source: Source
     /// Lets the page write in the composer: `webkit.messageHandlers.nuo.postMessage({ ask: "…" })`.
     var onAsk: ((String) -> Void)?
+    /// Lets the page show an object through the camera, on the iPhone and the iPad:
+    /// `webkit.messageHandlers.nuoAR.postMessage({ title: "…", usdz: "<base64>" })`.
+    var placesModels = false
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -295,6 +299,9 @@ struct HTMLWebView {
             coordinator.onAsk = onAsk
             configuration.userContentController.add(coordinator, name: "nuo")
         }
+        #if os(iOS)
+        if placesModels { configuration.userContentController.add(coordinator, name: Coordinator.roomHandler) }
+        #endif
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         #if os(iOS)
@@ -318,9 +325,17 @@ struct HTMLWebView {
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var loaded: Source?
         var onAsk: ((String) -> Void)?
+        static let roomHandler = "nuoAR"
+        #if os(iOS)
+        fileprivate var placed: URL?
+        #endif
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard message.frameInfo.isMainFrame, let text = PageAsk.text(in: message.body) else { return }
+            guard message.frameInfo.isMainFrame else { return }
+            #if os(iOS)
+            if message.name == Self.roomHandler { return place(message) }
+            #endif
+            guard let text = PageAsk.text(in: message.body) else { return }
             onAsk?(text)
         }
 
@@ -347,5 +362,29 @@ extension HTMLWebView: UIViewRepresentable {
 extension HTMLWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
     func updateNSView(_ webView: WKWebView, context: Context) { load(webView, context.coordinator) }
+}
+#endif
+
+#if os(iOS)
+/// An object from a page, at its real size in the user's room: the camera opens, finds the table, and puts it there.
+extension HTMLWebView.Coordinator: QLPreviewControllerDataSource {
+    fileprivate func place(_ message: WKScriptMessage) {
+        guard let model = PageModel(message.body), var host = message.webView?.window?.rootViewController else { return }
+        while let above = host.presentedViewController { host = above }
+        guard !(host is QLPreviewController), let file = try? model.write() else { return }
+        placed = file
+        let preview = QLPreviewController()
+        preview.dataSource = self
+        host.present(preview, animated: true)
+    }
+
+    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { placed == nil ? 0 : 1 }
+
+    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem {
+        let item = ARQuickLookPreviewItem(fileAt: placed ?? URL(fileURLWithPath: "/"))
+        // A part is worth seeing at the size it is printed.
+        item.allowsContentScaling = false
+        return item
+    }
 }
 #endif

@@ -8,7 +8,7 @@ import { readSTL } from "../src/parts/files";
 import { findForma, sendToForma, type Forma } from "../src/parts/forma";
 import { EXAMPLE, guide } from "../src/parts/guide";
 import { analyse, boxSize, type Mesh, type Vec } from "../src/parts/mesh";
-import type { PageData } from "../src/parts/page/data";
+import type { PageData, RoomAssets } from "../src/parts/page/data";
 import { limit, step, still, weakest, type Standing } from "../src/parts/page/tipping";
 import { strength } from "../src/parts/strength";
 import { prepareProfileRuntime } from "../src/profiles/runtime";
@@ -216,11 +216,16 @@ describe("trying a part", () => {
     expect(all.some((l) => /^it would break around \d+\.\d kg, near x /.test(l))).toBe(true);
     const html = readFileSync(path("crochet.html"), "utf8");
     expect(html).toContain("<title>Crochet &#60;/script&#62;&#60;b&#62;</title>");
-    expect(html.match(/<\/script>/g)).toHaveLength(2);
+    expect(html.match(/<\/script>/g)).toHaveLength(3);
+    const room: RoomAssets = JSON.parse(html.match(/id="room">(.*?)<\/script>/s)![1]!);
+    expect([room.background, room.light, room.wood, room.relief, room.wallpaper].every((p) => p.startsWith("data:image/webp;base64,"))).toBe(true);
+    expect(Object.keys(room.props)).toEqual(["plant", "notebook"]);
     const data: PageData = JSON.parse(html.match(/id="part">(.*?)<\/script>/s)![1]!);
     expect(data).toMatchObject({ title: "Crochet </script><b>", place: "desk", buy: ["Patins"], print: { walls: 4, infill: 15, material: "PLA", forma: true }, held: { load: 0.9 } });
     expect(data.standing).toBeUndefined();
     expect(data.references.map((x) => [x.name, x.fixed, x.look, x.mass])).toEqual([["Bureau", true, "wood", undefined], ["Sac", false, undefined, 900]]);
+    // Printed on its side: its layers pile up along X.
+    expect(data.parts[0]!.up.map(Math.abs)).toEqual([1, 0, 0]);
     const points = Buffer.from(data.parts[0]!.mesh.points, "base64").length;
     expect(Buffer.from(data.parts[0]!.bent!.moves, "base64").length).toBe(points);
   }, 30_000);

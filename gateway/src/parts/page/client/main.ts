@@ -1,19 +1,25 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { PageData } from "../data";
+import type { PageData, RoomAssets } from "../data";
 import { limit, step, still, weakest, type Motion, type Standing } from "../tipping";
-import { hand as handShape } from "./hand";
+import { canPlace, openInRoom, roomModel } from "./ar";
 import { making } from "./making";
-import { backdrop, room } from "./room";
-import { dark, floats, geometry, plastic, referenceNode, shares } from "./shapes";
+import { pla, realThing } from "./matter";
+import { goesOn, readRoom, table as tableTop } from "./room";
+import { dark, floats, geometry, plastic, shares } from "./shapes";
 import { language, number, t, weight } from "./strings";
+import { lit, studio } from "./studio";
 import { css } from "./style";
+
+/** What the wood of the tables sends back. */
+const TABLE = new THREE.Color(0x9a7650);
 
 type Vec = [number, number, number];
 type Mode = "edit" | "try" | "make";
 
-const data = JSON.parse(document.getElementById("part")!.textContent!) as PageData;
+const read = <T>(id: string) => JSON.parse(document.getElementById(id)!.textContent!) as T;
+const data = read<PageData>("part");
 /** The apps' web view: fills the composer of the conversation, which the user then sends. */
 const bridge = (window as unknown as { webkit?: { messageHandlers?: Record<string, { postMessage(m: unknown): void } | undefined> } }).webkit?.messageHandlers?.nuo;
 
@@ -30,7 +36,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 }
 const pressed = (b: HTMLElement, on: boolean) => b.setAttribute("aria-pressed", String(on));
 
-function start() {
+async function start() {
+  const room = await readRoom(read<RoomAssets>("room"));
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -56,7 +63,11 @@ function start() {
   const solids = data.parts.map((part) => ({ part, ...geometry(part.mesh) }));
   const used = new THREE.Box3();
   for (const s of solids) used.union(new THREE.Box3().setFromBufferAttribute(s.geometry.getAttribute("position") as THREE.BufferAttribute));
-  const references = data.references.map((r) => ({ reference: r, ...referenceNode(r) }));
+  const references = data.references.map((r) => {
+    const solid = geometry(r.mesh);
+    const longer = r.fixed ? goesOn(solid.points, used) : undefined;
+    return { reference: r, points: solid.points, node: realThing(r, room.wood, room.wallpaper, longer ? { ...solid, geometry: longer } : solid) };
+  });
 
   const light = (scene: THREE.Scene, reach: number, center: THREE.Vector3, from: Vec, power: number) => {
     const sun = new THREE.DirectionalLight(0xffffff, power);
@@ -133,30 +144,32 @@ function start() {
 
   // MARK: Trying it
 
-  const world = new THREE.Scene();
-  world.background = backdrop();
-  world.backgroundRotation.x = Math.PI / 2;
-  world.environment = environment;
-  world.environmentIntensity = 0.6;
-  const all = used.clone();
+  const mirror = new THREE.PMREMGenerator(renderer).fromEquirectangular(room.light.texture).texture;
+  const inRoom = (scene: THREE.Scene) => {
+    scene.background = room.background;
+    scene.environment = mirror;
+    // Measured with Y up, drawn with Z up.
+    scene.backgroundRotation.x = scene.environmentRotation.x = Math.PI / 2;
+    return scene;
+  };
+  const world = inRoom(new THREE.Scene());
+  const shooting = studio(renderer, room.light, room.exposure);
   const reach = used.clone();
   for (const r of references) {
-    const b = new THREE.Box3().setFromBufferAttribute(new THREE.BufferAttribute(r.points, 3));
-    all.union(b);
-    if (!r.reference.fixed) reach.union(b);
+    if (!r.reference.fixed) reach.union(new THREE.Box3().setFromBufferAttribute(new THREE.BufferAttribute(r.points, 3)));
   }
   // Something as wide as a table would push the camera away.
   const seen = reach.clone().expandByVector(new THREE.Vector3(25, 25, 0));
   const table = data.standing ? data.standing.floor : undefined;
-  world.add(room(table ?? used.min.z, seen, table !== undefined, data.place));
-  light(world, Math.max(320, length * 2), reach.getCenter(new THREE.Vector3()), [-0.55, -0.5, 1.2], 2.6);
+  if (table !== undefined) world.add(tableTop(room, table, reach));
+  const trying = shooting.stage(world, { center: reach.getCenter(new THREE.Vector3()), reach: Math.max(260, reach.getSize(new THREE.Vector3()).length() * 1.1) }, table === undefined ? undefined : TABLE);
   /** Turns over an edge of the foot, then slides. */
   const standing = new THREE.Group();
   standing.matrixAutoUpdate = false;
   world.add(standing);
   const tried = solids.map((s) => {
     const own = s.part.bent ? s.geometry.clone() : s.geometry;
-    const skin = plastic(s.part.color);
+    const skin = pla(s.part.color, { axis: s.part.up });
     const mesh = new THREE.Mesh(own, skin);
     mesh.castShadow = mesh.receiveShadow = true;
     standing.add(mesh);
@@ -165,7 +178,7 @@ function start() {
       skin.vertexColors = true;
       skin.color.set(0xffffff);
     }
-    return { ...s, mesh, own, moves: s.part.bent && floats(s.part.bent.moves), strain: s.part.bent && shares(s.part.bent.strain), base: plastic(s.part.color).color };
+    return { ...s, mesh, own, moves: s.part.bent && floats(s.part.bent.moves), strain: s.part.bent && shares(s.part.bent.strain), base: pla(s.part.color, { axis: s.part.up }).color };
   });
   for (const r of references) (r.reference.fixed ? world : standing).add(r.node);
   const loose = references.filter((r) => !r.reference.fixed);
@@ -188,33 +201,29 @@ function start() {
   })();
   const stand = data.standing as Standing | undefined;
   let motion: Motion = still();
-  let push: { at: Vec; along: Vec; /** Where the hand comes from. */ hand?: Vec } | undefined;
+  let push: { at: Vec; along: Vec; /** With a finger, and not with the button. */ touched?: boolean } | undefined;
   let held = false;
   let force = 0;
   let landing = 1;
-  const finger = handShape();
-  finger.matrixAutoUpdate = false;
-  finger.visible = false;
-  world.add(finger);
+  const arrow = forceArrow(Math.max(28, Math.min(70, length * 0.32)));
+  const arrowTag = el("div", { class: "tag force", hidden: true });
+  document.body.append(arrowTag);
+  world.add(arrow);
   /** 0 together, 1 taken apart. */
   let apart = 0;
   let wantApart = false;
 
   // MARK: Making it
 
-  const make = new THREE.Scene();
-  make.background = paper;
-  make.environment = environment;
-  make.environmentIntensity = 0.55;
-  light(make, Math.max(...data.print.bed, length), new THREE.Vector3(), [0.5, -0.8, 1.3], 2.2);
-  const steps = making(make, data, used, references);
+  const make = inRoom(new THREE.Scene());
+  const steps = making(make, data, used, room, references);
+  const printing = shooting.stage(make, { center: new THREE.Vector3(0, 0, length * 0.3), reach: Math.max(230, length * 1.2) }, TABLE);
   let current = 0;
   let share = 0;
   let playing = true;
 
   // MARK: Camera
 
-  const scenes = { edit, try: world, make };
   const views: Partial<Record<Mode, { position: THREE.Vector3; target: THREE.Vector3 }>> = {};
   const frames: Record<Mode, () => [THREE.Box3, Vec]> = {
     edit: () => [used, [0.62, -0.85, 0.5]],
@@ -246,6 +255,7 @@ function start() {
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight);
+    shooting.resize();
     camera.aspect = innerWidth / innerHeight;
     centreView();
   }
@@ -412,6 +422,14 @@ function start() {
     }
   }
 
+  /** Where the load is drawn: under what hangs there, else at what bends most. */
+  const loaded = (() => {
+    if (stand || !data.held) return undefined;
+    if (loose.length) return new THREE.Vector3((reach.min.x + reach.max.x) / 2, (reach.min.y + reach.max.y) / 2, reach.min.z);
+    let [most, at] = [-1, new THREE.Vector3()];
+    for (const s of tried) for (let i = 0; s.moves && i < s.moves.length; i += 3) if (-s.moves[i + 2]! > most) [most, at] = [-s.moves[i + 2]!, new THREE.Vector3().fromArray(s.points, i)];
+    return at;
+  })();
   const exaggeration = data.held && data.held.bend * data.held.breaks < 6 ? 5 : 1;
   function load(kg: number) {
     const share = Math.min(1, kg / (data.held?.breaks ?? 1));
@@ -432,6 +450,9 @@ function start() {
     // What hangs there follows the most bent point.
     const drop = Math.min(kg, data.held!.breaks) * data.held!.bend * exaggeration * 0.8;
     for (const r of loose) r.node.userData.drop = drop;
+    if (!loaded) return;
+    // It pulls: the arrow starts from what is loaded.
+    pull(kg > 0, loaded.clone().setZ(loaded.z - drop - (arrow.userData.long as number)), new THREE.Vector3(0, 0, -1), kg);
   }
 
   function restart() {
@@ -446,18 +467,43 @@ function start() {
     dirty = true;
   }
 
+  let roomFile: Promise<Uint8Array> | undefined;
+  const inRoomFile = () => {
+    const fixed = references.filter((r) => r.reference.fixed);
+    const box = fixed.length ? fixed.reduce((b, r) => b.union(new THREE.Box3().setFromArray(r.points)), new THREE.Box3()) : undefined;
+    return (roomFile ??= roomModel(data, solids, used, box));
+  };
+
   function tryFoot(): Child[] {
     const bar = el("div", { class: "bar panel" });
+    if (canPlace) {
+      const b = el("button", { class: "lead" }, t("atHome"));
+      b.onclick = async () => {
+        b.disabled = true;
+        b.textContent = t("preparing");
+        // The words show before the work, which holds the page.
+        await new Promise((r) => setTimeout(r, 50));
+        try {
+          openInRoom(await inRoomFile(), data.title);
+        } catch (e) {
+          console.error(e);
+          say(t("noCamera"));
+        }
+        b.disabled = false;
+        b.textContent = t("atHome");
+      };
+      bar.append(b);
+    }
     if (stand) {
       const b = el("button", {}, t("pushTop"));
       b.onclick = () => {
         if (motion.down) restart();
-        held = !(held && !push?.hand);
+        held = !(held && !push?.touched);
         push = held ? { at: highest, along: strongest!.push } : push;
         pressed(b, held);
         dirty = true;
       };
-      pressed(b, held && !push?.hand);
+      pressed(b, held && !push?.touched);
       bar.append(b);
     }
     if (tried.length + loose.length > 1) {
@@ -484,6 +530,7 @@ function start() {
     playLabel();
     seek(+scrub.value / 1000);
   };
+  const layer = el("small", { class: "text" });
   const playButton = el("button", { class: "round", onclick: () => {
     playing = !playing;
     if (playing && share >= 1) current === steps.length - 1 ? go(0, true) : seek(0);
@@ -496,6 +543,7 @@ function start() {
   function seek(at: number) {
     share = at;
     scrub.value = String(Math.round(at * 1000));
+    layer.textContent = steps[current]!.says?.(at) ?? "";
     steps[current]!.at(at);
     dirty = true;
   }
@@ -527,9 +575,11 @@ function start() {
         return b;
       };
       playLabel();
+      layer.hidden = !s.says;
       box.append(
         el("div", { class: "row" }, move(-1, "‹", "previous"), el("div", { class: "title" }, el("small", {}, t("step", { n: current + 1, of: steps.length })), s.title), move(1, "›", "next")),
         el("div", { class: "row" }, playButton, scrub),
+        layer,
         ...(s.text ? [el("small", { class: "text" }, s.text)] : []),
       );
     } else if (sheet === "settings") {
@@ -594,9 +644,7 @@ function start() {
     if (!hit) return;
     const along = new THREE.Vector3().subVectors(hit.point, camera.position).setZ(0).normalize();
     const at = hit.point.clone().applyMatrix4(standing.matrix.clone().invert());
-    // From the side: straight from the camera, the hand would hide what it does.
-    const side = new THREE.Vector3(-along.y, along.x, 0);
-    push = { at: at.toArray() as Vec, along: along.toArray() as Vec, hand: along.clone().multiplyScalar(0.55).add(side.multiplyScalar(0.8)).setZ(-0.3).toArray() as Vec };
+    push = { at: at.toArray() as Vec, along: along.toArray() as Vec, touched: true };
     held = true;
     controls.enabled = false;
     refresh();
@@ -672,9 +720,19 @@ function start() {
         playLabel();
       }
     }
+    if (mode !== "edit") {
+      const [stage, scene] = mode === "try" ? [trying, world] : [printing, make];
+      const focus = camera.position.distanceTo(controls.target);
+      if (!dirty) return stage.settle(scene, camera, focus);
+      stage.move(scene, camera, focus);
+    }
     if (!dirty) return;
     dirty = false;
-    renderer.render(scenes[mode], camera);
+    if (mode === "edit") {
+      renderer.setRenderTarget(null);
+      renderer.render(edit, camera);
+    }
+    label();
     for (const { node, at } of tags) {
       const p = at.clone().project(camera);
       node.style.left = `${((p.x + 1) / 2) * innerWidth}px`;
@@ -724,20 +782,25 @@ function start() {
       dirty = true;
     } else if (!moving) place();
     const tip = push && new THREE.Vector3(...push.at).applyMatrix4(standing.matrix);
-    point(!!push && force > 0 && motion.angle < 0.5, tip, push && (push.hand ? new THREE.Vector3(...push.hand) : new THREE.Vector3(...push.along).setZ(-0.25)), Math.min(1, force / Math.max(goal, 1e-6)));
+    pull(!!push && force > 0 && motion.angle < 0.5, tip, push && new THREE.Vector3(...push.along), force);
   }
 
-  /** The hand, its finger on a point, a little back before it presses. */
-  function point(on: boolean, tip?: THREE.Vector3, along?: THREE.Vector3, close = 1) {
-    if (finger.visible !== on) dirty = true;
-    finger.visible = on;
+  /** The force, drawn where it acts and written next to it. */
+  function pull(on: boolean, tip?: THREE.Vector3, along?: THREE.Vector3, kg = 0) {
+    if (arrow.visible !== on) dirty = true;
+    arrow.visible = on;
     if (!on || !tip || !along) return;
-    const x = along.clone().normalize();
-    const up = Math.abs(x.z) > 0.9 ? new THREE.Vector3(-1, -0.6, 0) : new THREE.Vector3(0, 0, 1);
-    const y = new THREE.Vector3().crossVectors(up, x).normalize();
-    finger.matrix.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)).setPosition(tip.clone().addScaledVector(x, -(1 - close) * 25));
-    finger.matrixWorldNeedsUpdate = true;
-    dirty = true;
+    arrow.position.copy(tip);
+    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), along.clone().normalize());
+    arrowTag.textContent = weight(kg);
+  }
+  function label() {
+    const on = mode === "try" && arrow.visible;
+    arrowTag.hidden = !on;
+    if (!on) return;
+    const p = arrow.localToWorld(new THREE.Vector3(0, 0, arrow.userData.long as number)).project(camera);
+    arrowTag.style.left = `${((p.x + 1) / 2) * innerWidth}px`;
+    arrowTag.style.top = `${((1 - p.y) / 2) * innerHeight}px`;
   }
 
   /** Enough points to know what touches the table first. */
@@ -773,9 +836,21 @@ function start() {
   requestAnimationFrame(tick);
 }
 
-try {
-  start();
-} catch (e) {
+/** As calculation software draws it: pointing at -Z, its tip at the origin, a ring where it acts. */
+function forceArrow(long: number): THREE.Group {
+  const g = new THREE.Group();
+  const m = lit(new THREE.MeshStandardMaterial({ color: 0x7a1a00, emissive: 0xff3300, emissiveIntensity: 0.62, roughness: 0.6 }));
+  const [thin, head] = [long * 0.028, long * 0.27];
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(thin, thin, long - head, 32).rotateX(Math.PI / 2).translate(0, 0, head + (long - head) / 2), m);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(thin * 3, head, 48).rotateX(-Math.PI / 2).translate(0, 0, head / 2), m);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(long * 0.13, thin * 0.5, 12, 64), m);
+  g.add(shaft, tip, ring);
+  g.userData.long = long;
+  g.visible = false;
+  return g;
+}
+
+start().catch((e) => {
   console.error(e);
   document.body.append(el("p", { style: "padding:40px;text-align:center" as never }, t("unknown")));
-}
+});

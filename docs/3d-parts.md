@@ -38,14 +38,17 @@ recommends. It then shows a first version early, and goes on testing while the u
 
 ## The page
 
-One file, no network, on iPhone, on the Mac or in a browser (`src/parts/page/`, drawn with three.js):
+One file, no network, on iPhone, on the Mac or in a browser (`src/parts/page/`, drawn with three.js, 2 to 4 MB of photographs included):
 
 - **Editor**: turn the part, cut it, measure between two points, hide a piece, tap a spot and say what to change there.
   The apps put that sentence, with the coordinates of the spot, in the composer; elsewhere it is copied.
-- **Try it**: the part on a desk or in a kitchen, with what it holds. A hand pushes it where the user keeps a finger, as
-  hard as the slider says: it holds, slides or falls. A part that hangs is loaded instead: it bends, reddens where it
+- **Try it**: the part on a desk or in a kitchen, with what it holds: photographs of real rooms, their light, real wood,
+  a scanned plant (`src/parts/page/assets/`). It is pushed where the user keeps a finger, as hard as the slider says, and
+  an arrow shows the force: it holds, slides or falls. A part that hangs is loaded instead: it bends, reddens where it
   suffers, and says when it would break. Several pieces come apart and back together.
-- **Make it**: each piece printed layer by layer, then the assembly step by step, the settings and what to buy.
+- **See it here**, on an iPhone or an iPad: the camera opens and the part stands on the user's own table, at its real size.
+  A part fixed to a desk or a wall is placed by the top of that desk, or against that wall, and slid to its edge.
+- **Make it**: each piece printed layer by layer, walls and filling as a slicer lays them, then the assembly step by step, the settings and what to buy.
 
 Tipping and sliding are computed from the shape, the weights and an ordinary friction (0.35). Bending and breaking come
 from finite elements on small cubes (`strength.ts`), checked against the formula of a beam within 20 %. They are orders of

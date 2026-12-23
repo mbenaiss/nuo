@@ -13,8 +13,9 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .foot{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px;pointer-events:none}
 .foot>*{pointer-events:auto}
 .bar{display:flex;border-radius:24px;padding:4px;gap:2px;max-width:100%;overflow-x:auto}
-.bar button{min-height:40px;padding:0 13px;border-radius:20px;font-weight:500;white-space:nowrap}
+.bar button{min-height:40px;padding:0 11px;border-radius:20px;font-weight:500;white-space:nowrap}
 .bar button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-ink)}
+.bar button.lead{background:var(--accent);color:#fff;font-weight:600}.bar button.lead:disabled{opacity:.6}
 .box{border-radius:20px;padding:12px 16px;width:min(420px,100%)}
 .row{display:flex;align-items:center;gap:12px;justify-content:space-between}
 .row+.row,.row+small,.box>button{margin-top:8px}
@@ -31,6 +32,7 @@ textarea{width:100%;height:64px;margin:8px 0 0;padding:8px 10px;border-radius:12
 .box button.main{width:100%;height:42px;border-radius:21px;background:var(--accent);color:#fff;font-weight:600}
 .box button.main:disabled{opacity:.4}
 .tag{position:fixed;transform:translate(-50%,-50%);padding:3px 9px;border-radius:12px;font-weight:600;font-size:13px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.force{background:#ff4a12;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);margin-top:-16px}
 .swatch{width:14px;height:14px;border-radius:7px;display:inline-block;margin-right:8px;vertical-align:-2px;border:.5px solid var(--line)}
 .check{width:100%;display:flex;justify-content:space-between;min-height:36px;align-items:center;text-align:left}
 .round{flex:none;width:38px;height:38px;border-radius:19px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:14px}.round:disabled{opacity:.3}

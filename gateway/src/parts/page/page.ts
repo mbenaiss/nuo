@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Mesh } from "../mesh";
-import type { PackedMesh, PageData } from "./data";
+import { join } from "node:path";
+import type { PackedMesh, PackedProp, PageData, Place, RoomAssets } from "./data";
 
 /** The page a part is shown on: to turn around, cut, measure, try and print. One file, no network. */
 
@@ -21,12 +22,30 @@ export async function pageScript(): Promise<string> {
   return built.outputs[0]!.text();
 }
 
+/** Sources and licence: assets/README.md. */
+export const PAGE_ASSETS = fileURLToPath(new URL("./assets", import.meta.url));
+
+const ROOMS: Record<Place, { wood: string; woodSize: number; woodAcross: boolean; exposure: number; props: string[] }> = {
+  desk: { wood: "oak", woodSize: 1830, woodAcross: false, exposure: 1, props: ["plant", "notebook"] },
+  kitchen: { wood: "walnut", woodSize: 1000, woodAcross: true, exposure: 1, props: ["plant", "board", "lemon"] },
+};
+
+/** The photographs of a place. A profile's agents read them from NUO_PART_ASSETS (src/profiles/runtime.ts). */
+async function roomAssets(place: Place): Promise<RoomAssets> {
+  const dir = process.env.NUO_PART_ASSETS ?? PAGE_ASSETS;
+  const picture = async (name: string) => `data:image/webp;base64,${(await readFile(join(dir, `${name}.webp`))).toString("base64")}`;
+  const { wood, props, ...rest } = ROOMS[place];
+  const [background, light, color, relief, wallpaper] = await Promise.all([`${place}-room`, `${place}-light`, wood, `${wood}-relief`, "wallpaper"].map(picture)) as [string, string, string, string, string];
+  const read = await Promise.all(props.map(async (p) => [p, JSON.parse(await readFile(join(dir, `${p}.json`), "utf8")) as PackedProp] as const));
+  return { ...rest, background, light, wood: color, relief, wallpaper, props: Object.fromEntries(read) };
+}
+
 const html = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Inside a script element, only "</" and "<!--" could end it. */
 const inScript = (s: string) => s.replace(/<(?=[/!])/g, "\\x3C");
 
 export async function writePage(data: PageData): Promise<string> {
-  const script = await pageScript();
+  const [script, room] = await Promise.all([pageScript(), roomAssets(data.place)]);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -37,6 +56,7 @@ export async function writePage(data: PageData): Promise<string> {
 </head>
 <body>
 <script type="application/json" id="part">${JSON.stringify(data).replace(/</g, "\\u003C")}</script>
+<script type="application/json" id="room">${JSON.stringify(room).replace(/</g, "\\u003C")}</script>
 <script type="module">${inScript(script)}</script>
 </body>
 </html>

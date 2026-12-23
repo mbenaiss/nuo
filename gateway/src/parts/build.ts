@@ -84,7 +84,7 @@ const USUAL: PrintSettings = { walls: 2, infill: 15, material: "PLA" };
 const LINE = 0.42;
 /** Under what a conversation can carry (MAX_MEDIA_BYTES). */
 const MAX_PAGE = 19 * 1024 * 1024;
-const LOOKS: Look[] = ["phone", "wood", "metal", "fabric", "glass"];
+const LOOKS: Look[] = ["phone", "headphones", "wood", "metal", "fabric", "glass"];
 const PLACES: Place[] = ["desk", "kitchen"];
 
 /** Grams once printed: solid walls, a light middle. */
@@ -259,6 +259,7 @@ export async function buildPart(script: string, out: string, o: { params?: Recor
         name: p.name,
         color: p.color ?? PALETTE[i % PALETTE.length]!,
         mesh: packMesh(used[i]!),
+        up: p.lay ? pileUp(used[i]!, laid[i]!) : [0, 0, 1],
         ...(p.lay ? { laid: packMesh(laid[i]!) } : {}),
         from: p.from ?? away(centre([used[i]!]), middle),
         print: { size: boxSize(a.box), grams: printedWeight(a, settings), supports: a.overhang.leaning > SPECK, file: basename(laidFiles[i]!) },
@@ -291,6 +292,27 @@ function joined(meshes: Mesh[]): Mesh {
     for (const f of m.faces) faces.push(f + from);
   }
   return { points: Float64Array.from(points), faces: Uint32Array.from(faces) };
+}
+
+/** The way the layers pile up, seen on the part as it is used: what the height on the bed follows. */
+function pileUp(used: Mesh, laid: Mesh): Vec {
+  const n = used.points.length;
+  if (laid.points.length !== n) return [0, 0, 1];
+  const at = (m: Mesh, i: number, k: number) => m.points[i + k]! - m.points[k]!;
+  const s = Array.from({ length: 3 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < n; i += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) s[a]![b]! += at(used, i, a) * (b < 3 ? at(used, i, b) : at(laid, i, 2));
+  for (let a = 0; a < 3; a++) {
+    const pivot = s[a]![a]!;
+    if (Math.abs(pivot) < 1e-6) return [0, 0, 1];
+    for (let r = 0; r < 3; r++) {
+      if (r === a) continue;
+      const f = s[r]![a]! / pivot;
+      for (let b = a; b < 4; b++) s[r]![b]! -= f * s[a]![b]!;
+    }
+  }
+  const up = s.map((row, a) => row[3]! / row[a]!) as Vec;
+  // The same points in another order fit no direction.
+  return Math.abs(Math.hypot(...up) - 1) < 0.01 ? (up.map((v) => Math.round(v * 1e4) / 1e4) as Vec) : [0, 0, 1];
 }
 
 const centre = (meshes: Mesh[]): Vec => {

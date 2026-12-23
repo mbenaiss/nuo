@@ -68,3 +68,22 @@ struct PageAskTests {
         #expect(PageAsk.draft("Bonjour,", adding: "Plus épais") == "Bonjour,\nPlus épais")
     }
 }
+
+struct PageModelTests {
+    private let zip = Data([0x50, 0x4B, 0x03, 0x04, 0x0A, 0x00])
+
+    @Test func aPageHandsAnObjectUnderItsName() throws {
+        let model = try #require(PageModel(["title": " Crochet 1/2 ", "usdz": zip.base64EncodedString()]))
+        let file = try model.write()
+        #expect(file.lastPathComponent == "Crochet 1-2.usdz")
+        #expect(try Data(contentsOf: file) == zip)
+        #expect(try #require(PageModel(["usdz": zip.base64EncodedString()])).write().lastPathComponent == "part.usdz")
+    }
+
+    @Test func anythingElseIsRefused() {
+        #expect(PageModel(["usdz": Data("#usda 1.0".utf8).base64EncodedString()]) == nil)
+        #expect(PageModel(["usdz": "not base64"]) == nil)
+        #expect(PageModel(["title": "Crochet"]) == nil)
+        #expect(PageModel("Crochet") == nil)
+    }
+}

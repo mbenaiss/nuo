@@ -96,8 +96,9 @@ ${forma ? FORMA_STEP(cli) : ""}
 - A reference is what the part is made for, never exported, checked for collisions: always give it, with the shape of the
   real thing, since the user sees it on the page. \`mass\` in grams: the report says whether it all tips over, and from which
   push. \`fixed: true\` for the table edge or the wall that holds the part: the report then says how much the part bends
-  under the others and what would break it. \`press: true\` when the part grips it on purpose. \`look\`: "phone" (also a
-  tablet: its widest face is the screen), "wood", "metal", "fabric" or "glass".
+  under the others and what would break it. \`press: true\` when the part grips it on purpose. \`look\` draws it as the real thing
+  on the page: "phone" (also a tablet: its widest face is the screen), "headphones" (over-ear, hanging by their band),
+  "wood", "metal", "fabric" or "glass". A wall needs none.
 - \`from\`, a direction such as \`[0, 0, 1]\`: where a piece comes from when it is put in place, so that nothing goes through
   the part on the page. Give it for what slides along a slope or into a slot.
 - \`steps\`, for an assembly or something to glue or screw: what each step adds, and one sentence on how. \`buy\`: everything

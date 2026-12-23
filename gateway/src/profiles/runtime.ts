@@ -1,9 +1,9 @@
-import { accessSync, constants, copyFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { accessSync, constants, copyFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findBinary, PROFILE_RUNTIME_DIR } from "../agents/host";
 import { NUO_MCP_SERVER } from "../runner/runner";
-import { pageScript } from "../parts/page/page";
+import { PAGE_ASSETS, pageScript } from "../parts/page/page";
 import { REMOTE_BRIDGE } from "../remote-mcp/service";
 import { AGENT_GATEWAY_ENV } from "../browser/profile";
 
@@ -73,10 +73,13 @@ export async function prepareProfileRuntime(dir = PROFILE_RUNTIME_DIR): Promise<
   chmodSync(join(dir, "nuo-part.js"), 0o644);
   const page = join(dir, "nuo-part-page.js");
   writeFileSync(page, await pageScript(), { mode: 0o644 });
+  const assets = join(dir, "nuo-part-assets");
+  mkdirSync(assets, { recursive: true, mode: 0o755 });
+  for (const f of readdirSync(PAGE_ASSETS)) copyIfChanged(join(PAGE_ASSETS, f), join(assets, f));
   const wasm = join(dir, "nuo-part.wasm");
   copyIfChanged(fileURLToPath(import.meta.resolve("replicad-opencascadejs/wasm")), wasm);
   const partWrapper = join(bin, "nuo-part");
-  writeFileSync(partWrapper, `#!/bin/sh\nexport NUO_PART_NAME=nuo-part NUO_PART_WASM="${wasm}" NUO_PART_PAGE="${page}"\nexec "${join(bin, "bun")}" "${join(dir, "nuo-part.js")}" "$@"\n`);
+  writeFileSync(partWrapper, `#!/bin/sh\nexport NUO_PART_NAME=nuo-part NUO_PART_WASM="${wasm}" NUO_PART_PAGE="${page}" NUO_PART_ASSETS="${assets}"\nexec "${join(bin, "bun")}" "${join(dir, "nuo-part.js")}" "$@"\n`);
   chmodSync(partWrapper, 0o755);
   const adapter = findBinary("claude-agent-acp");
   if (adapter) {
