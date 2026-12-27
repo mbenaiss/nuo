@@ -359,4 +359,15 @@ struct MuscuRunTests {
         #expect(saved == rest)
         #expect(MuscuFreeRest.choices == [60, 90, 120, 180])
     }
+
+    @Test func theBigTimerCountsTheRestInWholeSecondsAndEmptiesItsRing() {
+        let rest = MuscuRestLink.Rest(until: tuesday.addingTimeInterval(90), total: 90, title: "Rest", next: "Next set")
+        #expect(rest.left(at: tuesday) == 90)
+        #expect(rest.left(at: tuesday.addingTimeInterval(0.2)) == 90)
+        #expect(rest.left(at: tuesday.addingTimeInterval(89.5)) == 1)
+        #expect(rest.left(at: tuesday.addingTimeInterval(90)) == 0)
+        #expect(rest.left(at: tuesday.addingTimeInterval(95)) == 0)
+        #expect(rest.fractionLeft(at: tuesday.addingTimeInterval(45)) == 0.5)
+        #expect(rest.fractionLeft(at: tuesday.addingTimeInterval(95)) == 0)
+    }
 }

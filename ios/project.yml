@@ -182,6 +182,8 @@ targets:
         UIBackgroundModes: [audio]
         # A workout keeps running wrist down, like the Fitness app's.
         WKBackgroundModes: [workout-processing]
+        # The iPhone's rest in the Smart Stack opens the watch's own rest screen, not a copy of the iPhone's.
+        WKSupportsLiveActivityLaunchAttributeTypes: [MuscuActivityAttributes]
         NSHealthShareUsageDescription: "Nuo reads your heart rate and active calories during a workout you start with your Coach, to show them on the watch. The watch sends them nowhere: they stay in Health with the workout."
         NSHealthUpdateUsageDescription: "Nuo saves the workouts you start with your Coach in Health, like the Workout app does."
     settings:

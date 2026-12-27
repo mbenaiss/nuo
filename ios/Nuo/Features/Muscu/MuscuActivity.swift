@@ -2,7 +2,8 @@ import ActivityKit
 import Foundation
 
 /// The lock screen and Dynamic Island activity of the session in progress: local updates only, the rest counts down
-/// by itself (`Text(timerInterval:)`), so a suspended app still shows it right.
+/// by itself (`Text(timerInterval:)`), so a suspended app still shows it right. It goes stale as the rest ends, which
+/// swaps the countdown for « Rest over ».
 @MainActor
 final class MuscuActivity {
     private typealias State = MuscuActivityAttributes.ContentState
@@ -33,7 +34,7 @@ final class MuscuActivity {
         }
         guard state != lastState else { return }
         lastState = state
-        let content = ActivityContent(state: state, staleDate: nil)
+        let content = ActivityContent(state: state, staleDate: state.restUntil)
         // One left by a previous launch (app killed mid-session) is taken back rather than doubled.
         if activityId == nil {
             activityId = Activity<MuscuActivityAttributes>.activities.first {

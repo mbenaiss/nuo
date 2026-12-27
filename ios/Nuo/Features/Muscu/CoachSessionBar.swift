@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// The gym session above the Coach's composer, for a session adapted in the chat: the set to do and « Set done »,
-/// the rest counting down, or a rest started with no session at all.
+/// the rest counting down, or a rest started with no session at all. A rest started here opens on the whole screen
+/// (`MuscuRestTimer`); reduced, it stays in the bar, large enough to read while chatting.
 struct CoachSessionBar: View {
+    /// Puts the keyboard away before the timer covers the chat.
+    let onTimer: () -> Void
     @Environment(SessionStore.self) private var session
     @State private var choosesRest = false
 
@@ -10,25 +13,21 @@ struct CoachSessionBar: View {
 
     var body: some View {
         Group {
-            if let current = store.running {
+            if let rest = store.rest {
+                restRow(rest)
+            } else if let current = store.running {
                 let run = current.run
                 let muscu = current.session
-                if let rest = run.rest {
-                    restRow(until: rest.until, title: rest.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
-                            next: run.stepLabel(in: muscu))
-                } else if run.allDone(in: muscu) {
+                if run.allDone(in: muscu) {
                     openRow(title: String(localized: "All sets done"), detail: muscu.name)
                 } else {
                     setRow(run: run, session: muscu)
                 }
-            } else if let freeRest = store.freeRest {
-                restRow(until: freeRest.until, title: String(localized: "Rest"), next: String(localized: "Next set"))
             } else if store.run == nil {
                 restChoices
             }
         }
-        .animation(.snappy, value: store.running?.run.rest)
-        .animation(.snappy, value: store.freeRest)
+        .animation(.snappy, value: store.rest)
         .animation(.snappy, value: choosesRest)
         .task {
             store.attach(session.api)
@@ -52,6 +51,8 @@ struct CoachSessionBar: View {
             .accessibilityHint("Opens the gym session")
             Button {
                 store.completeSet()
+                // The last set has no rest after it.
+                if store.rest != nil { openTimer() }
             } label: {
                 Label("Set done", systemImage: "checkmark").font(.footnote.weight(.semibold))
             }
@@ -61,29 +62,48 @@ struct CoachSessionBar: View {
         .modifier(BarBackground())
     }
 
-    private func restRow(until: Date, title: String, next: String) -> some View {
-        HStack(spacing: Spacing.sm) {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
-                    Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.accentInk)
-                    // A rest that ends while this renders would make an empty range.
-                    let now = Date.now
-                    Text(timerInterval: now...max(until, now), countsDown: true)
-                        .font(.footnote.weight(.bold).monospacedDigit())
-                        .foregroundStyle(Color.ink)
+    private func restRow(_ rest: MuscuRestLink.Rest) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.2)) { context in
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: Spacing.xs) {
+                    Text(rest.title).fontWeight(.semibold).foregroundStyle(Color.accentInk).layoutPriority(1)
+                    Text("Up next: \(rest.next)").foregroundStyle(Color.text2)
                 }
-                Text("Up next: \(next)").font(.caption).foregroundStyle(Color.text2).lineLimit(1)
+                .font(.footnote)
+                .lineLimit(1)
+                HStack(spacing: Spacing.sm) {
+                    Button {
+                        Haptics.tap()
+                        openTimer()
+                    } label: {
+                        HStack(spacing: Spacing.xs) {
+                            Text(verbatim: MuscuFormat.clock(rest.left(at: context.date)))
+                                .font(.system(size: 52, weight: .heavy, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.accentInk)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the timer full screen")
+                    Button {
+                        store.addRest(MuscuRestLink.moreRestSeconds)
+                    } label: {
+                        Text(verbatim: "+\(MuscuRestLink.moreRestSeconds) s").font(.footnote.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    Button("Skip") { store.endRest() }
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.bordered)
+                }
+                ProgressView(value: rest.fractionLeft(at: context.date)).tint(Color.accent).accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                store.addRest(MuscuRestLink.moreRestSeconds)
-            } label: {
-                Text(verbatim: "+\(MuscuRestLink.moreRestSeconds) s").font(.footnote.weight(.semibold))
-            }
-            .buttonStyle(.bordered)
-            Button("Skip") { store.endRest() }
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.bordered)
         }
         .tint(Color.accentInk)
         .modifier(BarBackground(tint: Color.accentSoft))
@@ -115,6 +135,7 @@ struct CoachSessionBar: View {
                     Button {
                         choosesRest = false
                         store.startFreeRest(seconds)
+                        openTimer()
                     } label: {
                         Text(MuscuFormat.clock(seconds))
                             .font(.footnote.weight(.semibold).monospacedDigit())
@@ -150,6 +171,11 @@ struct CoachSessionBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHint("Starts a rest between two sets")
         }
+    }
+
+    private func openTimer() {
+        onTimer()
+        WorkspaceRouter.shared.showsRest = true
     }
 
     private func openMuscu() {

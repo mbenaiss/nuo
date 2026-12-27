@@ -39389,6 +39389,22 @@
         }
       }
     },
+    "Reduce the timer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduce the timer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduire le minuteur"
+          }
+        }
+      }
+    },
     "Refresh" : {
       "localizations" : {
         "en" : {
@@ -44745,6 +44761,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche l'usage du contexte"
+          }
+        }
+      }
+    },
+    "Shows the timer full screen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the timer full screen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le minuteur en plein écran"
           }
         }
       }

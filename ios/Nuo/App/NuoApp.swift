@@ -297,6 +297,9 @@ struct MainView: View {
         .fullScreenCover(isPresented: $workspace.showsMuscu) {
             MuscuScreen { workspace.showsMuscu = false }
         }
+        .fullScreenCover(isPresented: $workspace.showsRest) {
+            MuscuRestTimer { workspace.showsRest = false }
+        }
         .fullScreenCover(item: $router.voice) { target in
             VoiceModeView(bot: target.bot, conversationId: target.conversationId, transport: session.transport) {
                 router.voice = nil

@@ -94,6 +94,19 @@ final class MuscuStore {
         return (run, session)
     }
 
+    /// The rest counting down, the session's or one started from the chat.
+    var rest: MuscuRestLink.Rest? {
+        if let (run, session) = running {
+            return run.rest.map {
+                MuscuRestLink.Rest(until: $0.until, total: $0.total, title: $0.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
+                                   next: run.stepLabel(in: session))
+            }
+        }
+        return freeRest.map {
+            MuscuRestLink.Rest(until: $0.until, total: $0.total, title: String(localized: "Rest"), next: String(localized: "Next set"))
+        }
+    }
+
     var sessions: [MuscuSession] { catalog?.sessions ?? [] }
 
     var session: MuscuSession? {
@@ -371,9 +384,9 @@ final class MuscuStore {
             if let run, let data = try? JSONEncoder().encode(run) { defaults.set(data, forKey: Keys.run) } else { defaults.removeObject(forKey: Keys.run) }
         }
         let running = run.map { !$0.isFinished } ?? false
-        // Once every set is done the screen may sleep: only « Finish » is left. Only on a change: voice mode keeps the
-        // screen on too.
-        let awake = running && !(run.flatMap { run in session.map { run.allDone(in: $0) } } ?? false)
+        // Once every set is done the screen may sleep: only « Finish » is left. A rest started from the chat keeps it on
+        // too, to be read from the bench. Only on a change: voice mode keeps the screen on too.
+        let awake = freeRest != nil || running && !(run.flatMap { run in session.map { run.allDone(in: $0) } } ?? false)
         if awake != keepsAwake {
             keepsAwake = awake
             UIApplication.shared.isIdleTimerDisabled = awake
@@ -397,17 +410,10 @@ final class MuscuStore {
     /// in front, so the iPhone is likely locked and the system hands it to the wrist).
     private func sendRestToWatch() {
         let rings = !(appActive && UIApplication.shared.applicationState == .active)
-        if case let (run, session)? = running {
-            WatchSync.shared.sendMuscuRest(run.rest.map {
-                MuscuRestLink.Rest(until: $0.until, total: $0.total, title: $0.kind == .block ? String(localized: "Block change") : String(localized: "Rest"),
-                                   next: run.stepLabel(in: session), phoneRings: rings)
-            }, run: run.watchRun(in: session, equipment: catalog?.equipment ?? [:]))
-        } else if let freeRest {
-            WatchSync.shared.sendMuscuRest(MuscuRestLink.Rest(until: freeRest.until, total: freeRest.total, title: String(localized: "Rest"),
-                                                              next: String(localized: "Next set"), phoneRings: rings))
-        } else {
-            WatchSync.shared.sendMuscuRest(nil)
-        }
+        var rest = self.rest
+        rest?.phoneRings = rings
+        let current = running
+        WatchSync.shared.sendMuscuRest(rest, run: current.flatMap { $0.run.watchRun(in: $0.session, equipment: catalog?.equipment ?? [:]) })
     }
 
     private func armRestAlarm() {
