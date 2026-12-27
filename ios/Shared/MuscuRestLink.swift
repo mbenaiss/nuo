@@ -31,6 +31,15 @@ enum MuscuRestLink {
         /// The iPhone's own notification ends this rest (the app is not in front there): the watch adds none of its
         /// own, or the wrist would buzz twice.
         var phoneRings = false
+
+        /// Whole seconds left, rounded up: a rest of 1:30 starts on 1:30 and reaches 0:00 as it ends.
+        func left(at date: Date) -> Int { max(0, Int(until.timeIntervalSince(date).rounded(.up))) }
+
+        /// Part of the rest left, from 1 to 0, for the ring.
+        func fractionLeft(at date: Date) -> Double {
+            guard total > 0 else { return 0 }
+            return min(1, max(0, until.timeIntervalSince(date) / Double(total)))
+        }
     }
 
     /// The session under way on the iPhone, while a set is left to do.

@@ -47,6 +47,8 @@ final class WorkspaceRouter {
     var codeRepository: String?
     /// The Muscu screen should open (`nuo://muscu`, the Coach's chat, the end of a rest).
     var showsMuscu = false
+    /// The rest should show on the whole screen (one started in the Coach's chat).
+    var showsRest = false
     /// The Mac's Réunions screen should open (meeting prompt without a calendar event).
     var showsMeetings = false
     /// The settings screen to open inside Settings (`nuo://settings/google`), taken by the settings view that shows it.
@@ -95,6 +97,11 @@ final class WorkspaceRouter {
             AppRouter.shared.path = [.settings]
         case "muscu":
             #if os(iOS)
+            // From the lock screen activity: a rest with no session has no set to show on the Muscu screen, only its timer.
+            if parts.isEmpty, showsRest || MuscuStore.shared.freeRest != nil {
+                if !showsMuscu { showsRest = true }
+                return true
+            }
             // A swap or an extra during a session shows in the chat's bar: the chat stays on screen.
             let inChat = ["use", "add"].contains(parts.first ?? "") && MuscuStore.shared.running != nil
             if !inChat { showsMuscu = true }

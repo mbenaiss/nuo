@@ -204,6 +204,12 @@ rest has the same lock screen activity, haptic, notification and watch countdown
 A swap or an extra exercise the Coach links to (`nuo://muscu/use/…`, `nuo://muscu/add/…`) during a session keeps the chat
 on screen, and the bar shows the new exercise.
 
+A rest started from that bar opens on the whole screen (`MuscuRestTimer`): the countdown in large digits in its ring, to
+read from the bench, and it closes by itself at the end. Reduced, it leaves the chat usable and the bar keeps a large
+countdown; a tap on it brings the timer back. The iPhone's screen stays on during that rest. Locked by hand, the lock
+screen activity shows the countdown, then « Repos terminé », and the watch's Smart Stack shows the same activity in a
+layout of its own; a tap there opens Nuo on the watch, on its rest screen.
+
 On the watch, the Coach's screen shows the same set with « Série faite », sent to the iPhone, which logs it and starts
 the rest. With no session on the iPhone, it offers a rest of the watch's own. A local notification marks the end
 of that rest, because without a workout the app sleeps wrist down.

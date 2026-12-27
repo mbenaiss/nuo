@@ -55,5 +55,9 @@
 	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>$(NUO_BUNDLE_ID)</string>
+	<key>WKSupportsLiveActivityLaunchAttributeTypes</key>
+	<array>
+		<string>MuscuActivityAttributes</string>
+	</array>
 </dict>
 </plist>
