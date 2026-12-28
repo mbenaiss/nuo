@@ -2,11 +2,11 @@
 // with SwiftUI (ios/Widgets/CustomWidget*.swift). The gateway checks it here, keeps it, and fills the blocks that
 // read Nuo's data with `sql` each time a widget asks (service.ts).
 
-export const BLOCK_TYPES = ["header", "text", "metric", "list", "progress", "countdown", "chart", "row", "button", "divider", "spacer"] as const;
+export const BLOCK_TYPES = ["header", "text", "metric", "list", "progress", "ring", "countdown", "chart", "row", "button", "divider", "spacer"] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 /** Blocks whose values can come from a read-only query of data.db instead of being written in. */
-export const SQL_BLOCKS: ReadonlySet<BlockType> = new Set(["text", "metric", "list", "progress", "countdown", "chart"]);
+export const SQL_BLOCKS: ReadonlySet<BlockType> = new Set(["text", "metric", "list", "progress", "ring", "countdown", "chart"]);
 
 export const TEXT_STYLES = ["title", "headline", "body", "caption", "big"] as const;
 export const NAMED_COLORS = ["accent", "primary", "secondary", "green", "red", "orange", "yellow", "blue", "purple", "pink", "teal", "gray"] as const;
@@ -50,7 +50,7 @@ export interface WidgetBlock {
   caption?: string;
   items?: WidgetItem[];
   max?: number;
-  /** progress: 0 to 1. */
+  /** progress, ring: 0 to 1. */
   progress?: number;
   /** countdown: the instant counted down to (ISO 8601). */
   to?: string;
@@ -187,6 +187,21 @@ export function point(raw: unknown, field: string): WidgetPoint {
   return { x: str(raw.x, `${field}.x`, 40) ?? "", y };
 }
 
+function fraction(v: unknown, field: string): number {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 1) throw new WidgetSpecError(`${field} must be a number from 0 to 1`);
+  return n;
+}
+
+/** How full a ring is. The total is asked for: a recovery of 34 given alone would otherwise draw a full ring. */
+export function share(value: unknown, total: unknown, field: string): number {
+  if (!present(total)) throw new WidgetSpecError(`${field}: a ring needs total beside value (100 for a percentage)`);
+  const v = Number(value);
+  const t = Number(total);
+  if (!Number.isFinite(v) || !Number.isFinite(t) || t <= 0) throw new WidgetSpecError(`${field}: value and total must be numbers, total above 0`);
+  return Math.max(0, Math.min(1, v / t));
+}
+
 function block(raw: unknown, field: string, depth: number, count: { n: number }, parseAt?: (s: string) => string): WidgetBlock {
   if (!isObject(raw)) throw new WidgetSpecError(`${field} must be an object with a type`);
   const type = oneOf(raw.type, `${field}.type`, BLOCK_TYPES);
@@ -241,10 +256,22 @@ function block(raw: unknown, field: string, depth: number, count: { n: number },
         const total = present(raw.total) ? Number(raw.total) : 1;
         if (!Number.isFinite(v) || !Number.isFinite(total) || total <= 0) throw new WidgetSpecError(`${field}: value (and total) must be numbers, total above 0`);
         b.progress = Math.max(0, Math.min(1, v / total));
+      } else if (present(raw.progress)) {
+        // What widget_list gives back, saved again as it is.
+        b.progress = fraction(raw.progress, `${field}.progress`);
       }
       if (b.progress === undefined && !sql) throw new WidgetSpecError(`${field}: a progress needs value (0 to 1, or with total) or sql`);
       break;
     }
+    case "ring":
+      set("label", str(raw.label, `${field}.label`, 80));
+      set("caption", str(raw.caption, `${field}.caption`, 120));
+      set("text", str(raw.text, `${field}.text`, 12));
+      set("align", oneOf(raw.align, `${field}.align`, ["leading", "center", "trailing"] as const));
+      if (present(raw.value)) b.progress = share(raw.value, raw.total, field);
+      else if (present(raw.progress)) b.progress = fraction(raw.progress, `${field}.progress`);
+      if (b.progress === undefined && !sql) throw new WidgetSpecError(`${field}: a ring needs value and total, or sql`);
+      break;
     case "countdown":
       set("label", str(raw.label, `${field}.label`, 80));
       set("to", instant(raw.to, `${field}.to`, parseAt));

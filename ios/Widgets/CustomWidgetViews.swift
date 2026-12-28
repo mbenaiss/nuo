@@ -70,9 +70,12 @@ struct CustomWidgetStyle {
     var lock: Bool { family == .accessoryRectangular }
     var small: Bool { family == .systemSmall }
     var large: Bool { family == .systemLarge || family == .systemExtraLarge }
+    /// Rings take the height left over: spacers then get what the rings leave, instead of half of it.
+    var hasRing: Bool
 
     init(spec: CustomWidgetSpec, family: WidgetFamily) {
         self.family = family
+        hasRing = spec.blocks(for: family).contains { $0.type == "ring" || $0.blocks?.contains { $0.type == "ring" } == true }
         let dark = spec.background?.first.flatMap(Self.luminance).map { $0 < 0.5 } ?? false
         ink = family == .accessoryRectangular ? .primary : dark ? .white : WPalette.ink
         secondary = family == .accessoryRectangular ? .secondary : dark ? .white.opacity(0.72) : WPalette.text2
@@ -150,6 +153,7 @@ struct CustomWidgetLayout: View {
 struct CustomWidgetBlockView: View {
     let block: CustomWidgetBlock
     let style: CustomWidgetStyle
+    var inRow = false
 
     var body: some View {
         if let error = block.error, !hasValues {
@@ -173,6 +177,7 @@ struct CustomWidgetBlockView: View {
         case "metric": metric
         case "list": list
         case "progress": progress
+        case "ring": ring
         case "countdown": countdown
         case "chart": chart
         case "row": row
@@ -180,7 +185,7 @@ struct CustomWidgetBlockView: View {
         case "divider":
             Rectangle().fill(style.secondary.opacity(0.35)).frame(height: 0.5)
         case "spacer":
-            Spacer(minLength: 0)
+            Spacer(minLength: 0).layoutPriority(style.hasRing ? -1 : 0)
         default:
             EmptyView()
         }
@@ -313,6 +318,40 @@ struct CustomWidgetBlockView: View {
         }
     }
 
+    /// The label goes under the ring, or beside it on the Lock Screen, where the height is short.
+    @ViewBuilder private var ring: some View {
+        let beside = style.lock && !inRow
+        let layout = beside ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: style.lock ? 1 : 4))
+        layout {
+            CustomWidgetRing(
+                value: block.progress ?? 0,
+                text: block.text,
+                symbol: block.symbol,
+                color: style.color(block.color, default: style.tint),
+                ink: style.ink
+            )
+            .frame(maxWidth: ringSize, maxHeight: ringSize)
+            if block.label != nil || (block.caption != nil && (beside || !style.lock)) {
+                VStack(alignment: beside ? .leading : .center, spacing: 0) {
+                    if let label = block.label {
+                        Text(label)
+                            .font(style.lock && !beside ? .caption2 : .caption.weight(.medium))
+                            .foregroundStyle(beside ? style.ink : style.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    if let caption = block.caption, beside || !style.lock {
+                        Text(caption).font(.caption2).foregroundStyle(style.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: block.align == nil ? (beside ? .leading : .center) : frameAlignment)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var ringSize: CGFloat { style.lock ? 56 : style.large ? 140 : 110 }
+
     @ViewBuilder private var countdown: some View {
         if let to = block.to {
             VStack(alignment: .leading, spacing: 1) {
@@ -362,9 +401,12 @@ struct CustomWidgetBlockView: View {
     }
 
     private var row: some View {
-        HStack(alignment: .top, spacing: style.small ? 8 : 12) {
-            ForEach(Array((block.blocks ?? []).enumerated()), id: \.offset) { _, child in
-                CustomWidgetBlockView(block: child, style: style)
+        let children = block.blocks ?? []
+        let rings = children.filter { $0.type == "ring" }.count
+        // A figure or a list beside a ring faces its middle.
+        return HStack(alignment: rings > 0 && rings < children.count ? .center : .top, spacing: style.small ? 8 : 12) {
+            ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                CustomWidgetBlockView(block: child, style: style, inRow: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -382,5 +424,55 @@ struct CustomWidgetBlockView: View {
                     .background(style.color(block.color, default: style.tint).opacity(0.16), in: Capsule())
             }
         }
+    }
+}
+
+/// A progress ring as large as the place it is given, its text (the percentage by default) in the middle.
+private struct CustomWidgetRing: View {
+    let value: Double
+    let text: String?
+    let symbol: String?
+    let color: Color
+    let ink: Color
+
+    var body: some View {
+        let share = min(max(value, 0), 1)
+        GeometryReader { geometry in
+            let side = min(geometry.size.width, geometry.size.height)
+            let line = max(3, side * 0.11)
+            ZStack {
+                Circle()
+                    .stroke(color.opacity(0.22), lineWidth: line)
+                    .padding(line / 2)
+                Circle()
+                    .trim(from: 0, to: share)
+                    .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(line / 2)
+                    .widgetAccentable()
+                VStack(spacing: 0) {
+                    if let symbol {
+                        Image(systemName: symbol)
+                            .font(.system(size: side * 0.17, weight: .semibold))
+                            .foregroundStyle(color)
+                            .accessibilityHidden(true)
+                    }
+                    Group {
+                        if let text {
+                            Text(text)
+                        } else {
+                            Text(share, format: .percent.precision(.fractionLength(0)))
+                        }
+                    }
+                    .font(.system(size: side * 0.27, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                }
+                .padding(.horizontal, line * 1.5)
+            }
+            .frame(width: side, height: side)
+        }
+        .aspectRatio(1, contentMode: .fit)
     }
 }

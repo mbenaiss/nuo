@@ -529,14 +529,17 @@ collection routes; no route of their own. 400: a goal or a slot the tool cannot 
 A bot makes a widget from what the user describes with `widget_save` of the `nuo` MCP server (`widget_list`,
 `widget_delete` beside it), forwarded to `POST /api/widgets/tools/:name?bot=<bot id>` (local token); the code is in
 `gateway/src/widgets/`. A widget is a small layout: `title`, `tint`, `background` (one color or two for a gradient),
-`link`, and `blocks` (header, text, metric, list, progress, countdown, chart, row, button, divider, spacer), with
+`link`, and `blocks` (header, text, metric, list, progress, ring, countdown, chart, row, button, divider, spacer), with
 `small`, `large` and `lock` (Lock Screen) to replace them in that size. They are kept in `data/home-widgets.json`.
 
-Three things keep one current: a block with `sql` (text, metric, list, progress, countdown, chart) is filled from a
+Three things keep one current: a block with `sql` (text, metric, list, progress, ring, countdown, chart) is filled from a
 read-only query of data.db each time the phone asks, with the dashboards' limits; a `countdown` counts on the phone;
 `refresh: {cron, prompt, timezone?}` gives the bot a scheduled task (`createdBy: "bot"`, no notification, every 15
 minutes at most) in which it gathers the news and calls `widget_save` again. Saving without `refresh` keeps the task,
 `refresh: null` removes it, and deleting the widget deletes it too.
+
+`progress` and `ring` are sent with `progress` (0 to 1), worked out from `value` and `total`; a ring's `text` is what it
+shows in its middle (the percentage when absent). An app that does not know a block type draws nothing for it.
 
 `GET /api/home-widgets` → `[{id, title, description?, tint?, botId, updatedAt}]`; `GET /api/home-widgets/:id` → the
 widget with its queries run (no SQL in it; a failed query leaves `error` on its block); `DELETE /api/home-widgets/:id`
