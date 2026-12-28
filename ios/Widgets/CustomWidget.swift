@@ -210,6 +210,47 @@ extension CustomWidgetSpec {
     )
 }
 
+#if DEBUG
+extension CustomWidgetSpec {
+    /// Rings side by side, one alone, and one beside its label on the Lock Screen.
+    static let ringsDemo = CustomWidgetSpec(
+        id: "rings",
+        title: "Recovery",
+        blocks: [
+            CustomWidgetBlock(type: "header", text: "This morning", symbol: "heart.fill"),
+            CustomWidgetBlock(type: "row", blocks: [
+                CustomWidgetBlock(type: "ring", color: "green", label: "Recovery", progress: 0.78),
+                CustomWidgetBlock(type: "ring", text: "7h12", color: "purple", label: "Sleep", progress: 0.9),
+                CustomWidgetBlock(type: "ring", text: "12.4", color: "blue", label: "Strain", progress: 0.59),
+            ]),
+        ],
+        small: [
+            CustomWidgetBlock(type: "header", text: "Recovery"),
+            CustomWidgetBlock(type: "ring", color: "yellow", symbol: "heart.fill", caption: "HRV 62 ms", progress: 0.52),
+        ],
+        lock: [CustomWidgetBlock(type: "ring", label: "Recovery", caption: "HRV 62 ms", progress: 0.78)]
+    )
+}
+
+#Preview("Rings", as: .systemMedium) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .ringsDemo)
+}
+
+#Preview("Rings, small", as: .systemSmall) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .ringsDemo)
+}
+
+#Preview("Rings, Lock Screen", as: .accessoryRectangular) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .ringsDemo)
+}
+#endif
+
 #Preview("My widget", as: .systemMedium) {
     CustomWidget()
 } timeline: {

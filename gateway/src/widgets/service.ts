@@ -5,7 +5,7 @@ import type { QueryResult } from "../data/dashboards";
 import type { ScheduledTask } from "../protocol";
 import { computeNextRun, type TaskInput } from "../scheduler/scheduler";
 import { isValidTimeZone } from "../scheduler/cron";
-import { ID, instant, item, MAX_WIDGETS, parseDef, parseRefresh, point, slugFor, type StoredWidget, type WidgetBlock, type WidgetDef, type WidgetRefresh, WidgetSpecError } from "./spec";
+import { color, ID, instant, item, MAX_WIDGETS, parseDef, parseRefresh, point, share, slugFor, type StoredWidget, type WidgetBlock, type WidgetDef, type WidgetRefresh, WidgetSpecError } from "./spec";
 import { WIDGET_TOOL_NAMES } from "./tools";
 
 const DEFAULT_TIMEZONE = "Europe/Paris";
@@ -324,6 +324,17 @@ export function fromRows(b: WidgetBlock, columns: string[], rows: unknown[][]): 
       const v = Number(cell(first, "value", 0));
       const total = cell(first, "total") === undefined ? 1 : Number(cell(first, "total"));
       const out: Partial<WidgetBlock> = { progress: Number.isFinite(v) && Number.isFinite(total) && total > 0 ? Math.max(0, Math.min(1, v / total)) : 0 };
+      return optional(out, "label", "caption");
+    }
+    case "ring": {
+      const value = cell(first, "value", 0);
+      // No row, or no value yet (last night not synced): an empty ring that says so, not 0 %.
+      if (value === undefined) return optional({ progress: 0, text: "–" }, "label", "caption");
+      const out: Partial<WidgetBlock> = { progress: share(value, cell(first, "total"), "ring") };
+      const center = text(cell(first, "text"));
+      if (center !== undefined) out.text = center;
+      const c = color(cell(first, "color"), "color");
+      if (c) out.color = c;
       return optional(out, "label", "caption");
     }
     case "countdown": {

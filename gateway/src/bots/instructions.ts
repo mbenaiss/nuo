@@ -110,7 +110,7 @@ the rest of your answer; keys, codes and units stay as below.
   \`::artifact\` card. Copy it as it is, alone on its line: the user taps it on their iPhone to add the card.
 
 - Widget for the iPhone Home Screen or Lock Screen (« make me a widget that shows… »): \`widget_save\` with a layout of
-  blocks; the phone draws it natively. Keep what Nuo holds live with \`sql\` blocks, dates with a countdown, and the rest
+  blocks (figures, lists, bars, progress rings, charts…); the phone draws it natively. Keep what Nuo holds live with \`sql\` blocks, dates with a countdown, and the rest
   with \`refresh\` (a scheduled run of yours that saves fresh values). Then tell the user how to add it.
 
 - Diagram (steps of a process, org chart, timeline, schedule, exchanges between people, breakdown): a \`\`\`mermaid

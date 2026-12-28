@@ -52,6 +52,26 @@ describe("widget spec", () => {
     expect(() => parseDef({ title: "x", blocks: [] })).toThrow("blocks is required");
   });
 
+  test("a ring needs its total, and is saved again as widget_list gives it", () => {
+    const one = (b: Record<string, unknown>) => parseDef({ title: "x", blocks: [b] }).blocks[0];
+    const ring = one({ type: "ring", label: "Récupération", value: 78, total: 100, color: "green", symbol: "heart.fill" });
+    expect(ring).toEqual({ type: "ring", label: "Récupération", progress: 0.78, color: "green", symbol: "heart.fill" });
+    expect(one(ring as unknown as Record<string, unknown>)).toEqual(ring);
+    expect(one({ type: "ring", value: 12, total: 10, text: "12 km" })).toEqual({ type: "ring", progress: 1, text: "12 km" });
+    expect(one({ type: "progress", progress: 0.7 })).toEqual({ type: "progress", progress: 0.7 });
+    expect(() => one({ type: "ring", value: 78 })).toThrow("needs total beside value");
+    expect(() => one({ type: "ring", value: 78, total: 0 })).toThrow("total above 0");
+    expect(() => one({ type: "ring", progress: 78 })).toThrow("from 0 to 1");
+    expect(() => one({ type: "ring", label: "Sommeil" })).toThrow("a ring needs value and total");
+  });
+
+  test("fills a ring from a row, its zone's color included", () => {
+    expect(fromRows({ type: "ring" }, ["value", "total", "color", "text"], [[34, 100, "yellow", "34 %"]])).toEqual({ progress: 0.34, color: "yellow", text: "34 %" });
+    expect(fromRows({ type: "ring" }, ["value", "total"], [])).toEqual({ progress: 0, text: "–" });
+    expect(fromRows({ type: "ring" }, ["value", "total"], [[null, 100]])).toEqual({ progress: 0, text: "–" });
+    expect(() => fromRows({ type: "ring" }, ["value"], [[34]])).toThrow("needs total beside value");
+  });
+
   test("fills blocks from rows", () => {
     expect(fromRows({ type: "metric" }, ["value", "unit"], [[1234.567, "€"]])).toEqual({ value: "1234.57", unit: "€" });
     expect(fromRows({ type: "list", max: 2 }, ["title", "subtitle", "done"], [["Pain", "Boulangerie", 0], ["Lait", null, 1], ["Œufs", null, 0]])).toEqual({
