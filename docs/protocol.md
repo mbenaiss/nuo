@@ -500,6 +500,9 @@ The MCP server forwards a call to `POST /api/device/tools/:name` (local token).
   workout goal a trip leaves no room for, a short night before a full day, a car fault before a drive, two calendars
   booking the same time, a deadline on a full day). It answers them first, then each source in a few lines and what
   could not be read. Nothing is stored; the read is reused for 3 minutes. Called by an overview bot, it adds the bots.
+- The gym session under way (`muscu_session`, `muscu_log`, `GYM_TOOLS`) lives on one iPhone, so these two are offered
+  only to a bot with the `fitness` tool server and asked only of the iPhone in use: the one Nuo is on screen on, else the
+  last one it was (`device.onScreenAt.<id>` in `meta`, set by `presence`). Another iPhone would start a session of its own.
 - Extension tokens never reach these routes.
 - Santé and the watch's sessions (`docs/health.md`): the iPhone only, read-only for Santé, nothing kept by the
   gateway. A Mac never declares them, so these tools have no Mac tier.
@@ -587,7 +590,7 @@ gym sessions the Coach bot saves with `save_wod`, read live from its database (`
 `<dir>/data/fitness.db`). `GET /api/muscu` → `{features, sessions: [{id, name, note, blocks: [{exercises: [{name, reps, alts}],
 note?}], sets, rest, restBlock, rir?, days}], photos: {<exercise>: "/api/muscu/photos/…"}, loads: {<exercise>: {kg, reps,
 day}}, wods}` (newest first; photos and last loads of every exercise and replacement named; `features` lists `search`,
-`extras`, `merge` and `wods`, and the app hides what an older gateway leaves out). `GET /api/muscu/photos/:path`
+`extras`, `merge`, `wods` and `chat`, and the app hides what an older gateway leaves out). `GET /api/muscu/photos/:path`
 serves a machine photo of the chrono's `webapp/chrono/img` (catalog `exercises.js`, the chrono's own).
 `GET /api/muscu/exercises?q=` (1 to 60 characters) → `{exercises: [{name, photo?, load?}]}`, at most 20 catalog
 exercises by name or pattern. `GET /api/muscu/workouts?day=YYYY-MM-DD` → `{workouts: [{id, title, createdAt}]}`, the
@@ -597,6 +600,9 @@ finished session in the coach's `workouts` table (title `Muscu — <name>`, deta
 the loads (`muscu_loads`); the same `runId` sent again rewrites that workout (`muscu_runs`) → `{workoutId, title, detail}`.
 `block: null` is an exercise added during the session (recap line `Added · …`). `into` completes a workout of the same
 day instead: its title and detail are kept and the recap goes after them, once, however many times the run is sent.
+During the session nothing is sent: the coach reads the sets done with the device tool `muscu_session` and notes those
+told in the chat with `muscu_log` (`chat` in `features`), both run by the iPhone. A set of a superset may then hold only
+one of its exercises.
 The app reads the matching Apple Watch workout from Health for the recap screen only; it is not sent.
 
 The WOD tab: timed workouts the gateway keeps itself, beside the screen's tables in the fitness database

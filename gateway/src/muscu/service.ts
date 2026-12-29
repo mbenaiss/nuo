@@ -62,7 +62,7 @@ export interface LastLoad {
 }
 
 /** What this gateway offers the Muscu screen beyond the base session list; the app hides a feature whose name is missing. */
-export const MUSCU_FEATURES = ["search", "extras", "merge", "wods"];
+export const MUSCU_FEATURES = ["search", "extras", "merge", "wods", "chat"];
 
 export interface MuscuList {
   features: string[];
@@ -195,8 +195,12 @@ export function recap(session: MuscuSession, done: FinishedSession): string {
   ];
   for (const bi of order) {
     const rows: Row[] = [];
+    // A set told in the chat may lack an exercise of its superset: the planned place tells them apart.
+    const names = session.blocks[bi]?.exercises.map((e) => e.name) ?? [];
     for (const set of planned.filter((s) => s.block === bi)) {
-      set.exercises.forEach((x, ei) => {
+      set.exercises.forEach((x, position) => {
+        const place = names.indexOf(x.base);
+        const ei = place < 0 ? position : place;
         let row = rows.find((r) => r.ei === ei && r.name === x.name);
         if (!row) rows.push((row = { ei, name: x.name, base: x.base, reps: [], kgs: [] }));
         row.reps.push(x.reps);

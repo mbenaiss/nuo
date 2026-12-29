@@ -3,7 +3,7 @@ import { HttpError } from "../bots/service";
 import type { Pusher } from "../push/apns";
 import type { Hub, SocketData } from "../runner/hub";
 import type { Device, Store } from "../store/store";
-import { DEVICE_TOOL_NAMES, ON_SCREEN_TOOLS, SLOW_TOOLS, type DevicePlatform } from "./tools";
+import { DEVICE_TOOL_NAMES, GYM_TOOL_NAMES, ON_SCREEN_TOOLS, SLOW_TOOLS, type DevicePlatform } from "./tools";
 
 export interface DeviceCapabilities {
   platform: DevicePlatform;
@@ -39,6 +39,7 @@ interface Pending {
 }
 
 const metaKey = (deviceId: string) => `device.capabilities.${deviceId}`;
+const onScreenKey = (deviceId: string) => `device.onScreenAt.${deviceId}`;
 
 /**
  * Hands a bot's tool call to the user's iPhone, or to a Mac when no iPhone takes it: the device runs it with EventKit,
@@ -77,6 +78,18 @@ export class DeviceBridge {
     }
   }
 
+  /** Nuo came on this device's screen: the last one is the device in use. */
+  onScreen(deviceId: string) {
+    this.store.setMeta(onScreenKey(deviceId), new Date().toISOString());
+  }
+
+  /** The device Nuo is on screen on, or was last. */
+  private inUse<C extends { device: Device }>(candidates: C[]): C[] {
+    const seen = (c: C) => this.store.getMeta(onScreenKey(c.device.id)) ?? "";
+    const live = candidates.filter((c) => this.hub.isActive(c.device.id));
+    return [...(live.length ? live : candidates)].sort((a, b) => (seen(a) < seen(b) ? 1 : -1)).slice(0, 1);
+  }
+
   /** Paired devices that can run `tool`. */
   candidates(tool: string): { device: Device; platform: DevicePlatform }[] {
     return this.store
@@ -88,7 +101,8 @@ export class DeviceBridge {
 
   async call(tool: string, args: Record<string, unknown>): Promise<unknown> {
     if (!DEVICE_TOOL_NAMES.has(tool)) throw new HttpError(404, `unknown device tool ${tool}`);
-    const candidates = this.candidates(tool);
+    const able = this.candidates(tool);
+    const candidates = GYM_TOOL_NAMES.has(tool) ? this.inUse(able) : able;
     if (!candidates.length) {
       throw new HttpError(
         503,

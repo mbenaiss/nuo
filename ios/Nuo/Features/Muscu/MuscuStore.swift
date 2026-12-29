@@ -161,11 +161,20 @@ final class MuscuStore {
     func start() {
         guard let session, run == nil else { return }
         Haptics.send()
+        begin(session, at: .now)
+        changed()
+    }
+
+    private func begin(_ session: MuscuSession, at start: Date) {
         defaults.set(session.id, forKey: Keys.last)
-        run = MuscuRun(session: session, loads: loads, now: .now)
+        var run = MuscuRun(session: session, loads: loads, now: start)
+        // A rest started from the chat goes on in the session.
+        if let freeRest, !freeRest.isOver(at: .now) {
+            run.rest = MuscuRun.Rest(until: freeRest.until, total: freeRest.total, kind: .set)
+        }
+        self.run = run
         upload = .idle
         freeRest = nil
-        changed()
         // Off by default: Apple's Workout app may be recording, and the watch keeps one workout at a time.
         if defaults.bool(forKey: AppIdentity.local(.muscuWatchWorkout)) { WatchSync.shared.startWatchWorkout() }
     }
@@ -177,8 +186,12 @@ final class MuscuStore {
 
     /// After a set: its loads kept for next time, and the haptic of the set or of the session done.
     private func setLogged() {
-        if let data = try? JSONEncoder().encode(loads) { defaults.set(data, forKey: Keys.loads) }
+        saveLoads()
         if let run, let session, run.allDone(in: session) { Haptics.success() } else { Haptics.send() }
+    }
+
+    private func saveLoads() {
+        if let data = try? JSONEncoder().encode(loads) { defaults.set(data, forKey: Keys.loads) }
     }
 
     func skipSet() { mutate { run, session in run.skipSet(in: session, now: .now) } }
@@ -202,6 +215,9 @@ final class MuscuStore {
             changed()
         }
     }
+
+    /// The timer of the chat's bar during a session, for a set told to the Coach rather than ticked.
+    func startRest() { mutate { run, session in run.startRest(in: session, now: .now) } }
 
     /// « Rest » in the Coach's chat with no session under way.
     func startFreeRest(_ seconds: Int) {
@@ -325,11 +341,83 @@ final class MuscuStore {
         }
     }
 
+    // MARK: - From the Coach's chat
+
+    /// `muscu_session` and `muscu_log`, run for the Coach by `DeviceToolsCenter`, maybe with the app in the background.
+    func perform(_ tool: String, _ args: DeviceToolArgs) async throws -> JSONValue {
+        if api == nil, let restored = ReminderNotifications.api() { attach(restored) }
+        switch tool {
+        case "muscu_session":
+            // The Coach may have just saved a session.
+            if running == nil { await load() }
+            return describeForCoach()
+        case "muscu_log":
+            return try await fillIn(MuscuChat.parse(args, now: .now))
+        default:
+            throw DeviceToolError("Outil inconnu \(tool).")
+        }
+    }
+
+    /// A saved run stays until its recap is closed: only its own save is answered with it, a later question with what comes next.
+    private func describeForCoach(justSaved: Bool = false) -> JSONValue {
+        if let run, let session = sessions.first(where: { $0.id == run.sessionId }), !run.uploaded || justSaved {
+            return MuscuChat.describe(run, in: session, now: .now)
+        }
+        let next = MuscuPlan.pick(sessions, date: .now, lastId: defaults.object(forKey: Keys.last) as? Int)
+        return MuscuChat.describe(next: next, all: sessions, loads: loads, saved: run)
+    }
+
+    private func fillIn(_ log: MuscuChat.Log) async throws -> JSONValue {
+        if catalog == nil || log.sessionId.map({ id in !sessions.contains { $0.id == id } }) ?? false { await load() }
+        if let run, run.isFinished {
+            if run.uploaded {
+                // Finishing again a session already saved is no mistake.
+                if log.finish, log.told.isEmpty { return describeForCoach(justSaved: true) }
+                close()
+            } else if !log.finish || !log.told.isEmpty {
+                throw DeviceToolError("La séance précédente est terminée mais pas encore enregistrée : l'utilisateur la vérifie et l'enregistre sur l'écran Muscu, ou tu l'enregistres avec finish seul s'il te le demande.")
+            }
+        }
+        if run == nil {
+            guard !log.finish || !log.told.isEmpty else { throw DeviceToolError("Aucune séance n'est en cours sur l'écran Muscu.") }
+            let picked = log.sessionId.map { id in sessions.first { $0.id == id } } ?? session
+            guard let started = picked else {
+                throw DeviceToolError(log.sessionId == nil
+                    ? "Aucune séance enregistrée : crée-la d'abord avec save_wod."
+                    : "Aucune séance avec cet id : voir muscu_session.")
+            }
+            begin(started, at: log.startedAt ?? .now)
+            changed()
+        }
+        guard var run, let session = sessions.first(where: { $0.id == run.sessionId }) else {
+            throw DeviceToolError("La séance en cours n'existe plus parmi les séances enregistrées.")
+        }
+        if let id = log.sessionId, id != run.sessionId {
+            throw DeviceToolError("Une autre séance est en cours : « \(session.name) » (id \(session.id)). L'utilisateur doit d'abord la terminer ou l'abandonner sur l'écran Muscu.")
+        }
+        if !run.isFinished {
+            for told in log.told { run.tell(told, in: session, loads: &loads, now: .now) }
+            guard run.log.count <= MuscuChat.maxSets else { throw DeviceToolError("Trop de séries dans cette séance (\(MuscuChat.maxSets) au plus).") }
+            if log.rest, run.rest == nil, !run.allDone(in: session) { run.startRest(in: session, now: .now) }
+            if log.finish {
+                guard !run.log.isEmpty else { throw DeviceToolError("Aucune série n'est notée : rien à enregistrer.") }
+                run.finish(now: .now)
+            }
+            self.run = run
+            saveLoads()
+            changed()
+        }
+        if log.finish { await send(into: MuscuChat.likely(await dayWorkouts())?.id) }
+        return describeForCoach(justSaved: true)
+    }
+
     // MARK: - App lifecycle
 
     /// The rest's notification only matters while the app is not on screen; in front, the in-app haptic says it.
     func scenePhaseChanged(active: Bool) {
         appActive = active
+        // iOS starts no lock screen activity from the background, where the Coach may have started the session.
+        if active { showActivity() }
         scheduleRestNotification()
         // The watch rings the rest's end itself only while this one does not: no double buzz.
         sendRestToWatch()
@@ -399,7 +487,11 @@ final class MuscuStore {
         armRestAlarm()
         scheduleRestNotification()
         sendRestToWatch()
-        guard let run, let session = sessions.first(where: { $0.id == run.sessionId }), running else {
+        showActivity()
+    }
+
+    private func showActivity() {
+        guard let (run, session) = running else {
             if let freeRest { activity.update(freeRest: freeRest) } else { activity.end() }
             return
         }

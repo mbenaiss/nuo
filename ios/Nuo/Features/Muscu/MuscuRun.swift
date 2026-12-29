@@ -46,6 +46,8 @@ struct MuscuCatalog: Codable, Hashable, Sendable {
         case merge
         /// `wods` and `POST /api/muscu/wods/results`: the timed workouts of the WOD tab.
         case wods
+        /// The Coach's `muscu_session` and `muscu_log`: it reads and fills in the run from the chat.
+        case chat
     }
 
     var sessions: [MuscuSession]
@@ -146,6 +148,8 @@ struct MuscuRun: Codable, Equatable, Sendable {
         var block: Int
         var at: Date
         var exercises: [MuscuFinishedBody.Exercise]
+        /// A set of a superset told to the Coach one exercise at a time: the others are still to lift.
+        var open: Bool?
     }
 
     enum RestKind: String, Codable, Sendable { case set, block }
@@ -230,6 +234,21 @@ struct MuscuRun: Codable, Equatable, Sendable {
         }
     }
 
+    /// What is left to lift in the set on screen: fewer than the block's exercises once the Coach noted some of them.
+    func pending(of block: Int, in session: MuscuSession) -> [LiveExercise] {
+        let live = exercises(of: block, in: session)
+        guard let open = openSet(of: block) else { return live }
+        let lifted = Set(log[open].exercises.map(\.base))
+        return live.filter { !lifted.contains($0.base.name) }
+    }
+
+    /// What the set on screen already has for an exercise, noted by the Coach.
+    func noted(_ exercise: LiveExercise, of block: Int) -> MuscuFinishedBody.Exercise? {
+        openSet(of: block).flatMap { log[$0].exercises.first { $0.base == exercise.base.name } }
+    }
+
+    private func openSet(of block: Int) -> Int? { log.firstIndex { $0.block == block && $0.open == true } }
+
     func setsLeft(_ block: Int, in session: MuscuSession) -> Int {
         guard done.indices.contains(block) else { return 0 }
         return session.sets - done[block] - skipped[block]
@@ -282,11 +301,10 @@ struct MuscuRun: Codable, Equatable, Sendable {
     mutating func completeSet(in session: MuscuSession, loads: inout MuscuLoads, now: Date) {
         let block = current
         guard !isFinished(block: block, in: session) else { return }
-        let lifted = exercises(of: block, in: session).map {
+        let lifted = pending(of: block, in: session).map {
             MuscuFinishedBody.Exercise(name: $0.name, base: $0.base.name, reps: $0.reps, kg: $0.kg)
         }
-        log.append(LoggedSet(block: block, at: now, exercises: lifted))
-        done[block] += 1
+        for exercise in lifted { note(exercise, block: block, in: session, now: now) }
         for exercise in lifted {
             if let kg = exercise.kg { loads.remember(exercise.name, kg: kg) }
         }
@@ -296,9 +314,121 @@ struct MuscuRun: Codable, Equatable, Sendable {
     /// "Skip": the set on screen is dropped, not logged, and the next one starts without rest.
     mutating func skipSet(in session: MuscuSession, now: Date) {
         guard !isFinished(block: current, in: session) else { return }
+        if let open = openSet(of: current) { log[open].open = nil }
         skipped[current] += 1
         rest = nil
         advance(in: session, now: now, rest: false)
+    }
+
+    /// Puts one lifted exercise in the block's first set that lacks it, or in a new one. The set counts once it is whole.
+    private mutating func note(_ exercise: MuscuFinishedBody.Exercise, block: Int, in session: MuscuSession, now: Date) {
+        let order = blocks(in: session)[block].exercises.map(\.name)
+        let waiting = log.firstIndex { set in
+            set.block == block && set.open == true && !set.exercises.contains { $0.base == exercise.base }
+        }
+        let index: Int
+        if let waiting {
+            index = waiting
+            log[index].exercises.append(exercise)
+            log[index].exercises.sort { (order.firstIndex(of: $0.base) ?? 0) < (order.firstIndex(of: $1.base) ?? 0) }
+            log[index].at = now
+        } else {
+            log.append(LoggedSet(block: block, at: now, exercises: [exercise]))
+            index = log.count - 1
+        }
+        if isWhole(log[index], in: session) {
+            log[index].open = nil
+            done[block] += 1
+        } else {
+            log[index].open = true
+        }
+    }
+
+    private func isWhole(_ set: LoggedSet, in session: MuscuSession) -> Bool {
+        let lifted = Set(set.exercises.map(\.base))
+        return blocks(in: session)[set.block].exercises.allSatisfy { lifted.contains($0.name) }
+    }
+
+    // MARK: Told in the Coach's chat
+
+    /// Sets the user told the Coach, for one exercise.
+    struct Told: Equatable, Sendable {
+        var name: String
+        /// The planned exercise it was done in place of.
+        var insteadOf: String?
+        var sets: [Value]
+        /// These are all the sets of the exercise: those noted before are dropped.
+        var replace = false
+    }
+
+    /// Notes sets told in the chat. The exercise is found by its name on screen, its planned name or a replacement;
+    /// any other is added outside the session. The screen moves to it, or on to what is left once its block is done.
+    mutating func tell(_ told: Told, in session: MuscuSession, loads: inout MuscuLoads, now: Date) {
+        let name = Self.cleanName(told.name)
+        guard !name.isEmpty else { return }
+        var spot = find(name, in: session)
+        if let planned = told.insteadOf, let taken = find(planned, in: session) { spot = taken }
+        if let spot {
+            let live = exercises(of: spot.block, in: session)[spot.exercise]
+            if MuscuLoads.fold(live.name) != MuscuLoads.fold(name) {
+                let known = ([live.base.name] + live.alts).first { MuscuLoads.fold($0) == MuscuLoads.fold(name) }
+                replaceExercise(block: spot.block, exercise: spot.exercise, with: known ?? name, in: session, loads: loads)
+            }
+        } else {
+            guard !told.sets.isEmpty else { return }
+            let before = current
+            addExercise(name, in: session, loads: loads)
+            spot = (done.count - 1, 0)
+            current = before
+        }
+        guard let spot else { return }
+        let live = exercises(of: spot.block, in: session)[spot.exercise]
+        if told.replace { forget(live.base.name, block: spot.block, in: session) }
+        for set in told.sets {
+            let kg = set.kg.map { min(500, max(0, ($0 * 100).rounded() / 100)) }
+            note(MuscuFinishedBody.Exercise(name: live.name, base: live.base.name, reps: min(100, max(1, set.reps)), kg: kg),
+                 block: spot.block, in: session, now: now)
+            if let kg {
+                values[live.key]?.kg = kg
+                loads.remember(live.name, kg: kg)
+            }
+        }
+        // An exercise added by mistake then emptied is not one to do.
+        if isAdded(spot.block), loggedSets(of: spot.block).isEmpty { skipped[spot.block] = session.sets }
+        if !isFinished(block: spot.block, in: session) {
+            current = spot.block
+        } else if isFinished(block: current, in: session), let next = remainingBlocks(in: session).first {
+            current = next
+        }
+    }
+
+    private func find(_ name: String, in session: MuscuSession) -> (block: Int, exercise: Int)? {
+        let wanted = MuscuLoads.fold(name)
+        // The same machine may be planned in two blocks: the one still to do first.
+        let order = blocks(in: session).indices.sorted {
+            (isFinished(block: $0, in: session) ? 1 : 0, $0) < (isFinished(block: $1, in: session) ? 1 : 0, $1)
+        }
+        let matches: [(LiveExercise) -> Bool] = [
+            { MuscuLoads.fold($0.name) == wanted },
+            { MuscuLoads.fold($0.base.name) == wanted },
+            { $0.alts.contains { MuscuLoads.fold($0) == wanted } },
+        ]
+        for match in matches {
+            for block in order {
+                if let found = exercises(of: block, in: session).first(where: match) { return (block, found.index) }
+            }
+        }
+        return nil
+    }
+
+    /// Drops every set of an exercise; the sets of a superset it leaves short are to complete again.
+    private mutating func forget(_ base: String, block: Int, in session: MuscuSession) {
+        for index in log.indices.reversed() where log[index].block == block && log[index].exercises.contains(where: { $0.base == base }) {
+            let whole = isWhole(log[index], in: session)
+            log[index].exercises.removeAll { $0.base == base }
+            if whole { done[block] -= 1 }
+            if log[index].exercises.isEmpty { log.remove(at: index) } else if whole { log[index].open = true }
+        }
     }
 
     /// Another block now; the one left keeps its sets and stays in the remaining blocks.
@@ -362,6 +492,11 @@ struct MuscuRun: Codable, Equatable, Sendable {
     }
 
     mutating func endRest() { rest = nil }
+
+    /// A rest without « Set done »: the set itself is told to the Coach.
+    mutating func startRest(in session: MuscuSession, now: Date) {
+        rest = Rest(until: now.addingTimeInterval(TimeInterval(session.rest)), total: session.rest, kind: .set)
+    }
 
     mutating func finish(now: Date) {
         endedAt = now
@@ -429,11 +564,11 @@ struct MuscuRun: Codable, Equatable, Sendable {
     /// What « Set done » logs, shown beside the button outside the Muscu screen: "8 × 60 kg", or each exercise of a
     /// superset by name.
     func liftLabel(in session: MuscuSession, locale: Locale = .current) -> String {
-        let live = exercises(of: current, in: session)
+        let live = pending(of: current, in: session)
         return live.map { exercise in
             let lift = exercise.kg.map { "\(exercise.reps) × \(MuscuFormat.kg($0, locale: locale)) kg" }
                 ?? String(localized: "\(exercise.reps) reps")
-            return live.count == 1 ? lift : "\(exercise.name) \(lift)"
+            return exercises(of: current, in: session).count == 1 ? lift : "\(exercise.name) \(lift)"
         }
         .joined(separator: " · ")
     }
@@ -450,7 +585,7 @@ struct MuscuRun: Codable, Equatable, Sendable {
         } else {
             after = String(localized: "End of the session")
         }
-        let lifts = exercises(of: current, in: session).map {
+        let lifts = pending(of: current, in: session).map {
             MuscuRestLink.Lift(key: $0.key, name: $0.name, reps: $0.reps, kg: $0.kg, equipment: equipment[$0.name].flatMap(MuscuFormat.equipment))
         }
         return MuscuRestLink.Run(step: stepLabel(in: session), lift: liftLabel(in: session, locale: locale), lifts: lifts, set: set,
@@ -459,7 +594,7 @@ struct MuscuRun: Codable, Equatable, Sendable {
 
     /// The watch's « Set done »: its tiles replace the planned reps and loads of the block on screen, then the set is logged.
     mutating func completeSet(in session: MuscuSession, done: [MuscuRestLink.Done], loads: inout MuscuLoads, now: Date) {
-        let keys = Set(exercises(of: current, in: session).map(\.key))
+        let keys = Set(pending(of: current, in: session).map(\.key))
         for lifted in done where keys.contains(lifted.key) {
             setReps(lifted.reps, key: lifted.key)
             if let kg = lifted.kg { setKg(kg, key: lifted.key) }

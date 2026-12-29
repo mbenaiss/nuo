@@ -390,6 +390,7 @@ targets:
       - path: Nuo/Features/DeviceTools/OBDDecoding.swift
       - path: Nuo/Features/DeviceTools/WorkoutPlanDraft.swift
       - path: Nuo/Features/Muscu/MuscuRun.swift
+      - path: Nuo/Features/Muscu/MuscuChat.swift
       - path: Nuo/Features/Muscu/MuscuWod.swift
       - path: Shared/MuscuRestLink.swift
       - path: Shared/WorkoutIntervals.swift

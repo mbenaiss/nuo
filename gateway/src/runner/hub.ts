@@ -46,6 +46,12 @@ export class Hub {
     return false;
   }
 
+  /** Someone is looking at the app on this device. */
+  isActive(deviceId: string): boolean {
+    for (const ws of this.sockets) if (ws.data.deviceId === deviceId && ws.data.active === true && !ws.data.channel) return true;
+    return false;
+  }
+
   /** Sends to the device's event sockets that pass `accept`; false when there was none. */
   sendTo(deviceId: string, e: ServerEvent, accept: (data: SocketData) => boolean = () => true): boolean {
     const msg = JSON.stringify(e);

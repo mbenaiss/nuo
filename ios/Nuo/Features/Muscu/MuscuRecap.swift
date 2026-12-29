@@ -26,7 +26,7 @@ struct MuscuRecap: View {
             async let workouts = store.dayWorkouts()
             dayWorkouts = await workouts
             // A workout the Coach logged as gym that day is most likely this one, told in the chat.
-            into = dayWorkouts.first { MuscuLoads.fold($0.title).contains("muscu") || MuscuLoads.fold($0.title).contains("gym") }?.id
+            into = MuscuChat.likely(dayWorkouts)?.id
             health = await figures
         }
     }
@@ -170,8 +170,11 @@ struct MuscuRecap: View {
     /// "Pec Fly · 3 × 12 · 40 → 42.5 kg" per exercise of the block, in the order of the superset.
     private func lines(block: Int) -> [String] {
         var rows: [(index: Int, name: String, base: String, reps: [Int], kgs: [Double])] = []
+        // A set told to the Coach may lack an exercise of its superset: the planned place tells them apart.
+        let planned = run.blocks(in: session)[block].exercises.map(\.name)
         for set in run.log where set.block == block {
-            for (index, exercise) in set.exercises.enumerated() {
+            for (position, exercise) in set.exercises.enumerated() {
+                let index = planned.firstIndex(of: exercise.base) ?? position
                 if let i = rows.firstIndex(where: { $0.index == index && $0.name == exercise.name }) {
                     rows[i].reps.append(exercise.reps)
                     if let kg = exercise.kg { rows[i].kgs.append(kg) }

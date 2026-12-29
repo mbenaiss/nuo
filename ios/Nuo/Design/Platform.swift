@@ -69,6 +69,14 @@ enum PlatformDevice {
         Host.current().localizedName ?? "Mac"
         #endif
     }
+
+    @MainActor static var isPhone: Bool {
+        #if canImport(UIKit)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
 }
 
 enum PlatformApp {

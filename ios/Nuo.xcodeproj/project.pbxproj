@@ -937,6 +937,7 @@
 		C08054C5933FC3FF0A80C098 /* SchedulesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E515204FC632F9644C265032 /* SchedulesStore.swift */; };
 		C08A4876757ECC2038A7DB1B /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = 31F080234D7DEFD3032EC6D0 /* WhisperKit */; };
 		C0FB9F475254177C18D4BD3E /* ModelScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B20E040464AC46513641FD1 /* ModelScene.swift */; };
+		C150EBE5D9DB52D17DD3FC01 /* MuscuChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A1A2C95DF40F11D25A5C01 /* MuscuChat.swift */; };
 		C150EBE5D9DB52D17DD3FD6E /* MuscuRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A1A2C95DF40F11D25A5D5D /* MuscuRun.swift */; };
 		C19DDDD6216C7C9B5E278C39 /* ShareItemLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE9D488C3F5C348F3B4F6FE /* ShareItemLoader.swift */; };
 		C1FA35D0A0C5C8E9CFB661AA /* ScanAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DDD1ED317BBC80280EC6E4 /* ScanAPI.swift */; };
@@ -1006,6 +1007,7 @@
 		D05AEC772DABFFD3002BA64A /* BotShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 246B347A4464031B66BEEF2F /* BotShortcuts.swift */; };
 		D068DDBAF1B0C0FBB512CD48 /* AlertViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235CF0E0AF7C29AE63C82D27 /* AlertViews.swift */; };
 		D090AF217362AE0209C3876B /* CodeProjectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4920CF9BE810200B45AE9A4 /* CodeProjectView.swift */; };
+		D0B63C5BDAB1BB19B71B9C01 /* MuscuChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A1A2C95DF40F11D25A5C01 /* MuscuChat.swift */; };
 		D0B63C5BDAB1BB19B71B91AF /* MuscuRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A1A2C95DF40F11D25A5D5D /* MuscuRun.swift */; };
 		D0F1F941ACAAA9C14F127DC2 /* ToolTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A3FA3424532F169A35A6DE /* ToolTags.swift */; };
 		D114E90E2BC94E0EB895C834 /* ProductCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA9997F5289B16CC9613199 /* ProductCard.swift */; };
@@ -1681,6 +1683,7 @@
 		94AFD4C88EE07643FABE6CA5 /* CompiledModelCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompiledModelCacheTests.swift; sourceTree = "<group>"; };
 		9580D7C7BC2BE538CA73B668 /* MemoryDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDocument.swift; sourceTree = "<group>"; };
 		95DD2722DBA74D1D64167536 /* CommandSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSheets.swift; sourceTree = "<group>"; };
+		96A1A2C95DF40F11D25A5C01 /* MuscuChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuChat.swift; sourceTree = "<group>"; };
 		96A1A2C95DF40F11D25A5D5D /* MuscuRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuRun.swift; sourceTree = "<group>"; };
 		96F4BCA379F6B189EC8D0365 /* CosmeticViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosmeticViews.swift; sourceTree = "<group>"; };
 		97078247EB80EBA6FF396420 /* WatchClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchClient.swift; sourceTree = "<group>"; };
@@ -3202,6 +3205,7 @@
 				D0257A263EEE4EEC99FBF79C /* MuscuCoach.swift */,
 				0417B8217D0FF0B4F3CA3032 /* MuscuExerciseSheet.swift */,
 				93E9B53635822381726C3F85 /* MuscuRecap.swift */,
+				96A1A2C95DF40F11D25A5C01 /* MuscuChat.swift */,
 				96A1A2C95DF40F11D25A5D5D /* MuscuRun.swift */,
 				DE194A48BE18E6E84E6A425C /* MuscuStore.swift */,
 				D725D5C97B4BCEE682581DD1 /* MuscuView.swift */,
@@ -3774,6 +3778,7 @@
 				1E576C164300D257DB678D26 /* ModelSearch.swift in Sources */,
 				2C2898E8BEB61D55FC63E7CC /* ModelSearchTests.swift in Sources */,
 				6E059C7D5A2112764321FC43 /* MuscuRestLink.swift in Sources */,
+				D0B63C5BDAB1BB19B71B9C01 /* MuscuChat.swift in Sources */,
 				D0B63C5BDAB1BB19B71B91AF /* MuscuRun.swift in Sources */,
 				47C80D2BF6B5D04ED9AEC42F /* MuscuRunTests.swift in Sources */,
 				CF6AC05113D588007264F9F1 /* MuscuWod.swift in Sources */,
@@ -4129,6 +4134,7 @@
 				B1154F4429E79C1C49D2F624 /* MuscuExerciseSheet.swift in Sources */,
 				9F2E88155BC8127379CBE981 /* MuscuRecap.swift in Sources */,
 				A4591FB0BCBFF67E90A41ADF /* MuscuRestLink.swift in Sources */,
+				C150EBE5D9DB52D17DD3FC01 /* MuscuChat.swift in Sources */,
 				C150EBE5D9DB52D17DD3FD6E /* MuscuRun.swift in Sources */,
 				F36546BBB82E4E3EB91A246D /* MuscuStore.swift in Sources */,
 				74FE83814B9D256FCE30467A /* MuscuView.swift in Sources */,
