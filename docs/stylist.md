@@ -20,7 +20,8 @@ to an app.
 Limits:
 
 - Pinterest shows a few photos only to a visitor who is not signed in. The user signs in once in the app's browser.
-- Neither site offers a search API for this use (Pinterest's is limited to partners, Instagram's to reviewed business
-  accounts), so the pages are read as the user's own browser shows them, a few at a time.
+- The official APIs do not fit: Pinterest's searches the user's own pins (ten public ones per search, in beta), and
+  Instagram's needs a business account, a review of the app and 30 tags a week at most. So the pages are read as the user's
+  own browser shows them, a few at a time.
 - A site that refuses automated visits is left alone: no captcha is solved and no protection avoided.
 - The bot never orders, pays or creates an account: the article's button opens the shop.
