@@ -1,5 +1,5 @@
 import { HttpError } from "../bots/service";
-import { readFacts, shopAddress, type ArticleCard, type ArticleReviews } from "./reviews";
+import { readFacts, shopAddress, type ArticleCard, type ArticleReviews, type Origin } from "./reviews";
 
 type Ctx = { req: Request; params: string[]; url: URL };
 export type ArticleRoute = [string, RegExp, (ctx: Ctx) => unknown];
@@ -21,12 +21,13 @@ function text(b: Record<string, unknown>, key: string, max: number): string | un
   return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
 }
 
-const conversation = (b: Record<string, unknown>) => {
-  if (typeof b.conversationId !== "string") throw new HttpError(400, "conversationId is required");
-  return b.conversationId;
+const origin = (b: Record<string, unknown>): Origin => {
+  if (typeof b.conversationId === "string") return { conversationId: b.conversationId };
+  if (typeof b.ideaId === "string") return { ideaId: b.ideaId };
+  throw new HttpError(400, "conversationId or ideaId is required");
 };
 
-/** Paired app: the details of an `::articles` card. Two calls, so that the photos do not wait for the opinion. */
+/** Paired app: the details of an article of an `::articles` card, or found for a saved idea. Two calls, so that the photos do not wait for the opinion. */
 export function articleRoutes(a: ArticleReviews): ArticleRoute[] {
   return [
     [
@@ -34,7 +35,7 @@ export function articleRoutes(a: ArticleReviews): ArticleRoute[] {
       /^\/api\/articles\/details$/,
       async ({ req }) => {
         const b = await body(req);
-        return a.details(shopAddress(b.url), conversation(b));
+        return a.details(shopAddress(b.url), origin(b));
       },
     ],
     [
@@ -54,7 +55,7 @@ export function articleRoutes(a: ArticleReviews): ArticleRoute[] {
           facts: readFacts(b.facts, 12),
           ...(note ? { note } : {}),
         };
-        return a.review(card, conversation(b));
+        return a.review(card, origin(b));
       },
     ],
   ];

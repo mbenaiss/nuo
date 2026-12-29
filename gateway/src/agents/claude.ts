@@ -2,7 +2,7 @@ import { existsSync, readdirSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ModelInfo } from "../protocol";
-import { AcpRuntime, runQuick, type SpawnSpec, type Status } from "./acp";
+import { AcpRuntime, runQuick, SEARCH_TOOL, type SpawnSpec, type Status } from "./acp";
 import { ClaudeAuthSession, DEFAULT_RETRY_DELAYS_MS } from "./claude-auth";
 import type { AgentSession, SessionOptions } from "./types";
 import { RELAY_BUILTIN_TOOLS } from "../relay/whitelist";
@@ -60,6 +60,7 @@ export class ClaudeRuntime extends AcpRuntime {
   readonly id = "claude" as const;
   readonly name = "Claude Code";
   readonly toolless = true;
+  readonly searcher = true;
 
   protected async spawnSpec(): Promise<SpawnSpec> {
     const bin = this.host.which(ADAPTER);
@@ -73,9 +74,18 @@ export class ClaudeRuntime extends AcpRuntime {
    * A relay or secret session's instructions come in the system prompt: its folder holds no CLAUDE.md (src/runner/runner.ts).
    */
   protected sessionMeta(opts: SessionOptions): Record<string, unknown> {
-    const tools = opts.noTools ? [] : opts.relay ? RELAY_BUILTIN_TOOLS : BOT_BUILTIN_TOOLS;
+    const tools = opts.noTools ? [] : opts.searchOnly ? [SEARCH_TOOL] : opts.relay ? RELAY_BUILTIN_TOOLS : BOT_BUILTIN_TOOLS;
     return {
-      claudeCode: { options: { tools, env: BOT_CLAUDE_ENV, settings: opts.language ? { language: opts.language } : {}, promptSuggestions: false, extraArgs: { "strict-mcp-config": null } } },
+      claudeCode: {
+        options: {
+          tools,
+          // Its only tool must not wait behind the loader of the others.
+          env: opts.searchOnly ? { ...BOT_CLAUDE_ENV, ENABLE_TOOL_SEARCH: "false" } : BOT_CLAUDE_ENV,
+          settings: opts.language ? { language: opts.language } : {},
+          promptSuggestions: false,
+          extraArgs: { "strict-mcp-config": null },
+        },
+      },
       ...(opts.instructions ? { systemPrompt: { append: opts.instructions } } : {}),
     };
   }

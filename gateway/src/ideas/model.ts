@@ -16,22 +16,33 @@ export interface ModelOptions {
 /** Reading small text on pictures takes more than the cheapest model, and nothing of the largest. */
 const middle = (models: ModelInfo[]) => (models.find((m) => /sonnet/i.test(`${m.id} ${m.name}`)) ?? models.find((m) => m.isDefault) ?? models[0])?.id;
 
+export interface Asking {
+  /** Lets it search the web, and nothing else: what it reads stays without a way out but the words of a query. */
+  search?: boolean;
+  timeoutMs?: number;
+}
+
 /**
  * Asks a model about a stranger's post in a session of its own that has no tool: whatever the post says, the worst it
  * can do is be filed wrong.
  */
 export class PostModel {
-  private session?: AgentSession;
+  private sessions = new Set<AgentSession>();
 
   constructor(private o: ModelOptions) {}
 
-  async ask(prompt: string, pictures: Picture[]): Promise<string> {
-    const runtime = this.o.runtimes.all().find((r) => r.toolless);
-    if (!runtime) throw new Error("no agent here can read a post without tools");
+  /** Whether an agent here can look for something on the web in such a session. */
+  get searches(): boolean {
+    return this.o.runtimes.all().some((r) => r.searcher);
+  }
+
+  async ask(prompt: string, pictures: Picture[], how: Asking = {}): Promise<string> {
+    const runtime = this.o.runtimes.all().find((r) => (how.search ? r.searcher : r.toolless));
+    if (!runtime) throw new Error(how.search ? "no agent here can search the web alone" : "no agent here can read a post without tools");
     const model = middle(await runtime.models());
     if (!model) throw new Error("no model available");
-    const session = await runtime.start({ workdir: this.o.dir(), model, mcpServers: [], permissionPolicy: "readonly", noTools: true, language: this.o.language() });
-    this.session = session;
+    const session = await runtime.start({ workdir: this.o.dir(), model, mcpServers: [], permissionPolicy: "readonly", ...(how.search ? { searchOnly: true } : { noTools: true }), language: this.o.language() });
+    this.sessions.add(session);
     let timer: Timer | undefined;
     try {
       let text = "";
@@ -44,19 +55,19 @@ export class PostModel {
         async (ask) => ask.options.find((o) => o.kind.startsWith("reject"))?.id ?? "",
       );
       const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("the model took too long")), this.o.timeoutMs ?? TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Error("the model took too long")), how.timeoutMs ?? this.o.timeoutMs ?? TIMEOUT_MS);
       });
       const result = await Promise.race([asked, timeout]);
       if (result.stopReason !== "end_turn") throw new Error(result.error ?? "the model stopped");
       return text;
     } finally {
       clearTimeout(timer);
-      this.session = undefined;
+      this.sessions.delete(session);
       await session.close().catch(() => {});
     }
   }
 
   async stop() {
-    await this.session?.close().catch(() => {});
+    await Promise.all([...this.sessions].map((s) => s.close().catch(() => {})));
   }
 }

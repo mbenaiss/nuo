@@ -128,7 +128,7 @@ describe("a bot without any tool", () => {
     class InspectedClaude extends ClaudeRuntime {
       meta(opts: Partial<SessionOptions>) {
         return (this.sessionMeta({ workdir: "/home/julie/nuo/bots/comptes-rendus", model: "claude-opus-5-5", mcpServers: [], permissionPolicy: "readonly", ...opts }) as {
-          claudeCode: { options: { tools: string[]; extraArgs: Record<string, string | null> } };
+          claudeCode: { options: { tools: string[]; env: Record<string, string>; extraArgs: Record<string, string | null> } };
         }).claudeCode.options;
       }
     }
@@ -138,6 +138,7 @@ describe("a bot without any tool", () => {
     // A deny rule on reads would stop the mentions, and the loading of CLAUDE.md with them.
     expect(none.extraArgs).toEqual({ "strict-mcp-config": null });
     expect(claude.meta({}).tools).toContain("ToolSearch");
+    expect(claude.meta({ searchOnly: true })).toMatchObject({ tools: ["WebSearch"], env: { ENABLE_TOOL_SEARCH: "false" } });
     expect(claude.toolless).toBe(true);
   });
 });

@@ -68,6 +68,30 @@ struct IdeasTests {
         #expect(IdeaDetails().looks.isEmpty)
     }
 
+    @Test func whatTheShopsHaveGoesWithItsGarment() throws {
+        func idea(_ finds: String) throws -> Idea {
+            try NuoJSON.decoder().decode(Idea.self, from: Data(#"""
+            {"id":"1","title":"Tenue","status":"filed","url":"https://www.instagram.com/reel/AAAAAA/","savedAt":"2026-12-29T18:00:00.000Z","kind":"clothes",
+             "details":{"clothes":[{"name":"Blouson","colors":[],"brand":"Lumen"},{"name":"Pull","colors":[]}]}\#(finds)}
+            """#.utf8))
+        }
+        let searching = try idea(#","finds":{"state":"searching","pieces":[{"searched":true,"articles":[{"exact":true,"name":"Blouson zippé","price":"299 €","url":"https://lumen.example/1","image":"/api/data/files?path=a"},{"exact":false,"name":"Veste","price":"59 €","available":false,"url":"https://other.example/2","note":"Col plus haut"}]},{"searched":false,"articles":[]}]}"#)
+        #expect(searching.refreshDelay == .seconds(8))
+        #expect(searching.found(1)?.searched == false)
+        #expect(searching.found(2) == nil)
+        var garment = try #require(searching.details.clothes?[0])
+        let articles = try #require(searching.found(0)?.articles)
+        #expect(articles.map { $0.card(for: garment).badge } == ["Probably the one", "Looks like it"])
+        garment.model = "Blouson zippé"
+        #expect(articles[0].card(for: garment).badge == "The one in the post")
+        #expect(articles[1].card(for: garment).link?.host() == "other.example")
+
+        #expect(try idea(#","finds":{"state":"none","pieces":[]}"#).finds?.state == .idle)
+        #expect(try idea(#","finds":{"state":"paused","pieces":[]}"#).refreshDelay == nil)
+        // A gateway from before.
+        #expect(try idea("").finds == nil)
+    }
+
     @Test func aPostIsKnownByItsLink() {
         let taken = [
             "https://www.instagram.com/reel/DEMOlemon15/?igsh=abc", "https://instagram.com/p/DEMOlemon15", "https://www.instagram.com/someone/reel/DEMOlemon15/",

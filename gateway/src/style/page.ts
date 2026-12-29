@@ -53,7 +53,10 @@ export function readPictures(): Picture[] {
     let card: Element = img;
     for (let up = img.parentElement; up && up !== document.body && count(up) === 1; up = up.parentElement) card = up;
     const links = [...card.querySelectorAll<HTMLAnchorElement>("a[href]")];
-    const link = img.closest<HTMLAnchorElement>("a[href]") ?? links.find((a) => big(a)) ?? links[0];
+    // A card may also link to its brand: that address is short, and often on other cards.
+    const elsewhere = (a: HTMLAnchorElement) => Number([...document.links].some((l) => l.href === a.href && !card.contains(l)));
+    const own = () => links.sort((a, b) => elsewhere(a) - elsewhere(b) || b.pathname.length - a.pathname.length)[0];
+    const link = img.closest<HTMLAnchorElement>("a[href]") ?? links.find((a) => big(a)) ?? own();
     const href = link && /^https?:/.test(link.href) ? link.href : undefined;
     const key = href ?? image;
     if (seen.has(key) || seen.has(image)) continue;
@@ -187,10 +190,11 @@ export function readProduct(): Product {
   }
   const states = offers.map(stock);
   // Without the published material, only what follows the word "composition": other products of the page have theirs.
-  const printed = [...document.body.innerText.matchAll(/(?:composition|mati[èe]res?|materials?|fabric)\b[^%]{0,120}?(\d{1,3}(?:[.,]\d)?\s?%[^\n]{2,160})/giu)].map((m) => m[1]!.replace(/\s+/g, " ").trim());
+  const printed = [...(document.body?.innerText ?? "").matchAll(/(?:composition|mati[èe]res?|materials?|fabric)\b[^%]{0,120}?(\d{1,3}(?:[.,]\d)?\s?%[^\n]{2,160})/giu)].map((m) => m[1]!.replace(/\s+/g, " ").trim());
   const published = [main, ...variants].flatMap((n) => list(n.material)).map(text).filter((m) => m !== undefined);
   const materials = [...new Set(published.length ? published : printed)];
-  const name = text(main.name) ?? meta("og:title") ?? (document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim() || undefined);
+  // A page's title often ends with the shop's name.
+  const name = text(main.name) ?? (meta("og:title")?.split(/\s\|\s/)[0]!.trim() || undefined) ?? (document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim() || undefined);
   const old$ = old && price && old > price ? money(old) : undefined;
   const description = (text(main.description) ?? meta("og:description", "description"))?.slice(0, 300);
   const brand = text(main.brand);
@@ -209,6 +213,27 @@ export function readProduct(): Product {
     materials: materials.slice(0, 3),
     ...(description ? { description } : {}),
   };
+}
+
+/** Whether the page is about one article: a shop's list may also publish products, those it lists. */
+export function isArticle(): boolean {
+  if (/product/i.test(document.querySelector('meta[property="og:type"]')?.getAttribute("content") ?? "")) return true;
+  // Some shops only publish a price, without saying it is a product: a list has several, or none.
+  if (document.querySelector('meta[property="product:price:amount"],meta[property="product:sale_price:amount"],meta[property="og:price:amount"]')) return true;
+  if (new Set([...document.querySelectorAll('meta[itemprop="price"]')].map((m) => m.getAttribute("content"))).size === 1) return true;
+  const about = (v: any, depth = 0): boolean => {
+    if (!v || typeof v !== "object" || depth > 3) return false;
+    if (Array.isArray(v)) return v.some((x) => about(x, depth + 1));
+    if ([v["@type"]].flat().some((t) => /(^|[/#])Product(Group)?$/.test(String(t)))) return true;
+    return about(v["@graph"], depth + 1) || about(v.mainEntity, depth + 1);
+  };
+  return [...document.querySelectorAll('script[type="application/ld+json"]')].some((s) => {
+    try {
+      return about(JSON.parse(s.textContent ?? ""));
+    } catch {
+      return false;
+    }
+  });
 }
 
 /**

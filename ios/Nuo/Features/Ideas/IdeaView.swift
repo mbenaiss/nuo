@@ -14,7 +14,16 @@ struct IdeaView: View {
     @State private var working: IdeaAction?
     /// What the last action did.
     @State private var told: String?
+    /// The article found in a shop that is open.
+    @State private var shown: ShownArticle?
+    /// Bumped by a change, to follow the idea again.
+    @State private var changes = 0
     private let store = IdeasStore.shared
+
+    private struct ShownArticle: Identifiable {
+        let id = UUID()
+        let article: ArticlePayload
+    }
 
     init(id: String) { self.id = id }
 
@@ -44,10 +53,10 @@ struct IdeaView: View {
         #endif
         .toolbar {
             if let idea {
-                ToolbarItem(placement: .primaryAction) { menu(idea.summary) }
+                ToolbarItem(placement: .primaryAction) { menu(idea.summary, finds: idea.finds) }
             }
         }
-        .task(id: store.session()) { await follow() }
+        .task(id: store.session() + [changes]) { await follow() }
         .refreshable { await load() }
         .ideaAsk($ask)
         .ideaFailure()
@@ -67,6 +76,7 @@ struct IdeaView: View {
             }
         }
         .sheet(isPresented: $reminding) { remindSheet }
+        .sheet(item: $shown) { ArticleSheet(article: $0.article).environment(\.articleOrigin, .idea(id)) }
     }
 
     // MARK: Loading
@@ -83,21 +93,30 @@ struct IdeaView: View {
         }
     }
 
-    /// Opened from a notification or right after a share, it may still be read.
+    /// Opened from a notification or right after a share, it may still be read, or its clothes looked for.
     private func follow() async {
         if store.list == nil { await store.load() }
         await load()
-        while idea?.summary.status == .reading, !Task.isCancelled {
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+        await searchShops()
+        while let delay = idea?.refreshDelay, !Task.isCancelled {
+            let reading = idea?.summary.status == .reading
+            do { try await Task.sleep(for: delay) } catch { return }
             await load()
-            if idea?.summary.status != .reading { await store.load() }
+            if reading, idea?.summary.status != .reading { await store.load() }
+            await searchShops()
         }
+    }
+
+    /// The clothes of an import or of an idea from before are looked for when it is opened, not before.
+    private func searchShops() async {
+        guard let api = store.api, let idea, idea.summary.status == .filed, idea.finds?.state == .idle else { return }
+        if let started = try? await api.searchShops(ideaId: id) { self.idea = started }
     }
 
     private func change(_ body: @escaping @MainActor (any NuoIdeasAPI) async throws -> Void) {
         Task {
             await store.change(body)
-            await follow()
+            changes += 1
         }
     }
 
@@ -330,12 +349,16 @@ struct IdeaView: View {
                 if looks.count == 1 { SectionHeader(title: "The outfit") } else { SectionHeader(title: String(localized: "Outfit \(look.number)")) }
                 VStack(spacing: 0) {
                     ForEach(look.pieces, id: \.index) { piece in
-                        garmentRow(piece.garment, owned: owned(piece.index, idea), idea: idea)
+                        let found = idea.found(piece.index)
+                        garmentRow(piece.garment, owned: owned(piece.index, idea), idea: idea, asks: found.map { $0.searched && $0.articles.isEmpty } ?? true)
+                        if let found {
+                            IdeaFoundRow(garment: piece.garment, piece: found) { shown = ShownArticle(article: $0) }
+                        }
                         if piece.index != look.pieces.last?.index { Divider().overlay(Color.line) }
                     }
                 }
                 .card(padding: Spacing.sm)
-                if missing.count > 1 {
+                if missing.count > 1, idea.finds == nil {
                     Button { find(missing, idea: idea) } label: {
                         Label(String(localized: "Look for the \(missing.count) missing pieces"), systemImage: "magnifyingglass")
                     }
@@ -357,7 +380,7 @@ struct IdeaView: View {
         return wardrobe[index].owned
     }
 
-    private func garmentRow(_ garment: IdeaDetails.Garment, owned: Idea.Owned?, idea: Idea) -> some View {
+    private func garmentRow(_ garment: IdeaDetails.Garment, owned: Idea.Owned?, idea: Idea, asks: Bool) -> some View {
         HStack(spacing: Spacing.sm) {
             if let owned {
                 WardrobePhoto(url: owned.image).frame(width: 44, height: 55).clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
@@ -372,15 +395,18 @@ struct IdeaView: View {
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Spacing.xs)
             if owned != nil { Badge(text: String(localized: "You have it"), tint: .good, fill: Color.good.opacity(0.14)) }
-            Button { find([garment], idea: idea) } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+            if asks {
+                Button { find([garment], idea: idea) } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Look for \(garment.name)")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Look for \(garment.name)")
         }
+        .frame(minHeight: 44)
         .padding(.vertical, 2)
     }
 
@@ -440,7 +466,7 @@ struct IdeaView: View {
         .disabled(working != nil || (taken && action != .groceries))
     }
 
-    private func menu(_ idea: IdeaSummary) -> some View {
+    private func menu(_ idea: IdeaSummary, finds: Idea.Finds?) -> some View {
         Menu {
             if idea.link != nil { Button("Watch on Instagram", systemImage: "play.rectangle") { openPost(idea) } }
             if idea.status == .filed || idea.status == .asking {
@@ -452,6 +478,9 @@ struct IdeaView: View {
             Button("Remind me", systemImage: "bell") { reminding = true }
             if idea.status == .filed, idea.link != nil {
                 Button("Read it again", systemImage: "arrow.clockwise") { change { _ = try await $0.retryIdea(id: idea.id) } }
+            }
+            if finds?.state == .done {
+                Button("Search the shops again", systemImage: "bag") { change { _ = try await $0.searchShops(ideaId: idea.id) } }
             }
             Menu("File under…", systemImage: "folder") {
                 ForEach(store.list?.subjects ?? []) { subject in

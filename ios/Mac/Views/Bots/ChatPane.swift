@@ -99,7 +99,7 @@ struct ChatPane: View {
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
-            .environment(\.cardConversationId, store.isSecret ? nil : store.conversation?.id)
+            .environment(\.articleOrigin, store.isSecret ? nil : store.conversation.map { .conversation($0.id) })
     }
 
     private var interactive: some View {

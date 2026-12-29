@@ -20,6 +20,8 @@ protocol NuoIdeasAPI: Sendable {
     func importIdeas(_ archive: Data) async throws -> IdeaImport
     func placeIdea(id: String, subject: String) async throws -> IdeaSummary
     func retryIdea(id: String) async throws -> IdeaSummary
+    /// Looks in the shops for the clothes of the post, again when it was done.
+    func searchShops(ideaId: String) async throws -> Idea
     func setIdeaDone(id: String, done: Bool) async throws -> IdeaSummary
     func useIdea(id: String, action: IdeaAction, at: Date?) async throws -> IdeaUse
     func deleteIdea(id: String) async throws
@@ -60,6 +62,10 @@ extension NuoClient: NuoIdeasAPI {
 
     func retryIdea(id: String) async throws -> IdeaSummary {
         try await request("POST", Self.idea(id) + "/retry", body: Optional<String>.none)
+    }
+
+    func searchShops(ideaId: String) async throws -> Idea {
+        try await request("POST", Self.idea(ideaId) + "/finds", body: Optional<String>.none)
     }
 
     func setIdeaDone(id: String, done: Bool) async throws -> IdeaSummary {

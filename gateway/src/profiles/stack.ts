@@ -50,8 +50,9 @@ import { crossWatchGate } from "../scheduler/cross-watch";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
-import { ArticleReviews, type Judge } from "../articles/reviews";
-import { readArticle } from "../style/browse";
+import { ArticleReviews, isShop, type Judge } from "../articles/reviews";
+import { readArticle, ShopWindow } from "../style/browse";
+import type { FinderDeps } from "../ideas/finder";
 import { Wardrobe } from "../wardrobe/service";
 import { PostModel } from "../ideas/model";
 import { PostReader, type Post } from "../ideas/reader";
@@ -112,7 +113,7 @@ export interface StackOptions {
   /** Owner only: the fitness coach's database and chrono folder behind the Muscu screen. */
   muscu?: MuscuOptions;
   /** Tests give the posts themselves, and drive the reading by hand. */
-  ideas?: { read?: (url: string) => Promise<Post>; ask?: (prompt: string) => Promise<string>; now?: () => number; autoStart?: boolean };
+  ideas?: { read?: (url: string) => Promise<Post>; ask?: (prompt: string) => Promise<string>; finder?: FinderDeps; now?: () => number; autoStart?: boolean };
   /** Webhook URLs, the bots' mail domain and the owner's own addresses (src/hooks/). */
   wake?: WakeConfig;
 }
@@ -121,6 +122,8 @@ const QUIET_RELEASE_MS = 30_000;
 /** What an opinion on an article is told of the user: characters of the stylist's notes, and garments. */
 const TASTES = 4000;
 const CLOTHES = 80;
+/** Searching the shops for a whole outfit takes many queries. */
+const SEARCH_MS = 8 * 60_000;
 
 const NO_MACHINE_TOOLS: MachineToolSource = { list: async () => [] };
 
@@ -429,7 +432,7 @@ export class ProfileStack {
           return readArticle(browser.endpoint, url);
         },
         runtimes: o.runtimes,
-        judge: (id) => this.judge(id),
+        judge: (from) => ("ideaId" in from ? this.ideaJudge(from.ideaId) : this.judge(from.conversationId)),
         dir: () => this.bots.titlesDir(),
         mask: masked,
         now: o.scheduler?.now,
@@ -469,6 +472,14 @@ export class ProfileStack {
       meta: { get: (k) => this.store.getMeta(k), set: (k, v) => this.store.setMeta(k, v) },
       read: o.ideas?.read ?? ((url, how) => reader.read(url, how)),
       ask: o.ideas?.ask ?? ((prompt, pictures) => this.postModel.ask(prompt, pictures)),
+      finder:
+        o.ideas?.finder ??
+        (browser && this.postModel.searches
+          ? {
+              shops: async () => ShopWindow.open(await browser.ensure(), isShop),
+              ask: (prompt, pictures, { search }) => this.postModel.ask(prompt, pictures, { search, timeoutMs: SEARCH_MS }),
+            }
+          : undefined),
       reminders: this.data.reminders,
       goals: () => this.goals,
       muscu: () => this.muscu,
@@ -535,10 +546,24 @@ export class ProfileStack {
     const language = config.language ?? languageName(this.store.userLanguages()[0]);
     const judge = { agent: conv.agent ?? config.agent, ...(language ? { language } : {}) };
     if (config.permissionPolicy !== "auto") return judge;
-    const topic = this.bots.memoryTopics(bot.id).find((t) => t.name === "style");
-    const tastes = topic && head(this.bots.readMemoryTopic(bot.id, "style").content, TASTES);
+    return { ...judge, ...this.style(bot.id) };
+  }
+
+  /** An article of a saved idea has no conversation: the user's stylist judges it, else whichever agent can. */
+  private ideaJudge(ideaId: string): Judge {
+    this.ideas.idea(ideaId);
+    const stylists = this.store.bots().flatMap((b) => (b.published?.config.permissionPolicy === "auto" ? [{ id: b.id, config: b.published.config }] : []));
+    const bot = stylists.find((b) => this.bots.memoryTopics(b.id).some((t) => t.name === "style")) ?? stylists[0];
+    const language = bot?.config.language ?? languageName(this.store.userLanguages()[0]);
+    return { agent: bot?.config.agent ?? "claude", ...(language ? { language } : {}), ...(bot ? this.style(bot.id) : {}) };
+  }
+
+  /** What a stylist knows of the user: its notes, and their clothes. */
+  private style(botId: string): Pick<Judge, "tastes" | "wardrobe"> {
+    const topic = this.bots.memoryTopics(botId).find((t) => t.name === "style");
+    const tastes = topic && head(this.bots.readMemoryTopic(botId, "style").content, TASTES);
     const wardrobe = this.wardrobe.pieces().slice(0, CLOTHES).map((p) => [p.name, p.category, p.colors.join(" and "), p.brand, p.material].filter(Boolean).join(", "));
-    return { ...judge, ...(tastes ? { tastes } : {}), ...(wardrobe.length ? { wardrobe } : {}) };
+    return { ...(tastes ? { tastes } : {}), ...(wardrobe.length ? { wardrobe } : {}) };
   }
 
   async stop() {
