@@ -1,18 +1,38 @@
+import AppIntents
 import Charts
 import SwiftUI
 import WidgetKit
 
-/// Draws a widget a bot made (CustomWidget.swift): its blocks stacked top to bottom, in its colors.
+#if os(watchOS)
+/// The iPhone's palette (Shared/WidgetViews.swift) is made of light and dark pairs: the watch is always dark.
+enum WPalette {
+    static let card = Color.black
+    static let ink = Color.primary
+    static let text2 = Color.secondary
+    static let accent = rgb(0xFF6A2B)
+    static let accent2 = rgb(0xFFB36B)
+
+    static func rgb(_ hex: UInt32) -> Color {
+        Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
+#endif
+
+/// Draws a widget a bot made (CustomWidgetSpec.swift): its blocks stacked top to bottom, in its colors.
 struct CustomWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: CustomWidgetEntry
 
     var body: some View {
-        let lock = family == .accessoryRectangular
+        let accessory = CustomWidgetSize(family).isAccessory
         content
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: accessory ? .center : .topLeading)
             .containerBackground(for: .widget) {
-                if lock {
+                #if os(watchOS)
+                Rectangle().fill(.fill.tertiary)
+                #else
+                if accessory {
                     Color.clear
                 } else if let colors = entry.spec?.background?.compactMap(CustomWidgetStyle.hex), colors.count > 1 {
                     LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
@@ -21,20 +41,29 @@ struct CustomWidgetEntryView: View {
                 } else {
                     WPalette.card
                 }
+                #endif
             }
     }
 
     @ViewBuilder private var content: some View {
         switch entry.status {
         case .signedOut:
-            WidgetSignedOutView(compact: family == .systemSmall)
+            #if os(watchOS)
+            CustomWidgetNotice(symbol: "iphone", title: "Open Nuo to sign in", detail: "Open Nuo to sign in")
+            #else
+            if CustomWidgetSize(family).isAccessory {
+                CustomWidgetNotice(symbol: "iphone", title: "Open Nuo to sign in", detail: "Open Nuo to sign in")
+            } else {
+                WidgetSignedOutView(compact: family == .systemSmall)
+            }
+            #endif
         case .unchosen:
             CustomWidgetNotice(symbol: "square.dashed", title: "Choose a widget", detail: "Touch and hold, Edit Widget, then pick one your bots made.")
         case .missing:
             CustomWidgetNotice(symbol: "trash", title: "This widget was deleted", detail: "Remove it, or ask a bot to make it again.")
         case .ready, .offline:
             if let spec = entry.spec {
-                CustomWidgetLayout(spec: spec, family: family, offline: entry.status == .offline)
+                CustomWidgetLayout(spec: spec, family: family, offline: entry.status == .offline, renderingMode: renderingMode, now: entry.date)
             } else {
                 CustomWidgetNotice(symbol: "wifi.slash", title: "Gateway unreachable", detail: "The widget shows up once Nuo reaches your gateway.")
             }
@@ -49,57 +78,100 @@ private struct CustomWidgetNotice: View {
     let detail: LocalizedStringResource
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(WPalette.accent)
-            Spacer(minLength: 0)
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(WPalette.ink)
-            if family != .systemSmall, family != .accessoryRectangular {
-                Text(detail).font(.caption).foregroundStyle(WPalette.text2)
+        let size = CustomWidgetSize(family)
+        switch size {
+        case .circle, .corner:
+            Image(systemName: symbol).font(.title3).accessibilityLabel(Text(title))
+        case .inline:
+            Text(title)
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: symbol).font(.title3).foregroundStyle(WPalette.accent)
+                Spacer(minLength: 0)
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(WPalette.ink)
+                if size != .small, size != .lock {
+                    Text(detail).font(.caption).foregroundStyle(WPalette.text2)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
 /// The colors a layout is drawn with: light text on a dark background the bot chose, Nuo's ink otherwise.
 struct CustomWidgetStyle {
-    var family: WidgetFamily
+    let size: CustomWidgetSize
     var tint: Color
     var ink: Color
     var secondary: Color
+    /// The iPhone's Lock Screen draws everything in one color.
+    let mono: Bool
+    /// The system replaces the colors (Lock Screen, tinted Home Screen, most watch faces): shades tell things apart.
+    let flat: Bool
+    let now: Date
+    /// Rings, gauges, drawings… take the height left over: spacers then get what they leave, instead of half of it.
+    let hasFlexible: Bool
 
-    var lock: Bool { family == .accessoryRectangular }
-    var small: Bool { family == .systemSmall }
-    var large: Bool { family == .systemLarge || family == .systemExtraLarge }
-    /// Rings take the height left over: spacers then get what the rings leave, instead of half of it.
-    var hasRing: Bool
+    var lock: Bool { size == .lock }
+    var small: Bool { size == .small }
+    var large: Bool { size == .large || size == .extraLarge }
 
-    init(spec: CustomWidgetSpec, family: WidgetFamily) {
-        self.family = family
-        hasRing = spec.blocks(for: family).contains { $0.type == "ring" || $0.blocks?.contains { $0.type == "ring" } == true }
+    init(spec: CustomWidgetSpec, size: CustomWidgetSize, renderingMode: WidgetRenderingMode = .fullColor, now: Date = .now) {
+        self.size = size
+        self.now = now
+        #if os(watchOS)
+        mono = false
+        let dark = true
+        #else
+        mono = size.isAccessory
         let dark = spec.background?.first.flatMap(Self.luminance).map { $0 < 0.5 } ?? false
-        ink = family == .accessoryRectangular ? .primary : dark ? .white : WPalette.ink
-        secondary = family == .accessoryRectangular ? .secondary : dark ? .white.opacity(0.72) : WPalette.text2
+        #endif
+        flat = mono || renderingMode != .fullColor
+        hasFlexible = spec.blocks(for: size).flatMap(\.flattened).contains { ["ring", "gauge", "heatmap", "drawing"].contains($0.type) || ($0.type == "split" && $0.kind == "donut") }
+        ink = size.isAccessory ? .primary : dark ? .white : WPalette.ink
+        secondary = size.isAccessory ? .secondary : dark ? .white.opacity(0.72) : WPalette.text2
         tint = spec.tint.flatMap { Self.hex($0) } ?? (dark ? WPalette.accent2 : WPalette.accent)
     }
 
+    /// The same, for what sits on a tile of its own color.
+    func on(_ background: String?) -> CustomWidgetStyle {
+        guard let background, !flat else { return self }
+        var style = self
+        let dark = Self.luminance(background).map { $0 < 0.6 } ?? !["yellow", "secondary"].contains(background)
+        style.ink = dark ? .white : .black
+        style.secondary = style.ink.opacity(0.72)
+        return style
+    }
+
     func color(_ name: String?, default fallback: Color? = nil) -> Color {
-        if lock { return fallback ?? ink }
+        if mono { return fallback ?? ink }
+        return name.map { paint($0) } ?? fallback ?? ink
+    }
+
+    /// The color itself, on the Lock Screen too, where the system turns it into a shade: a drawing keeps its relief.
+    func paint(_ name: String) -> Color {
         switch name {
-        case nil: return fallback ?? ink
-        case "accent": return tint
-        case "primary": return ink
-        case "secondary": return secondary
-        case "green": return .green
-        case "red": return .red
-        case "orange": return .orange
-        case "yellow": return .yellow
-        case "blue": return .blue
-        case "purple": return .purple
-        case "pink": return .pink
-        case "teal": return .teal
-        case "gray": return .gray
-        case let .some(hex): return Self.hex(hex) ?? fallback ?? ink
+        case "accent": tint
+        case "primary": ink
+        case "secondary": secondary
+        case "green": .green
+        case "red": .red
+        case "orange": .orange
+        case "yellow": .yellow
+        case "blue": .blue
+        case "purple": .purple
+        case "pink": .pink
+        case "teal": .teal
+        case "gray": .gray
+        default: Self.hex(name) ?? ink
         }
+    }
+
+    /// One of several things shown together: its own color, else one of the series, and a shade where colors are lost.
+    func series(_ name: String?, index: Int, count: Int, default fallback: Color? = nil) -> Color {
+        let palette: [Color] = [.blue, .green, .orange, .purple, .pink, .teal, .yellow, .red]
+        let base = mono ? ink : name.map { paint($0) } ?? fallback ?? palette[index % palette.count]
+        return flat && count > 1 ? base.opacity(1 - 0.75 * Double(index) / Double(count - 1 + (count == 2 ? 1 : 0))) : base
     }
 
     static func hex(_ text: String) -> Color? {
@@ -120,6 +192,40 @@ struct CustomWidgetStyle {
         return UInt32(text, radix: 16)
     }
 
+    static func weight(_ name: String?) -> Font.Weight? {
+        switch name {
+        case "light": .light
+        case "regular": .regular
+        case "medium": .medium
+        case "semibold": .semibold
+        case "bold": .bold
+        case "black": .black
+        default: nil
+        }
+    }
+
+    static func design(_ name: String?) -> Font.Design? {
+        switch name {
+        case "rounded": .rounded
+        case "serif": .serif
+        case "mono": .monospaced
+        default: nil
+        }
+    }
+
+    static func horizontal(_ align: String?) -> HorizontalAlignment {
+        align == "center" ? .center : align == "trailing" ? .trailing : .leading
+    }
+
+    static func frame(_ align: String?, default fallback: Alignment = .leading) -> Alignment {
+        switch align {
+        case "leading": .leading
+        case "center": .center
+        case "trailing": .trailing
+        default: fallback
+        }
+    }
+
     /// `nuo://` links the bots write open the app whatever its scheme.
     static func url(_ text: String?) -> URL? {
         guard let text, var components = URLComponents(string: text) else { return nil }
@@ -132,22 +238,43 @@ struct CustomWidgetLayout: View {
     let spec: CustomWidgetSpec
     let family: WidgetFamily
     var offline = false
+    var renderingMode: WidgetRenderingMode = .fullColor
+    var now: Date = .now
 
     var body: some View {
-        let style = CustomWidgetStyle(spec: spec, family: family)
-        let blocks = spec.blocks(for: family)
-        VStack(alignment: .leading, spacing: style.lock ? 1 : style.small ? 6 : 8) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                CustomWidgetBlockView(block: block, style: style)
-            }
-            if offline, !style.lock {
-                Spacer(minLength: 0)
-                Label("Offline", systemImage: "wifi.slash").font(.caption2).foregroundStyle(style.secondary)
+        let size = CustomWidgetSize(family)
+        let style = CustomWidgetStyle(spec: spec, size: size, renderingMode: renderingMode, now: now)
+        let blocks = spec.blocks(for: size)
+        Group {
+            switch size {
+            case .circle, .inline, .corner:
+                if let block = blocks.first {
+                    CustomWidgetSpotView(block: block, style: style)
+                }
+            default:
+                VStack(alignment: .leading, spacing: style.lock ? 1 : style.small ? 6 : 8) {
+                    ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                        CustomWidgetBlockView(block: block, style: style)
+                    }
+                    if offline, !style.lock {
+                        Spacer(minLength: 0)
+                        Label("Offline", systemImage: "wifi.slash").font(.caption2).foregroundStyle(style.secondary)
+                    }
+                }
+                // A ring does not fill the Lock Screen's height: it is centered there, not left at the top.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: style.lock && style.hasFlexible ? .leading : .topLeading)
             }
         }
-        // A ring does not fill the Lock Screen's height: it is centered there, not left at the top.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: style.lock && style.hasRing ? .leading : .topLeading)
-        .widgetURL(CustomWidgetStyle.url(spec.link) ?? URL(string: "\(AppIdentity.urlScheme)://"))
+        .widgetURL(url)
+    }
+
+    private var url: URL? {
+        #if os(watchOS)
+        // The links the bots write open screens of the iPhone's app.
+        WatchDeepLink.home
+        #else
+        CustomWidgetStyle.url(spec.link) ?? URL(string: "\(AppIdentity.urlScheme)://")
+        #endif
     }
 }
 
@@ -160,7 +287,7 @@ struct CustomWidgetBlockView: View {
         if let error = block.error, !hasValues {
             Label(error, systemImage: "exclamationmark.triangle")
                 .font(.caption2)
-                .foregroundStyle(style.lock ? style.secondary : .red)
+                .foregroundStyle(style.mono ? style.secondary : .red)
                 .lineLimit(2)
         } else {
             content
@@ -169,6 +296,7 @@ struct CustomWidgetBlockView: View {
 
     private var hasValues: Bool {
         block.text != nil || block.value != nil || block.items != nil || block.progress != nil || block.to != nil || block.points != nil
+            || block.amount != nil || block.parts != nil || block.cells != nil || block.spans != nil || block.symbol != nil
     }
 
     @ViewBuilder private var content: some View {
@@ -180,13 +308,23 @@ struct CustomWidgetBlockView: View {
         case "progress": progress
         case "ring": ring
         case "countdown": countdown
-        case "chart": chart
+        case "chart": CustomWidgetChart(block: block, style: style)
+        case "gauge": CustomWidgetGauge(block: block, style: style, inRow: inRow)
+        case "split": CustomWidgetSplit(block: block, style: style, inRow: inRow)
+        case "heatmap": CustomWidgetHeatmap(block: block, style: style)
+        case "timeline": CustomWidgetTimeline(block: block, style: style)
+        case "dots": CustomWidgetDots(block: block, style: style)
+        case "chips": CustomWidgetChips(block: block, style: style)
+        case "icon": icon
+        case "drawing": CustomWidgetDrawing(block: block, style: style)
         case "row": row
+        case "column": column(style)
+        case "card": card
         case "button": button
         case "divider":
             Rectangle().fill(style.secondary.opacity(0.35)).frame(height: 0.5)
         case "spacer":
-            Spacer(minLength: 0).layoutPriority(style.hasRing ? -1 : 0)
+            Spacer(minLength: 0).layoutPriority(style.hasFlexible ? -1 : 0)
         default:
             EmptyView()
         }
@@ -205,14 +343,32 @@ struct CustomWidgetBlockView: View {
     private var text: some View {
         Text(block.text ?? "")
             .font(font(block.style))
+            .italic(block.italic ?? false)
             .foregroundStyle(style.color(block.color, default: block.style == "caption" ? style.secondary : style.ink))
-            .multilineTextAlignment(alignment)
+            .multilineTextAlignment(block.align == "center" ? .center : block.align == "trailing" ? .trailing : .leading)
             .lineLimit(block.lines ?? (style.lock ? 2 : style.small ? 3 : 4))
-            .frame(maxWidth: .infinity, alignment: frameAlignment)
-            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: CustomWidgetStyle.frame(block.align))
+            .minimumScaleFactor(block.size == nil ? 0.8 : 0.5)
     }
 
     private func font(_ name: String?) -> Font {
+        let weight = CustomWidgetStyle.weight(block.weight)
+        let design = CustomWidgetStyle.design(block.font)
+        if let size = block.size {
+            return .system(size: style.lock ? min(size, 34) : size, weight: weight ?? .regular, design: design ?? .default)
+        }
+        guard weight != nil || design != nil else { return plainFont(name) }
+        let base: (style: Font.TextStyle, weight: Font.Weight) = switch name {
+        case "title": (style.lock || style.small ? .headline : .title3, .bold)
+        case "headline": (.headline, .semibold)
+        case "caption": (.caption, .regular)
+        case "big": (style.lock ? .headline : style.small ? .title : .largeTitle, .bold)
+        default: (style.lock ? .caption : style.small ? .footnote : .subheadline, .regular)
+        }
+        return .system(base.style, design: design ?? .default, weight: weight ?? base.weight)
+    }
+
+    private func plainFont(_ name: String?) -> Font {
         if style.lock { return name == "title" || name == "big" || name == "headline" ? .headline : .caption }
         switch name {
         case "title": return style.small ? .headline : .title3.weight(.bold)
@@ -223,26 +379,14 @@ struct CustomWidgetBlockView: View {
         }
     }
 
-    private var alignment: TextAlignment {
-        switch block.align {
-        case "center": .center
-        case "trailing": .trailing
-        default: .leading
-        }
-    }
-
-    private var frameAlignment: Alignment {
-        switch block.align {
-        case "center": .center
-        case "trailing": .trailing
-        default: .leading
-        }
-    }
-
     private var metric: some View {
         VStack(alignment: .leading, spacing: 1) {
-            if let label = block.label {
-                Text(label).font(.caption).foregroundStyle(style.secondary).lineLimit(1)
+            if block.label != nil || block.symbol != nil {
+                HStack(spacing: 4) {
+                    if let symbol = block.symbol { Image(systemName: symbol).foregroundStyle(style.color(block.color, default: style.tint)) }
+                    if let label = block.label { Text(label).foregroundStyle(style.secondary).lineLimit(1) }
+                }
+                .font(.caption)
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(block.value ?? "–")
@@ -253,6 +397,7 @@ struct CustomWidgetBlockView: View {
                 if let unit = block.unit {
                     Text(unit).font(.subheadline.weight(.semibold)).foregroundStyle(style.secondary)
                 }
+                if block.trend != nil || block.delta != nil { change }
             }
             if let caption = block.caption, !style.lock {
                 Text(caption).font(.caption2).foregroundStyle(style.secondary).lineLimit(2)
@@ -260,41 +405,90 @@ struct CustomWidgetBlockView: View {
         }
     }
 
+    /// « ↗ +4 »: which way the figure went.
+    private var change: some View {
+        HStack(spacing: 2) {
+            switch block.trend {
+            case "up": Image(systemName: "arrow.up.right")
+            case "down": Image(systemName: "arrow.down.right")
+            case "flat": Image(systemName: "arrow.right")
+            default: EmptyView()
+            }
+            if let delta = block.delta { Text(delta).monospacedDigit() }
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(style.color(block.deltaColor, default: style.secondary))
+        .lineLimit(1)
+    }
+
     private var list: some View {
-        let limit = block.max ?? (style.lock ? 2 : style.small ? 3 : style.large ? 8 : 4)
+        let limit = block.max.map { Int($0) } ?? (style.lock ? 2 : style.small ? 3 : style.large ? 8 : 4)
         let items = Array((block.items ?? []).prefix(limit))
         return VStack(alignment: .leading, spacing: style.lock ? 0 : style.small ? 4 : 6) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(spacing: 7) {
-                    if let done = item.done {
-                        Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(done ? style.color(item.color, default: style.tint) : style.secondary)
-                    } else if let symbol = item.symbol {
-                        Image(systemName: symbol)
-                            .foregroundStyle(style.color(item.color, default: style.tint))
-                            .frame(width: 18)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(item.title)
-                            .font(style.lock || style.small ? .caption : .subheadline)
-                            .foregroundStyle(item.done == true ? style.secondary : style.ink)
-                            .strikethrough(item.done == true)
-                            .lineLimit(1)
-                        if let subtitle = item.subtitle, !style.lock {
-                            Text(subtitle).font(.caption2).foregroundStyle(style.secondary).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    if let value = item.value {
-                        Text(value)
-                            .font((style.lock || style.small ? Font.caption : .subheadline).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(style.color(item.color, default: style.ink))
-                            .lineLimit(1)
+                    mark(item)
+                    if let url = CustomWidgetStyle.url(item.url), !style.lock {
+                        Link(destination: url) { row(item) }
+                    } else {
+                        row(item)
                     }
                 }
             }
             if items.isEmpty {
                 Text("Nothing for now").font(.caption).foregroundStyle(style.secondary)
+            }
+        }
+    }
+
+    /// What comes before a row: its symbol, or a circle, which ticks the reminder off when the row is one.
+    @ViewBuilder private func mark(_ item: CustomWidgetItem) -> some View {
+        #if os(iOS)
+        if let reminder = item.reminder, item.done != true, !style.lock {
+            Button(intent: CompleteReminderIntent(reminderId: reminder)) {
+                Image(systemName: "circle")
+                    .foregroundStyle(style.color(item.color, default: style.tint))
+                    .contentShape(Rectangle().inset(by: -6))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Complete \(item.title)")
+        } else {
+            plainMark(item)
+        }
+        #else
+        plainMark(item)
+        #endif
+    }
+
+    @ViewBuilder private func plainMark(_ item: CustomWidgetItem) -> some View {
+        if let done = item.done ?? (item.reminder == nil ? nil : false) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(done ? style.color(item.color, default: style.tint) : style.secondary)
+        } else if let symbol = item.symbol {
+            Image(systemName: symbol)
+                .foregroundStyle(style.color(item.color, default: style.tint))
+                .frame(width: 18)
+        }
+    }
+
+    private func row(_ item: CustomWidgetItem) -> some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.title)
+                    .font(style.lock || style.small ? .caption : .subheadline)
+                    .foregroundStyle(item.done == true ? style.secondary : style.ink)
+                    .strikethrough(item.done == true)
+                    .lineLimit(1)
+                if let subtitle = item.subtitle, !style.lock {
+                    Text(subtitle).font(.caption2).foregroundStyle(style.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 4)
+            if let value = item.value {
+                Text(value)
+                    .font((style.lock || style.small ? Font.caption : .subheadline).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(style.color(item.color, default: style.ink))
+                    .lineLimit(1)
             }
         }
     }
@@ -322,16 +516,8 @@ struct CustomWidgetBlockView: View {
     /// One ring, or several nested from the outside in. The labels go under it, or beside it where the height is short
     /// (Lock Screen) and where nested rings leave the width for it.
     @ViewBuilder private var ring: some View {
-        let nested = !(block.blocks ?? []).isEmpty
-        let parts = ([block] + (block.blocks ?? [])).enumerated().map { index, part in
-            CustomWidgetRingPart(
-                id: index,
-                share: min(max(part.progress ?? 0, 0), 1),
-                text: part.text ?? part.progress?.formatted(.percent.precision(.fractionLength(0))) ?? "–",
-                label: part.label,
-                color: style.color(part.color, default: style.tint)
-            )
-        }
+        let parts = CustomWidgetRingPart.parts(of: block, style: style)
+        let nested = parts.count > 1
         let named = parts.contains { $0.label != nil }
         let beside = !inRow && (style.lock || (nested && named && !style.small))
         let layout = beside ? AnyLayout(HStackLayout(spacing: style.lock ? 8 : 16)) : AnyLayout(VStackLayout(spacing: style.lock ? 1 : 4))
@@ -340,10 +526,14 @@ struct CustomWidgetBlockView: View {
             // Nested, a labelled ring's value is in the legend: the middle is for the others.
             CustomWidgetRings(parts: parts, middle: nested ? parts.filter { $0.label == nil } : parts, symbol: block.symbol, ink: style.ink)
                 .frame(maxWidth: ringSize(nested: nested), maxHeight: ringSize(nested: nested))
+                // No wider than it is tall: it lines up with the title, and its legend stays close.
+                .aspectRatio(1, contentMode: .fit)
             if named || caption != nil {
                 VStack(alignment: beside ? .leading : .center, spacing: nested && beside && !style.lock ? 6 : 0) {
                     if nested {
-                        ForEach(parts.filter { $0.label != nil }) { legend($0, large: beside && !style.lock, crowded: parts.count > 2) }
+                        ForEach(parts.filter { $0.label != nil }) { part in
+                            CustomWidgetLegend(label: part.label ?? "", value: part.text, color: part.color, style: style, large: beside && !style.lock, crowded: parts.count > 2)
+                        }
                     } else if let label = block.label {
                         Text(label)
                             .font(style.lock && !beside ? .caption2 : .caption.weight(.medium))
@@ -357,88 +547,90 @@ struct CustomWidgetBlockView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: block.align == nil ? (beside ? .leading : .center) : frameAlignment)
+        .frame(maxWidth: .infinity, alignment: CustomWidgetStyle.frame(block.align, default: beside ? .leading : .center))
         .accessibilityElement(children: .combine)
     }
 
-    /// A nested ring's name and value, with a dot of its color.
-    private func legend(_ part: CustomWidgetRingPart, large: Bool, crowded: Bool) -> some View {
-        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
-        return layout {
-            HStack(spacing: 4) {
-                Circle().fill(part.color).frame(width: 6, height: 6)
-                Text(part.label ?? "").font(large ? .caption : .caption2).foregroundStyle(style.secondary)
-            }
-            Text(part.text)
-                .font(.system(size: large ? (crowded ? 17 : 22) : 12, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(style.ink)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-    }
-
     private func ringSize(nested: Bool) -> CGFloat {
-        if style.lock { return nested ? 64 : 56 }
-        return (style.large ? 140 : 110) + (nested ? 20 : 0)
+        if style.lock { return 56 }
+        if !nested { return style.large ? 140 : 110 }
+        return style.large ? 200 : style.small ? 150 : 130
     }
 
     @ViewBuilder private var countdown: some View {
         if let to = block.to {
-            VStack(alignment: .leading, spacing: 1) {
-                if let label = block.label {
-                    Text(label).font(.caption).foregroundStyle(style.secondary).lineLimit(1)
-                }
-                Group {
-                    switch block.format {
-                    case "timer": Text(to, style: .timer)
-                    case "date": Text(to, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
-                    default: Text(to, style: .relative)
+            let color = style.color(block.color, default: block.format == "bar" || block.format == "ring" ? style.tint : style.ink)
+            if block.format == "bar" || block.format == "ring", let from = block.from, from < to {
+                CustomWidgetLiveProgress(range: from...to, label: block.label, round: block.format == "ring", color: color, style: style)
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    if let label = block.label {
+                        Text(label).font(.caption).foregroundStyle(style.secondary).lineLimit(1)
                     }
+                    CustomWidgetClock(to: to, format: block.format)
+                        .font(.system(size: style.lock ? 18 : style.small ? 22 : 26, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                 }
-                .font(.system(size: style.lock ? 18 : style.small ? 22 : 26, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(style.color(block.color, default: style.ink))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
             }
         }
     }
 
-    @ViewBuilder private var chart: some View {
-        let points = block.points ?? []
-        let color = style.color(block.color, default: style.tint)
-        VStack(alignment: .leading, spacing: 2) {
-            if let label = block.label {
-                Text(label).font(.caption).foregroundStyle(style.secondary).lineLimit(1)
+    @ViewBuilder private var icon: some View {
+        let symbol = block.symbol ?? "questionmark"
+        let size = block.size ?? (style.lock ? 26 : style.large ? 54 : 40)
+        let colors = (block.colors ?? []).map { style.color($0) }
+        Group {
+            switch colors.count {
+            case 0 where block.color == nil:
+                Image(systemName: symbol).symbolRenderingMode(.multicolor).foregroundStyle(style.ink)
+            case 0:
+                Image(systemName: symbol).symbolRenderingMode(.hierarchical).foregroundStyle(style.color(block.color))
+            case 1:
+                Image(systemName: symbol).foregroundStyle(colors[0])
+            case 2:
+                Image(systemName: symbol).symbolRenderingMode(.palette).foregroundStyle(colors[0], colors[1])
+            default:
+                Image(systemName: symbol).symbolRenderingMode(.palette).foregroundStyle(colors[0], colors[1], colors[2])
             }
-            Chart(Array(points.enumerated()), id: \.offset) { index, point in
-                if block.kind == "bar" {
-                    BarMark(x: .value("x", point.x.isEmpty ? "\(index)" : point.x), y: .value("y", point.y))
-                        .foregroundStyle(color)
-                        .cornerRadius(2)
-                } else {
-                    LineMark(x: .value("x", index), y: .value("y", point.y))
-                        .foregroundStyle(color)
-                        .interpolationMethod(.catmullRom)
-                    AreaMark(x: .value("x", index), y: .value("y", point.y))
-                        .foregroundStyle(LinearGradient(colors: [color.opacity(0.3), color.opacity(0)], startPoint: .top, endPoint: .bottom))
-                        .interpolationMethod(.catmullRom)
-                }
-            }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .frame(minHeight: style.lock ? 20 : 36, maxHeight: style.large ? 120 : 70)
         }
+        .font(.system(size: style.lock ? min(size, 40) : size))
+        .frame(maxWidth: inRow ? nil : .infinity, alignment: CustomWidgetStyle.frame(block.align))
+        .widgetAccentable()
+        .accessibilityHidden(true)
     }
 
     private var row: some View {
         let children = block.blocks ?? []
-        let rings = children.filter { $0.type == "ring" }.count
+        let tall = children.filter { ["ring", "gauge", "drawing", "icon"].contains($0.type) }.count
         // A figure or a list beside a ring faces its middle.
-        return HStack(alignment: rings > 0 && rings < children.count ? .center : .top, spacing: style.small ? 8 : 12) {
+        return HStack(alignment: tall > 0 && tall < children.count ? .center : .top, spacing: style.small ? 8 : 12) {
             ForEach(Array(children.enumerated()), id: \.offset) { _, child in
                 CustomWidgetBlockView(block: child, style: style, inRow: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // An icon takes its own width, and leaves the rest to what it goes with.
+                    .frame(maxWidth: child.type == "icon" ? nil : .infinity, alignment: CustomWidgetStyle.frame(block.align))
             }
+        }
+    }
+
+    private func column(_ style: CustomWidgetStyle) -> some View {
+        VStack(alignment: CustomWidgetStyle.horizontal(block.align), spacing: style.lock ? 1 : style.small ? 4 : 6) {
+            ForEach(Array((block.blocks ?? []).enumerated()), id: \.offset) { _, child in
+                CustomWidgetBlockView(block: child, style: style)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: CustomWidgetStyle.frame(block.align))
+    }
+
+    @ViewBuilder private var card: some View {
+        let tile = column(style.on(block.background))
+            .padding(style.lock ? 4 : style.small ? 8 : 10)
+            .background(style.flat || block.background == nil ? style.ink.opacity(0.08) : style.paint(block.background ?? "secondary"), in: RoundedRectangle(cornerRadius: style.lock ? 6 : 12, style: .continuous))
+        if let url = CustomWidgetStyle.url(block.url), !style.lock {
+            Link(destination: url) { tile }
+        } else {
+            tile
         }
     }
 
@@ -457,64 +649,110 @@ struct CustomWidgetBlockView: View {
     }
 }
 
-private struct CustomWidgetRingPart: Identifiable {
-    let id: Int
-    /// 0 to 1.
-    let share: Double
-    let text: String
-    let label: String?
-    let color: Color
-}
-
-/// Progress rings nested from the outside in, as large as the place they are given, with the texts of `middle` inside.
-private struct CustomWidgetRings: View {
-    let parts: [CustomWidgetRingPart]
-    let middle: [CustomWidgetRingPart]
-    let symbol: String?
-    let ink: Color
+/// A single block in a round or one-line place: the Lock Screen's circle and line, a watch face's complications.
+struct CustomWidgetSpotView: View {
+    let block: CustomWidgetBlock
+    let style: CustomWidgetStyle
 
     var body: some View {
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
-            let line = max(3, side * (parts.count == 1 ? 0.11 : parts.count == 2 ? 0.1 : 0.085))
-            let step = line * 1.25
-            let hole = max(0, side - 2 * (line + step * CGFloat(parts.count - 1)))
+        switch style.size {
+        case .inline: line
+        case .corner: corner
+        default:
             ZStack {
-                ForEach(parts) { part in
-                    ring(part, line: line)
-                        .padding(line / 2 + step * CGFloat(part.id))
-                }
-                VStack(spacing: 0) {
-                    if let symbol {
-                        Image(systemName: symbol)
-                            .font(.system(size: hole * (middle.isEmpty ? 0.42 : middle.count == 1 ? 0.22 : 0.18), weight: .semibold))
-                            .foregroundStyle(parts.first?.color ?? ink)
-                            .accessibilityHidden(true)
-                    }
-                    ForEach(middle) { part in
-                        Text(part.text)
-                            .font(.system(size: hole * (middle.count == 1 ? 0.35 : middle.count == 2 ? 0.29 : 0.24), weight: .bold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(parts.count == 1 ? ink : part.color)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.4)
-                    }
-                }
-                .frame(maxWidth: hole * 0.86)
+                AccessoryWidgetBackground()
+                circle
             }
-            .frame(width: side, height: side)
         }
-        .aspectRatio(1, contentMode: .fit)
     }
 
-    private func ring(_ part: CustomWidgetRingPart, line: CGFloat) -> some View {
-        ZStack {
-            Circle()
-                .stroke(part.color.opacity(0.22), lineWidth: line)
-            Circle()
-                .trim(from: 0, to: part.share)
-                .stroke(part.color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .widgetAccentable()
+    @ViewBuilder private var corner: some View {
+        #if os(watchOS)
+        circle.widgetLabel {
+            if let share {
+                ProgressView(value: share).tint(style.color(block.color, default: style.tint))
+            } else {
+                Text(block.label ?? block.caption ?? block.unit ?? "")
+            }
         }
+        #else
+        circle
+        #endif
+    }
+
+    /// How full the thing is, for the curved bar of a watch face's corner.
+    private var share: Double? {
+        if let progress = block.progress { return min(max(progress, 0), 1) }
+        guard block.type == "gauge", block.amount != nil else { return nil }
+        return CustomWidgetGauge.share(block)
+    }
+
+    private var value: String {
+        switch block.type {
+        case "ring": CustomWidgetRingPart.text(of: block)
+        case "gauge": CustomWidgetGauge.text(of: block)
+        case "metric": block.value ?? "–"
+        default: block.text ?? block.label ?? ""
+        }
+    }
+
+    @ViewBuilder private var line: some View {
+        if block.type == "countdown", let to = block.to {
+            HStack {
+                if let symbol = block.symbol { Image(systemName: symbol) }
+                CustomWidgetClock(to: to, format: block.format)
+            }
+        } else {
+            let words = block.type == "text" || block.type == "header" ? [value] : [block.label, value, block.unit].compactMap { $0 }
+            if let symbol = block.symbol {
+                Label(words.joined(separator: " "), systemImage: symbol)
+            } else {
+                Text(words.joined(separator: " "))
+            }
+        }
+    }
+
+    @ViewBuilder private var circle: some View {
+        switch block.type {
+        case "ring":
+            let parts = CustomWidgetRingPart.parts(of: block, style: style)
+            CustomWidgetRings(parts: parts, middle: Array(parts.prefix(2)), symbol: parts.count > 1 ? nil : block.symbol, ink: style.ink)
+        case "gauge":
+            CustomWidgetDial(block: block, style: style).padding(2)
+        case "icon":
+            Image(systemName: block.symbol ?? "questionmark").font(.title2).foregroundStyle(style.color(block.color)).widgetAccentable()
+        case "drawing":
+            CustomWidgetDrawing(block: block, style: style).padding(6)
+        case "countdown":
+            if let to = block.to {
+                if let from = block.from, from < to, block.format == "ring" || block.format == "bar" {
+                    ProgressView(timerInterval: from...to, countsDown: true) { EmptyView() } currentValueLabel: {
+                        Text(to, style: .timer).multilineTextAlignment(.center).minimumScaleFactor(0.5)
+                    }
+                    .progressViewStyle(.circular)
+                } else {
+                    stack(CustomWidgetClock(to: to, format: block.format))
+                }
+            }
+        default:
+            stack(Text(value))
+        }
+    }
+
+    private func stack(_ figure: some View) -> some View {
+        VStack(spacing: 0) {
+            if let symbol = block.symbol {
+                Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(style.color(block.color, default: style.tint)).widgetAccentable()
+            }
+            figure
+                .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
+                .multilineTextAlignment(.center)
+                .lineLimit(block.type == "text" ? 2 : 1)
+                .minimumScaleFactor(0.45)
+            if block.type != "text", let small = block.unit ?? block.label {
+                Text(small).font(.system(size: 9, weight: .medium)).foregroundStyle(style.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .padding(.horizontal, 5)
     }
 }

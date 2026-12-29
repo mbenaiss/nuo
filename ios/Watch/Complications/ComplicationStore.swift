@@ -15,6 +15,12 @@ extension Bot {
     var needsPhone: Bool { config?.overview == true || config?.permissionPolicy == .auto }
 }
 
+/// A widget a bot made, to pick for a complication.
+struct ComplicationHomeWidget: Codable, Hashable, Sendable {
+    var id: String
+    var title: String
+}
+
 struct ComplicationReply: Codable, Hashable, Sendable {
     var bot: ComplicationBot
     var text: String
@@ -28,6 +34,8 @@ enum ComplicationStore {
     private static let botsKey = AppIdentity.local(.complicationBots)
     private static let replyKey = AppIdentity.local(.complicationLastReply)
 
+    private static let homeWidgetsKey = AppIdentity.local(.complicationHomeWidgets)
+
     private static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 
     static var bots: [ComplicationBot] {
@@ -38,6 +46,19 @@ enum ComplicationStore {
     static var lastReply: ComplicationReply? {
         guard let data = defaults.data(forKey: replyKey) else { return nil }
         return try? JSONDecoder().decode(ComplicationReply.self, from: data)
+    }
+
+    static var homeWidgets: [ComplicationHomeWidget] {
+        guard let data = defaults.data(forKey: homeWidgetsKey) else { return [] }
+        return (try? JSONDecoder().decode([ComplicationHomeWidget].self, from: data)) ?? []
+    }
+
+    /// The bots' widgets, which the face's editor offers: the extension cannot ask the gateway while it is listing them.
+    static func refreshHomeWidgets() async {
+        guard let list: [ComplicationHomeWidget] = try? await WidgetGateway.watch()?.get("/api/home-widgets"), list != homeWidgets,
+              let data = try? JSONEncoder().encode(list) else { return }
+        defaults.set(data, forKey: homeWidgetsKey)
+        WidgetCenter.shared.invalidateConfigurationRecommendations()
     }
 
     static func saveBots(_ bots: [Bot]) {

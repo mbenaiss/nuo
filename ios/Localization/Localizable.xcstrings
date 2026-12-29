@@ -25299,6 +25299,22 @@
         }
       }
     },
+    "Learn to draw widgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn to draw widgets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprendre à dessiner des widgets"
+          }
+        }
+      }
+    },
     "Leave around %@" : {
       "localizations" : {
         "en" : {
