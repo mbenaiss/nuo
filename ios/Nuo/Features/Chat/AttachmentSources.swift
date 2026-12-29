@@ -115,7 +115,7 @@ private struct AttachmentSourcesModifier: ViewModifier {
             .onAppear { clipboard.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in clipboard.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in clipboard.refresh() }
-            .photosPicker(isPresented: showing(.photos), selection: $photoItems, maxSelectionCount: 4, matching: .images)
+            .photosPicker(isPresented: showing(.photos), selection: $photoItems, maxSelectionCount: 10, matching: .images)
             .onChange(of: photoItems) { _, items in
                 guard !items.isEmpty else { return }
                 photoItems = []

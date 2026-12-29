@@ -1,5 +1,5 @@
 /**
- * What the stylist reads in a page of the shared browser. Both functions run inside the page (their source is sent
+ * What the stylist does in a page of the shared browser. These functions run inside the page (their source is sent
  * through DevTools), so they use nothing from this file but their arguments.
  */
 export interface Picture {
@@ -198,4 +198,30 @@ export function readState(): PageState {
     !!document.querySelector('iframe[src*="captcha-delivery.com"], iframe[src*="challenges.cloudflare.com"], #px-captcha');
   const login = /\/(login|signin|sign-in|accounts\/login|auth)\b/i.test(location.pathname) || [...document.querySelectorAll('input[type="password"]')].some((i) => i.getBoundingClientRect().width > 0);
   return { url: location.href, title: document.title, ...(refused ? { wall: "refused" as const } : login ? { wall: "login" as const } : {}) };
+}
+
+/** `crop` in hundredths of the photo, `turn` in degrees clockwise once it is cut. Gives a JPEG as a data address. */
+export async function cutInPage(source: string, crop: number[], turn: number): Promise<string> {
+  const LONGEST = 1200;
+  const img = new Image();
+  img.src = source;
+  await img.decode();
+  const [left, top, right, bottom] = crop as [number, number, number, number];
+  const x = (left / 100) * img.naturalWidth;
+  const y = (top / 100) * img.naturalHeight;
+  const w = Math.max(1, ((right - left) / 100) * img.naturalWidth);
+  const h = Math.max(1, ((bottom - top) / 100) * img.naturalHeight);
+  const scale = Math.min(1, LONGEST / Math.max(w, h));
+  const across = turn % 180 !== 0;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round((across ? h : w) * scale);
+  canvas.height = Math.round((across ? w : h) * scale);
+  const c = canvas.getContext("2d")!;
+  // A cut-out without a background would come out black.
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.translate(canvas.width / 2, canvas.height / 2);
+  c.rotate((turn * Math.PI) / 180);
+  c.drawImage(img, x, y, w, h, (-w * scale) / 2, (-h * scale) / 2, w * scale, h * scale);
+  return canvas.toDataURL("image/jpeg", 0.86);
 }

@@ -28,6 +28,12 @@ enum CardMetrics {
     /// A photo of the inspirations board: three side by side on an iPhone, tall as people are photographed.
     static let inspirationMinWidth: CGFloat = 92
     static let inspirationRatio: CGFloat = 2 / 3
+    /// A garment of the wardrobe, in an outfit or in the gallery.
+    static let garmentRatio: CGFloat = 4 / 5
+    static let garmentMinWidth: CGFloat = 104
+    static let garmentPixels: CGFloat = 640
+    /// A lone outfit on an iPad or a Mac.
+    static let outfitMaxWidth: CGFloat = 420
     /// Inner tiles (metrics, flight facts, product macros).
     static let tileRadius = Radius.sm
 }
