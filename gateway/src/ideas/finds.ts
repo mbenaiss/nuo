@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { findPieces, type FinderDeps, type FoundArticle } from "./finder";
+import { findPieces, type FinderDeps, type FoundArticle, type FoundWithPhoto, type Shops } from "./finder";
 import type { Picture } from "./reader";
 import type { Garment } from "./reading";
 
@@ -38,16 +38,20 @@ export interface FindsDeps {
 
 const TRIES = 2;
 const RETRY_MS = 5 * 60_000;
+/** Outfits looked for at the same time, each with its own sessions. */
+const TOGETHER = 4;
 const FOLDER = "idees";
 const MOMENT = /^moment-\d+\./;
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 type Row = { idee: string; etat: "cherche" | "fini"; pieces: string; essais: number };
 
-/** The shops searched for the clothes of the saved posts, one outfit at a time, in the background. */
+/** The shops searched for the clothes of the saved posts, one post at a time, in the background. */
 export class IdeaFinds {
   private working?: Promise<void>;
   private later = new Map<string, number>();
+  /** Which question a search answers: another one asked meanwhile makes it useless. */
+  private asked = new Map<string, number>();
   private stopped = false;
 
   constructor(private d: FindsDeps) {}
@@ -75,7 +79,12 @@ export class IdeaFinds {
   /** Forgets what was found: the clothes are no longer the same. */
   forget(id: string) {
     this.d.db.query("DELETE FROM idees_articles WHERE idee = ?").run(id);
+    this.newQuestion(id);
+  }
+
+  private newQuestion(id: string) {
     this.later.delete(id);
+    this.asked.set(id, (this.asked.get(id) ?? 0) + 1);
   }
 
   /** Looks for every garment, again when it was done already; one search under way goes on. */
@@ -86,7 +95,7 @@ export class IdeaFinds {
     this.d.db
       .query("INSERT INTO idees_articles (idee, pieces, demande_le) VALUES (?1, ?2, ?3) ON CONFLICT (idee) DO UPDATE SET etat = 'cherche', pieces = ?2, essais = 0, demande_le = ?3")
       .run(id, JSON.stringify(clothes.map((): FoundPiece => ({ searched: false, articles: [] }))), new Date(this.d.now()).toISOString());
-    this.later.delete(id);
+    this.newQuestion(id);
     this.kick();
   }
 
@@ -108,38 +117,65 @@ export class IdeaFinds {
     return rows.find((r) => (this.later.get(r.idee) ?? 0) <= this.d.now())?.idee;
   }
 
-  /** The next outfit not looked for yet; the idea is done when there is none left. */
+  /** Every outfit not looked for yet, each shown as soon as it is found. */
   private async one(id: string) {
     const clothes = this.d.clothes(id);
     const before = this.row(id);
     if (!clothes || !before) return this.forget(id);
     const pieces = JSON.parse(before.pieces) as FoundPiece[];
     if (pieces.length !== clothes.length) return this.forget(id);
-    const first = pieces.findIndex((p) => !p.searched);
-    if (first < 0) return this.finish(id, pieces);
-    const mine = clothes.flatMap((c, i) => (c.look === clothes[first]!.look && !pieces[i]!.searched ? [i] : []));
-    let failed = false;
-    let found: Awaited<ReturnType<typeof findPieces>> = mine.map(() => []);
-    try {
-      found = await findPieces(this.d.finder!, { pieces: mine.map((i) => clothes[i]!), pictures: await this.pictures(id), language: this.d.language(), timeZone: this.d.timeZone });
-    } catch (e) {
-      const tries = before.essais + 1;
-      console.warn(`[ideas] shops: ${(e as Error)?.message ?? e} (try ${tries})`);
-      if (this.stopped) return;
-      if (tries < TRIES) {
-        this.d.db.query("UPDATE idees_articles SET essais = ? WHERE idee = ?").run(tries, id);
-        this.later.set(id, this.d.now() + RETRY_MS);
-        return;
+    const question = this.asked.get(id);
+    const current = () => !this.stopped && this.asked.get(id) === question && !!this.row(id);
+    const write = (at: number, piece: FoundPiece) => {
+      if (!current()) return;
+      pieces[at] = piece;
+      this.d.db.query("UPDATE idees_articles SET pieces = ? WHERE idee = ?").run(JSON.stringify(pieces), id);
+    };
+    const outfits = new Map<number | undefined, number[]>();
+    clothes.forEach((c, i) => pieces[i]!.searched || outfits.set(c.look, [...(outfits.get(c.look) ?? []), i]));
+
+    // One window for all: they often want the same pages.
+    let opening: Promise<Shops> | undefined;
+    const shops = async (): Promise<Shops> => {
+      const s = await (opening ??= this.d.finder!.shops());
+      return { visit: (urls, soon) => s.visit(urls, soon), sheets: (photos) => s.sheets(photos), small: (photo) => s.small(photo), close: async () => {} };
+    };
+    const finder = { ...this.d.finder!, shops };
+    const waiting = [...outfits.values()];
+    const failed: number[] = [];
+    const work = async () => {
+      for (let mine = waiting.shift(); mine; mine = waiting.shift()) {
+        if (!current()) return;
+        const outfit = mine;
+        const show = (piece: number, found: FoundWithPhoto[]) =>
+          current() && write(outfit[piece]!, { searched: true, articles: found.map(({ photo, ...a }) => ({ ...a, image: this.keepPhoto(id, photo) })) });
+        try {
+          const found = await findPieces(finder, { pieces: outfit.map((i) => clothes[i]!), pictures, language: this.d.language(), timeZone: this.d.timeZone }, show);
+          found.forEach((articles, i) => show(i, articles));
+        } catch (e) {
+          console.warn(`[ideas] shops: ${(e as Error)?.message ?? e} (try ${before.essais + 1})`);
+          failed.push(...outfit.filter((i) => !pieces[i]!.searched));
+        }
       }
-      failed = true;
+    };
+    let pictures: Picture[] = [];
+    try {
+      pictures = await this.pictures(id);
+      await Promise.all(Array.from({ length: TOGETHER }, work));
+    } catch (e) {
+      console.warn(`[ideas] shops: ${(e as Error)?.message ?? e} (try ${before.essais + 1})`);
+      failed.push(...pieces.flatMap((p, i) => (p.searched ? [] : [i])));
+    } finally {
+      await opening?.then((s) => s.close()).catch(() => {});
     }
-    // The clothes were read again meanwhile, or the user asked for another search: this one answers another question.
-    if (this.row(id)?.pieces !== before.pieces) return;
-    mine.forEach((at, i) => {
-      pieces[at] = { searched: true, ...(failed ? { failed } : {}), articles: found[i]!.map(({ photo, ...a }) => ({ ...a, image: this.keepPhoto(id, photo) })) };
-    });
-    this.d.db.query("UPDATE idees_articles SET pieces = ?, essais = 0 WHERE idee = ?").run(JSON.stringify(pieces), id);
-    if (pieces.every((p) => p.searched)) this.finish(id, pieces);
+    if (!current()) return;
+    if (failed.length && before.essais + 1 < TRIES) {
+      this.d.db.query("UPDATE idees_articles SET essais = ? WHERE idee = ?").run(before.essais + 1, id);
+      this.later.set(id, this.d.now() + RETRY_MS);
+      return;
+    }
+    for (const at of failed) write(at, { searched: true, failed: true, articles: [] });
+    this.finish(id, pieces);
   }
 
   private finish(id: string, pieces: FoundPiece[]) {

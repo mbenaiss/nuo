@@ -42,23 +42,27 @@ When Instagram asks everyone to sign in, everything waits, from 15 minutes to 12
 
 ## The clothes in the shops
 
-Once a post is filed under clothes, `finds.ts` looks for its garments, one outfit at a time, in the background; the idea shows
-them as they come, and a notification says when all is done. The clothes of an import wait until the user opens the idea. For
-each outfit (`finder.ts`):
+Once a post is filed under clothes, `finds.ts` looks for its garments in the background, its outfits at the same time (four at
+most); the idea shows each garment as soon as it is found, and a notification says when all is done. The clothes of an import
+wait until the user opens the idea. For each outfit (`finder.ts`):
 
 1. A session that has **the web search and no other tool** (`searchOnly`) gives the pages to open, from the garments and the
    post's pictures: the brand's own shop first when the post says it, then other brands.
-2. The gateway opens at most 16 of them, three at a time, in a private window of the shared browser (`ShopWindow`): an
-   article's page gives its photo and price, a shop's list the photos of what it shows.
+2. The gateway opens at most 16 of them, each as soon as its address is written, in a private window of the shared browser
+   (`ShopWindow`) that all the outfits share: an article's page gives its photo and price, a shop's list the photos of what it
+   shows. A page is left as soon as it has shown that, and the slowest ones are given up.
 3. A session **without any tool** compares these photos with the post's and chooses up to four per garment.
-4. The page of each one chosen is read for its price and stock; its photo is kept with the idea, shops often refusing theirs
-   to an app.
+4. As soon as a garment's choice is written, the articles whose page is known are shown; the page of the others is read for
+   their price and stock. Photos are kept with the idea, shops often refusing theirs to an app.
+
+The log gives the time of each step (`[ideas] shops, 4 garments: search 14.2 s, pages (13 of 15) 9.8 s…`).
 
 An article is only said to be the one of the post when it is of the brand the post gives, and looks the same; without the
-model's name in the post, the app says « probably ». One out of stock comes last, and says so. A shop that refuses automated visits is left alone. A search that
-fails is tried once more, 5 minutes later. What was found is in the `idees_articles` table; « Search the shops again » starts
-over. A tap opens the same details as an article of a conversation: the shop's photos and the opinion
-([stylist.md](stylist.md)).
+model's name in the post, the app says « probably ». One out of stock comes last, and says so. A shop
+that refuses automated visits is left alone. An outfit whose search fails is tried once more, 5 minutes later. What was found
+is in the `idees_articles` table; « Search the shops again » starts over. A tap opens the same details as an article of a
+conversation, the shop's photos and the opinion ([stylist.md](stylist.md)); its page was read during the search, so for 6 hours
+the photos come at once.
 
 Without a shared browser, or an agent that can search the web alone, the app offers to ask a bot instead.
 

@@ -124,6 +124,9 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
         }
         if (pathname === "/brands")
           return html([1, 2, 3].map((n) => `<div style="width:236px;height:354px;float:left"><img alt="" width="236" height="320" src="/photo-${n}.png"><a href="/b/${n < 3 ? "sandro" : "maje"}">Marque</a> <a href="/p/veste-${n}">Veste ${n}</a></div>`).join(""));
+        // The second card's picture is still to come.
+        if (pathname === "/coming")
+          return html(`<div>${[1, 2, 3].map((n) => `<div style="width:236px;height:354px;float:left"><div><img alt="" width="236" height="320" src="${n === 2 ? "/slow.png" : `/photo-${n}.png`}"></div><a href="/p/${n === 2 ? "un-pantalon-au-nom-bien-plus-long" : `veste-${n}`}">Article ${n}</a></div>`).join("")}</div>`);
         if (pathname === "/hurried")
           return html(++hurried < 2 ? "" : `<meta property="og:type" content="product"><meta property="og:title" content="Gilet"><meta property="og:image" content="/photo-3.png"><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">`);
         if (pathname === "/unsaid")
@@ -170,10 +173,10 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
     base = `http://127.0.0.1:${site.port}`;
     chrome = Bun.spawn([CHROME!, "--headless=new", "--no-sandbox", "--no-proxy-server", "--remote-debugging-port=0", `--user-data-dir=${join(dir, "profile")}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
     const portFile = join(dir, "profile", "DevToolsActivePort");
-    for (let i = 0; i < 100 && !existsSync(portFile); i++) await Bun.sleep(100);
+    for (let i = 0; i < 300 && !existsSync(portFile); i++) await Bun.sleep(100);
     await Bun.sleep(100);
     endpoint = `http://127.0.0.1:${readFileSync(portFile, "utf8").split("\n")[0]}`;
-  }, 30_000);
+  }, 40_000);
 
   afterAll(async () => {
     chrome?.kill();
@@ -231,7 +234,14 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
       // The article's address and not its brand's; a page empty the first time, or without a body yet, is read all the same.
       const [brands, again, bare, unsaid] = await shops.visit(["brands", "hurried", "bare", "unsaid"].map((p) => `${base}/${p}`));
       expect(brands!.map((s) => s.url)).toEqual([1, 2, 3].map((n) => `${base}/p/veste-${n}`));
+      const [coming] = await shops.visit([`${base}/coming`]);
+      expect(coming!.map((s) => [s.url, s.text])).toEqual([1, 3].map((n) => [`${base}/p/veste-${n}`, `Article ${n}`]));
       expect([again, bare, unsaid].map((l) => l!.map((s) => s.product?.name))).toEqual([["Gilet"], ["Manteau"], ["Blouson"]]);
+      // Asked for again, a page is not opened again; one with all its photos says all that its details show.
+      const [same, shirt] = await shops.visit([`${base}/pull`, `${base}/chemise`]);
+      expect(same).toBe(pull!);
+      expect(shirt![0]!.page).toMatchObject({ url: `${base}/chemise`, name: "Chemise Kenneth", text: expect.stringContaining("tissée en Italie") });
+      expect(shirt![0]!.page!.images).toHaveLength(4);
       const sheets = await shops.sheets(Array.from({ length: 17 }, (_, i) => ({ n: i + 1, ...wall![i % 7]!.photo })));
       expect(sheets.map((s) => s.bytes.length > 3000)).toEqual([true, true]);
       expect([...(await shops.small(pull![0]!.photo)).slice(0, 2)]).toEqual([0xff, 0xd8]);

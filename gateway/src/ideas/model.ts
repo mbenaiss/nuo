@@ -19,6 +19,10 @@ const middle = (models: ModelInfo[]) => (models.find((m) => /sonnet/i.test(`${m.
 export interface Asking {
   /** Lets it search the web, and nothing else: what it reads stays without a way out but the words of a query. */
   search?: boolean;
+  /** Below the model's usual one when the answer comes from the search more than from thought. */
+  effort?: string;
+  /** The whole answer so far, each time it grows. */
+  heard?: (text: string) => void;
   timeoutMs?: number;
 }
 
@@ -41,7 +45,7 @@ export class PostModel {
     if (!runtime) throw new Error(how.search ? "no agent here can search the web alone" : "no agent here can read a post without tools");
     const model = middle(await runtime.models());
     if (!model) throw new Error("no model available");
-    const session = await runtime.start({ workdir: this.o.dir(), model, mcpServers: [], permissionPolicy: "readonly", ...(how.search ? { searchOnly: true } : { noTools: true }), language: this.o.language() });
+    const session = await runtime.start({ workdir: this.o.dir(), model, ...(how.effort ? { effort: how.effort } : {}), mcpServers: [], permissionPolicy: "readonly", ...(how.search ? { searchOnly: true } : { noTools: true }), language: this.o.language() });
     this.sessions.add(session);
     let timer: Timer | undefined;
     try {
@@ -50,7 +54,9 @@ export class PostModel {
         prompt,
         pictures.map((p, i) => ({ kind: "image" as const, name: `post-${i + 1}`, mime: p.mime, dataBase64: Buffer.from(p.bytes).toString("base64") })),
         (e) => {
-          if (e.type === "text") text += e.text;
+          if (e.type !== "text") return;
+          text += e.text;
+          how.heard?.(text);
         },
         async (ask) => ask.options.find((o) => o.kind.startsWith("reject"))?.id ?? "",
       );

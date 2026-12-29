@@ -477,7 +477,8 @@ export class ProfileStack {
         (browser && this.postModel.searches
           ? {
               shops: async () => ShopWindow.open(await browser.ensure(), isShop),
-              ask: (prompt, pictures, { search }) => this.postModel.ask(prompt, pictures, { search, timeoutMs: SEARCH_MS }),
+              ask: (prompt, pictures, { search, heard }) => this.postModel.ask(prompt, pictures, { search, heard, ...(search ? { effort: "low" } : {}), timeoutMs: SEARCH_MS }),
+              keep: (page) => this.articles?.remember(page),
             }
           : undefined),
       reminders: this.data.reminders,

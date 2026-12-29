@@ -76,7 +76,7 @@ struct IdeasTests {
             """#.utf8))
         }
         let searching = try idea(#","finds":{"state":"searching","pieces":[{"searched":true,"articles":[{"exact":true,"name":"Blouson zippé","price":"299 €","url":"https://lumen.example/1","image":"/api/data/files?path=a"},{"exact":false,"name":"Veste","price":"59 €","available":false,"url":"https://other.example/2","note":"Col plus haut"}]},{"searched":false,"articles":[]}]}"#)
-        #expect(searching.refreshDelay == .seconds(8))
+        #expect(searching.refreshDelay == .seconds(3))
         #expect(searching.found(1)?.searched == false)
         #expect(searching.found(2) == nil)
         var garment = try #require(searching.details.clothes?[0])

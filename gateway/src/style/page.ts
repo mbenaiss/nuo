@@ -33,7 +33,9 @@ export function readPictures(): Picture[] {
   for (const i of document.images) times.set(address(i), (times.get(address(i)) ?? 0) + 1);
   // The same picture again and again is what a list shows until its own are loaded.
   const pictures = [...document.images].filter((i) => big(i) && i.naturalWidth >= 150 && /^https?:/.test(address(i)) && times.get(address(i))! < 3);
-  const count = (el: Element) => pictures.filter((i) => el.contains(i)).length;
+  // Those not loaded yet count too: without them, a card would take in its neighbors, and their links.
+  const places = [...document.images].filter(big);
+  const count = (el: Element) => places.filter((i) => el.contains(i)).length;
   const best = (img: HTMLImageElement) => {
     const width = img.getBoundingClientRect().width;
     const choices = (img.srcset || "")
@@ -52,11 +54,15 @@ export function readPictures(): Picture[] {
     // The card is the largest block that holds this picture and no other.
     let card: Element = img;
     for (let up = img.parentElement; up && up !== document.body && count(up) === 1; up = up.parentElement) card = up;
-    const links = [...card.querySelectorAll<HTMLAnchorElement>("a[href]")];
     // A card may also link to its brand: that address is short, and often on other cards.
-    const elsewhere = (a: HTMLAnchorElement) => Number([...document.links].some((l) => l.href === a.href && !card.contains(l)));
-    const own = () => links.sort((a, b) => elsewhere(a) - elsewhere(b) || b.pathname.length - a.pathname.length)[0];
-    const link = img.closest<HTMLAnchorElement>("a[href]") ?? links.find((a) => big(a)) ?? own();
+    const elsewhere = (a: HTMLAnchorElement) => [...document.links].some((l) => l.href === a.href && !card.contains(l));
+    const longest = (links: HTMLAnchorElement[]) => links.sort((a, b) => b.pathname.length - a.pathname.length)[0];
+    let link = img.closest<HTMLAnchorElement>("a[href]") ?? undefined;
+    // The nearest one to the picture.
+    for (let up = img.parentElement; !link && up && card.contains(up); up = up.parentElement) {
+      const links = [...up.querySelectorAll<HTMLAnchorElement>("a[href]")];
+      link = links.find((a) => big(a)) ?? longest(links.filter((a) => !elsewhere(a))) ?? (up === card ? longest(links) : undefined);
+    }
     const href = link && /^https?:/.test(link.href) ? link.href : undefined;
     const key = href ?? image;
     if (seen.has(key) || seen.has(image)) continue;
