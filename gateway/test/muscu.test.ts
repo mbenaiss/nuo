@@ -175,6 +175,14 @@ describe("muscu service", () => {
     expect(rows[0]!.detail).toContain("35:00, 4/6 sets");
   });
 
+  test("a superset told one exercise at a time in the chat keeps one line per exercise", () => {
+    const upper = parseSession({ id: 101, name: "Haut du corps", config_json: JSON.stringify(UPPER_BODY), note: null })!;
+    const press = { name: "Chest Press", base: "Chest Press", reps: 10, kg: 30 };
+    const row = { name: "Seated Row", base: "Seated Row", reps: 10, kg: 45 };
+    const text = recap(upper, { ...tuesday, sets: [{ block: 0, exercises: [press, row] }, { block: 0, exercises: [row] }] });
+    expect(text).toContain("A · Chest Press 1×10 · 30 kg; Seated Row 2×10 · 45 kg");
+  });
+
   test("blocks never started are listed as not done", () => {
     const upper = parseSession({ id: 101, name: "Haut du corps", config_json: JSON.stringify(UPPER_BODY), note: null })!;
     const text = recap(upper, { ...tuesday, sets: [tuesday.sets[0]!] });
@@ -204,7 +212,7 @@ const cableCurl = (reps: number, kg: number | null) => ({ block: null, exercises
 describe("muscu interactive session", () => {
   test("lists the features this gateway offers", () => {
     const { m } = service();
-    expect(m.list().features).toEqual(["search", "extras", "merge", "wods"]);
+    expect(m.list().features).toEqual(["search", "extras", "merge", "wods", "chat"]);
   });
 
   test("searches the catalog by name, accents, pattern, with photo and last load", () => {
@@ -330,6 +338,8 @@ describe("muscu interactive session", () => {
     expect(withFitness).toContain("`save_wod`");
     expect(withFitness).toContain("`timed_wod_save`");
     expect(withFitness).toContain("nuo://muscu/wod/<id>");
+    expect(withFitness).toContain("`muscu_session`");
+    expect(withFitness).toContain("`muscu_log`");
     expect(effectiveInstructions({ ...base, toolServers: [] })).not.toContain("nuo://muscu");
   });
 });
@@ -483,6 +493,14 @@ describe("timed WODs", () => {
     expect(scoreText(restOnly, { day: "2026-12-10", seconds: 270, rx: true, laps: [90, 90, 90] })).toBe("3 × 90 s on the clock");
   });
 
+  test("only the coach reads and fills in the session under way", async () => {
+    const names = (muscu?: boolean) => toolDefinitions(Date.now(), { muscu }).map((d) => d.name);
+    expect(names(true)).toEqual(expect.arrayContaining(["muscu_session", "muscu_log"]));
+    expect(names()).not.toContain("muscu_log");
+    const tools = new NuoTools({ url: "http://127.0.0.1:9", token: "local", botId: "bot-assistant" });
+    await expect(tools.call("muscu_log", {})).rejects.toThrow("reserved for the coach");
+  });
+
   test("only the coach is offered the WOD tools, and they need the gateway's muscu routes", async () => {
     const names = (muscu?: boolean) => toolDefinitions(Date.now(), { muscu }).map((d) => d.name);
     expect(names(true)).toEqual(expect.arrayContaining(["timed_wod_save", "timed_wod_list", "timed_wod_delete"]));
@@ -521,7 +539,7 @@ describe("muscu routes", () => {
     cleanups.push(() => f.db.close(), () => rmSync(f.dir, { recursive: true, force: true }));
     f.db.exec("INSERT INTO workouts (day, title, detail, created_at) VALUES ('2026-09-08', 'Séance salle', 'Pompes 4×15', '2026-09-08 12:30:00')");
     t = await startTestApp({ muscu: f.options });
-    expect((await t.api("GET", "/api/muscu")).data.features).toEqual(["search", "extras", "merge", "wods"]);
+    expect((await t.api("GET", "/api/muscu")).data.features).toEqual(["search", "extras", "merge", "wods", "chat"]);
     const found = await t.api("GET", "/api/muscu/exercises?q=chest%20press");
     expect(found.status).toBe(200);
     expect(found.data).toEqual({ exercises: [{ name: "Chest Press machine", photo: "/api/muscu/photos/mx/chest-press.jpg" }] });

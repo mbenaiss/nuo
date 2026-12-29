@@ -4,18 +4,18 @@ import Observation
 
 /// What the user lets the bots do on this device, by family of tools (Réglages › Accès des bots).
 enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
-    case calendars, location, weather, maps, health, workouts, nfc, car, folders
+    case calendars, location, weather, maps, health, workouts, gym, nfc, car, folders
 
     var id: String { rawValue }
 
     /// Shared folders are a Mac's own: an iPhone has no folder to share. Santé and les séances are the iPhone's:
     /// a Mac keeps no health data and pairs with no watch. Neither a Mac nor an iPad reads NFC tags. The car's OBD
-    /// adapter is the iPhone's too: it is the one in the car.
-    static var available: [DeviceToolGroup] {
+    /// adapter is the iPhone's too: it is the one in the car. The gym session under way is kept by the iPhone alone.
+    @MainActor static var available: [DeviceToolGroup] {
         #if os(macOS)
-        allCases.filter { $0 != .health && $0 != .workouts && $0 != .nfc && $0 != .car }
+        allCases.filter { $0 != .health && $0 != .workouts && $0 != .gym && $0 != .nfc && $0 != .car }
         #else
-        allCases.filter { $0 != .folders && ($0 != .nfc || AppleNFCTools.isSupported) }
+        allCases.filter { $0 != .folders && ($0 != .nfc || AppleNFCTools.isSupported) && ($0 != .gym || PlatformDevice.isPhone) }
         #endif
     }
 
@@ -27,6 +27,7 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .maps: ["maps_search", "maps_route"]
         case .health: ["health_summary", "health_activity", "health_heart", "health_sleep", "health_workouts", "health_workout", "health_body", "health_trends"]
         case .workouts: ["workout_schedule", "workout_scheduled", "workout_cancel"]
+        case .gym: ["muscu_session", "muscu_log"]
         case .nfc: ["nfc_read", "nfc_write"]
         case .car: ["obd_read", "obd_codes", "obd_modules", "obd_tests", "obd_clear_codes"]
         case .folders: ["mac_folders", "mac_files_list", "mac_files_search", "mac_file_read", "mac_file_write"]
@@ -41,6 +42,7 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .maps: String(localized: "Maps")
         case .health: String(localized: "Health")
         case .workouts: String(localized: "Workouts")
+        case .gym: String(localized: "Gym session")
         case .nfc: String(localized: "NFC tags")
         case .car: String(localized: "Car (OBD)")
         case .folders: String(localized: "Folders")
@@ -56,6 +58,7 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .maps: "Plans"
         case .health: "Santé"
         case .workouts: "Séances"
+        case .gym: "Séance de muscu"
         case .nfc: "Puces NFC"
         case .car: "Voiture"
         case .folders: "Dossiers"
@@ -70,6 +73,7 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .maps: String(localized: "Search places and work out routes with Apple Maps.")
         case .health: String(localized: "Read activity, heart rate, sleep, workouts and weight in Health. Nothing is written, nothing is kept on the gateway.")
         case .workouts: String(localized: "Schedule a structured workout in Fitness and on the Apple Watch, and cancel it.")
+        case .gym: String(localized: "Let the Coach read the gym session under way and note in it the sets you tell it about in the chat.")
         case .nfc: String(localized: "Read and write an NFC tag you hold near the iPhone, with Nuo open.")
         case .car: String(localized: "Read the engine's figures and fault codes through a Bluetooth OBD adapter plugged into the car. Each time the iPhone gets in the car, Nuo takes a reading by itself and sends it to the gateway.")
         case .folders: String(localized: "Read, search and write files in this Mac's shared folders.")
@@ -84,13 +88,14 @@ enum DeviceToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .maps: "map"
         case .health: "heart.text.square"
         case .workouts: "figure.run"
+        case .gym: "dumbbell"
         case .nfc: "wave.3.right"
         case .car: "car"
         case .folders: "folder"
         }
     }
 
-    static func of(tool: String) -> DeviceToolGroup? { available.first { $0.tools.contains(tool) } }
+    @MainActor static func of(tool: String) -> DeviceToolGroup? { available.first { $0.tools.contains(tool) } }
 }
 
 /// Runs the bots' device tools (docs/protocol.md, "Device tools"): requests arrive on the socket while the app is
@@ -183,7 +188,8 @@ final class DeviceToolsCenter {
         case .calendars: EKEventStore.authorizationStatus(for: .event) == .fullAccess
         case .location: DeviceLocator.shared.isAuthorized
         // The reader sheet, then the tag held against the phone, are the consent: iOS has no permission for it.
-        case .weather, .maps, .nfc: true
+        // The gym session is Nuo's own.
+        case .weather, .maps, .nfc, .gym: true
         case .car: Self.bluetoothAllowed
         case .health: healthAsked
         case .workouts: workoutsAllowed
@@ -311,6 +317,7 @@ final class DeviceToolsCenter {
             case .folders: return .success(try await runFolderTool(request.tool, args))
             case .location, .weather, .maps: return .success(try await places.run(request.tool, args))
             case .health, .workouts: return .success(try await runHealthTool(group, request.tool, args))
+            case .gym: return .success(try await runGymTool(request.tool, args))
             case .nfc: return .success(try await runNFCTool(request.tool, args))
             case .car: return .success(try await runCarTool(request.tool, args))
             }
@@ -326,6 +333,14 @@ final class DeviceToolsCenter {
         return group == .health ? try await health.perform(tool, args) : try await workouts.perform(tool, args)
         #else
         throw DeviceToolError("Santé et les séances n'existent que sur l'iPhone.")
+        #endif
+    }
+
+    private func runGymTool(_ tool: String, _ args: DeviceToolArgs) async throws -> JSONValue {
+        #if os(iOS)
+        return try await MuscuStore.shared.perform(tool, args)
+        #else
+        throw DeviceToolError("La séance de muscu n'existe que sur l'iPhone.")
         #endif
     }
 

@@ -211,6 +211,8 @@ enum ToolRuleLabel {
         "workout_schedule": (String(localized: "Schedule a workout"), "Apple Watch"),
         "workout_scheduled": (String(localized: "View scheduled workouts"), "Apple Watch"),
         "workout_cancel": (String(localized: "Remove a workout"), "Apple Watch"),
+        "muscu_session": (String(localized: "Read the gym session"), String(localized: "Gym")),
+        "muscu_log": (String(localized: "Note sets in the gym session"), String(localized: "Gym")),
         "nfc_read": (String(localized: "Read an NFC tag"), "iPhone"),
         "nfc_write": (String(localized: "Write an NFC tag"), "iPhone"),
         "obd_read": (String(localized: "Read the car's live data"), String(localized: "Car")),

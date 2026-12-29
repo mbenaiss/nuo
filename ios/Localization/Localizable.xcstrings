@@ -5077,6 +5077,22 @@
         }
       }
     },
+    "Already started in the chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already started in the chat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà commencée dans le chat"
+          }
+        }
+      }
+    },
     "AMRAP %lld min" : {
       "localizations" : {
         "fr" : {
@@ -9409,6 +9425,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revenir au défilement"
+          }
+        }
+      }
+    },
+    "Back to the Coach's chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the Coach's chat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour au chat du Coach"
           }
         }
       }
@@ -22695,6 +22727,22 @@
         }
       }
     },
+    "I already started the session « %@ » (id %lld) with you in this chat: put every set I told you about in the Gym screen, so I can go on there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I already started the session « %@ » (id %lld) with you in this chat: put every set I told you about in the Gym screen, so I can go on there."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai déjà commencé la séance « %@ » (id %lld) avec toi dans ce chat : reporte toutes les séries que je t'ai dites dans l'écran Muscu, pour que je continue là-bas."
+          }
+        }
+      }
+    },
     "I ate" : {
       "localizations" : {
         "en" : {
@@ -25551,6 +25599,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je regarde…"
+          }
+        }
+      }
+    },
+    "Let the Coach read the gym session under way and note in it the sets you tell it about in the chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let the Coach read the gym session under way and note in it the sets you tell it about in the chat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser le Coach lire la séance de muscu en cours et y noter les séries que tu lui dis dans le chat."
           }
         }
       }
@@ -32377,6 +32441,38 @@
         }
       }
     },
+    "Note sets in the gym session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note sets in the gym session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter des séries dans la séance"
+          }
+        }
+      }
+    },
+    "Noted by the Coach: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted by the Coach: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noté par le Coach : %@"
+          }
+        }
+      }
+    },
     "Noted." : {
       "localizations" : {
         "en" : {
@@ -37939,6 +38035,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Citation"
+          }
+        }
+      }
+    },
+    "Read the gym session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the gym session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire la séance de muscu"
           }
         }
       }
@@ -45953,6 +46065,22 @@
         }
       }
     },
+    "started in the chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "started in the chat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "commencé dans le chat"
+          }
+        }
+      }
+    },
     "Starting" : {
       "localizations" : {
         "en" : {
@@ -47069,6 +47197,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le bot voit tout : toutes tes conversations avec tous les bots et ce qu'ils retiennent, ton agenda, tes voyages, colis, papiers, objectifs, ta santé et ta voiture d'un coup, et ce qui se télescope. Il pose tes questions au bot qui sait y répondre. Réserve-le à un bot généraliste : un bot qui lit des e-mails ou des pages web n'en a pas besoin."
+          }
+        }
+      }
+    },
+    "The Coach puts the sets you told it about in this session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Coach puts the sets you told it about in this session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Coach reporte dans cette séance les séries que tu lui as dites"
+          }
+        }
+      }
+    },
+    "To check and save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To check and save"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vérifier et enregistrer"
           }
         }
       }

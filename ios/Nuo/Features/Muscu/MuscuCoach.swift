@@ -10,9 +10,20 @@ enum MuscuCoach {
         bots.bots.first { $0.config?.toolServers.contains(toolServer) == true }
     }
 
+    /// Back to the Coach's conversation with nothing written for the user: what they were typing there stays.
+    static func show(bots: BotsStore, api: any NuoAPI, router: AppRouter) async {
+        guard let coach = bot(in: bots) else { return }
+        if case let .chat(open)? = router.path.last, open.botId == coach.id {
+            WorkspaceRouter.shared.showsMuscu = false
+            WorkspaceRouter.shared.tab = .bots
+            return
+        }
+        await open(nil, send: false, bots: bots, api: api, router: router)
+    }
+
     /// Leaves the Muscu screen for the Coach's conversation, the one already open under it if any: the text waits in
     /// the composer for the user to finish, or goes at once. The run stays saved, and the dumbbell brings it back.
-    static func open(_ text: String, send: Bool, bots: BotsStore, api: any NuoAPI, router: AppRouter) async {
+    static func open(_ text: String?, send: Bool, bots: BotsStore, api: any NuoAPI, router: AppRouter) async {
         guard let coach = bot(in: bots) else { return }
         var conversationId: String?
         if case let .chat(open)? = router.path.last, open.botId == coach.id { conversationId = open.conversationId }

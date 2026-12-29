@@ -13,7 +13,7 @@ struct BotAccessSettingsView: View {
     var body: some View {
         Form {
             Section {
-                ForEach(DeviceToolGroup.available.filter { $0 != .calendars }) { group in
+                ForEach(groups) { group in
                     row(group)
                 }
             } footer: {
@@ -45,6 +45,16 @@ struct BotAccessSettingsView: View {
             if phase == .active { refresh() }
         }
         .onAppear(perform: refresh)
+    }
+
+    /// The gym row only means something to someone the Coach prepares sessions for.
+    private var groups: [DeviceToolGroup] {
+        DeviceToolGroup.available.filter { group in
+            #if os(iOS)
+            if group == .gym { return !MuscuStore.shared.sessions.isEmpty }
+            #endif
+            return group != .calendars
+        }
     }
 
     private func refresh() {
@@ -87,7 +97,7 @@ struct BotAccessSettingsView: View {
     private func status(_ group: DeviceToolGroup) -> Status? {
         let locator = DeviceLocator.shared
         switch group {
-        case .folders, .nfc:
+        case .folders, .nfc, .gym:
             return nil
         case .health:
             if center.isAuthorized(.health), !center.healthDetailsAsked {

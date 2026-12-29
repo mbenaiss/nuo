@@ -5,6 +5,8 @@ import SwiftUI
 struct MuscuScreen: View {
     let onClose: () -> Void
     @Environment(SessionStore.self) private var session
+    @Environment(BotsStore.self) private var bots
+    @Environment(AppRouter.self) private var router
     @State private var store = MuscuStore.shared
     @State private var wods = MuscuWodStore.shared
     @State private var confirmsAbandon = false
@@ -111,6 +113,17 @@ struct MuscuScreen: View {
             Button(action: onClose) { Image(systemName: "xmark") }
                 .accessibilityLabel("Close")
         }
+        if MuscuCoach.bot(in: bots) != nil {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Haptics.tap()
+                    Task { await MuscuCoach.show(bots: bots, api: session.api, router: router) }
+                } label: {
+                    Image(systemName: "bubble.left.and.text.bubble.right")
+                }
+                .accessibilityLabel("Back to the Coach's chat")
+            }
+        }
         if !showsWods, let run = store.run, !run.isFinished {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -130,6 +143,9 @@ struct MuscuScreen: View {
 private struct MuscuStart: View {
     let store: MuscuStore
     let session: MuscuSession
+    @Environment(BotsStore.self) private var bots
+    @Environment(SessionStore.self) private var sessionStore
+    @Environment(AppRouter.self) private var router
     @AppStorage(AppIdentity.local(.muscuWatchWorkout)) private var watchWorkout = false
 
     var body: some View {
@@ -196,10 +212,26 @@ private struct MuscuStart: View {
                     .tint(Color.accent)
                 }
                 MuscuPrimaryButton(title: String(localized: "Start"), symbol: "play.fill") { store.start() }
+                if store.has(.chat), MuscuCoach.bot(in: bots) != nil {
+                    Button(action: takeFromChat) {
+                        Label("Already started in the chat", systemImage: "bubble.left.and.text.bubble.right")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentInk)
+                    .accessibilityHint("The Coach puts the sets you told it about in this session")
+                }
             }
             .padding(Spacing.gutter)
             .background(Color.canvas)
         }
+    }
+
+    private func takeFromChat() {
+        let text = String(localized: "I already started the session « \(session.name) » (id \(session.id)) with you in this chat: put every set I told you about in the Gym screen, so I can go on there.")
+        Task { await MuscuCoach.open(text, send: true, bots: bots, api: sessionStore.api, router: router) }
     }
 
     private func startLine(_ exercise: MuscuExercise) -> String {
@@ -327,6 +359,7 @@ private struct MuscuRunView: View {
     private func remainingDetail(_ bi: Int, _ exercises: [MuscuRun.LiveExercise]) -> String {
         var parts: [String] = []
         if run.done[bi] > 0 { parts.append(String(localized: "\(run.done[bi])/\(session.sets) sets")) }
+        else if !run.loggedSets(of: bi).isEmpty { parts.append(String(localized: "started in the chat")) }
         if exercises.count == 1, let kg = exercises[0].kg { parts.append(String(localized: "\(MuscuFormat.kg(kg)) kg last time")) }
         if run.isAdded(bi) { parts.append(String(localized: "added")) }
         return parts.isEmpty ? String(localized: "\(session.sets) sets") : parts.joined(separator: " · ")
@@ -437,7 +470,7 @@ private struct MuscuBlockCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.sm))
             }
-            let logged = run.loggedSets(of: run.current)
+            let logged = run.loggedSets(of: run.current).filter { $0.open != true }
             if !logged.isEmpty {
                 Label {
                     Text(logged.enumerated().map { i, set in
@@ -449,7 +482,7 @@ private struct MuscuBlockCard: View {
                 .font(.caption).foregroundStyle(Color.text2)
             }
             ForEach(exercises) { exercise in
-                MuscuExerciseRow(store: store, exercise: exercise, onReplace: { onReplace(exercise) })
+                MuscuExerciseRow(store: store, exercise: exercise, noted: run.noted(exercise, of: run.current), onReplace: { onReplace(exercise) })
                 if exercise.index < exercises.count - 1 {
                     Divider()
                 }
@@ -479,15 +512,19 @@ private struct MuscuBlockCard: View {
 
     /// "36 kg × 10", or "36 kg × 10 + 14 kg × 15" for a superset.
     static func summary(_ set: MuscuRun.LoggedSet) -> String {
-        set.exercises.map { exercise in
-            exercise.kg.map { "\(MuscuFormat.kg($0)) kg × \(exercise.reps)" } ?? "× \(exercise.reps)"
-        }.joined(separator: " + ")
+        set.exercises.map(summary).joined(separator: " + ")
+    }
+
+    static func summary(_ exercise: MuscuFinishedBody.Exercise) -> String {
+        exercise.kg.map { "\(MuscuFormat.kg($0)) kg × \(exercise.reps)" } ?? "× \(exercise.reps)"
     }
 }
 
 private struct MuscuExerciseRow: View {
     let store: MuscuStore
     let exercise: MuscuRun.LiveExercise
+    /// Already lifted in this set, told to the Coach: « Set done » logs only the others.
+    let noted: MuscuFinishedBody.Exercise?
     let onReplace: () -> Void
     @State private var kgText = ""
     @FocusState private var kgFocused: Bool
@@ -511,19 +548,25 @@ private struct MuscuExerciseRow: View {
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: Spacing.md) {
-                MuscuStepper(label: String(localized: "reps"), value: "\(exercise.reps)",
-                             minus: { store.setReps(exercise.reps - 1, key: exercise.key) },
-                             plus: { store.setReps(exercise.reps + 1, key: exercise.key) })
-                HStack(spacing: 6) {
-                    TextField(text: $kgText, prompt: Text(verbatim: "0")) { Text("Weight") }
-                        .keyboardType(.decimalPad)
-                        .focused($kgFocused)
-                        .multilineTextAlignment(.center)
-                        .font(.title3.weight(.semibold).monospacedDigit())
-                        .frame(width: 72, height: 40)
-                        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs))
-                    Text(verbatim: "kg").font(.subheadline).foregroundStyle(Color.text2)
+            if let noted {
+                Label("Noted by the Coach: \(MuscuBlockCard.summary(noted))", systemImage: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.good)
+            } else {
+                HStack(spacing: Spacing.md) {
+                    MuscuStepper(label: String(localized: "reps"), value: "\(exercise.reps)",
+                                 minus: { store.setReps(exercise.reps - 1, key: exercise.key) },
+                                 plus: { store.setReps(exercise.reps + 1, key: exercise.key) })
+                    HStack(spacing: 6) {
+                        TextField(text: $kgText, prompt: Text(verbatim: "0")) { Text("Weight") }
+                            .keyboardType(.decimalPad)
+                            .focused($kgFocused)
+                            .multilineTextAlignment(.center)
+                            .font(.title3.weight(.semibold).monospacedDigit())
+                            .frame(width: 72, height: 40)
+                            .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs))
+                        Text(verbatim: "kg").font(.subheadline).foregroundStyle(Color.text2)
+                    }
                 }
             }
         }

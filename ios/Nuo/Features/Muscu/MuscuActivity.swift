@@ -50,6 +50,8 @@ final class MuscuActivity {
         Self.withActivities(where: { $0.attributes.sessionName != name }) { await $0.end(nil, dismissalPolicy: .immediate) }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         activityId = try? Activity.request(attributes: attributes, content: content, pushType: nil).id
+        // Refused in the background: asked again once the app is on screen.
+        if activityId == nil { lastState = nil }
     }
 
     func end() {

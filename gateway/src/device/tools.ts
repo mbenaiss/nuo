@@ -479,6 +479,60 @@ export const DEVICE_TOOLS = [
 ] as const;
 
 /**
+ * The Muscu screen's session under way, kept by the iPhone alone: offered to the coach only, and asked of the one
+ * iPhone in use, since another would start a second session of its own.
+ */
+export const GYM_TOOLS = [
+  {
+    name: "muscu_session",
+    description:
+      "The gym session under way on the Muscu screen of the user's iPhone, as it stands now: state (not_started, under_way, finished_not_saved, saved), when it started, sets done and planned, seconds of rest left, and for each block its exercises with their exact names, planned reps, next load and every set already done (reps, kg), whether ticked on the screen, on the watch or noted from the chat. Nothing under way: the session the screen would start next (lastKg = last load lifted), and the ids of the others. Read it before you say what comes next or what is left, and before muscu_log: the user goes back and forth between the chat and the screen.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "muscu_log",
+    description:
+      "Notes in the gym session of the Muscu screen the sets the user tells you in the chat, so the screen shows them done and goes on from there. Starts the session when none is under way. Sets are added to those already there. Answers the session as muscu_session does: check it. If the call fails or times out, read muscu_session before trying again, or the sets may be noted twice.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        exercises: {
+          type: "array",
+          description: "The exercises done, in order.",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string", description: "Exact name from muscu_session (planned exercise or replacement). Any other name is added outside the session." },
+              instead_of: { type: "string", description: "Planned exercise this one replaces (machine taken...), when it is not one of its known replacements." },
+              sets: {
+                type: "array",
+                description: "One entry per set really done, never the planned ones.",
+                items: {
+                  type: "object",
+                  properties: {
+                    reps: { type: "number", description: "Repetitions done (1 to 100)." },
+                    kg: { type: "number", description: "Load in kg. Leave it out when the user did not say it, or for bodyweight." },
+                  },
+                  required: ["reps"],
+                },
+              },
+              replace: { type: "boolean", description: "true: these are all the sets of this exercise, in place of those noted so far, to correct a mistake. An empty list removes them." },
+            },
+            required: ["name", "sets"],
+          },
+        },
+        session_id: { type: "number", description: "Session to start (its `wods` id) when none is under way. Default: the one muscu_session gives as next." },
+        started_at: when("When starting it for a workout already begun: when it began, less than 4 hours ago"),
+        rest: { type: "boolean", description: "true: also start the rest, when the user has just finished a set and no rest is running." },
+        finish: { type: "boolean", description: "true: end the session and save it in `workouts`. Only when the user says it is over." },
+      },
+    },
+  },
+] as const;
+
+export const GYM_TOOL_NAMES: ReadonlySet<string> = new Set(GYM_TOOLS.map((t) => t.name));
+
+/**
  * Tools that open the system's own sheet on the iPhone and wait for a gesture of the user: iOS only lets an app on
  * screen do so, a silent push cannot.
  */
@@ -490,4 +544,4 @@ export const SLOW_TOOLS: ReadonlySet<string> = new Set(["obd_read", "obd_codes",
 /** Largest file a bot copies to the Mac with `mac_file_write` `from` (base64 in the request: ~40 MB). */
 export const MAX_MAC_FILE_BYTES = 30 * 1024 * 1024;
 
-export const DEVICE_TOOL_NAMES: ReadonlySet<string> = new Set(DEVICE_TOOLS.map((t) => t.name));
+export const DEVICE_TOOL_NAMES: ReadonlySet<string> = new Set([...DEVICE_TOOLS, ...GYM_TOOLS].map((t) => t.name));

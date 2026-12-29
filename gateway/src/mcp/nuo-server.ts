@@ -9,7 +9,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import type { BotMemory, MemoryTopic, MemoryTopicFile, ScheduledTask, TaskSchedule } from "../protocol";
 import { isValidTimeZone, tzOffset, zonedToUtc } from "../scheduler/cron";
 import { GOOGLE_TOOL_NAMES, GOOGLE_TOOLS } from "../google/tools";
-import { DEVICE_TOOL_NAMES, DEVICE_TOOLS, MAX_MAC_FILE_BYTES } from "../device/tools";
+import { DEVICE_TOOL_NAMES, DEVICE_TOOLS, GYM_TOOL_NAMES, GYM_TOOLS, MAX_MAC_FILE_BYTES } from "../device/tools";
 import { SCAN_TOOL_NAMES, SCAN_TOOLS } from "../scan/tools";
 import { TRAVEL_TOOL_NAMES, TRAVEL_TOOLS } from "../travel/tools";
 import { WALLET_TOOL_NAMES, WALLET_TOOLS } from "../wallet/tools";
@@ -37,7 +37,7 @@ export interface NuoEnv {
   relay?: boolean;
   /** A secret conversation (src/runner/secret.ts): no memory tool. */
   secret?: boolean;
-  /** The coach (a bot with the fitness tool server): the Muscu screen's timed WODs. */
+  /** The coach (a bot with the fitness tool server): the Muscu screen's session under way and its timed WODs. */
   muscu?: boolean;
 }
 
@@ -308,7 +308,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     ...GOAL_TOOLS,
     ...SITUATION_TOOLS,
     ...(opts.overview ? OVERVIEW_TOOLS : []),
-    ...(opts.muscu ? WOD_TOOLS : []),
+    ...(opts.muscu ? [...GYM_TOOLS, ...WOD_TOOLS] : []),
   ];
 }
 
@@ -389,6 +389,9 @@ export class NuoTools {
     }
     if (this.env.secret && isMemoryTool(name)) throw new ToolError("this conversation is secret: it has no memory, and nothing said here is kept");
     if (GOOGLE_TOOL_NAMES.has(name)) return this.forward(`/api/google/tools/${name}`, a);
+    if ((GYM_TOOL_NAMES.has(name) || WOD_TOOL_NAMES.has(name)) && !this.env.muscu) {
+      throw new ToolError(`${name} is reserved for the coach, the bot with the fitness tool server`);
+    }
     if (DEVICE_TOOL_NAMES.has(name)) return this.forward(`/api/device/tools/${name}`, name === "mac_file_write" ? await withFileContent(a) : a);
     if (SCAN_TOOL_NAMES.has(name) || TRAVEL_TOOL_NAMES.has(name)) return this.forward(`/api/scan/tools/${name}`, a);
     if (WALLET_TOOL_NAMES.has(name)) return this.forward(`/api/wallet/tools/${name}`, a);
@@ -397,10 +400,7 @@ export class NuoTools {
     if (SITUATION_TOOL_NAMES.has(name)) return this.forward("/api/panorama/situation", a);
     if (WIDGET_TOOL_NAMES.has(name)) return this.forward(`/api/widgets/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
     if (GOAL_TOOL_NAMES.has(name)) return this.forward(`/api/goals/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
-    if (WOD_TOOL_NAMES.has(name)) {
-      if (!this.env.muscu) throw new ToolError(`${name} is reserved for the coach, the bot with the fitness tool server`);
-      return this.forward(`/api/muscu/tools/${name}`, a);
-    }
+    if (WOD_TOOL_NAMES.has(name)) return this.forward(`/api/muscu/tools/${name}`, a);
     if (OVERVIEW_TOOL_NAMES.has(name)) {
       if (!this.env.overview) throw new ToolError(`${name} is reserved for the bot that sees all the bots (Nuo › bot › Initiative)`);
       try {
