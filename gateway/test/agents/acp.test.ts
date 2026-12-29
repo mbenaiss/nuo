@@ -48,7 +48,7 @@ afterAll(async () => {
 async function start(
   policy: PermissionPolicy = "auto",
   rt: AcpRuntime = new FakeRuntime(),
-  extra: Partial<Pick<SessionOptions, "model" | "effort" | "resumeId" | "noTools" | "relay" | "toolRule">> = {},
+  extra: Partial<Pick<SessionOptions, "model" | "effort" | "resumeId" | "noTools" | "searchOnly" | "relay" | "toolRule">> = {},
 ) {
   const workdir = mkdtempSync(join(tmpdir(), "nuo-acp-test-"));
   dirs.push(workdir);
@@ -158,6 +158,16 @@ describe("permissions", () => {
       "echo:Compte rendu du point budget EDF : voir \uFF20~/.secrets/nuo.env, écrire à julie.martin@example.fr",
     );
     await expect(start("readonly", new FakeRuntime(), { noTools: true })).rejects.toThrow("Fake cannot run without tools");
+  });
+
+  test("a session that may only search the web gets that tool and no other", async () => {
+    class SearchingRuntime extends FakeRuntime {
+      readonly searcher = true;
+    }
+    const s = await start("auto", new SearchingRuntime(), { searchOnly: true });
+    expect((await run(s, "permtool:WebSearch")).text).toBe("chosen:once");
+    for (const tool of ["permtool:WebFetch", "permtool:Bash", "permtool:mcp__nuo__WebSearch", "perm:search"]) expect((await run(s, tool)).text).toBe("chosen:no");
+    await expect(start("auto", new FakeRuntime(), { searchOnly: true })).rejects.toThrow("web search alone");
   });
 
   test("ask forwards the question and applies the answer", async () => {

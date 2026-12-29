@@ -535,7 +535,10 @@ What the user saved from Instagram, read and filed ([ideas.md](ideas.md)). Dates
   moment?: {id, when}, nudges}`. `kind` ∈ recipe, travel, workout, clothes, tech, habit, other; `when` ∈ evening, weekend, again.
 - `Idea` = `{id, title, status, subject?, summary?, author?, note?, url, image?, savedAt, doneOn?, question?: {text,
   options: [{label, subject}]}, imported?}`, `status` ∈ reading, asking, filed, unreadable. `GET /api/ideas/:id` adds
-  `kind`, `details`, `caption?`, `voice?`, `wardrobe?`, `muscu?` and `used`.
+  `kind`, `details`, `caption?`, `voice?`, `wardrobe?`, `finds?`, `muscu?` and `used`. `finds` = `{state, pieces: [{searched,
+  failed?, articles: [{exact, name, brand?, price, oldPrice?, available?, url, image, note?}]}]}`, `state` ∈ none, searching,
+  done, `pieces` in the order of `details.clothes`; absent on a gateway that cannot look in shops.
+- `POST /api/ideas/:id/finds` looks in the shops for the clothes of an idea, again when it was done → the idea.
 - `POST /api/ideas {url, note?}` → `{idea, already}`; the share sheet's token opens this address only.
 - `POST /api/ideas/import` (the export's bytes, 64 MB at most) → `{found, added}`.
 - `POST /api/ideas/:id/place {subject}`, `/retry`, `/done {done}`, `/use {action, at?}` with `action` ∈ groceries, muscu,
@@ -1512,7 +1515,8 @@ page. Prices are text, shown as written; the discount is worked out from `price`
 line is a single article, and consecutive ones are grouped. The details add what the gateway reads on the shop's page:
 `POST /api/articles/details {conversationId, url}` → `{url, images, name?, brand?, price?, oldPrice?, available?, rating?:
 {value, best, count?}, colors, sizes: [{name, available?}], materials, description?, problem?}`, every photo of the shop
-with the main one first (`problem` says why the page gave nothing), and `POST /api/articles/review {conversationId, url,
+with the main one first (`problem` says why the page gave nothing; `ideaId` replaces `conversationId`, here and
+below, for an article found for a saved idea), and `POST /api/articles/review {conversationId, url,
 name, brand?, price?, oldPrice?, facts?, note?}` → `{score, verdict, opinion, pros, cons, facts, basis}`, `score` out of 10 by
 half points, `basis` `page`, or `card` when the page could not be read. Either may take a minute. 400 for an address that is
 not a shop's, 403 in a secret conversation, 404 when no agent can judge, 503 when the opinion failed (docs/stylist.md).

@@ -4,6 +4,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
+import type { Shops } from "../src/ideas/finder";
+import { readPages, readPicks, searchPrompt } from "../src/ideas/finder";
+import type { OnSale } from "../src/style/browse";
 import { linkIn, postLink, savedPosts } from "../src/ideas/links";
 import { instagramFile, PostReader, ReadError, type Post } from "../src/ideas/reader";
 import { cleanReading, readingPrompt, type Subject } from "../src/ideas/reading";
@@ -143,6 +146,26 @@ const post = (caption: string, over: Partial<Post> = {}): Post => ({ url: "https
 const reel = (code: string) => `https://www.instagram.com/reel/${code}/`;
 const PASTA = { title: "Pâtes au citron", summary: "En 15 min.", subject: { name: "Recettes" }, keywords: ["citron"], recipe: { servings: 2, time: 15, ingredients: [{ name: "Spaghetti", quantity: 200, unit: "g" }, { name: "Sel", text: "un peu" }], steps: ["Cuire"] } };
 
+describe("what the search and the comparison answer", () => {
+  test("pages of shops only, every garment getting its own before one gets four", () => {
+    const answer = { pieces: [{ n: 1, pages: ["https://a.example/1", "http://192.168.1.1/admin", "https://a.example/2", "file:///etc/passwd", "https://a.example/3"] }, { n: 2, pages: ["https://b.example/1", "https://a.example/1"] }, { n: 9, pages: ["https://c.example/"] }] };
+    expect(readPages(`Voici : ${JSON.stringify(answer)}`, 2)).toEqual(["https://a.example/1", "https://b.example/1", "https://a.example/2"]);
+    expect(() => readPages("Je n'ai rien trouvé.", 2)).toThrow("no list");
+  });
+
+  test("a choice is one of the photos shown, once", () => {
+    const picks = [{ photo: 2, exact: true, note: "Même\ncoupe" }, { photo: 2 }, { photo: 9 }, { photo: "1", exact: "oui" }];
+    expect(readPicks(JSON.stringify({ pieces: [{ n: 1, picks }] }), 2, 3)).toEqual([[{ photo: 2, exact: true, note: "Même coupe" }, { photo: 1, exact: false }], []]);
+  });
+
+  test("the search is told the brand, the place and the language", () => {
+    const text = searchPrompt({ pieces: [{ name: "Blouson zippé", colors: ["Marine"], brand: "Suitsupply" }], pictures: [], language: "French", timeZone: "Europe/Paris" }, 0);
+    expect(text).toContain('1. {"name":"Blouson zippé","brand":"Suitsupply","colors":["Marine"]}');
+    expect(text).toContain("Europe/Paris");
+    expect(text).not.toContain("attached");
+  });
+});
+
 describe("from a link sent to an idea used", () => {
   let t: TestApp;
   let fitness: string | undefined;
@@ -152,6 +175,14 @@ describe("from a link sent to an idea used", () => {
   const prompts: string[] = [];
   const answers = new Map<string, Post | Error>();
   let filing: (prompt: string) => unknown = () => PASTA;
+  /** The shops of a test: what each page sells, the answers of the two sessions, and what was asked. */
+  const shops = { pages: {} as Record<string, OnSale[]>, search: (_: string): unknown => ({ pieces: [] }), compare: (_: string): unknown => ({ pieces: [] }), visits: [] as string[][], asked: [] as { prompt: string; pictures: number; search: boolean }[], closed: 0 };
+  const window: Shops = {
+    visit: async (urls) => (shops.visits.push(urls), urls.map((u) => shops.pages[u] ?? [])),
+    sheets: async (photos) => [photos[0]!],
+    small: async (p) => p.bytes,
+    close: async () => void shops.closed++,
+  };
 
   const open = async () => {
     fitness = mkdtempSync(join(tmpdir(), "ideas-fitness-"));
@@ -179,6 +210,15 @@ describe("from a link sent to an idea used", () => {
           const a = filing(prompt);
           return typeof a === "string" ? a : JSON.stringify(a);
         },
+        finder: {
+          shops: async () => window,
+          ask: async (prompt, pictures, { search }) => {
+            shops.asked.push({ prompt, pictures: pictures.length, search });
+            const a = search ? shops.search(prompt) : shops.compare(prompt);
+            if (a instanceof Error) throw a;
+            return JSON.stringify(a);
+          },
+        },
       },
     });
   };
@@ -194,6 +234,7 @@ describe("from a link sent to an idea used", () => {
     reads.length = prompts.length = 0;
     answers.clear();
     filing = () => PASTA;
+    Object.assign(shops, { pages: {}, search: () => ({ pieces: [] }), compare: () => ({ pieces: [] }), visits: [], asked: [], closed: 0 });
   });
 
   test("the share sheet sends a link and nothing else, and the user is told where it went", async () => {
@@ -362,6 +403,87 @@ describe("from a link sent to an idea used", () => {
     const { id } = (await call("GET", "/api/ideas")).data.ideas[0];
     const { wardrobe } = (await call("GET", `/api/ideas/${id}`)).data;
     expect(wardrobe.map((w: { owned?: { name: string } }) => w.owned?.name)).toEqual(["Pull col rond", undefined]);
+  });
+
+  const JACKET = { name: "Blouson zippé", category: "Vestes", colors: ["Marine"], brand: "Suitsupply", look: 1 };
+  const outfits = (...clothes: object[]) => () => ({ title: "Tenue d'hiver", subject: { name: "Vêtements" }, clothes });
+  const seen = (url: string, o: { read?: boolean; price?: string; brand?: string; available?: boolean; tint?: number } = {}): OnSale => ({
+    url,
+    read: o.read ?? true,
+    photo: { mime: "image/jpeg", bytes: new Uint8Array([0xff, 0xd8, o.tint ?? url.length]) },
+    ...(o.read === false ? { text: `Vu en liste ${url}` } : { product: { name: `Article ${url.at(-1)}`, price: o.price ?? "299 €", ...(o.brand ? { brand: o.brand } : {}), ...(o.available === undefined ? {} : { available: o.available }), images: [], colors: [], sizes: [], materials: [] } }),
+  });
+
+  test("the clothes are looked for outfit by outfit, the piece of the post first, without being asked", async () => {
+    await open();
+    filing = outfits(JACKET, { name: "Pull col rond", category: "Pulls", colors: ["Beige"], look: 1 }, { name: "Jean droit", colors: [], look: 2 });
+    answers.set("AAAAA1", post("Trois tenues", { pictures: [{ mime: "image/jpeg", bytes: JPEG }] }));
+    const [list, a, b, c] = ["https://suitsupply.com/vestes", "https://suitsupply.com/1", "https://other.example/2", "https://other.example/3"] as const;
+    shops.pages = {
+      [list]: [seen(a, { read: false }), seen("https://suitsupply.com/9", { read: false })],
+      [a]: [seen(a, { tint: 1 })],
+      [b]: [seen(b, { brand: "Autre", tint: 2 })],
+      [c]: [seen(c, { brand: "Autre", available: false })],
+    };
+    shops.search = (p) => ({ pieces: p.includes("Blouson") ? [{ n: 1, pages: [list, b] }, { n: 2, pages: [b, c] }] : [] });
+    // Photos 1 and 2 are the pages of articles, then those of the list.
+    shops.compare = () => ({ pieces: [{ n: 1, picks: [{ photo: 1, exact: true }, { photo: 3, exact: true, note: "Même col" }] }, { n: 2, picks: [{ photo: 1, exact: true }, { photo: 2 }] }] });
+    await share(reel("AAAAA1"));
+    await ideas().drain();
+    const { id } = (await call("GET", "/api/ideas")).data.ideas[0];
+    expect((await call("GET", `/api/ideas/${id}`)).data.finds).toEqual({ state: "searching", pieces: Array(3).fill({ searched: false, articles: [] }) });
+
+    await ideas().finds.drain();
+    const { finds } = (await call("GET", `/api/ideas/${id}`)).data;
+    expect(finds.state).toBe("done");
+    // Another brand's is never the piece of the post, whatever the model says; one that is gone is left out.
+    expect(finds.pieces.map((p: { articles: { url: string; exact: boolean; brand?: string }[] }) => p.articles.map((x) => [x.url, x.exact, x.brand]))).toEqual([[[a, true, "Suitsupply"], [b, false, "Autre"]], [[b, false, "Autre"]], []]);
+    expect(finds.pieces[0].articles[0]).toMatchObject({ price: "299 €", note: "Même col" });
+    const photo = await fetch(t.base + finds.pieces[0].articles[0].image, { headers: { authorization: `Bearer ${t.token}` } });
+    expect([...new Uint8Array(await photo.arrayBuffer())]).toEqual([0xff, 0xd8, 1]);
+    expect(shops.visits).toEqual([[list, b, c], [a]]);
+    expect(shops.asked.map((x) => [x.search, x.pictures])).toEqual([[true, 1], [false, 2], [true, 1]]);
+    expect(shops.closed).toBe(1);
+    expect(pushed().at(-1)).toEqual(["Pieces found", "Tenue d'hiver: 3 items to see", `nuo://ideas/${id}`]);
+    const told = (await t.api("POST", "/api/ideas/tools/idea_read", { id }, "local-test-token")).data.text;
+    expect(told).toContain(`"url":"${a}"`);
+
+    // Read again without a change, nothing is looked for twice; asked by the user, it is.
+    await call("POST", `/api/ideas/${id}/retry`);
+    await ideas().drain();
+    expect((await call("GET", `/api/ideas/${id}`)).data.finds.state).toBe("done");
+    expect((await call("POST", `/api/ideas/${id}/finds`)).data.finds.state).toBe("searching");
+    filing = outfits(JACKET);
+    await call("POST", `/api/ideas/${id}/retry`);
+    await ideas().drain();
+    expect((await call("GET", `/api/ideas/${id}`)).data.finds).toEqual({ state: "searching", pieces: [{ searched: false, articles: [] }] });
+  });
+
+  test("a search that fails is tried once more, then said; an import waits for the user", async () => {
+    await open();
+    filing = outfits(JACKET);
+    shops.search = () => new Error("limit reached");
+    await share(reel("AAAAA1"));
+    await ideas().drain();
+    const { id } = (await call("GET", "/api/ideas")).data.ideas[0];
+    await ideas().finds.drain();
+    expect((await call("GET", `/api/ideas/${id}`)).data.finds.state).toBe("searching");
+    now += 6 * 60_000;
+    await ideas().finds.drain();
+    expect((await call("GET", `/api/ideas/${id}`)).data.finds).toEqual({ state: "done", pieces: [{ searched: true, failed: true, articles: [] }] });
+    expect(pushed().some(([title]) => title === "Pieces found")).toBe(false);
+
+    ideas().importExport(Buffer.from('<a href="https://www.instagram.com/reel/IMPOR1/">x</a>'));
+    await ideas().drain();
+    const imported = (await call("GET", "/api/ideas")).data.ideas.find((i: { imported?: boolean }) => i.imported);
+    expect((await call("GET", `/api/ideas/${imported.id}`)).data.finds.state).toBe("none");
+    shops.search = () => ({ pieces: [] });
+    expect((await call("POST", `/api/ideas/${imported.id}/finds`)).data.finds.state).toBe("searching");
+    // Its pictures were kept when it was read: Instagram is not asked again.
+    const before = reads.length;
+    await ideas().finds.drain();
+    expect(reads.length - before).toBeLessThanOrEqual(1);
+    expect((await call("GET", `/api/ideas/${imported.id}`)).data.finds.state).toBe("done");
   });
 
   test("an idea comes back on a Tuesday evening, once, unless the user said no", async () => {

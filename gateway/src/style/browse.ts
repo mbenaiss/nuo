@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Cdp } from "../browser/cdp";
-import { cutInPage, readGallery, readPictures, readProduct, readState, readText, type PageState, type Picture, type Product } from "./page";
+import { cutInPage, isArticle, readGallery, readPictures, readProduct, readState, readText, type PageState, type Picture, type Product } from "./page";
 
 const LOAD_MS = 20_000;
 /** Pages read at the same time: more would look like a robot to the shops. */
@@ -145,6 +145,8 @@ export async function fetchImage(url: string, page: string): Promise<{ mime: str
   }
 }
 
+const dataAddress = (p: { mime: string; bytes: Uint8Array }) => `data:${p.mime};base64,${Buffer.from(p.bytes).toString("base64")}`;
+
 async function keep(tab: Tab, p: { image: string; shown?: string }, page: string) {
   return (await fetchImage(p.image, page)) ?? (p.shown ? await tab.held(p.shown).catch(() => undefined) : undefined);
 }
@@ -154,14 +156,17 @@ export const name = (n: number) => String(n).padStart(2, "0");
 /** Every picture with its number on one image: the bot looks at a single file. */
 async function drawSheet(cdp: Cdp, pictures: Saved[], out: string, called = "sheet.jpg"): Promise<string | undefined> {
   if (!pictures.length) return undefined;
-  const tab = await Tab.open(cdp);
+  const path = join(out, called);
+  const held = await Promise.all(pictures.map(async ({ n, file }) => ({ n, mime: Bun.file(file).type, bytes: await Bun.file(file).bytes() })));
+  await Bun.write(path, await sheetOf(cdp, held));
+  return path;
+}
+
+/** A JPEG, four pictures to a row. */
+async function sheetOf(cdp: Cdp, pictures: { n: number | string; mime: string; bytes: Uint8Array }[], browserContextId?: string): Promise<Uint8Array> {
+  const tab = await Tab.open(cdp, browserContextId);
   try {
-    const cells = await Promise.all(
-      pictures.map(async (p) => {
-        const file = Bun.file(p.file);
-        return `<figure><img src="data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}"><b>${p.n}</b></figure>`;
-      }),
-    );
+    const cells = pictures.map((p) => `<figure><img src="${dataAddress(p)}"><b>${p.n}</b></figure>`);
     const { frameTree } = await tab.send("Page.getFrameTree");
     await tab.send("Page.setDocumentContent", {
       frameId: frameTree.frame.id,
@@ -172,9 +177,7 @@ b{position:absolute;left:0;top:0;background:#000;color:#fff;font:bold 30px sans-
     await tab.run("Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => true)");
     const height = Math.ceil(pictures.length / 4) * 408;
     const { data } = await tab.send("Page.captureScreenshot", { format: "jpeg", quality: 80, captureBeyondViewport: true, clip: { x: 0, y: 0, width: 1200, height, scale: 1 } });
-    const path = join(out, called);
-    await Bun.write(path, Buffer.from(data, "base64"));
-    return path;
+    return Buffer.from(data, "base64");
   } finally {
     await tab.close();
   }
@@ -354,6 +357,100 @@ export async function shop(endpoint: string, urls: string[], out: string): Promi
     return { products, sheet: await drawSheet(cdp, pictured, out) };
   } finally {
     cdp.close();
+  }
+}
+
+/** What a page shows to buy: the article it is about, or one of those a shop's list shows with its photo. */
+export interface OnSale {
+  url: string;
+  /** The page of the article itself was read; else only its photo and its caption in a list. */
+  read: boolean;
+  photo: { mime: string; bytes: Uint8Array };
+  /** The caption in the list: brand, name, price, as the shop writes them. */
+  text?: string;
+  product?: Product;
+}
+
+/** Of one list, enough to see what the shop has. */
+const ON_A_LIST = 20;
+
+/**
+ * Shops visited in a private window, without the user's sign-ins: which pages to open comes from a search made about a
+ * stranger's post. `allowed` says which addresses may be opened or fetched.
+ */
+export class ShopWindow {
+  private constructor(
+    private readonly cdp: Cdp,
+    private readonly context: string,
+    private readonly allowed: (url: string) => boolean,
+  ) {}
+
+  static async open(socket: string, allowed: (url: string) => boolean): Promise<ShopWindow> {
+    const cdp = await Cdp.connect(socket);
+    try {
+      const { browserContextId } = await cdp.send<{ browserContextId: string }>("Target.createBrowserContext", { disposeOnDetach: true });
+      return new ShopWindow(cdp, browserContextId, allowed);
+    } catch (e) {
+      cdp.close();
+      throw e;
+    }
+  }
+
+  /** What each page has to sell, in the order of the pages; one that shows nothing or refuses gives nothing. */
+  async visit(urls: string[]): Promise<OnSale[][]> {
+    return eachTogether(urls, async (url) => {
+      if (!this.allowed(url)) return [];
+      const tab = await Tab.open(this.cdp, this.context);
+      try {
+        const { product, state, problem } = await openProduct(tab, url);
+        if (problem || !this.allowed(state.url)) return [];
+        if (product.price && (await tab.run(isArticle))) {
+          const photo = product.image && this.allowed(product.image) ? await keep(tab, { image: product.image, shown: product.image }, state.url) : undefined;
+          return photo ? [{ url: state.url, read: true, photo, product }] : [];
+        }
+        return await this.list(tab, state.url);
+      } catch (e) {
+        console.warn(`[shops] ${siteName(url)}: ${(e as Error).message}`);
+        return [];
+      } finally {
+        await tab.close();
+      }
+    });
+  }
+
+  private async list(tab: Tab, page: string): Promise<OnSale[]> {
+    const site = siteName(page);
+    const out: OnSale[] = [];
+    for (const p of await gather(tab, ON_A_LIST)) {
+      // Its own articles only, not the advertisements nor the links of the menu to other sites.
+      if (!p.link || !p.text || siteName(p.link) !== site || !this.allowed(p.link) || !this.allowed(p.image)) continue;
+      const photo = await keep(tab, p, page);
+      if (photo) out.push({ url: p.link, read: false, photo, text: p.text });
+    }
+    return out;
+  }
+
+  /** The photos numbered on as many images as it takes to see each one. */
+  async sheets(photos: { n: number; mime: string; bytes: Uint8Array }[]): Promise<{ mime: string; bytes: Uint8Array }[]> {
+    const sheets: { mime: string; bytes: Uint8Array }[] = [];
+    for (let i = 0; i < photos.length; i += ON_A_SHEET) sheets.push({ mime: "image/jpeg", bytes: await sheetOf(this.cdp, photos.slice(i, i + ON_A_SHEET), this.context) });
+    return sheets;
+  }
+
+  /** A photo small enough to keep, in a format every phone reads. */
+  async small(photo: { mime: string; bytes: Uint8Array }): Promise<Uint8Array> {
+    const tab = await Tab.open(this.cdp, this.context);
+    try {
+      const cut = await tab.run<string>(`(${cutInPage})(${JSON.stringify(dataAddress(photo))}, [0, 0, 100, 100], 0)`);
+      return Buffer.from(cut.slice(cut.indexOf(",") + 1), "base64");
+    } finally {
+      await tab.close();
+    }
+  }
+
+  async close() {
+    await this.cdp.send("Target.disposeBrowserContext", { browserContextId: this.context }).catch(() => {});
+    this.cdp.close();
   }
 }
 

@@ -211,6 +211,24 @@ export function readProduct(): Product {
   };
 }
 
+/** Whether the page is about one article: a shop's list may also publish products, those it lists. */
+export function isArticle(): boolean {
+  if (/product/i.test(document.querySelector('meta[property="og:type"]')?.getAttribute("content") ?? "")) return true;
+  const about = (v: any, depth = 0): boolean => {
+    if (!v || typeof v !== "object" || depth > 3) return false;
+    if (Array.isArray(v)) return v.some((x) => about(x, depth + 1));
+    if ([v["@type"]].flat().some((t) => /(^|[/#])Product(Group)?$/.test(String(t)))) return true;
+    return about(v["@graph"], depth + 1) || about(v.mainEntity, depth + 1);
+  };
+  return [...document.querySelectorAll('script[type="application/ld+json"]')].some((s) => {
+    try {
+      return about(JSON.parse(s.textContent ?? ""));
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
  * Every photo of the article: the published ones, or those of the gallery the page shows around its main photo when it
  * holds more. The first is the main one.

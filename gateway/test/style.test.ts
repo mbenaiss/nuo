@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { effectiveInstructions } from "../src/bots/instructions";
 import type { BotConfig } from "../src/protocol";
 import { publishArtifacts } from "../src/runner/artifacts";
-import { look, readArticle, searchPages, shop, type FoundProduct } from "../src/style/browse";
+import { look, readArticle, ShopWindow, searchPages, shop, type FoundProduct } from "../src/style/browse";
 import { lookReport, shopReport } from "../src/style/cli";
 import { guide } from "../src/style/guide";
 
@@ -208,6 +208,22 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
     expect(products[1]!.price?.replace(/\s/g, " ")).toBe("49,90 €");
     expect(products[2]!.problem).toContain("no price found");
     expect(existsSync(sheet!)).toBe(true);
+  }, 60_000);
+
+  test("a page found by a search is an article or a shop's list, seen without the user's sign-ins", async () => {
+    const socket = ((await (await fetch(`${endpoint}/json/version`)).json()) as { webSocketDebuggerUrl: string }).webSocketDebuggerUrl;
+    const shops = await ShopWindow.open(socket, (url) => url.startsWith(base) && !url.endsWith("/pin/2"));
+    try {
+      const [pull, wall, login, late, elsewhere] = await shops.visit([`${base}/pull`, `${base}/wall`, `${base}/login`, `${base}/gone`, "http://127.0.0.1:1/x"]);
+      expect(pull).toMatchObject([{ url: `${base}/pull`, read: true, product: { name: "Pull à col zippé" }, photo: { mime: "image/png" } }]);
+      expect(wall!.map((s) => [s.url, s.read, s.text])).toEqual([1, 3, 4, 5, 6, 7, 8].map((n) => [`${base}/pin/${n}`, false, `Look ${n}`]));
+      expect([login, late, elsewhere]).toEqual([[], [], []]);
+      const sheets = await shops.sheets(Array.from({ length: 17 }, (_, i) => ({ n: i + 1, ...wall![i % 7]!.photo })));
+      expect(sheets.map((s) => s.bytes.length > 3000)).toEqual([true, true]);
+      expect([...(await shops.small(pull![0]!.photo)).slice(0, 2)]).toEqual([0xff, 0xd8]);
+    } finally {
+      await shops.close();
+    }
   }, 60_000);
 
   test("an article gives every photo of its gallery once, the main one first, and what its page says", async () => {

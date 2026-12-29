@@ -67,13 +67,16 @@ export interface ArticleDeps {
   read: (url: string) => Promise<ArticlePage>;
   runtimes: Runtimes;
   /** The bot of the conversation the card is in; throws when the article may not leave that conversation. */
-  judge: (conversationId: string) => Judge;
+  judge: (from: Origin) => Judge;
   /** An empty folder of the gateway's, like the titles' (src/threads/titles.ts). */
   dir: () => string;
   mask?: (text: string) => string;
   now?: () => number;
   timeoutMs?: number;
 }
+
+/** Where the article was shown: in a conversation, or with one of the user's saved ideas (src/ideas). */
+export type Origin = { conversationId: string } | { ideaId: string };
 
 /** A shop's address: the browser that opens it stands inside the user's network. */
 export function shopAddress(raw: unknown): string {
@@ -86,6 +89,14 @@ export function shopAddress(raw: unknown): string {
   url.hash = "";
   return url.href;
 }
+
+export const isShop = (url: string): boolean => {
+  try {
+    return !!shopAddress(url);
+  } catch {
+    return false;
+  }
+};
 
 /** Good enough to judge a garment, without the price of the largest one. */
 const judging = (models: ModelInfo[]) => (models.find((m) => /sonnet/i.test(`${m.id} ${m.name}`)) ?? models.find((m) => m.isDefault) ?? models[0])?.id;
@@ -217,14 +228,14 @@ export class ArticleReviews {
     this.reviews = new Kept(now);
   }
 
-  async details(url: string, conversationId: string): Promise<ArticleDetails> {
-    this.d.judge(conversationId);
+  async details(url: string, from: Origin): Promise<ArticleDetails> {
+    this.d.judge(from);
     const { text: _text, photo: _photo, ...page } = await this.page(url);
     return page;
   }
 
-  async review(card: ArticleCard, conversationId: string): Promise<ArticleReview> {
-    const judge = this.d.judge(conversationId);
+  async review(card: ArticleCard, from: Origin): Promise<ArticleReview> {
+    const judge = this.d.judge(from);
     const who = await this.who(judge);
     if (!who) throw new HttpError(404, "no agent here can judge an article");
     // Two bots know the user differently.

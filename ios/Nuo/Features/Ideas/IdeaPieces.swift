@@ -124,6 +124,77 @@ struct IdeaQuestionCard: View {
     }
 }
 
+/// What the shops have for one garment of a post; a tap opens the article.
+struct IdeaFoundRow: View {
+    let garment: IdeaDetails.Garment
+    let piece: Idea.Finds.Piece
+    let open: (ArticlePayload) -> Void
+
+    var body: some View {
+        Group {
+            if !piece.searched {
+                HStack(spacing: Spacing.xs) {
+                    ProgressView().controlSize(.small)
+                    Text("Nuo is looking in the shops…")
+                }
+            } else if piece.failed == true {
+                Text("The search didn't work. Try again from the menu.")
+            } else if piece.articles.isEmpty {
+                Text("Nothing close enough in the shops")
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: Spacing.sm) {
+                        ForEach(piece.articles, id: \.url) { article in
+                            IdeaFoundTile(article: article.card(for: garment), gone: article.available == false, exact: article.exact, open: open)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Color.text2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, Spacing.sm)
+    }
+}
+
+private struct IdeaFoundTile: View {
+    let article: ArticlePayload
+    let gone: Bool
+    let exact: Bool
+    let open: (ArticlePayload) -> Void
+
+    private static let width: CGFloat = 156
+
+    var body: some View {
+        Button { Haptics.tap(); open(article) } label: {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                ArticlePhoto(url: article.image, maxPixel: Self.width * 3)
+                    .frame(width: Self.width, height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.line))
+                if let badge = article.badge {
+                    Text(badge).font(.footnote.weight(.semibold)).foregroundStyle(exact ? Color.good : Color.text2)
+                }
+                Text(verbatim: [article.brand, article.name].compactMap { $0 }.joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(Color.ink).lineLimit(2)
+                ArticlePrice(article: article, font: .subheadline)
+                if gone { Text("Out of stock").font(.footnote.weight(.semibold)).foregroundStyle(Color.bad) }
+                Spacer(minLength: 0)
+                Label("Preview", systemImage: "eye")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.ink)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+            }
+            .multilineTextAlignment(.leading)
+            .frame(width: Self.width, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+    }
+}
+
 /// What to ask a bot about the ideas; the sheet lets the user choose which bot, and change the words.
 struct IdeaAsk: Identifiable {
     let id = UUID()

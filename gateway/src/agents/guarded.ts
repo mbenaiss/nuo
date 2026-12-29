@@ -21,6 +21,10 @@ export class GuardedRuntime implements AgentRuntime {
     return this.inner.toolless;
   }
 
+  get searcher() {
+    return this.inner.searcher;
+  }
+
   async status() {
     const r = await this.host.ready();
     if (!r.ok) return { available: false, authenticated: false, note: r.reason };

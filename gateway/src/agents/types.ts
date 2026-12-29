@@ -44,6 +44,11 @@ export interface SessionOptions {
   /** No tool at all (BotConfig.noTools), and no file attached by an `@path` mention: only runtimes with `toolless`. */
   noTools?: boolean;
   /**
+   * The web search and nothing else: no file, no page opened, no MCP server. For a session of the gateway's own that reads a
+   * stranger's words (src/ideas/finder.ts); only runtimes with `searcher`.
+   */
+  searchOnly?: boolean;
+  /**
    * BotConfig.language, else the user's preferred language: Claude Code's own system prompt is in English, and without
    * it the short updates between two tool calls drift to English.
    */
@@ -128,6 +133,8 @@ export interface AgentRuntime {
   start(opts: SessionOptions): Promise<AgentSession>;
   /** Can run a session without any tool (`SessionOptions.noTools`): the others have built-in tools no option removes. */
   readonly toolless?: boolean;
+  /** Can run a session that has the web search and no other tool (`SessionOptions.searchOnly`). */
+  readonly searcher?: boolean;
   /**
    * Erases what the agent kept on disk of the sessions run in `cwd`, a folder of their own (a secret conversation's,
    * src/runner/secret.ts): transcripts and the files it keeps per session. An agent without it keeps a history the

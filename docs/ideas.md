@@ -33,13 +33,34 @@ When Instagram asks everyone to sign in, everything waits, from 15 minutes to 12
   each idea opens the sheet of its kind.
 - An idea goes on: ingredients to the groceries list, exercises to Muscu, a habit to the goals for 7 days, a reminder.
   Clothes are listed outfit by outfit, next to the wardrobe ([stylist.md](stylist.md)), with the brand and the model only
-  when the caption, the voice, a tagged account or the pictures give them. Looking for one asks a bot for the exact piece
-  first, then for close ones, each said to be one or the other.
+  when the caption, the voice, a tagged account or the pictures give them. Nuo looks for them in the shops by itself.
 - « Read it again » reads a filed post again on Instagram; if that fails, what it said stays.
 - Bots look in the ideas first (`ideas_search`, `idea_read`, `idea_done`) and show them in a `::ideas` card
   ([protocol.md](protocol.md)).
 - Now and then Nuo brings one back at the right moment (a recipe before dinner, a trip before the weekend). The menu of
   the Ideas screen turns it off.
+
+## The clothes in the shops
+
+Once a post is filed under clothes, `finds.ts` looks for its garments, one outfit at a time, in the background; the idea shows
+them as they come, and a notification says when all is done. The clothes of an import wait until the user opens the idea. For
+each outfit (`finder.ts`):
+
+1. A session that has **the web search and no other tool** (`searchOnly`) gives the pages to open, from the garments and the
+   post's pictures: the brand's own shop first when the post says it, then other brands.
+2. The gateway opens at most 16 of them, three at a time, in a private window of the shared browser (`ShopWindow`): an
+   article's page gives its photo and price, a shop's list the photos of what it shows.
+3. A session **without any tool** compares these photos with the post's and chooses up to four per garment.
+4. The page of each one chosen is read for its price and stock; its photo is kept with the idea, shops often refusing theirs
+   to an app.
+
+An article is only said to be the one of the post when it is of the brand the post gives, and looks the same; without the
+model's name in the post, the app says « probably ». A shop that refuses automated visits is left alone. A search that
+fails is tried once more, 5 minutes later. What was found is in the `idees_articles` table; « Search the shops again » starts
+over. A tap opens the same details as an article of a conversation: the shop's photos and the opinion
+([stylist.md](stylist.md)).
+
+Without a shared browser, or an agent that can search the web alone, the app offers to ask a bot instead.
 
 ## Updating
 

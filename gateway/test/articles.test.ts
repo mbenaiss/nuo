@@ -52,7 +52,7 @@ function setup(over: { page?: () => Promise<ArticlePage>; judge?: Judge; agent?:
 describe("the details of an article", () => {
   test("the page is opened once for the photos and the opinion, and the model gets no tool", async () => {
     const { runtime, reviews, read, later } = setup();
-    const [details, review] = await Promise.all([reviews.details(URL_, "c1"), reviews.review(CARD, "c1")]);
+    const [details, review] = await Promise.all([reviews.details(URL_, { conversationId: "c1" }), reviews.review(CARD, { conversationId: "c1" })]);
     expect(details).toMatchObject({ images: PAGE.images, sizes: PAGE.sizes, rating: PAGE.rating! });
     expect(details).not.toHaveProperty("text");
     expect(details).not.toHaveProperty("photo");
@@ -62,36 +62,36 @@ describe("the details of an article", () => {
     expect(runtime.prompts[0]!.text).toContain("Taille M, budget 80 €");
     expect(runtime.closed).toHaveLength(1);
 
-    await reviews.review(CARD, "c1");
+    await reviews.review(CARD, { conversationId: "c1" });
     expect(read).toHaveLength(1);
     expect(runtime.starts).toHaveLength(1);
     later(7);
-    await reviews.details(URL_, "c1");
+    await reviews.details(URL_, { conversationId: "c1" });
     expect(read).toHaveLength(2);
   });
 
   test("a page that cannot be read leaves an opinion on the card alone, and is tried again next time", async () => {
     const { runtime, reviews, read } = setup({ page: () => Promise.reject(new Error("net::ERR_TIMED_OUT")) });
-    expect(await reviews.details(URL_, "c1")).toMatchObject({ images: [], problem: "the page could not be opened" });
-    expect(await reviews.review(CARD, "c1")).toMatchObject({ score: 7.5, basis: "card" });
+    expect(await reviews.details(URL_, { conversationId: "c1" })).toMatchObject({ images: [], problem: "the page could not be opened" });
+    expect(await reviews.review(CARD, { conversationId: "c1" })).toMatchObject({ score: 7.5, basis: "card" });
     expect(runtime.prompts[0]!.text).toContain("could not be read");
     expect(read).toHaveLength(2);
   });
 
   test("what the bot knows of the user goes to no other agent", async () => {
     const { runtime, reviews } = setup({ judge: { agent: "codex", language: "French", tastes: "Taille M", wardrobe: ["Chino beige"] } });
-    expect((await reviews.review(CARD, "c1")).score).toBe(7.5);
+    expect((await reviews.review(CARD, { conversationId: "c1" })).score).toBe(7.5);
     expect(runtime.prompts[0]!.text).not.toContain("Taille M");
     expect(runtime.prompts[0]!.text).not.toContain("Chino beige");
     const none = setup({ agent: "codex", judge: { agent: "codex" } });
-    await expect(none.reviews.review(CARD, "c1")).rejects.toMatchObject({ status: 404 });
+    await expect(none.reviews.review(CARD, { conversationId: "c1" })).rejects.toMatchObject({ status: 404 });
   });
 
   test("an answer that is not a review fails and is not kept", async () => {
     let n = 0;
     const { reviews, runtime } = setup({ answer: () => (n++ ? JSON.stringify(ANSWER) : "Je ne sais pas.") });
-    await expect(reviews.review(CARD, "c1")).rejects.toMatchObject({ status: 503 });
-    expect((await reviews.review(CARD, "c1")).verdict).toBe("Bon achat en solde");
+    await expect(reviews.review(CARD, { conversationId: "c1" })).rejects.toMatchObject({ status: 503 });
+    expect((await reviews.review(CARD, { conversationId: "c1" })).verdict).toBe("Bon achat en solde");
     expect(runtime.closed).toHaveLength(2);
   });
 
@@ -143,5 +143,13 @@ describe("through the app's routes", () => {
     expect((await ask(id, { url: "http://127.0.0.1:9222/json" })).status).toBe(400);
     expect((await ask("inconnue")).status).toBe(404);
     expect((await ask(await open(true))).status).toBe(403);
+
+    // An article found for a saved idea has no conversation: the stylist's notes serve all the same.
+    const { idea } = (await t.api("POST", "/api/ideas", { url: "https://www.instagram.com/reel/AAAAA1/" })).data;
+    const before = t.runtime.prompts.length;
+    expect((await t.api("POST", "/api/articles/review", { ideaId: idea.id, ...CARD, name: "Autre chemise" })).data).toMatchObject({ score: 7.5 });
+    expect(t.runtime.prompts.slice(before).at(-1)!.text).toContain("Taille M");
+    expect((await t.api("POST", "/api/articles/details", { ideaId: crypto.randomUUID(), url: URL_ })).status).toBe(404);
+    expect((await t.api("POST", "/api/articles/details", { url: URL_ })).status).toBe(400);
   });
 });

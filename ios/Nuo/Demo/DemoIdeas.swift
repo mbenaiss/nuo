@@ -10,6 +10,7 @@ actor DemoIdeas {
         var summary: IdeaSummary
         var details: IdeaDetails
         var wardrobe: [Idea.Beside]?
+        var finds: Idea.Finds?
         var used: [String] = []
     }
 
@@ -65,7 +66,17 @@ actor DemoIdeas {
                     .init(name: String(localized: "Navy sweater"), colors: [], look: 1), .init(name: String(localized: "Suede jacket"), colors: [], brand: "Atelier Nord", look: 1),
                     .init(name: String(localized: "Navy sweater"), colors: [], look: 2),
                 ]),
-                wardrobe: [.init(owned: .init(id: "demo-pull", name: String(localized: "Navy sweater"), image: nil)), .init(owned: nil), .init(owned: nil)]),
+                wardrobe: [.init(owned: .init(id: "demo-pull", name: String(localized: "Navy sweater"), image: nil)), .init(owned: nil), .init(owned: nil)],
+                finds: .init(state: .done, pieces: [
+                    .init(searched: true, articles: [
+                        .init(exact: false, name: String(localized: "Navy sweater"), brand: "Lumen", price: "59 €", url: "https://example.com/sweater", note: String(localized: "Same knit, higher collar")),
+                    ]),
+                    .init(searched: true, articles: [
+                        .init(exact: true, name: String(localized: "Suede jacket"), brand: "Atelier Nord", price: "349 €", url: "https://example.com/jacket"),
+                        .init(exact: false, name: String(localized: "Suede jacket"), brand: "Lumen", price: "129 €", oldPrice: "179 €", url: "https://example.com/jacket-2"),
+                    ]),
+                    .init(searched: true, articles: []),
+                ])),
             Entry(
                 summary: post(5, String(localized: "Ten minutes outside when you wake up"), nil, summary: String(localized: "Daylight in the morning to sleep better at night."),
                               status: .asking, question: IdeaQuestion(text: String(localized: "A habit to try, or sport?"), options: [
@@ -89,7 +100,7 @@ actor DemoIdeas {
         let entry = try entry(id)
         let kind = subjects.first { $0.name == entry.summary.subject }?.kind ?? .other
         let muscu = entry.details.workout.map { Idea.MuscuMatch(available: true, known: $0.exercises.indices.map { $0 == 0 }) }
-        return Idea(summary: entry.summary, kind: kind, details: entry.details, wardrobe: entry.wardrobe, muscu: muscu, used: entry.used)
+        return Idea(summary: entry.summary, kind: kind, details: entry.details, wardrobe: entry.wardrobe, finds: entry.finds, muscu: muscu, used: entry.used)
     }
 
     func keep(url: String, note: String?) -> IdeaSummary {
@@ -151,6 +162,7 @@ extension DemoBackend: NuoIdeasAPI {
     func importIdeas(_ archive: Data) async throws -> IdeaImport { IdeaImport(found: 0, added: 0) }
     func placeIdea(id: String, subject: String) async throws -> IdeaSummary { try await DemoIdeas.shared.place(id, subject) }
     func retryIdea(id: String) async throws -> IdeaSummary { try await DemoIdeas.shared.idea(id).summary }
+    func searchShops(ideaId: String) async throws -> Idea { try await DemoIdeas.shared.idea(ideaId) }
     func setIdeaDone(id: String, done: Bool) async throws -> IdeaSummary { try await DemoIdeas.shared.setDone(id, done) }
     func useIdea(id: String, action: IdeaAction, at: Date?) async throws -> IdeaUse { try await DemoIdeas.shared.use(id, action) }
     func deleteIdea(id: String) async throws { await DemoIdeas.shared.delete(id) }

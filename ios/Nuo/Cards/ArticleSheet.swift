@@ -8,7 +8,7 @@ struct ArticleSheet: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.sendCardPrompt) private var sendPrompt
     @Environment(\.cardBotName) private var botName
-    @Environment(\.cardConversationId) private var conversationId
+    @Environment(\.articleOrigin) private var origin
     @Environment(\.articleAPI) private var api
     @State private var details: ArticleDetails?
     @State private var opinion = ArticleOpinion.silent
@@ -49,10 +49,10 @@ struct ArticleSheet: View {
     }
 
     private func load() async {
-        guard let api, let conversationId, let link = article.link?.absoluteString else { return }
+        guard let api, let origin, let link = article.link?.absoluteString else { return }
         opinion = .reading
-        async let page = try? api.articleDetails(url: link, conversationId: conversationId)
-        async let review = api.articleReview(article, conversationId: conversationId)
+        async let page = try? api.articleDetails(url: link, from: origin)
+        async let review = api.articleReview(article, from: origin)
         // The photos do not wait for the opinion.
         if let found = await page {
             withAnimation(.easeOut(duration: 0.2)) { details = found }

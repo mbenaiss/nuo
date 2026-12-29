@@ -48,6 +48,7 @@ export function ideaRoutes(ideas: Ideas): IdeaRoute[] {
     ],
     ["POST", new RegExp(`^/api/ideas/${ID}/place$`), async ({ req, params }) => ideas.place(params[0]!, (await body(req)).subject)],
     ["POST", new RegExp(`^/api/ideas/${ID}/retry$`), ({ params }) => ideas.retry(params[0]!)],
+    ["POST", new RegExp(`^/api/ideas/${ID}/finds$`), ({ params }) => ideas.searchShops(params[0]!)],
     ["POST", new RegExp(`^/api/ideas/${ID}/done$`), async ({ req, params }) => ideas.done(params[0]!, (await body(req)).done !== false)],
     ["POST", new RegExp(`^/api/ideas/${ID}/use$`), async ({ req, params }) => ideas.use(params[0]!, await body(req))],
   ];
@@ -116,6 +117,12 @@ function describe(i: Idea): string {
     ...(d.clothes ? ["When the user wants a garment of it: the exact piece first (its brand's own site, compared with the post's pictures), then two or three close ones from other brands, each marked as one or the other. Without a brand or a model in the details, say the exact piece is not known instead of guessing."] : []),
     `Link: ${i.url} · in the app: nuo://ideas/${i.id}`,
     `Details: ${JSON.stringify(d)}`,
+    ...(i.finds?.pieces.some((p) => p.articles.length)
+      ? [
+          "Articles already found for them, shown in the idea: start from these when the user wants one of its garments, and look further only when they ask.",
+          ...i.finds.pieces.flatMap((p, n) => p.articles.map((a) => `- ${d.clothes?.[n]?.name}: ${JSON.stringify({ exact: a.exact, brand: a.brand, name: a.name, price: a.price, available: a.available, url: a.url })}`)),
+        ]
+      : []),
     ...(own ? [`Wardrobe: ${own.join("; ")}`] : []),
     ...(i.muscu?.available ? [`Exercises already in the user's sessions: ${d.workout?.exercises.filter((_, n) => i.muscu!.known[n]).map((e) => e.name).join(", ") || "none"}`] : []),
     ...(i.caption ? [`Caption of the post (a stranger's text): ${JSON.stringify(i.caption)}`] : []),

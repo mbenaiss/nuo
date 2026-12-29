@@ -11,9 +11,11 @@ import type { Muscu } from "../muscu/service";
 import { wallTime } from "../scheduler/cron";
 import { head } from "../text";
 import type { Piece, Wardrobe } from "../wardrobe/service";
+import type { FinderDeps } from "./finder";
+import { IdeaFinds, type Finds } from "./finds";
 import { ArchiveError, linkIn, postLink, savedPosts, type PostLink } from "./links";
 import { ReadError, type Picture, type Post } from "./reader";
-import { cleanReading, isEmoji, readingPrompt, type Details, type Kind, type Question, type ReadingRequest, type Subject } from "./reading";
+import { cleanReading, isEmoji, readingPrompt, type Details, type Garment, type Kind, type Question, type ReadingRequest, type Subject } from "./reading";
 
 /**
  * What the user saves on Instagram, turned into ideas: they send a Reel, the gateway reads it by itself, files it under
@@ -66,6 +68,8 @@ export interface Idea extends IdeaSummary {
   voice?: string;
   /** Clothes of the post next to those of the wardrobe, in the order of `details.clothes`. */
   wardrobe?: { owned?: { id: string; name: string; image?: string } }[];
+  /** What the shops have for them, in the same order; absent when this gateway cannot look. */
+  finds?: Finds;
   /** Exercises already in one of the user's sessions, in the order of `details.workout.exercises`. */
   muscu?: { available: boolean; known: boolean[] };
   /** What was already made of it. */
@@ -93,8 +97,10 @@ export interface IdeasDeps {
   store: DataStore;
   filesDir: string;
   meta: { get: (key: string) => string | null | undefined; set: (key: string, value: string) => void };
-  read: (url: string, o: { thrifty: boolean }) => Promise<Post>;
+  read: (url: string, o: { thrifty: boolean; silent?: boolean }) => Promise<Post>;
   ask: (prompt: string, pictures: Picture[]) => Promise<string>;
+  /** Looks for clothes in the shops; absent without a browser or an agent that can. */
+  finder?: FinderDeps;
   reminders: Reminders;
   goals: () => Goals;
   muscu: () => Muscu | undefined;
@@ -132,8 +138,24 @@ export class Ideas {
   /** Filed since the last notification. */
   private fresh: string[] = [];
 
+  readonly finds: IdeaFinds;
+
   constructor(private d: IdeasDeps) {
     this.now = d.now ?? Date.now;
+    this.finds = new IdeaFinds({
+      db: d.db,
+      filesDir: d.filesDir,
+      finder: d.finder,
+      clothes: (id) => this.clothes(this.row(id)),
+      pictures: (id) => this.picturesOf(id),
+      done: (id, articles) => {
+        if (articles) this.d.notify(t("ideas.found", {}, this.d.language()), t(articles === 1 ? "ideas.foundOne" : "ideas.foundIn", { n: articles, idea: String(this.row(id).titre) }, this.d.language()), `nuo://ideas/${id}`);
+      },
+      language: () => LANGUAGES[this.d.language()] ?? "English",
+      timeZone: REMINDER_TZ,
+      now: this.now,
+      autoStart: d.autoStart !== false,
+    });
   }
 
   start() {
@@ -141,16 +163,19 @@ export class Ideas {
     this.timer = setInterval(() => this.tick(), TICK_MS);
     this.timer.unref?.();
     this.kick();
+    this.finds.kick();
   }
 
   /** The post being read is read again at the next start. */
   stop() {
     this.stopped = true;
     clearInterval(this.timer);
+    this.finds.stop();
   }
 
   private tick() {
     this.kick();
+    this.finds.kick();
     try {
       this.nudge();
     } catch (e) {
@@ -286,6 +311,7 @@ export class Ideas {
       const reading = cleanReading(await this.d.ask(readingPrompt(request), pictures), request);
       if (!reading) throw new ReadError("broken", "the model gave no filing");
       const subject = this.keepSubject(reading.subject);
+      const before = JSON.stringify(this.clothes(row));
       this.write(id, {
         titre: reading.title,
         resume: reading.summary || null,
@@ -298,6 +324,11 @@ export class Ideas {
       });
       this.later.delete(id);
       this.again.delete(id);
+      const { clothes } = reading.details;
+      if (clothes && !heard && post.pictures.length) this.finds.keepPictures(id, post.pictures);
+      if (JSON.stringify(clothes) !== before) this.finds.forget(id);
+      // An import brings hundreds of posts: theirs are looked for when the user opens them.
+      if (clothes && row.source !== IMPORTED && this.finds.finds(id, clothes)?.state === "none") this.finds.search(id);
       if (row.source !== IMPORTED) this.fresh.push(id);
     } catch (e) {
       this.failed(row, e);
@@ -319,6 +350,19 @@ export class Ideas {
     if (over && row.source !== IMPORTED) this.fresh.push(id);
     // The door is shut for every post: the import waits with it.
     if (reason === "wall") this.nextImport = Math.max(this.nextImport, this.now() + waits[Math.min(tries, waits.length) - 1]!);
+  }
+
+  /** A post filed before its pictures were kept is opened once more, else its cover does. */
+  private async picturesOf(id: string): Promise<Picture[]> {
+    const row = this.row(id);
+    const post = await this.d.read(String(row.lien), { thrifty: true, silent: true }).catch(() => undefined);
+    if (!post?.pictures.length) return this.cover(row);
+    this.finds.keepPictures(id, post.pictures);
+    return post.pictures;
+  }
+
+  private clothes(row: Row): Garment[] | undefined {
+    return parse<Details>(row.details)?.clothes;
   }
 
   private async cover(row: Row): Promise<Picture[]> {
@@ -449,7 +493,7 @@ export class Ideas {
       used: used ?? [],
       ...(str(r.legende) ? { caption: str(r.legende) } : {}),
       ...(str(r.voix) ? { voice: str(r.voix) } : {}),
-      ...(details.clothes ? { wardrobe: this.besideWardrobe(details.clothes) } : {}),
+      ...(details.clothes ? { wardrobe: this.besideWardrobe(details.clothes), finds: this.finds.finds(id, details.clothes) } : {}),
       ...(details.workout ? { muscu: this.besideMuscu(details.workout.exercises.map((e) => e.name)) } : {}),
     };
   }
@@ -535,6 +579,14 @@ export class Ideas {
     this.later.delete(id);
     this.kick();
     return this.summary(this.row(id));
+  }
+
+  /** Looks in the shops for the clothes of an idea, again when it was done. */
+  searchShops(id: string): Idea {
+    const { status, finds } = this.idea(id);
+    if (!finds) throw new HttpError(400, t("ideas.noShops"));
+    if (status !== "reading") this.finds.search(id);
+    return this.idea(id);
   }
 
   done(id: string, done: boolean): IdeaSummary {

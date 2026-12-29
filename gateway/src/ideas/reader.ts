@@ -80,8 +80,8 @@ export const instagramFile = (raw: string) => {
 export class PostReader {
   constructor(private o: ReaderOptions) {}
 
-  /** `thrifty`: a video whose caption already says a lot is not transcribed (an import reads hundreds of posts). */
-  async read(url: string, o: { thrifty?: boolean } = {}): Promise<Post> {
+  /** `thrifty`: a video whose caption already says a lot is not transcribed (an import reads hundreds of posts). `silent`: none is. */
+  async read(url: string, o: { thrifty?: boolean; silent?: boolean } = {}): Promise<Post> {
     let cdp: Cdp;
     try {
       cdp = await Cdp.connect(await this.o.browser());
@@ -94,7 +94,7 @@ export class PostReader {
       if (page.state === "wall") throw new ReadError("wall", "Instagram asks to sign in");
       if (page.state === "gone") throw new ReadError("gone", "the post is private or no longer there");
       if (!page.caption && !page.video && !page.cover) throw new ReadError("broken", "the page of the post stayed empty");
-      return await this.gather(cdp, browserContextId, page, o.thrifty === true && (page.caption?.length ?? 0) >= TELLING);
+      return await this.gather(cdp, browserContextId, page, o.silent === true || (o.thrifty === true && (page.caption?.length ?? 0) >= TELLING));
     } finally {
       await cdp.send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
       cdp.close();

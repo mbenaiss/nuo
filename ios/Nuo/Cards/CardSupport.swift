@@ -34,8 +34,8 @@ extension EnvironmentValues {
     @Entry var cardBotName: String?
     /// Scanning and parcels of the gateway; nil in the demo and before pairing.
     @Entry var scanAPI: (any NuoScanAPI)?
-    /// The conversation the card is in, for what the gateway adds to it; nil in a secret one, whose articles stay there.
-    @Entry var cardConversationId: String?
+    /// Where the articles are shown, for what the gateway adds to them; nil in a secret conversation, whose articles stay there.
+    @Entry var articleOrigin: ArticleOrigin?
     /// The photos, the facts and the opinion of an article; nil in the demo and before pairing.
     @Entry var articleAPI: (any NuoArticleAPI)?
     /// The `::email` card's drafts; nil before pairing, when the card stays read only.

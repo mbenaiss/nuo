@@ -256,6 +256,49 @@ struct Idea: Decodable, Hashable, Sendable, Identifiable {
         var known: [Bool]
     }
 
+    /// What the shops have for the clothes of the post, which the gateway looks for by itself.
+    struct Finds: Codable, Hashable, Sendable {
+        /// `idle`: never looked for (an import, an idea from before).
+        enum State: String, Codable, Sendable {
+            case idle = "none", searching, done
+
+            init(from decoder: any Decoder) throws {
+                self = State(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .done
+            }
+        }
+
+        struct Article: Codable, Hashable, Sendable {
+            /// The garment of the post itself; else one that looks like it.
+            var exact: Bool
+            var name: String
+            var brand: String?
+            var price: String
+            var oldPrice: String?
+            var available: Bool?
+            var url: String
+            var image: String?
+            /// What is the same or differs.
+            var note: String?
+
+            /// The post rarely names the very article: without its model, the same brand and looks make it likely, no more.
+            func card(for garment: IdeaDetails.Garment) -> ArticlePayload {
+                let badge = !exact ? String(localized: "Looks like it") : garment.model == nil ? String(localized: "Probably the one") : String(localized: "The one in the post")
+                return ArticlePayload(name: name, brand: brand, price: price, oldPrice: oldPrice, badge: badge, image: image, url: url, note: note)
+            }
+        }
+
+        struct Piece: Codable, Hashable, Sendable {
+            var searched: Bool
+            /// The search went wrong, which does not mean that nothing exists.
+            var failed: Bool?
+            var articles: [Article]
+        }
+
+        var state: State
+        /// In the order of `details.clothes`.
+        var pieces: [Piece]
+    }
+
     var summary: IdeaSummary
     var kind: IdeaKind
     var details: IdeaDetails
@@ -263,6 +306,8 @@ struct Idea: Decodable, Hashable, Sendable, Identifiable {
     var voice: String?
     /// The clothes of the post next to the user's, in the order of `details.clothes`.
     var wardrobe: [Beside]?
+    /// Nil on a gateway that cannot look in shops.
+    var finds: Finds?
     /// The exercises already in one of the user's sessions, in the order of `details.workout.exercises`.
     var muscu: MuscuMatch?
     /// The actions already taken.
@@ -271,18 +316,19 @@ struct Idea: Decodable, Hashable, Sendable, Identifiable {
     var id: String { summary.id }
 
     init(summary: IdeaSummary, kind: IdeaKind, details: IdeaDetails, caption: String? = nil, voice: String? = nil, wardrobe: [Beside]? = nil,
-         muscu: MuscuMatch? = nil, used: [String] = []) {
+         finds: Finds? = nil, muscu: MuscuMatch? = nil, used: [String] = []) {
         self.summary = summary
         self.kind = kind
         self.details = details
         self.caption = caption
         self.voice = voice
         self.wardrobe = wardrobe
+        self.finds = finds
         self.muscu = muscu
         self.used = used
     }
 
-    private enum Keys: String, CodingKey { case kind, details, caption, voice, wardrobe, muscu, used }
+    private enum Keys: String, CodingKey { case kind, details, caption, voice, wardrobe, finds, muscu, used }
 
     init(from decoder: any Decoder) throws {
         summary = try IdeaSummary(from: decoder)
@@ -292,8 +338,20 @@ struct Idea: Decodable, Hashable, Sendable, Identifiable {
         caption = try c.decodeIfPresent(String.self, forKey: .caption)
         voice = try c.decodeIfPresent(String.self, forKey: .voice)
         wardrobe = try c.decodeIfPresent([Beside].self, forKey: .wardrobe)
+        finds = try c.decodeIfPresent(Finds.self, forKey: .finds)
         muscu = try c.decodeIfPresent(MuscuMatch.self, forKey: .muscu)
         used = try c.decodeIfPresent([String].self, forKey: .used) ?? []
+    }
+
+    /// How long to wait before asking the gateway again; nil when nothing is going on.
+    var refreshDelay: Duration? {
+        if summary.status == .reading { return .seconds(4) }
+        return finds?.state == .searching ? .seconds(8) : nil
+    }
+
+    func found(_ index: Int) -> Finds.Piece? {
+        guard let finds, finds.pieces.indices.contains(index) else { return nil }
+        return finds.pieces[index]
     }
 
     /// The recipe as the cooking screen takes it.

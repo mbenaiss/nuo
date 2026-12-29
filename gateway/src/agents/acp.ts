@@ -50,6 +50,8 @@ export const DEFAULT_TIMEOUTS: Timeouts = {
   killGraceMs: 3_000,
 };
 
+/** Claude Code's web search: the queries leave, the results come back as titles and addresses. */
+export const SEARCH_TOOL = "WebSearch";
 const READ_ONLY_KINDS = new Set(["read", "search", "fetch", "think"]);
 const STDERR_LIMIT = 16 * 1024;
 const MODELS_TTL_MS = 10 * 60_000;
@@ -402,7 +404,7 @@ export class AcpSession implements AgentSession {
   }
 
   private mcpServers(): acp.McpServer[] {
-    if (this.opts.noTools) return [];
+    if (this.opts.noTools || this.opts.searchOnly) return [];
     return this.opts.mcpServers.map((s: McpServerSpec) => ({
       name: s.name,
       command: s.command,
@@ -833,6 +835,10 @@ export class AcpSession implements AgentSession {
 
     if (!a || a.abort.signal.aborted || this.opts.noTools) return select(pick("reject_once", "reject_always"));
     const tool = toolFromAcp(req.toolCall);
+    if (this.opts.searchOnly) {
+      const search = tool?.name === SEARCH_TOOL && !tool.server;
+      return select(search ? pick("allow_once", "allow_always") : pick("reject_once", "reject_always"));
+    }
     // A relay session: what is off the whitelist is refused here, before anyone is asked. Moving an event depends on
     // what the turn created, which the runner knows: it decides that one (and checks every other call again).
     if (this.opts.relay && tool?.name !== "apple_event_update" && relayRefusal(tool ?? { name: "" }, { createdEvents: new Set() })) {
@@ -896,7 +902,7 @@ export class AcpSession implements AgentSession {
       }
     }
     const body = notes.length ? `${text}\n\n[Attached image(s) saved at: ${notes.join(", ")}]` : text;
-    blocks.push({ type: "text", text: this.opts.noTools ? neutralizeMentions(body) : body });
+    blocks.push({ type: "text", text: this.opts.noTools || this.opts.searchOnly ? neutralizeMentions(body) : body });
     if (this.caps.promptCapabilities?.image) {
       for (const img of images) blocks.push({ type: "image", mimeType: img.mime, data: img.dataBase64! });
     }
@@ -1122,6 +1128,7 @@ export abstract class AcpRuntime implements AgentRuntime {
   abstract readonly id: AgentId;
   abstract readonly name: string;
   readonly toolless: boolean = false;
+  readonly searcher: boolean = false;
   protected timeouts: Partial<Timeouts> = {};
   protected restartForModel = false;
   private modelsCache: { at: number; models: ModelInfo[] } | null = null;
@@ -1166,6 +1173,7 @@ export abstract class AcpRuntime implements AgentRuntime {
 
   async start(opts: SessionOptions): Promise<AgentSession> {
     if (opts.noTools && !this.toolless) throw new Error(`${this.name} cannot run without tools`);
+    if (opts.searchOnly && !this.searcher) throw new Error(`${this.name} cannot run with the web search alone`);
     const session = new AcpSession(opts, this.hooks());
     session.onModelsDiscovered = (d) => {
       const models = this.modelsFrom(d);
