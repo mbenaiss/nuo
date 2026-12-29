@@ -230,6 +230,36 @@ extension CustomWidgetSpec {
         ],
         lock: [CustomWidgetBlock(type: "ring", label: "Recovery", caption: "HRV 62 ms", progress: 0.78)]
     )
+
+    /// Nested rings: named in a legend, or with their values in the middle on the small size.
+    static let nestedRingsDemo = CustomWidgetSpec(
+        id: "nested-rings",
+        title: "Recovery and strain",
+        blocks: [
+            CustomWidgetBlock(type: "header", text: "Today", symbol: "heart.fill"),
+            CustomWidgetBlock(type: "ring", text: "12.4", color: "blue", label: "Strain", progress: 0.59, blocks: [
+                CustomWidgetBlock(type: "ring", color: "green", label: "Recovery", progress: 0.78),
+            ]),
+        ],
+        small: [
+            CustomWidgetBlock(type: "ring", text: "12.4", color: "blue", progress: 0.59, blocks: [
+                CustomWidgetBlock(type: "ring", color: "green", progress: 0.78),
+            ]),
+        ],
+        large: [
+            CustomWidgetBlock(type: "header", text: "Today", symbol: "heart.fill"),
+            CustomWidgetBlock(type: "ring", text: "12.4", color: "blue", label: "Strain", progress: 0.59, blocks: [
+                CustomWidgetBlock(type: "ring", color: "green", label: "Recovery", progress: 0.78),
+                CustomWidgetBlock(type: "ring", text: "7h12", color: "purple", label: "Sleep", progress: 0.9),
+            ]),
+            CustomWidgetBlock(type: "text", text: "A good day to train.", style: "caption"),
+        ],
+        lock: [
+            CustomWidgetBlock(type: "ring", text: "12.4", label: "Strain", progress: 0.59, blocks: [
+                CustomWidgetBlock(type: "ring", label: "Recovery", progress: 0.78),
+            ]),
+        ]
+    )
 }
 
 #Preview("Rings", as: .systemMedium) {
@@ -248,6 +278,30 @@ extension CustomWidgetSpec {
     CustomWidget()
 } timeline: {
     CustomWidgetEntry(date: .now, status: .ready, spec: .ringsDemo)
+}
+
+#Preview("Nested rings", as: .systemMedium) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .nestedRingsDemo)
+}
+
+#Preview("Nested rings, small", as: .systemSmall) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .nestedRingsDemo)
+}
+
+#Preview("Nested rings, large", as: .systemLarge) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .nestedRingsDemo)
+}
+
+#Preview("Nested rings, Lock Screen", as: .accessoryRectangular) {
+    CustomWidget()
+} timeline: {
+    CustomWidgetEntry(date: .now, status: .ready, spec: .nestedRingsDemo)
 }
 #endif
 

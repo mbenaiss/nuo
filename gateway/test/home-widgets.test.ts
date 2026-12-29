@@ -65,6 +65,21 @@ describe("widget spec", () => {
     expect(() => one({ type: "ring", label: "Sommeil" })).toThrow("a ring needs value and total");
   });
 
+  test("rings nest in a ring, one level deep", () => {
+    const one = (b: Record<string, unknown>) => parseDef({ title: "x", blocks: [{ type: "row", blocks: [b] }] }).blocks[0]!.blocks![0]!;
+    const nested = one({ type: "ring", value: 12.6, total: 21, color: "blue", label: "Effort", text: "12.6", blocks: [{ value: 78, total: 100, color: "green", label: "Récupération" }] });
+    expect(nested).toEqual({
+      type: "ring", progress: 0.6, color: "blue", label: "Effort", text: "12.6",
+      blocks: [{ type: "ring", progress: 0.78, color: "green", label: "Récupération" }],
+    });
+    expect(one(nested as unknown as Record<string, unknown>)).toEqual(nested);
+    const ring = { type: "ring", value: 1, total: 2 };
+    expect(() => one({ ...ring, blocks: [ring, ring, ring] })).toThrow("2 rings nested in a ring at most");
+    expect(() => one({ ...ring, blocks: [{ type: "metric", value: 1 }] })).toThrow("only rings nest in a ring");
+    expect(() => one({ ...ring, blocks: [{ ...ring, blocks: [ring] }] })).toThrow("list the nested rings together");
+    expect(() => one({ ...ring, blocks: [{ value: 78 }] })).toThrow("needs total beside value");
+  });
+
   test("fills a ring from a row, its zone's color included", () => {
     expect(fromRows({ type: "ring" }, ["value", "total", "color", "text"], [[34, 100, "yellow", "34 %"]])).toEqual({ progress: 0.34, color: "yellow", text: "34 %" });
     expect(fromRows({ type: "ring" }, ["value", "total"], [])).toEqual({ progress: 0, text: "–" });
@@ -96,6 +111,7 @@ describe("widget tools", () => {
     await t.api("POST", "/api/reminders", { title: "Passeport" });
     const text = await tools.call("widget_save", {
       ...FLIGHT,
+      small: [{ type: "ring", value: 1, total: 4, blocks: [{ sql: "SELECT 3 AS value, 4 AS total, 'green' AS color" }] }],
       large: [{ type: "list", sql: "SELECT title, 'checklist' AS symbol FROM reminders WHERE archived_at IS NULL", max: 5 }, { type: "metric", sql: "SELECT nope FROM nowhere" }],
     });
     expect(text).toContain('Widget made: "Prochain vol" (id prochain-vol)');
@@ -111,6 +127,7 @@ describe("widget tools", () => {
     expect(one.status).toBe(200);
     expect(one.data.blocks[2]).toMatchObject({ type: "countdown", to: "2027-01-10T08:40:00.000Z" });
     expect(one.data.large[0]).toEqual({ type: "list", max: 5, items: [{ title: "Passeport", symbol: "checklist" }] });
+    expect(one.data.small[0]).toEqual({ type: "ring", progress: 0.25, blocks: [{ type: "ring", progress: 0.75, color: "green" }] });
     expect(one.data.large[1].error).toBeTruthy();
     expect(JSON.stringify(one.data)).not.toContain("SELECT");
 

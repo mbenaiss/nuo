@@ -145,7 +145,8 @@ struct CustomWidgetLayout: View {
                 Label("Offline", systemImage: "wifi.slash").font(.caption2).foregroundStyle(style.secondary)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // A ring does not fill the Lock Screen's height: it is centered there, not left at the top.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: style.lock && style.hasRing ? .leading : .topLeading)
         .widgetURL(CustomWidgetStyle.url(spec.link) ?? URL(string: "\(AppIdentity.urlScheme)://"))
     }
 }
@@ -318,29 +319,39 @@ struct CustomWidgetBlockView: View {
         }
     }
 
-    /// The label goes under the ring, or beside it on the Lock Screen, where the height is short.
+    /// One ring, or several nested from the outside in. The labels go under it, or beside it where the height is short
+    /// (Lock Screen) and where nested rings leave the width for it.
     @ViewBuilder private var ring: some View {
-        let beside = style.lock && !inRow
-        let layout = beside ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: style.lock ? 1 : 4))
-        layout {
-            CustomWidgetRing(
-                value: block.progress ?? 0,
-                text: block.text,
-                symbol: block.symbol,
-                color: style.color(block.color, default: style.tint),
-                ink: style.ink
+        let nested = !(block.blocks ?? []).isEmpty
+        let parts = ([block] + (block.blocks ?? [])).enumerated().map { index, part in
+            CustomWidgetRingPart(
+                id: index,
+                share: min(max(part.progress ?? 0, 0), 1),
+                text: part.text ?? part.progress?.formatted(.percent.precision(.fractionLength(0))) ?? "–",
+                label: part.label,
+                color: style.color(part.color, default: style.tint)
             )
-            .frame(maxWidth: ringSize, maxHeight: ringSize)
-            if block.label != nil || (block.caption != nil && (beside || !style.lock)) {
-                VStack(alignment: beside ? .leading : .center, spacing: 0) {
-                    if let label = block.label {
+        }
+        let named = parts.contains { $0.label != nil }
+        let beside = !inRow && (style.lock || (nested && named && !style.small))
+        let layout = beside ? AnyLayout(HStackLayout(spacing: style.lock ? 8 : 16)) : AnyLayout(VStackLayout(spacing: style.lock ? 1 : 4))
+        let caption = beside || !style.lock ? block.caption : nil
+        layout {
+            // Nested, a labelled ring's value is in the legend: the middle is for the others.
+            CustomWidgetRings(parts: parts, middle: nested ? parts.filter { $0.label == nil } : parts, symbol: block.symbol, ink: style.ink)
+                .frame(maxWidth: ringSize(nested: nested), maxHeight: ringSize(nested: nested))
+            if named || caption != nil {
+                VStack(alignment: beside ? .leading : .center, spacing: nested && beside && !style.lock ? 6 : 0) {
+                    if nested {
+                        ForEach(parts.filter { $0.label != nil }) { legend($0, large: beside && !style.lock, crowded: parts.count > 2) }
+                    } else if let label = block.label {
                         Text(label)
                             .font(style.lock && !beside ? .caption2 : .caption.weight(.medium))
                             .foregroundStyle(beside ? style.ink : style.secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
-                    if let caption = block.caption, beside || !style.lock {
+                    if let caption {
                         Text(caption).font(.caption2).foregroundStyle(style.secondary).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
@@ -350,7 +361,26 @@ struct CustomWidgetBlockView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var ringSize: CGFloat { style.lock ? 56 : style.large ? 140 : 110 }
+    /// A nested ring's name and value, with a dot of its color.
+    private func legend(_ part: CustomWidgetRingPart, large: Bool, crowded: Bool) -> some View {
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            HStack(spacing: 4) {
+                Circle().fill(part.color).frame(width: 6, height: 6)
+                Text(part.label ?? "").font(large ? .caption : .caption2).foregroundStyle(style.secondary)
+            }
+            Text(part.text)
+                .font(.system(size: large ? (crowded ? 17 : 22) : 12, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(style.ink)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+
+    private func ringSize(nested: Bool) -> CGFloat {
+        if style.lock { return nested ? 64 : 56 }
+        return (style.large ? 140 : 110) + (nested ? 20 : 0)
+    }
 
     @ViewBuilder private var countdown: some View {
         if let to = block.to {
@@ -427,52 +457,64 @@ struct CustomWidgetBlockView: View {
     }
 }
 
-/// A progress ring as large as the place it is given, its text (the percentage by default) in the middle.
-private struct CustomWidgetRing: View {
-    let value: Double
-    let text: String?
-    let symbol: String?
+private struct CustomWidgetRingPart: Identifiable {
+    let id: Int
+    /// 0 to 1.
+    let share: Double
+    let text: String
+    let label: String?
     let color: Color
+}
+
+/// Progress rings nested from the outside in, as large as the place they are given, with the texts of `middle` inside.
+private struct CustomWidgetRings: View {
+    let parts: [CustomWidgetRingPart]
+    let middle: [CustomWidgetRingPart]
+    let symbol: String?
     let ink: Color
 
     var body: some View {
-        let share = min(max(value, 0), 1)
         GeometryReader { geometry in
             let side = min(geometry.size.width, geometry.size.height)
-            let line = max(3, side * 0.11)
+            let line = max(3, side * (parts.count == 1 ? 0.11 : parts.count == 2 ? 0.1 : 0.085))
+            let step = line * 1.25
+            let hole = max(0, side - 2 * (line + step * CGFloat(parts.count - 1)))
             ZStack {
-                Circle()
-                    .stroke(color.opacity(0.22), lineWidth: line)
-                    .padding(line / 2)
-                Circle()
-                    .trim(from: 0, to: share)
-                    .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .padding(line / 2)
-                    .widgetAccentable()
+                ForEach(parts) { part in
+                    ring(part, line: line)
+                        .padding(line / 2 + step * CGFloat(part.id))
+                }
                 VStack(spacing: 0) {
                     if let symbol {
                         Image(systemName: symbol)
-                            .font(.system(size: side * 0.17, weight: .semibold))
-                            .foregroundStyle(color)
+                            .font(.system(size: hole * (middle.isEmpty ? 0.42 : middle.count == 1 ? 0.22 : 0.18), weight: .semibold))
+                            .foregroundStyle(parts.first?.color ?? ink)
                             .accessibilityHidden(true)
                     }
-                    Group {
-                        if let text {
-                            Text(text)
-                        } else {
-                            Text(share, format: .percent.precision(.fractionLength(0)))
-                        }
+                    ForEach(middle) { part in
+                        Text(part.text)
+                            .font(.system(size: hole * (middle.count == 1 ? 0.35 : middle.count == 2 ? 0.29 : 0.24), weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(parts.count == 1 ? ink : part.color)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
                     }
-                    .font(.system(size: side * 0.27, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
                 }
-                .padding(.horizontal, line * 1.5)
+                .frame(maxWidth: hole * 0.86)
             }
             .frame(width: side, height: side)
         }
         .aspectRatio(1, contentMode: .fit)
+    }
+
+    private func ring(_ part: CustomWidgetRingPart, line: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .stroke(part.color.opacity(0.22), lineWidth: line)
+            Circle()
+                .trim(from: 0, to: part.share)
+                .stroke(part.color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .widgetAccentable()
+        }
     }
 }

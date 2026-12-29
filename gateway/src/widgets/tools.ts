@@ -12,7 +12,7 @@ const BLOCK = {
     "- metric: label, value, unit, caption, color. A key figure in large type.",
     "- list: items [{title, subtitle, value, symbol, color, done}], max (rows shown). done true/false draws a check circle.",
     "- progress: label, value with total (or value from 0 to 1), caption, color. A bar.",
-    '- ring: value with total (both needed; total 100 for a percentage), color, text (a few characters in the middle, e.g. "7h12"; left out: the percentage), symbol (above that text), label and caption (under it), align (center by default). A progress ring. Rings go side by side in a row, 3 at most to stay readable.',
+    '- ring: value with total (both needed; total 100 for a percentage), color, text (a few characters in the middle, e.g. "7h12"; left out: the percentage), symbol (above that text), label and caption (under it), align (center by default). A progress ring. Rings go side by side in a row, 3 at most to stay readable. blocks: 1 or 2 more rings nested inside it, from the outside in (as WHOOP or Apple Fitness do), each with its own value, total (or sql), color, text and label. Nested, a ring with a label is named in a legend beside or under them, with its text or percentage; one without a label shows it in the middle, in its color.',
     '- countdown: to (date, e.g. "2026-12-24T18:00", local time), label, format (timer 01:23:45, relative « in 3 days », date). Counts by itself on the phone, with no refresh.',
     "- chart: kind (line, bar), points [{x, y}], label, color. A small sparkline or bars, 60 points at most.",
     "- row: blocks (up to 4, no row inside) side by side, e.g. two metrics.",

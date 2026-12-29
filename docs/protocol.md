@@ -539,7 +539,8 @@ minutes at most) in which it gathers the news and calls `widget_save` again. Sav
 `refresh: null` removes it, and deleting the widget deletes it too.
 
 `progress` and `ring` are sent with `progress` (0 to 1), worked out from `value` and `total`; a ring's `text` is what it
-shows in its middle (the percentage when absent). An app that does not know a block type draws nothing for it.
+shows in its middle (the percentage when absent). A ring's `blocks` are the rings nested in it (2 at most), from the
+outside in; an app from before them draws the outer one alone. An app that does not know a block type draws nothing for it.
 
 `GET /api/home-widgets` → `[{id, title, description?, tint?, botId, updatedAt}]`; `GET /api/home-widgets/:id` → the
 widget with its queries run (no SQL in it; a failed query leaves `error` on its block); `DELETE /api/home-widgets/:id`

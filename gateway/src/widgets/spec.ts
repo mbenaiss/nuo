@@ -15,6 +15,8 @@ export const MAX_WIDGETS = 30;
 const MAX_BLOCKS = 40;
 const MAX_ITEMS = 20;
 const MAX_POINTS = 60;
+/** Rings nested in another one: more would leave no room in the middle. */
+const MAX_INNER_RINGS = 2;
 const MAX_TEXT = 400;
 const MAX_SQL = 4000;
 const MAX_JSON_BYTES = 48 * 1024;
@@ -59,6 +61,7 @@ export interface WidgetBlock {
   /** chart: line or bar. */
   kind?: "line" | "bar";
   points?: WidgetPoint[];
+  /** row: what sits side by side. ring: the rings nested in it, from the outside in. */
   blocks?: WidgetBlock[];
   url?: string;
   sql?: string;
@@ -271,6 +274,17 @@ function block(raw: unknown, field: string, depth: number, count: { n: number },
       if (present(raw.value)) b.progress = share(raw.value, raw.total, field);
       else if (present(raw.progress)) b.progress = fraction(raw.progress, `${field}.progress`);
       if (b.progress === undefined && !sql) throw new WidgetSpecError(`${field}: a ring needs value and total, or sql`);
+      if (raw.blocks !== undefined && raw.blocks !== null) {
+        if (!Array.isArray(raw.blocks)) throw new WidgetSpecError(`${field}.blocks must be a list of rings`);
+        if (raw.blocks.length > MAX_INNER_RINGS) throw new WidgetSpecError(`${field}: ${MAX_INNER_RINGS} rings nested in a ring at most`);
+        const inner = raw.blocks.map((x, i) => {
+          const at = `${field}.blocks[${i}]`;
+          if (!isObject(x) || (present(x.type) && x.type !== "ring")) throw new WidgetSpecError(`${at}: only rings nest in a ring`);
+          if (x.blocks !== undefined && x.blocks !== null) throw new WidgetSpecError(`${at}: list the nested rings together in the outer one's blocks`);
+          return block({ ...x, type: "ring" }, at, depth + 1, count, parseAt);
+        });
+        if (inner.length) b.blocks = inner;
+      }
       break;
     case "countdown":
       set("label", str(raw.label, `${field}.label`, 80));
