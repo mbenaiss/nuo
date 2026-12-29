@@ -51,6 +51,9 @@ import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
 import { Wardrobe } from "../wardrobe/service";
+import { PostModel } from "../ideas/model";
+import { PostReader, type Post } from "../ideas/reader";
+import { Ideas } from "../ideas/service";
 import { isGoalFollowUpTask, syncGoalFollowUps } from "../goals/followup";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
@@ -105,6 +108,8 @@ export interface StackOptions {
   transcription?: TranscriptionService;
   /** Owner only: the fitness coach's database and chrono folder behind the Muscu screen. */
   muscu?: MuscuOptions;
+  /** Tests give the posts themselves, and drive the reading by hand. */
+  ideas?: { read?: (url: string) => Promise<Post>; ask?: (prompt: string) => Promise<string>; now?: () => number; autoStart?: boolean };
   /** Webhook URLs, the bots' mail domain and the owner's own addresses (src/hooks/). */
   wake?: WakeConfig;
 }
@@ -160,6 +165,8 @@ export class ProfileStack {
   readonly muscu?: Muscu;
   readonly goals: Goals;
   readonly wardrobe: Wardrobe;
+  readonly ideas: Ideas;
+  private postModel: PostModel;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
   readonly localToken: string;
@@ -423,6 +430,36 @@ export class ProfileStack {
       language: () => this.store.uiLanguage(),
       clock: o.scheduler?.now,
     });
+    const reader = new PostReader({
+      browser: async () => {
+        if (!this.browser) throw new Error("this profile has no browser");
+        return this.browser.ensure();
+      },
+      transcribe: async (sound, seconds) =>
+        o.transcription?.available
+          ? (await o.transcription.run({ audio: new Blob([sound.bytes as Uint8Array<ArrayBuffer>], { type: sound.mime }), filename: sound.mime === "video/mp4" ? "reel.mp4" : "reel.m4a", otherLanguages: [], keyterms: [], segments: false, speakers: false, seconds, background: true })).text
+          : undefined,
+    });
+    this.postModel = new PostModel({ runtimes: o.runtimes, dir: () => this.bots.titlesDir(), language: () => this.store.uiLanguage() });
+    this.ideas = new Ideas({
+      db: this.data.db,
+      store: this.data.store,
+      filesDir: this.data.filesDir,
+      meta: { get: (k) => this.store.getMeta(k), set: (k, v) => this.store.setMeta(k, v) },
+      read: o.ideas?.read ?? ((url, how) => reader.read(url, how)),
+      ask: o.ideas?.ask ?? ((prompt, pictures) => this.postModel.ask(prompt, pictures)),
+      reminders: this.data.reminders,
+      goals: () => this.goals,
+      muscu: () => this.muscu,
+      wardrobe: this.wardrobe,
+      notify: (title, body, url, quiet) => {
+        this.hub.broadcast({ type: "notification", title, body });
+        for (const dev of this.store.devices()) void this.pusher.send(dev, { title, body, url, destination: { kind: "link", url }, ...(quiet ? { defer: "other" as const } : {}) }).catch(() => {});
+      },
+      language: () => this.store.uiLanguage(),
+      now: o.ideas?.now ?? o.scheduler?.now,
+      autoStart: o.ideas?.autoStart,
+    });
     // The evening follow-up runs the bot only when a goal needs a slot; the health watch and the cross-checks keep their own check.
     const otherGates = this.scheduler.gate;
     this.scheduler.gate = (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : otherGates?.(task));
@@ -456,6 +493,7 @@ export class ProfileStack {
     this.data.start();
     this.scan.start();
     this.goals.start();
+    this.ideas.start();
     this.browser?.start();
     this.terminals?.start();
   }
@@ -480,6 +518,8 @@ export class ProfileStack {
     this.hub.closeAll();
     this.scan.stop();
     this.goals.stop();
+    this.ideas.stop();
+    await this.postModel.stop();
     this.muscu?.close();
     this.data.stop();
     this.store.db.close();

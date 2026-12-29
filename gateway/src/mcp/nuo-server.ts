@@ -16,6 +16,7 @@ import { WALLET_TOOL_NAMES, WALLET_TOOLS } from "../wallet/tools";
 import { WIDGET_TOOL_NAMES, WIDGET_TOOLS } from "../widgets/tools";
 import { CAR_TOOL_NAMES, CAR_TOOLS } from "../car/tools";
 import { GOAL_TOOL_NAMES, GOAL_TOOLS } from "../goals/tools";
+import { IDEA_TOOL_NAMES, IDEA_TOOLS } from "../ideas/tools";
 import { HEALTH_INSIGHT_TOOL_NAMES, HEALTH_INSIGHT_TOOLS } from "../health/tools";
 import { SITUATION_TOOL_NAMES, SITUATION_TOOLS } from "../panorama/tools";
 import { parseDotenv } from "../bots/catalog";
@@ -306,6 +307,7 @@ function allToolDefinitions(now: number, opts: { overview?: boolean; muscu?: boo
     ...CAR_TOOLS,
     ...HEALTH_INSIGHT_TOOLS,
     ...GOAL_TOOLS,
+    ...IDEA_TOOLS,
     ...SITUATION_TOOLS,
     ...(opts.overview ? OVERVIEW_TOOLS : []),
     ...(opts.muscu ? [...GYM_TOOLS, ...WOD_TOOLS] : []),
@@ -400,6 +402,7 @@ export class NuoTools {
     if (SITUATION_TOOL_NAMES.has(name)) return this.forward("/api/panorama/situation", a);
     if (WIDGET_TOOL_NAMES.has(name)) return this.forward(`/api/widgets/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
     if (GOAL_TOOL_NAMES.has(name)) return this.forward(`/api/goals/tools/${name}?bot=${encodeURIComponent(this.env.botId)}`, a);
+    if (IDEA_TOOL_NAMES.has(name)) return this.forward(`/api/ideas/tools/${name}`, a);
     if (WOD_TOOL_NAMES.has(name)) return this.forward(`/api/muscu/tools/${name}`, a);
     if (OVERVIEW_TOOL_NAMES.has(name)) {
       if (!this.env.overview) throw new ToolError(`${name} is reserved for the bot that sees all the bots (Nuo › bot › Initiative)`);

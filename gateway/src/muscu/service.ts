@@ -422,6 +422,14 @@ export class Muscu {
     };
   }
 
+  /** A session drawn from something the user kept (src/ideas): one exercise per block, on no planned day. Gives its name. */
+  addSession(o: { name: string; note: string; sets: number; exercises: { name: string; reps: number }[] }): string {
+    const config = { blocks: o.exercises.map((e) => ({ exercises: [{ name: e.name, reps: e.reps, alts: [] }] })), sets: o.sets, rest: 60, restBlock: 90, days: [] };
+    if (!parseSession({ id: 0, name: o.name, config_json: JSON.stringify(config), note: o.note })) throw new MuscuInputError("a session needs at least one exercise");
+    this.open().query("INSERT INTO wods (name, kind, config_json, note) VALUES (?, 'sets', ?, ?)").run(o.name, JSON.stringify(config), o.note || null);
+    return o.name;
+  }
+
   /** Every workout the coach logged (Muscu sessions and WODs included) between two days, both included: what goals count. */
   logged(from: string, to: string): { day: string; title: string }[] {
     if (!DAY.test(from) || !DAY.test(to)) throw new MuscuInputError("days must be YYYY-MM-DD");

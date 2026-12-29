@@ -52,6 +52,8 @@ import { widgetLocalRoutes, widgetRoutes } from "../widgets/routes";
 import { carAlert, type CarLog, type CarSignal } from "../car/log";
 import type { Goals } from "../goals/service";
 import { goalLocalRoutes } from "../goals/routes";
+import { ideaLocalRoutes, ideaRoutes } from "../ideas/routes";
+import type { Ideas } from "../ideas/service";
 import { wardrobeLocalRoutes } from "../wardrobe/routes";
 import type { Wardrobe } from "../wardrobe/service";
 import type { HomeWidgets } from "../widgets/service";
@@ -140,6 +142,8 @@ export interface ProfileDeps {
   goals?: Goals;
   /** The user's clothes and outfits, for the stylist's command (src/wardrobe). */
   wardrobe?: Wardrobe;
+  /** The Reels and posts the user saved, sorted (src/ideas). */
+  ideas?: Ideas;
   /** Speech to text for dictation and meetings; without it the apps transcribe on the device only. */
   transcription?: ProfileTranscriptions;
   /** Webhooks and mail addresses of the profile's bots. */
@@ -703,6 +707,8 @@ function profileApi(d: ProfileDeps) {
   const muscuApi = d.muscu ? muscuRoutes(d.muscu, () => d.goals?.refreshSoon()) : undefined;
   const goalLocalApi = d.goals ? goalLocalRoutes(d.goals) : undefined;
   const wardrobeLocalApi = d.wardrobe ? wardrobeLocalRoutes(d.wardrobe, d.media) : undefined;
+  const ideaApi = d.ideas ? ideaRoutes(d.ideas) : undefined;
+  const ideaLocalApi = d.ideas ? ideaLocalRoutes(d.ideas) : undefined;
   const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;
   const overviewLocalApi = overviewLocalRoutes(d);
   const panoramaLocalApi = d.panorama ? panoramaLocalRoutes(d.panorama, (req) => (overviewCaller(d.store, req) ? [botsLine(d.store)] : [])) : undefined;
@@ -713,7 +719,7 @@ function profileApi(d: ProfileDeps) {
     if ((ws.data.scope ?? "app") !== "app") return;
     for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, remoteLocalApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, wardrobeLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, remoteLocalApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, wardrobeLocalApi, ideaApi, ideaLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -754,6 +760,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
   const MUSCU_TOOLS_PATH = /^\/api\/muscu\/tools\//;
   const GOAL_TOOLS_PATH = /^\/api\/goals\/tools\//;
   const WARDROBE_PATH = /^\/api\/wardrobe\//;
+  const IDEA_TOOLS_PATH = /^\/api\/ideas\/tools\//;
   const LOGO_PATH = /^\/api\/(bot-logos|bots\/[^/]+\/logo)$/;
   const OVERVIEW_PATH = /^\/api\/(bots|conversations)(\/|$)/;
   const COMPANIONS_PATH = /^\/api\/(companions|terminals)(\/|$)/;
@@ -916,6 +923,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       if (a.muscuLocalApi && MUSCU_TOOLS_PATH.test(path)) return { res: (await dispatch(a.muscuLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.goalLocalApi && GOAL_TOOLS_PATH.test(path)) return { res: (await dispatch(a.goalLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (a.wardrobeLocalApi && WARDROBE_PATH.test(path)) return { res: (await dispatch(a.wardrobeLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
+      if (a.ideaLocalApi && IDEA_TOOLS_PATH.test(path)) return { res: (await dispatch(a.ideaLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (LOGO_PATH.test(path)) return { res: (await dispatch(a.logoLocalRoutes, path, req.method, { req, url, local: true })) ?? fail(404, "not found") };
       if (a.panoramaLocalApi && SITUATION_PATH.test(path)) return { res: (await dispatch(a.panoramaLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
       if (OVERVIEW_PATH.test(path) && overviewCaller(a.d.store, req)) return { res: (await dispatch(a.overviewLocalApi, path, req.method, { req, url })) ?? fail(404, "not found") };
@@ -1043,6 +1051,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       (a.scanApi ? await dispatch(a.scanApi, path, req.method, { req, url }) : undefined) ??
       (a.widgetApi ? await dispatch(a.widgetApi, path, req.method, { req, url }) : undefined) ??
       (a.muscuApi ? await dispatch(a.muscuApi, path, req.method, { req, url }) : undefined) ??
+      (a.ideaApi ? await dispatch(a.ideaApi, path, req.method, { req, url }) : undefined) ??
       fail(404, "not found");
     return { res, ...ids };
   };

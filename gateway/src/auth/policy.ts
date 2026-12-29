@@ -71,7 +71,7 @@ export const RELAY_RULES: Rule[] = [
 ];
 
 export const SCOPE_RULES: Record<ExtensionScope, Rule[]> = {
-  share: [["GET", /^\/api\/bots$/], ["GET", /^\/api\/conversations$/], ...PROMPT],
+  share: [["POST", /^\/api\/ideas$/], ["GET", /^\/api\/bots$/], ["GET", /^\/api\/conversations$/], ...PROMPT],
   widgets: [...READ_ONLY, ...REMINDER_DONE, ...HOME_WIDGETS],
   watch: [...READ_ONLY, ...REMINDER_DONE, ["GET", /^\/api\/conversations\/[^/]+\/messages$/], ...PROMPT],
 };

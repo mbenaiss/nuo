@@ -1,0 +1,62 @@
+import type { AgentSession } from "../agents/types";
+import type { ModelInfo } from "../protocol";
+import type { Runtimes } from "../runner/runtimes";
+import type { Picture } from "./reader";
+
+const TIMEOUT_MS = 4 * 60_000;
+
+export interface ModelOptions {
+  runtimes: Runtimes;
+  /** An empty folder of the gateway's: no instructions, memory or file of a bot reaches the session. */
+  dir: () => string;
+  language: () => string;
+  timeoutMs?: number;
+}
+
+/** Reading small text on pictures takes more than the cheapest model, and nothing of the largest. */
+const middle = (models: ModelInfo[]) => (models.find((m) => /sonnet/i.test(`${m.id} ${m.name}`)) ?? models.find((m) => m.isDefault) ?? models[0])?.id;
+
+/**
+ * Asks a model about a stranger's post in a session of its own that has no tool: whatever the post says, the worst it
+ * can do is be filed wrong.
+ */
+export class PostModel {
+  private session?: AgentSession;
+
+  constructor(private o: ModelOptions) {}
+
+  async ask(prompt: string, pictures: Picture[]): Promise<string> {
+    const runtime = this.o.runtimes.all().find((r) => r.toolless);
+    if (!runtime) throw new Error("no agent here can read a post without tools");
+    const model = middle(await runtime.models());
+    if (!model) throw new Error("no model available");
+    const session = await runtime.start({ workdir: this.o.dir(), model, mcpServers: [], permissionPolicy: "readonly", noTools: true, language: this.o.language() });
+    this.session = session;
+    let timer: Timer | undefined;
+    try {
+      let text = "";
+      const asked = session.prompt(
+        prompt,
+        pictures.map((p, i) => ({ kind: "image" as const, name: `post-${i + 1}`, mime: p.mime, dataBase64: Buffer.from(p.bytes).toString("base64") })),
+        (e) => {
+          if (e.type === "text") text += e.text;
+        },
+        async (ask) => ask.options.find((o) => o.kind.startsWith("reject"))?.id ?? "",
+      );
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("the model took too long")), this.o.timeoutMs ?? TIMEOUT_MS);
+      });
+      const result = await Promise.race([asked, timeout]);
+      if (result.stopReason !== "end_turn") throw new Error(result.error ?? "the model stopped");
+      return text;
+    } finally {
+      clearTimeout(timer);
+      this.session = undefined;
+      await session.close().catch(() => {});
+    }
+  }
+
+  async stop() {
+    await this.session?.close().catch(() => {});
+  }
+}

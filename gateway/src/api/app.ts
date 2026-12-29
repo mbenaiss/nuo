@@ -19,6 +19,7 @@ import type { CommandSpawner } from "../scheduler/command";
 import { migrateOwnerLayout } from "../profiles/migrate";
 import { OWNER, type Profile } from "../profiles/registry";
 import { ProfileSet } from "../profiles/set";
+import type { StackOptions } from "../profiles/stack";
 import { startServer } from "./server";
 import { GoogleOAuth, googleOAuthOptionsFromEnv, type GoogleOAuthOptions } from "../google/oauth";
 import { Connectors } from "../connectors/service";
@@ -103,6 +104,8 @@ export interface AppOptions {
   transcription?: TranscriptionService;
   /** The fitness coach's database and chrono folder (NUO_FITNESS_DIR); without it the Muscu routes do not exist. */
   muscu?: MuscuOptions;
+  /** Tests give the posts and the filing themselves (src/ideas). */
+  ideas?: StackOptions["ideas"];
   /** The hooks host, the mail Worker's secret, the bots' mail domain and the owner's addresses (src/hooks/). */
   wake?: WakeOptions;
 }
@@ -156,7 +159,7 @@ export function createApp(o: AppOptions) {
     stack: (p, layout) => {
       const shared = { pusher, authKey: o.authKey, authNow: o.authNow, networkInfo: o.networkInfo, scheduler: o.scheduler, data: o.data, google, device: o.device, scan: o.scan, wallet: o.wallet, transcription: o.transcription, wake, connectors, remote };
       if (p.id === OWNER) {
-        return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, companions: o.companions, secrets: o.secrets, muscu: o.muscu };
+        return { ...shared, runtimes: o.runtimes, localToken: o.localToken, runner: { ...o.runner, agentEnv: { dir: join(layout.home, AGENT_ENV_DIR) } }, machine: o.machine, claudeConfigDir: o.claudeConfigDir, calendar: o.calendar, browser: o.browser, companions: o.companions, secrets: o.secrets, muscu: o.muscu, ideas: o.ideas };
       }
       const exec = o.profileExecution?.(p, layout.agentHome);
       return {
