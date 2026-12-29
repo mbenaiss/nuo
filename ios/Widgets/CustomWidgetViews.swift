@@ -109,12 +109,21 @@ struct CustomWidgetStyle {
     /// The system replaces the colors (Lock Screen, tinted Home Screen, most watch faces): shades tell things apart.
     let flat: Bool
     let now: Date
-    /// Rings, gauges, drawings… take the height left over: spacers then get what they leave, instead of half of it.
-    let hasFlexible: Bool
+    /// What the layout is drawn on is light: a drawing's dark shapes are then the ones that stand out.
+    let onLight: Bool
+    /// The watch is black whatever background the bot chose: colors picked for a light one are lightened.
+    let lifts: Bool
+    /// Tighter spacing and smaller figures, for a layout that would not fit otherwise.
+    var compact = false
 
     var lock: Bool { size == .lock }
     var small: Bool { size == .small }
     var large: Bool { size == .large || size == .extraLarge }
+
+    /// The height a ring, a dial or a drawing asks for before it takes what is left: what a layout must have room for.
+    var figure: CGFloat { lock ? 36 : small ? 64 : compact ? 50 : 66 }
+
+    var spacing: CGFloat { lock ? (compact ? 1 : 3) : compact ? 4 : small ? 6 : 8 }
 
     init(spec: CustomWidgetSpec, size: CustomWidgetSize, renderingMode: WidgetRenderingMode = .fullColor, now: Date = .now) {
         self.size = size
@@ -122,15 +131,17 @@ struct CustomWidgetStyle {
         #if os(watchOS)
         mono = false
         let dark = true
+        lifts = spec.background?.first.flatMap(Self.luminance).map { $0 >= 0.5 } ?? true
         #else
         mono = size.isAccessory
+        lifts = false
         let dark = spec.background?.first.flatMap(Self.luminance).map { $0 < 0.5 } ?? false
         #endif
         flat = mono || renderingMode != .fullColor
-        hasFlexible = spec.blocks(for: size).flatMap(\.flattened).contains { ["ring", "gauge", "heatmap", "drawing"].contains($0.type) || ($0.type == "split" && $0.kind == "donut") }
+        onLight = !dark && spec.background != nil
         ink = size.isAccessory ? .primary : dark ? .white : WPalette.ink
         secondary = size.isAccessory ? .secondary : dark ? .white.opacity(0.72) : WPalette.text2
-        tint = spec.tint.flatMap { Self.hex($0) } ?? (dark ? WPalette.accent2 : WPalette.accent)
+        tint = mono ? .primary : spec.tint.flatMap { [lifts] in Self.named($0) ?? Self.hex($0, lifted: lifts) } ?? (dark ? WPalette.accent2 : WPalette.accent)
     }
 
     /// The same, for what sits on a tile of its own color.
@@ -154,6 +165,19 @@ struct CustomWidgetStyle {
         case "accent": tint
         case "primary": ink
         case "secondary": secondary
+        default: Self.named(name) ?? Self.hex(name, lifted: lifts) ?? ink
+        }
+    }
+
+    /// A color of a drawing. Where the system keeps only shades, what stands out from the background stays the brightest.
+    func drawn(_ name: String) -> Color {
+        guard flat, !["accent", "primary", "secondary"].contains(name) else { return paint(name) }
+        let light = Self.luminance(name) ?? 0.6
+        return ink.opacity(0.3 + 0.7 * (onLight ? 1 - light : light))
+    }
+
+    private static func named(_ name: String) -> Color? {
+        switch name {
         case "green": .green
         case "red": .red
         case "orange": .orange
@@ -163,20 +187,25 @@ struct CustomWidgetStyle {
         case "pink": .pink
         case "teal": .teal
         case "gray": .gray
-        default: Self.hex(name) ?? ink
+        default: nil
         }
     }
 
     /// One of several things shown together: its own color, else one of the series, and a shade where colors are lost.
     func series(_ name: String?, index: Int, count: Int, default fallback: Color? = nil) -> Color {
-        let palette: [Color] = [.blue, .green, .orange, .purple, .pink, .teal, .yellow, .red]
-        let base = mono ? ink : name.map { paint($0) } ?? fallback ?? palette[index % palette.count]
+        var palette: [Color] = [.blue, .green, .orange, .purple, .pink, .teal, .yellow, .red]
+        // The fallback is for the first one: the others must not look like it. Blue comes last, as bots often pick a blue of their own.
+        if let fallback { palette = [fallback] + (palette.dropFirst() + [.blue]).filter { $0 != fallback } }
+        let base = mono ? ink : name.map { paint($0) } ?? palette[index % palette.count]
         return flat && count > 1 ? base.opacity(1 - 0.75 * Double(index) / Double(count - 1 + (count == 2 ? 1 : 0))) : base
     }
 
-    static func hex(_ text: String) -> Color? {
+    static func hex(_ text: String) -> Color? { hex(text, lifted: false) }
+
+    private static func hex(_ text: String, lifted: Bool) -> Color? {
         guard let value = rgb(text) else { return nil }
-        return WPalette.rgb(value)
+        let color = WPalette.rgb(value)
+        return lifted && (luminance(text) ?? 1) < 0.4 ? color.mix(with: .white, by: 0.5) : color
     }
 
     static func luminance(_ text: String) -> Double? {
@@ -240,6 +269,7 @@ struct CustomWidgetLayout: View {
     var offline = false
     var renderingMode: WidgetRenderingMode = .fullColor
     var now: Date = .now
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let size = CustomWidgetSize(family)
@@ -252,20 +282,34 @@ struct CustomWidgetLayout: View {
                     CustomWidgetSpotView(block: block, style: style)
                 }
             default:
-                VStack(alignment: .leading, spacing: style.lock ? 1 : style.small ? 6 : 8) {
-                    ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                        CustomWidgetBlockView(block: block, style: style)
+                VStack(alignment: .leading, spacing: style.spacing) {
+                    if size == .extraLarge, spec.extraLarge == nil, blocks.count > 2 {
+                        // The large layout, on twice the width: in two columns, rather than stretched.
+                        let half = (blocks.count + 1) / 2
+                        HStack(alignment: .top, spacing: 24) {
+                            CustomWidgetStack(blocks: Array(blocks.prefix(half)), style: style)
+                            CustomWidgetStack(blocks: Array(blocks.dropFirst(half)), style: style)
+                        }
+                    } else {
+                        CustomWidgetStack(blocks: blocks, style: style)
                     }
                     if offline, !style.lock {
-                        Spacer(minLength: 0)
                         Label("Offline", systemImage: "wifi.slash").font(.caption2).foregroundStyle(style.secondary)
                     }
                 }
-                // A ring does not fill the Lock Screen's height: it is centered there, not left at the top.
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: style.lock && style.hasFlexible ? .leading : .topLeading)
             }
         }
+        .environment(\.colorScheme, scheme(style))
         .widgetURL(url)
+    }
+
+    /// The system's colors and Nuo's follow the background the bot chose, not the phone's light or dark mode.
+    private func scheme(_ style: CustomWidgetStyle) -> ColorScheme {
+        #if os(watchOS)
+        colorScheme
+        #else
+        style.mono || spec.background == nil ? colorScheme : style.onLight ? .light : .dark
+        #endif
     }
 
     private var url: URL? {
@@ -275,6 +319,46 @@ struct CustomWidgetLayout: View {
         #else
         CustomWidgetStyle.url(spec.link) ?? URL(string: "\(AppIdentity.urlScheme)://")
         #endif
+    }
+}
+
+/// Blocks from top to bottom: as they are, tighter when they are too tall, and without the last ones when even that
+/// does not fit, rather than cut through the middle of one.
+struct CustomWidgetStack: View {
+    let blocks: [CustomWidgetBlock]
+    let style: CustomWidgetStyle
+
+    var body: some View {
+        var compact = style
+        compact.compact = true
+        return ViewThatFits(in: .vertical) {
+            stack(blocks, style)
+            stack(blocks, compact)
+            ForEach(Array((1..<max(blocks.count, 1)).reversed()), id: \.self) { count in
+                stack(Array(blocks.prefix(count)), compact)
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: style.lock || (style.small && blocks.count == 1) ? .leading : .topLeading)
+    }
+
+    @ViewBuilder private func stack(_ blocks: [CustomWidgetBlock], _ style: CustomWidgetStyle) -> some View {
+        if style.lock, blocks.count > 1, let first = blocks.first, first.type == "icon" {
+            // The Lock Screen is short: a symbol stands beside the words, not above them.
+            HStack(spacing: 8) {
+                CustomWidgetBlockView(block: first, style: style, inRow: true)
+                column(blocks.dropFirst().filter { $0.type != "spacer" }, style)
+            }
+        } else {
+            column(blocks, style)
+        }
+    }
+
+    private func column(_ blocks: [CustomWidgetBlock], _ style: CustomWidgetStyle) -> some View {
+        VStack(alignment: .leading, spacing: style.spacing) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                CustomWidgetBlockView(block: block, style: style)
+            }
+        }
     }
 }
 
@@ -324,7 +408,8 @@ struct CustomWidgetBlockView: View {
         case "divider":
             Rectangle().fill(style.secondary.opacity(0.35)).frame(height: 0.5)
         case "spacer":
-            Spacer(minLength: 0).layoutPriority(style.hasFlexible ? -1 : 0)
+            // After all the others: a figure would shrink to leave it room.
+            Spacer(minLength: 0).layoutPriority(-1)
         default:
             EmptyView()
         }
@@ -349,6 +434,8 @@ struct CustomWidgetBlockView: View {
             .lineLimit(block.lines ?? (style.lock ? 2 : style.small ? 3 : 4))
             .frame(maxWidth: .infinity, alignment: CustomWidgetStyle.frame(block.align))
             .minimumScaleFactor(block.size == nil ? 0.8 : 0.5)
+            // Words shrink for want of width, never to leave height to a chart.
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func font(_ name: String?) -> Font {
@@ -373,7 +460,7 @@ struct CustomWidgetBlockView: View {
         switch name {
         case "title": return style.small ? .headline : .title3.weight(.bold)
         case "headline": return .headline
-        case "caption": return .caption
+        case "caption": return style.compact ? .caption2 : .caption
         case "big": return .system(size: style.small ? 30 : 36, weight: .bold, design: .rounded)
         default: return style.small ? .footnote : .subheadline
         }
@@ -390,10 +477,11 @@ struct CustomWidgetBlockView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(block.value ?? "–")
-                    .font(.system(size: style.lock ? 20 : style.small ? 28 : 32, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: style.lock ? (style.compact ? 17 : 20) : style.small ? (style.compact ? 22 : 28) : style.compact ? 22 : 32, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(style.color(block.color, default: style.ink))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let unit = block.unit {
                     Text(unit).font(.subheadline.weight(.semibold)).foregroundStyle(style.secondary)
                 }
@@ -424,7 +512,7 @@ struct CustomWidgetBlockView: View {
     private var list: some View {
         let limit = block.max.map { Int($0) } ?? (style.lock ? 2 : style.small ? 3 : style.large ? 8 : 4)
         let items = Array((block.items ?? []).prefix(limit))
-        return VStack(alignment: .leading, spacing: style.lock ? 0 : style.small ? 4 : 6) {
+        return VStack(alignment: .leading, spacing: style.lock ? 0 : style.small || style.compact ? 4 : 6) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(spacing: 7) {
                     mark(item)
@@ -475,15 +563,18 @@ struct CustomWidgetBlockView: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(item.title)
-                    .font(style.lock || style.small ? .caption : .subheadline)
+                    .font(style.lock || style.small ? .caption : style.compact ? .footnote : .subheadline)
                     .foregroundStyle(item.done == true ? style.secondary : style.ink)
                     .strikethrough(item.done == true)
                     .lineLimit(1)
-                if let subtitle = item.subtitle, !style.lock {
+                if let subtitle = item.subtitle, !style.lock, !style.compact {
                     Text(subtitle).font(.caption2).foregroundStyle(style.secondary).lineLimit(1)
                 }
             }
             Spacer(minLength: 4)
+            if let subtitle = item.subtitle, style.compact, !style.lock {
+                Text(subtitle).font(.caption2).foregroundStyle(style.secondary).lineLimit(1).padding(.trailing, item.value == nil ? 0 : 6)
+            }
             if let value = item.value {
                 Text(value)
                     .font((style.lock || style.small ? Font.caption : .subheadline).weight(.semibold).monospacedDigit())
@@ -520,7 +611,7 @@ struct CustomWidgetBlockView: View {
         let nested = parts.count > 1
         let named = parts.contains { $0.label != nil }
         let beside = !inRow && (style.lock || (nested && named && !style.small))
-        let layout = beside ? AnyLayout(HStackLayout(spacing: style.lock ? 8 : 16)) : AnyLayout(VStackLayout(spacing: style.lock ? 1 : 4))
+        let layout = beside ? AnyLayout(HStackLayout(spacing: style.lock ? (nested ? 6 : 8) : 16)) : AnyLayout(VStackLayout(spacing: style.lock ? 1 : 4))
         let caption = beside || !style.lock ? block.caption : nil
         layout {
             // Nested, a labelled ring's value is in the legend: the middle is for the others.
@@ -528,6 +619,7 @@ struct CustomWidgetBlockView: View {
                 .frame(maxWidth: ringSize(nested: nested), maxHeight: ringSize(nested: nested))
                 // No wider than it is tall: it lines up with the title, and its legend stays close.
                 .aspectRatio(1, contentMode: .fit)
+                .frame(minHeight: style.figure * 0.6, idealHeight: style.figure)
             if named || caption != nil {
                 VStack(alignment: beside ? .leading : .center, spacing: nested && beside && !style.lock ? 6 : 0) {
                     if nested {
@@ -552,9 +644,10 @@ struct CustomWidgetBlockView: View {
     }
 
     private func ringSize(nested: Bool) -> CGFloat {
-        if style.lock { return 56 }
-        if !nested { return style.large ? 140 : 110 }
-        return style.large ? 200 : style.small ? 150 : 130
+        // Two names and their values need the width more than the rings do.
+        if style.lock { return nested ? 48 : 56 }
+        if !nested { return style.size == .extraLarge ? 160 : style.large ? 140 : 110 }
+        return style.large ? 224 : style.small ? 150 : 130
     }
 
     @ViewBuilder private var countdown: some View {
@@ -601,8 +694,22 @@ struct CustomWidgetBlockView: View {
         .accessibilityHidden(true)
     }
 
-    private var row: some View {
+    @ViewBuilder private var row: some View {
         let children = block.blocks ?? []
+        if children.count > 1, children.allSatisfy({ $0.type == "card" }) {
+            CustomWidgetTiles(spacing: style.small ? 8 : 12) {
+                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                    let card = CustomWidgetBlockView(block: child, style: style)
+                    card.linked(card.tile)
+                    card.linked(card.tileContent)
+                }
+            }
+        } else {
+            line(children)
+        }
+    }
+
+    private func line(_ children: [CustomWidgetBlock]) -> some View {
         let tall = children.filter { ["ring", "gauge", "drawing", "icon"].contains($0.type) }.count
         // A figure or a list beside a ring faces its middle.
         return HStack(alignment: tall > 0 && tall < children.count ? .center : .top, spacing: style.small ? 8 : 12) {
@@ -615,7 +722,7 @@ struct CustomWidgetBlockView: View {
     }
 
     private func column(_ style: CustomWidgetStyle) -> some View {
-        VStack(alignment: CustomWidgetStyle.horizontal(block.align), spacing: style.lock ? 1 : style.small ? 4 : 6) {
+        VStack(alignment: CustomWidgetStyle.horizontal(block.align), spacing: style.lock ? 1 : style.compact ? 2 : style.small ? 4 : 6) {
             ForEach(Array((block.blocks ?? []).enumerated()), id: \.offset) { _, child in
                 CustomWidgetBlockView(block: child, style: style)
             }
@@ -623,14 +730,25 @@ struct CustomWidgetBlockView: View {
         .frame(maxWidth: .infinity, alignment: CustomWidgetStyle.frame(block.align))
     }
 
-    @ViewBuilder private var card: some View {
-        let tile = column(style.on(block.background))
-            .padding(style.lock ? 4 : style.small ? 8 : 10)
-            .background(style.flat || block.background == nil ? style.ink.opacity(0.08) : style.paint(block.background ?? "secondary"), in: RoundedRectangle(cornerRadius: style.lock ? 6 : 12, style: .continuous))
+    private var card: some View {
+        linked(tileContent.background { tile })
+    }
+
+    private var tileContent: some View {
+        column(style.on(block.background))
+            .padding(style.lock ? 4 : style.compact ? 6 : style.small ? 8 : 10)
+    }
+
+    private var tile: some View {
+        RoundedRectangle(cornerRadius: style.lock ? 6 : 12, style: .continuous)
+            .fill(style.flat || block.background == nil ? style.ink.opacity(0.08) : CustomWidgetStyle.hex(block.background ?? "") ?? style.paint(block.background ?? "secondary"))
+    }
+
+    @ViewBuilder private func linked(_ content: some View) -> some View {
         if let url = CustomWidgetStyle.url(block.url), !style.lock {
-            Link(destination: url) { tile }
+            Link(destination: url) { content }
         } else {
-            tile
+            content
         }
     }
 
@@ -718,7 +836,7 @@ struct CustomWidgetSpotView: View {
             let parts = CustomWidgetRingPart.parts(of: block, style: style)
             CustomWidgetRings(parts: parts, middle: Array(parts.prefix(2)), symbol: parts.count > 1 ? nil : block.symbol, ink: style.ink)
         case "gauge":
-            CustomWidgetDial(block: block, style: style).padding(2)
+            CustomWidgetDial(block: block, style: style, round: true).padding(2)
         case "icon":
             Image(systemName: block.symbol ?? "questionmark").font(.title2).foregroundStyle(style.color(block.color)).widgetAccentable()
         case "drawing":
@@ -726,10 +844,7 @@ struct CustomWidgetSpotView: View {
         case "countdown":
             if let to = block.to {
                 if let from = block.from, from < to, block.format == "ring" || block.format == "bar" {
-                    ProgressView(timerInterval: from...to, countsDown: true) { EmptyView() } currentValueLabel: {
-                        Text(to, style: .timer).multilineTextAlignment(.center).minimumScaleFactor(0.5)
-                    }
-                    .progressViewStyle(.circular)
+                    CustomWidgetLiveRing(range: from...to, color: style.color(block.color, default: style.tint), style: style)
                 } else {
                     stack(CustomWidgetClock(to: to, format: block.format))
                 }

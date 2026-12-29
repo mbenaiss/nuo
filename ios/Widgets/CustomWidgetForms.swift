@@ -115,9 +115,10 @@ struct CustomWidgetLegend: View {
             Text(value)
                 .font(.system(size: large ? (crowded ? 17 : 22) : 12, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(style.ink)
+                .layoutPriority(1)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.6)
     }
 }
 
@@ -146,21 +147,15 @@ struct CustomWidgetLiveProgress: View {
 
     var body: some View {
         if round {
-            VStack(spacing: 4) {
-                ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: {
-                    Text(range.upperBound, style: .timer)
-                        .font(.system(size: style.lock ? 11 : 15, weight: .bold, design: .rounded).monospacedDigit())
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.5)
-                        .foregroundStyle(style.ink)
-                }
-                .progressViewStyle(.circular)
-                .tint(color)
-                if let label, !style.lock {
-                    Text(label).font(.caption.weight(.medium)).foregroundStyle(style.secondary).lineLimit(1)
+            let layout = style.lock ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 4))
+            layout {
+                CustomWidgetLiveRing(range: range, color: color, style: style)
+                    .frame(maxWidth: style.lock ? 56 : style.large ? 140 : 110, maxHeight: style.lock ? 56 : style.large ? 140 : 110)
+                if let label {
+                    Text(label).font(.caption.weight(.medium)).foregroundStyle(style.lock ? style.ink : style.secondary).lineLimit(1)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: style.lock ? .leading : .center)
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -178,6 +173,34 @@ struct CustomWidgetLiveProgress: View {
                     .tint(color)
             }
         }
+    }
+}
+
+/// The ring the system empties, with the time left in it: the ring's own label sits off center, and keeps one size.
+struct CustomWidgetLiveRing: View {
+    let range: ClosedRange<Date>
+    let color: Color
+    let style: CustomWidgetStyle
+
+    var body: some View {
+        ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.circular)
+            .tint(color)
+            .overlay {
+                GeometryReader { geometry in
+                    let side = min(geometry.size.width, geometry.size.height)
+                    // Days away, « 97:23:33 » says nothing.
+                    let days = range.upperBound.timeIntervalSince(style.now) > 86_400
+                    Text(range.upperBound, style: days ? .relative : .timer)
+                        .font(.system(size: side * 0.2, weight: .bold, design: .rounded).monospacedDigit())
+                        .multilineTextAlignment(.center)
+                        .lineLimit(days ? 2 : 1)
+                        .minimumScaleFactor(0.5)
+                        .foregroundStyle(style.ink)
+                        .frame(width: side * 0.7)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
     }
 }
 
@@ -206,7 +229,8 @@ struct CustomWidgetGauge: View {
         layout {
             CustomWidgetDial(block: block, style: style)
                 .frame(maxWidth: side, maxHeight: side)
-                .aspectRatio(1, contentMode: .fit)
+                .aspectRatio(CustomWidgetDial.ratio(block), contentMode: .fit)
+                .frame(minHeight: style.figure * 0.6, idealHeight: style.figure)
             if block.label != nil || block.caption != nil {
                 VStack(alignment: beside ? .leading : .center, spacing: 0) {
                     if let label = block.label {
@@ -230,13 +254,19 @@ struct CustomWidgetDial: View {
     let block: CustomWidgetBlock
     let style: CustomWidgetStyle
 
+    /// In a round place the dial follows the edge; elsewhere the empty bottom of its circle is left out.
+    var round = false
+
     private static let start = 150.0
     private static let sweep = 240.0
 
+    static func ratio(_ block: CustomWidgetBlock) -> CGFloat { block.unit == nil && block.symbol == nil ? 1 / 0.8 : 1 / 0.92 }
+
     var body: some View {
         let share = CustomWidgetGauge.share(block)
+        let ratio = round ? 1 : Self.ratio(block)
         GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
+            let side = min(geometry.size.width, geometry.size.height * ratio)
             let line = max(3, side * 0.1)
             let color = style.color(block.color, default: style.tint)
             ZStack {
@@ -277,15 +307,16 @@ struct CustomWidgetDial: View {
                         Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
                     }
                 }
-                .font(.system(size: side * 0.14, weight: .semibold))
+                .font(.system(size: side * 0.125, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: side * 0.5)
                 .offset(y: side * 0.33)
             }
             .frame(width: side, height: side)
+            .frame(width: side, height: side / ratio, alignment: .top)
         }
-        .aspectRatio(1, contentMode: .fit)
+        .aspectRatio(ratio, contentMode: .fit)
     }
 
     private func arc(from: Double, to: Double, line: CGFloat, cap: CGLineCap) -> some View {
@@ -392,7 +423,7 @@ struct CustomWidgetSplit: View {
                             .foregroundStyle(style.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.4)
-                            .frame(maxWidth: side - 2.4 * line)
+                            .frame(maxWidth: side - 2.9 * line)
                     }
                 }
                 .frame(width: side, height: side)
@@ -400,8 +431,30 @@ struct CustomWidgetSplit: View {
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: side, maxHeight: side)
             .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: style.lock ? 0 : 3) {
-                ForEach(named(parts, limit: style.lock || inRow ? 3 : style.small ? 2 : style.large ? 8 : 5)) { legend($0) }
+            .frame(minHeight: style.figure * 0.6, idealHeight: style.figure)
+            let shown = named(parts, limit: style.lock || inRow ? 3 : style.small ? 2 : style.large ? 8 : 5)
+            if beside, !style.lock {
+                // Wide enough for a table: the figures line up.
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 5) {
+                    ForEach(shown) { part in
+                        GridRow {
+                            HStack(spacing: 6) {
+                                Circle().fill(part.color).frame(width: 7, height: 7)
+                                Text(part.label ?? "").font(.footnote).foregroundStyle(style.secondary)
+                            }
+                            Text(part.text)
+                                .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(style.ink)
+                                .gridColumnAlignment(.trailing)
+                        }
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            } else {
+                VStack(alignment: .leading, spacing: style.lock ? 0 : 3) {
+                    ForEach(shown) { legend($0) }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: beside ? .leading : .center)
@@ -430,14 +483,17 @@ struct CustomWidgetHeatmap: View {
             }
             Canvas { context, size in
                 let cell = size.height / 8.2
-                let step = cell * 1.2
+                let down = cell * 1.2
                 guard cell > 0 else { return }
-                let columns = min(cells.count / 7, max(1, Int((size.width + cell * 0.2) / step)))
+                let fit = max(1, Int((size.width + cell * 0.2) / down))
+                let columns = min(cells.count / 7, fit)
+                // A full calendar reaches both edges; a short one keeps its squares close.
+                let across = columns == fit && fit > 1 ? (size.width - cell) / CGFloat(fit - 1) : down
                 let shown = Array(cells.suffix(columns * 7))
                 let today = shown.lastIndex { $0 != nil }
                 for (index, level) in shown.enumerated() {
                     guard let level else { continue }
-                    let rect = CGRect(x: CGFloat(index / 7) * step, y: CGFloat(index % 7) * step, width: cell, height: cell)
+                    let rect = CGRect(x: CGFloat(index / 7) * across, y: CGFloat(index % 7) * down, width: cell, height: cell)
                     let square = Path(roundedRect: rect, cornerRadius: cell * 0.24)
                     context.fill(square, with: .color(level > 0 ? color.opacity(0.25 + 0.75 * level) : style.ink.opacity(0.1)))
                     if index == today {
@@ -475,7 +531,7 @@ struct CustomWidgetTimeline: View {
                 ForEach(Array(lanes.enumerated()), id: \.offset) { index, lane in
                     GridRow {
                         if lanes.count > 1 {
-                            Text(lane ?? "").font(.system(size: style.lock ? 8 : 10)).foregroundStyle(style.secondary).lineLimit(1)
+                            Text(lane ?? "").font(.system(size: style.lock ? 8 : style.compact ? 9 : 11)).foregroundStyle(style.secondary).lineLimit(1)
                         }
                         bars(spans.filter { $0.lane == lane }, from: start, to: end, lane: index, of: lanes.count)
                     }
@@ -491,7 +547,9 @@ struct CustomWidgetTimeline: View {
     }
 
     private func bars(_ spans: [CustomWidgetSpan], from start: Date, to end: Date, lane: Int, of lanes: Int) -> some View {
-        let height: CGFloat = style.lock ? (lanes > 2 ? 9 : 16) : lanes == 1 ? 28 : lanes < 4 ? 18 : 12
+        let height: CGFloat = style.lock ? (lanes > 2 ? 9 : 16) : style.compact ? (lanes == 1 ? 20 : 10) : lanes == 1 ? 28 : lanes < 4 ? 18 : 12
+        // Lanes take the height left over, up to a point; a single line of time stays a line.
+        let tallest = style.lock || style.compact || lanes == 1 ? height : style.large ? 30 : 22
         return GeometryReader { geometry in
             let width = geometry.size.width
             let at = { (date: Date) -> CGFloat in width * min(max(date.timeIntervalSince(start) / end.timeIntervalSince(start), 0), 1) }
@@ -499,12 +557,15 @@ struct CustomWidgetTimeline: View {
                 RoundedRectangle(cornerRadius: 4).fill(style.ink.opacity(0.07))
                 ForEach(Array(spans.enumerated()), id: \.offset) { index, span in
                     let x = at(span.start), length = max(at(span.end) - x, 2)
+                    // A short span's name runs on after it, up to the next span or the mark for now.
+                    let room = (spans.map { at($0.start) } + [at(style.now), width]).filter { $0 >= x + length }.min().map { $0 - x } ?? length
                     let color = style.series(span.color, index: lanes > 1 ? lane : 0, count: lanes, default: lanes > 1 ? nil : style.tint)
                     RoundedRectangle(cornerRadius: min(4, length / 2))
                         .fill(color.opacity(lanes == 1 && span.label != nil ? 0.3 : 1))
                         .overlay(alignment: .leading) {
-                            if lanes == 1, let label = span.label, length > 26 {
+                            if lanes == 1, let label = span.label, max(length, room) > 34 {
                                 Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(style.ink).lineLimit(1).padding(.horizontal, 5)
+                                    .frame(width: max(length, room), alignment: .leading)
                             }
                         }
                         .frame(width: length)
@@ -516,7 +577,7 @@ struct CustomWidgetTimeline: View {
                 }
             }
         }
-        .frame(height: height)
+        .frame(minHeight: height, idealHeight: height, maxHeight: tallest)
     }
 
     private func axis(from start: Date, to end: Date) -> some View {
@@ -557,7 +618,7 @@ struct CustomWidgetDots: View {
                 .lineLimit(1)
             }
             if let items = block.items {
-                HStack(spacing: items.count > 10 ? 3 : 5) {
+                HStack(spacing: items.count > 10 || style.small ? 3 : 5) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, item in letter(item, color: color) }
                 }
                 .frame(maxHeight: style.large ? 40 : 30)
@@ -639,7 +700,9 @@ struct CustomWidgetFlow: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for (subview, place) in zip(subviews, arrange(subviews, width: bounds.width)) {
-            subview.place(at: CGPoint(x: bounds.minX + place.minX, y: bounds.minY + place.minY), proposal: ProposedViewSize(place.size))
+            // Its own size where it fits: a hair too narrow, a text that may shrink does.
+            let proposal = place.width < bounds.width ? ProposedViewSize.unspecified : ProposedViewSize(place.size)
+            subview.place(at: CGPoint(x: bounds.minX + place.minX, y: bounds.minY + place.minY), proposal: proposal)
         }
     }
 
@@ -647,7 +710,7 @@ struct CustomWidgetFlow: Layout {
         var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
         return subviews.map { subview in
             var size = subview.sizeThatFits(.unspecified)
-            size.width = min(size.width, width)
+            size.width = min(size.width.rounded(.up), width)
             // Half a point of slack: the width measured is given back rounded.
             if x > 0, x + size.width > width + 0.5 {
                 x = 0
@@ -663,6 +726,35 @@ struct CustomWidgetFlow: Layout {
     }
 }
 
+/// Cards side by side, all as tall as the tallest. Each comes as two views: its tile, then what is on it.
+struct CustomWidgetTiles: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let count = CGFloat(subviews.count / 2)
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 300, height: 0)).width
+        let each = max(0, (width - spacing * (count - 1)) / count)
+        let heights = stride(from: 1, to: subviews.count, by: 2).map {
+            subviews[$0].sizeThatFits(ProposedViewSize(width: each, height: proposal.height)).height
+        }
+        return CGSize(width: width, height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = CGFloat(subviews.count / 2)
+        let each = max(0, (bounds.width - spacing * (count - 1)) / count)
+        let size = ProposedViewSize(width: each, height: bounds.height)
+        for index in subviews.indices {
+            let x = bounds.minX + CGFloat(index / 2) * (each + spacing)
+            if index.isMultiple(of: 2) {
+                subviews[index].place(at: CGPoint(x: x, y: bounds.minY), proposal: size)
+            } else {
+                subviews[index].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: size)
+            }
+        }
+    }
+}
+
 // MARK: - Chart
 
 struct CustomWidgetChart: View {
@@ -672,8 +764,10 @@ struct CustomWidgetChart: View {
     var body: some View {
         let points = Array((block.points ?? []).enumerated())
         let color = style.color(block.color, default: style.tint)
+        let scale = self.scale
         VStack(alignment: .leading, spacing: 2) {
-            if block.label != nil || block.axis == true {
+            // Tight, a line for the highest figure alone would cost the curve its height.
+            if block.label != nil || (block.axis == true && !style.compact) {
                 HStack {
                     if let label = block.label { Text(label).font(.caption).lineLimit(1) }
                     Spacer(minLength: 4)
@@ -685,7 +779,7 @@ struct CustomWidgetChart: View {
             }
             Chart {
                 ForEach(points, id: \.offset) { index, point in
-                    marks(index: index, point: point, color: point.color.map { style.color($0) } ?? color)
+                    marks(index: index, point: point, color: point.color.map { style.color($0) } ?? color, floor: scale.lowerBound)
                 }
                 if let goal = block.goal {
                     RuleMark(y: .value("goal", goal))
@@ -695,13 +789,17 @@ struct CustomWidgetChart: View {
             }
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
-            .chartYScale(domain: .automatic(includesZero: block.kind != "range" && block.kind != "point"))
-            .frame(minHeight: style.lock ? 20 : 36, maxHeight: style.large ? 120 : 70)
+            .chartYScale(domain: scale)
+            .frame(minHeight: least, idealHeight: least, maxHeight: style.size == .extraLarge ? 170 : style.large ? 120 : 70)
             if block.axis == true, let first = points.first?.element.x, let last = points.last?.element.x, !style.lock {
-                HStack {
-                    Text(first)
-                    Spacer(minLength: 4)
-                    Text(last)
+                HStack(spacing: 0) {
+                    if banded, points.count <= 12 {
+                        ForEach(points, id: \.offset) { _, point in Text(point.x).frame(maxWidth: .infinity) }
+                    } else {
+                        Text(first)
+                        Spacer(minLength: 4)
+                        Text(last)
+                    }
                 }
                 .font(.system(size: 9))
                 .foregroundStyle(style.secondary)
@@ -710,7 +808,22 @@ struct CustomWidgetChart: View {
         }
     }
 
-    @ChartContentBuilder private func marks(index: Int, point: CustomWidgetPoint, color: Color) -> some ChartContent {
+    private var least: CGFloat { style.lock ? 20 : style.compact ? 22 : 36 }
+    private var banded: Bool { block.kind == "bar" || block.kind == "range" }
+
+    /// Bars stand on zero. A line far above it (a weight, a rate) fills the height with what changes.
+    private var scale: ClosedRange<Double> {
+        let points = block.points ?? []
+        let values = points.map(\.y) + points.compactMap(\.low) + [block.goal].compactMap { $0 }
+        guard let low = values.min(), let high = values.max() else { return 0...1 }
+        let zero = block.kind == "bar" || (!["range", "point"].contains(block.kind ?? "line") && low >= 0 && low < high * 0.5)
+        let bottom = zero ? min(low, 0) : low, top = zero ? max(high, 0) : high
+        guard top > bottom else { return (bottom - 1)...(top + 1) }
+        let margin = (top - bottom) * 0.08
+        return (bottom == 0 ? 0 : bottom - margin)...(top == 0 ? 0 : top + margin)
+    }
+
+    @ChartContentBuilder private func marks(index: Int, point: CustomWidgetPoint, color: Color, floor: Double) -> some ChartContent {
         switch block.kind {
         case "bar":
             // By rank, not by name: « mardi » and « mercredi » may both be written « M ».
@@ -718,22 +831,22 @@ struct CustomWidgetChart: View {
                 .foregroundStyle(color)
                 .cornerRadius(2)
         case "range":
-            BarMark(x: .value("x", "\(index)"), yStart: .value("low", point.low ?? point.y), yEnd: .value("y", point.y), width: .ratio(0.5))
+            BarMark(x: .value("x", "\(index)"), yStart: .value("low", point.low ?? point.y), yEnd: .value("y", point.y), width: (block.points?.count ?? 0) > 12 ? .ratio(0.5) : .fixed(style.compact ? 5 : style.small ? 8 : 12))
                 .foregroundStyle(color)
-                .cornerRadius(3)
+                .cornerRadius(6)
         case "point":
             PointMark(x: .value("x", index), y: .value("y", point.y))
                 .foregroundStyle(color)
                 .symbolSize(24)
         case "area":
-            AreaMark(x: .value("x", index), y: .value("y", point.y))
+            AreaMark(x: .value("x", index), yStart: .value("floor", floor), yEnd: .value("y", point.y))
                 .foregroundStyle(color.opacity(0.75))
                 .interpolationMethod(.monotone)
         default:
             LineMark(x: .value("x", index), y: .value("y", point.y))
                 .foregroundStyle(color)
                 .interpolationMethod(.catmullRom)
-            AreaMark(x: .value("x", index), y: .value("y", point.y))
+            AreaMark(x: .value("x", index), yStart: .value("floor", floor), yEnd: .value("y", point.y))
                 .foregroundStyle(LinearGradient(colors: [color.opacity(0.3), color.opacity(0)], startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.catmullRom)
         }
@@ -761,6 +874,7 @@ struct CustomWidgetDrawing: View {
             }
         }
         .aspectRatio(width / height, contentMode: .fit)
+        .frame(minHeight: style.figure * 0.6, idealHeight: style.figure)
         .frame(maxWidth: .infinity)
         .widgetAccentable()
     }
@@ -768,18 +882,18 @@ struct CustomWidgetDrawing: View {
     private func draw(_ shape: CustomWidgetShape, in context: inout GraphicsContext) {
         let at = CGPoint(x: shape.x ?? 0, y: shape.y ?? 0)
         let font = Font.system(size: shape.size ?? 12, weight: CustomWidgetStyle.weight(shape.weight) ?? .regular)
-        let fill = shape.fill.map { style.paint($0) }
+        let fill = shape.fill.map { style.drawn($0) }
         if let text = shape.text {
-            let words = context.resolve(Text(text).font(font).foregroundStyle(fill ?? style.ink))
+            let words = context.resolve(Text(text).font(font).foregroundStyle(ink(of: shape)))
             let size = words.measure(in: CGSize(width: 10_000, height: 10_000))
             let left = shape.anchor == "middle" ? size.width / 2 : shape.anchor == "end" ? size.width : 0
             // As in SVG, y is the line the letters stand on.
             context.draw(words, at: CGPoint(x: at.x - left, y: at.y - words.firstBaseline(in: size)), anchor: .topLeading)
         } else if let symbol = shape.symbol {
-            context.draw(Text(Image(systemName: symbol)).font(font).foregroundStyle(fill ?? style.ink), at: at, anchor: .center)
+            context.draw(Text(Image(systemName: symbol)).font(font).foregroundStyle(ink(of: shape)), at: at, anchor: .center)
         } else if let path = Self.path(shape.path ?? []) {
             if let fill {
-                if let bottom = shape.fillTo.map({ style.paint($0) }) {
+                if let bottom = shape.fillTo.map({ style.drawn($0) }) {
                     let box = path.boundingRect
                     context.fill(path, with: .linearGradient(Gradient(colors: [fill, bottom]), startPoint: CGPoint(x: box.midX, y: box.minY), endPoint: CGPoint(x: box.midX, y: box.maxY)))
                 } else {
@@ -788,9 +902,14 @@ struct CustomWidgetDrawing: View {
             }
             if let stroke = shape.stroke {
                 let dash = (shape.dash ?? []).map { CGFloat($0) }
-                context.stroke(path, with: .color(style.paint(stroke)), style: StrokeStyle(lineWidth: shape.strokeWidth ?? 2, lineCap: dash.isEmpty ? .round : .butt, lineJoin: .round, dash: dash))
+                context.stroke(path, with: .color(style.drawn(stroke)), style: StrokeStyle(lineWidth: shape.strokeWidth ?? 2, lineCap: dash.isEmpty ? .round : .butt, lineJoin: .round, dash: dash))
             }
         }
+    }
+
+    /// Words and symbols stay readable where the system keeps only shades.
+    private func ink(of shape: CustomWidgetShape) -> Color {
+        style.flat ? style.ink : shape.fill.map { style.paint($0) } ?? style.ink
     }
 
     static func path(_ segments: [[Double]]) -> Path? {

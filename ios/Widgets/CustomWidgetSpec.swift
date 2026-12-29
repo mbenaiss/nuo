@@ -29,15 +29,15 @@ struct CustomWidgetSpec: Codable, Hashable, Sendable {
         case .large: large ?? blocks
         case .extraLarge: extraLarge ?? large ?? blocks
         case .lock: lock ?? small ?? blocks
-        case .circle, .corner: [circle?.first ?? firstBlock(of: [["ring", "gauge"], ["metric", "countdown"], ["icon", "drawing"], ["text", "header"]])].compactMap { $0 }
-        case .inline: [inline?.first ?? firstBlock(of: [["metric"], ["ring", "gauge", "countdown"], ["text", "header"]])].compactMap { $0 }
+        case .circle, .corner: [circle?.first ?? firstBlock(of: [["ring", "gauge"], ["metric", "countdown"], ["icon", "drawing"], ["text", "header"]])]
+        case .inline: [inline?.first ?? firstBlock(of: [["metric"], ["ring", "gauge", "countdown"], ["text", "header"]])]
         }
     }
 
-    /// A round or one-line place the bot gave no layout for shows what matters most in the others.
-    private func firstBlock(of kinds: [Set<String>]) -> CustomWidgetBlock? {
-        let all = (lock ?? small ?? blocks).flatMap(\.flattened)
-        return kinds.lazy.compactMap { kind in all.first { kind.contains($0.type) } }.first
+    /// A round or one-line place the bot gave no layout for shows what matters most in the others, its title at worst.
+    private func firstBlock(of kinds: [Set<String>]) -> CustomWidgetBlock {
+        let all = [lock, small, blocks].compactMap { $0 }.joined().flatMap(\.flattened).map(\.asRing)
+        return kinds.lazy.compactMap { kind in all.first { kind.contains($0.type) } }.first ?? CustomWidgetBlock(type: "text", text: title)
     }
 }
 
@@ -113,6 +113,18 @@ struct CustomWidgetBlock: Codable, Hashable, Sendable {
     /// The block and those it holds, outer first; the rings nested in a ring stay part of it.
     var flattened: [CustomWidgetBlock] {
         type == "ring" ? [self] : [self] + (blocks ?? []).flatMap(\.flattened)
+    }
+
+    /// A bar or a count of dots, as the ring that says the same in a round place.
+    var asRing: CustomWidgetBlock {
+        var ring = self
+        ring.type = "ring"
+        if type == "progress" { return ring }
+        guard type == "dots", items == nil, let total, total > 0 else { return self }
+        let count = amount ?? 0
+        ring.progress = count / Double(total)
+        ring.text = "\(count.formatted(.number.precision(.fractionLength(0...1))))/\(total)"
+        return ring
     }
 }
 
