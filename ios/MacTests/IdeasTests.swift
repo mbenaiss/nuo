@@ -56,6 +56,18 @@ struct IdeasTests {
         #expect(idea.wardrobe == nil)
     }
 
+    @Test func eachOutfitKeepsItsGarmentsAndTheirPlace() throws {
+        let details = try NuoJSON.decoder().decode(IdeaDetails.self, from: Data(#"""
+        {"clothes":[{"name":"Pull","colors":[],"look":1},{"name":"Blouson","colors":["Marine"],"brand":"Suitsupply","model":"Blouson zippé","look":2},{"name":"Chino","colors":[],"look":1}]}
+        """#.utf8))
+        #expect(details.looks.map(\.number) == [1, 2])
+        #expect(details.looks[0].pieces.map(\.index) == [0, 2])
+        #expect(details.looks[1].pieces[0].garment.wanted == "Blouson (Suitsupply · Blouson zippé)")
+        // From a gateway before the outfits: one, without a number.
+        #expect(IdeaDetails(clothes: [.init(name: "Pull", colors: [])]).looks.map(\.pieces.count) == [1])
+        #expect(IdeaDetails().looks.isEmpty)
+    }
+
     @Test func aPostIsKnownByItsLink() {
         let taken = [
             "https://www.instagram.com/reel/DEMOlemon15/?igsh=abc", "https://instagram.com/p/DEMOlemon15", "https://www.instagram.com/someone/reel/DEMOlemon15/",

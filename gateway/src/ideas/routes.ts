@@ -113,6 +113,7 @@ function describe(i: Idea): string {
   const own = i.wardrobe?.map((w, n) => `${d.clothes?.[n]?.name}: ${w.owned ? `like « ${w.owned.name} » in the wardrobe` : "nothing alike in the wardrobe"}`);
   return [
     `${line(i)}`,
+    ...(d.clothes ? ["When the user wants a garment of it: the exact piece first (its brand's own site, compared with the post's pictures), then two or three close ones from other brands, each marked as one or the other. Without a brand or a model in the details, say the exact piece is not known instead of guessing."] : []),
     `Link: ${i.url} · in the app: nuo://ideas/${i.id}`,
     `Details: ${JSON.stringify(d)}`,
     ...(own ? [`Wardrobe: ${own.join("; ")}`] : []),

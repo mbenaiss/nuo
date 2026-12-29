@@ -62,9 +62,10 @@ actor DemoIdeas {
             Entry(
                 summary: post(4, String(localized: "Three navy and camel looks"), String(localized: "Clothes"), summary: String(localized: "Two colors, and it always works.")),
                 details: IdeaDetails(clothes: [
-                    .init(name: String(localized: "Navy sweater"), colors: []), .init(name: String(localized: "Suede jacket"), colors: []),
+                    .init(name: String(localized: "Navy sweater"), colors: [], look: 1), .init(name: String(localized: "Suede jacket"), colors: [], brand: "Atelier Nord", look: 1),
+                    .init(name: String(localized: "Navy sweater"), colors: [], look: 2),
                 ]),
-                wardrobe: [.init(owned: .init(id: "demo-pull", name: String(localized: "Navy sweater"), image: nil)), .init(owned: nil)]),
+                wardrobe: [.init(owned: .init(id: "demo-pull", name: String(localized: "Navy sweater"), image: nil)), .init(owned: nil), .init(owned: nil)]),
             Entry(
                 summary: post(5, String(localized: "Ten minutes outside when you wake up"), nil, summary: String(localized: "Daylight in the morning to sleep better at night."),
                               status: .asking, question: IdeaQuestion(text: String(localized: "A habit to try, or sport?"), options: [

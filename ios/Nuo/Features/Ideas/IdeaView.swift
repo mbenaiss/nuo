@@ -215,7 +215,7 @@ struct IdeaView: View {
             }
         }
         if let workout = details.workout { workoutSheet(workout, idea: idea) }
-        if let clothes = details.clothes { clothesSheet(clothes, idea: idea) }
+        if details.clothes != nil { clothesSheet(idea) }
         if let steps = details.steps {
             numbered(String(localized: "What to do"), steps)
             primary(String(localized: "Remind me"), symbol: "bell") { reminding = true }
@@ -322,23 +322,34 @@ struct IdeaView: View {
     }
 
     @ViewBuilder
-    private func clothesSheet(_ clothes: [IdeaDetails.Garment], idea: Idea) -> some View {
-        let missing = clothes.enumerated().filter { owned($0.offset, idea) == nil }.map(\.element)
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            SectionHeader(title: "The outfit")
-            VStack(spacing: 0) {
-                ForEach(Array(clothes.enumerated()), id: \.offset) { index, garment in
-                    garmentRow(garment, owned: owned(index, idea))
-                    if index < clothes.count - 1 { Divider().overlay(Color.line) }
+    private func clothesSheet(_ idea: Idea) -> some View {
+        let looks = idea.details.looks
+        ForEach(looks, id: \.number) { look in
+            let missing = look.pieces.filter { owned($0.index, idea) == nil }.map(\.garment)
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                if looks.count == 1 { SectionHeader(title: "The outfit") } else { SectionHeader(title: String(localized: "Outfit \(look.number)")) }
+                VStack(spacing: 0) {
+                    ForEach(look.pieces, id: \.index) { piece in
+                        garmentRow(piece.garment, owned: owned(piece.index, idea), idea: idea)
+                        if piece.index != look.pieces.last?.index { Divider().overlay(Color.line) }
+                    }
+                }
+                .card(padding: Spacing.sm)
+                if missing.count > 1 {
+                    Button { find(missing, idea: idea) } label: {
+                        Label(String(localized: "Look for the \(missing.count) missing pieces"), systemImage: "magnifyingglass")
+                    }
+                    .buttonStyle(InkButtonStyle(prominent: looks.count == 1))
                 }
             }
-            .card(padding: Spacing.sm)
         }
-        if !missing.isEmpty {
-            primary(missing.count == 1 ? String(localized: "Look for the missing piece") : String(localized: "Look for the \(missing.count) missing pieces"), symbol: "magnifyingglass") {
-                ask = IdeaAsk(text: String(localized: "Find me these pieces, seen in my idea “\(idea.summary.title)”: \(missing.map(\.name).joined(separator: ", "))"))
-            }
-        }
+    }
+
+    /// The piece of the post first; what only looks like it is said to.
+    private func find(_ garments: [IdeaDetails.Garment], idea: Idea) {
+        Haptics.tap()
+        let names = garments.map(\.wanted).joined(separator: ", ")
+        ask = IdeaAsk(text: String(localized: "Find me, from my idea “\(idea.summary.title)”: \(names). First the exact piece of the post, then two or three close ones from other brands. Tell me which is which, and say so if the exact one can't be known."))
     }
 
     private func owned(_ index: Int, _ idea: Idea) -> Idea.Owned? {
@@ -346,25 +357,31 @@ struct IdeaView: View {
         return wardrobe[index].owned
     }
 
-    private func garmentRow(_ garment: IdeaDetails.Garment, owned: Idea.Owned?) -> some View {
+    private func garmentRow(_ garment: IdeaDetails.Garment, owned: Idea.Owned?, idea: Idea) -> some View {
         HStack(spacing: Spacing.sm) {
             if let owned {
                 WardrobePhoto(url: owned.image).frame(width: 44, height: 55).clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(garment.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                if let reference = garment.reference { Text(verbatim: reference).font(.footnote.weight(.medium)).foregroundStyle(Color.accentInk) }
                 if let owned {
                     Text("Like your \(owned.name)").font(.footnote).foregroundStyle(Color.text2)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Spacing.xs)
-            if owned == nil {
-                Badge(text: String(localized: "Missing"), tint: .accentInk, fill: .accentSoft)
-            } else {
-                Badge(text: String(localized: "You have it"), tint: .good, fill: Color.good.opacity(0.14))
+            if owned != nil { Badge(text: String(localized: "You have it"), tint: .good, fill: Color.good.opacity(0.14)) }
+            Button { find([garment], idea: idea) } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Look for \(garment.name)")
         }
-        .padding(.vertical, Spacing.xs)
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
@@ -433,6 +450,9 @@ struct IdeaView: View {
                 }
             }
             Button("Remind me", systemImage: "bell") { reminding = true }
+            if idea.status == .filed, idea.link != nil {
+                Button("Read it again", systemImage: "arrow.clockwise") { change { _ = try await $0.retryIdea(id: idea.id) } }
+            }
             Menu("File under…", systemImage: "folder") {
                 ForEach(store.list?.subjects ?? []) { subject in
                     Button { change { _ = try await $0.placeIdea(id: idea.id, subject: subject.id) } } label: {

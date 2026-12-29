@@ -52,6 +52,18 @@ for others, start again from what they chose, not from zero.
 - Keep 4 to 6. Never write a price, a size, a material or a stock you did not read; "not on the page" means you say so, or
   open the page in the browser to check their size.
 
+### A piece seen in a post
+
+When they want a garment of a photo, a post or one of their saved ideas (\`ideas_search\`, then \`idea_read\`, give its brand
+and model when the post says them), the exact piece comes first:
+
+1. Its picture: \`${cli} look <address of the post> --count 1\`. Its brand and model: the details, the caption, the accounts tagged.
+2. The brand's own site, then the shops that carry it. Compare the photos before saying it is the same: cut, collar,
+   material, color. Its \`badge\` says it is the piece of the post, in their language ("La pièce du Reel").
+3. Then two or three close ones from other brands, at least one cheaper, with the badge "Proche" and in \`note\` what differs.
+4. No brand given, or the piece sold out or gone: say so in the first sentence, and give the close ones. Never present a
+   close piece as the exact one, nor guess a brand from the look of a garment.
+
 ## 6. The answer
 
 One sentence that decides ("the second one: same cut, and it is pure wool"), then the \`::articles\` card the command
