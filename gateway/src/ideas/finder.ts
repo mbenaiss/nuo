@@ -286,7 +286,7 @@ export function comparePrompt(w: Wanted, pictures: number, seen: OnSale[]): stri
     `- "exact": true only for the very garment of the post: its brand, and the same cut, collar, closure, pockets, material and color, as far as the pictures show them. One detail that differs, or a doubt: false.`,
     "- Then those that look most like it: same kind of garment, same cut, close material and color. Different brands and prices rather than four times the same.",
     "- Judge on the photos first, the words come after. Never one of the wrong kind (a coat for a jacket), nor for the wrong person (women's, children's) when the post shows who it is for.",
-    "- Its color counts as much as its cut: those of the right color first. One of another color only when none has the right one, and the note says so.",
+    "- Its color and its visible material (suede, denim, thick knit) count as much as its cut: those that have them first. One of another color or material only when none has the right one, and the note says so.",
     "- Nothing looks like it: an empty list. Better nothing than anything.",
     `- "note": in ${w.language}, 12 words at most, what is the same or what differs ("Même coupe courte, col plus haut").`,
     "",
