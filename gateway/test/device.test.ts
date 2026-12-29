@@ -285,6 +285,45 @@ describe("NFC tags", () => {
   });
 });
 
+describe("the gym session under way", () => {
+  const SQUATS = { exercises: [{ name: "Leg Press", sets: [{ reps: 10, kg: 73 }] }] };
+
+  test("only the iPhone in use is asked: another would start a session of its own", async () => {
+    t = await startTestApp({ localToken: LOCAL });
+    const tools = ["muscu_session", "muscu_log"];
+    const old = await secondDevice("iPhone 14 Pro");
+    await t.api("PUT", "/api/device/capabilities", { platform: "ios", tools }, old.token);
+    await t.api("PUT", "/api/device/capabilities", { platform: "ios", tools });
+    t.app.store.setApnsToken(old.device.id, "0ldph0ne", "production");
+    t.app.store.setApnsToken(t.device.id, "a1b2c3", "production");
+    const drawer = await open(old.token, true);
+    drawer.send({ type: "presence", active: false });
+    await Bun.sleep(5);
+    const phone = await open(t.token, true);
+
+    const call = local("muscu_log", SQUATS);
+    const req = await phone.next("device.request");
+    expect(req).toMatchObject({ tool: "muscu_log", args: SQUATS });
+    expect((await t.api("POST", `/api/device/requests/${req.requestId}/claim`, undefined, old.token)).status).toBe(404);
+    await t.api("POST", `/api/device/requests/${req.requestId}/claim`);
+    await t.api("POST", `/api/device/requests/${req.requestId}/result`, { ok: true, result: { state: "under_way", setsDone: 1 } });
+    expect(JSON.parse((await call).data.text)).toEqual({ state: "under_way", setsDone: 1 });
+    expect(t.pusher.background).toEqual([]);
+
+    // Locked between two sets: the same iPhone is woken, not the one left at home.
+    phone.send({ type: "presence", active: false });
+    phone.send({ type: "ping" });
+    await phone.next("pong");
+    const later = local("muscu_session");
+    await Bun.sleep(30);
+    expect(t.pusher.background.map((p) => p.device.id)).toEqual([t.device.id]);
+    const id = t.pusher.background[0]!.data.deviceRequest as string;
+    await t.api("POST", `/api/device/requests/${id}/claim`);
+    await t.api("POST", `/api/device/requests/${id}/result`, { ok: true, result: { state: "under_way" } });
+    expect((await later).status).toBe(200);
+  });
+});
+
 describe("the car's OBD adapter", () => {
   test("the iPhone gets longer to reach the car than for a plain reading, even woken by a push", async () => {
     t = await startTestApp({ localToken: LOCAL, device: { timeoutMs: 20, fallbackMs: 10, slowTimeoutMs: 2000 } });

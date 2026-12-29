@@ -76,6 +76,9 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   workout_schedule: "refused",
   workout_scheduled: "refused",
   workout_cancel: "refused",
+  // The gym session under way: the coach's, from its chat on the iPhone.
+  muscu_session: "refused",
+  muscu_log: "refused",
   // Both open a sheet on the iPhone, which is locked here.
   nfc_read: "refused",
   nfc_write: "refused",

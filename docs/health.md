@@ -204,6 +204,15 @@ rest has the same lock screen activity, haptic, notification and watch countdown
 A swap or an extra exercise the Coach links to (`nuo://muscu/use/…`, `nuo://muscu/add/…`) during a session keeps the chat
 on screen, and the bar shows the new exercise.
 
+The session planned by the Coach is one and the same in the chat and on the Muscu screen, and only the iPhone holds it
+(`MuscuRun`). A set told in the chat is noted there by the Coach (`muscu_log`), which starts the session if needed; a set
+ticked on the screen, in the bar or on the watch is read by the Coach (`muscu_session`) before it answers. The chip with
+the session's name, the bar and the dumbbell lead to the screen; the screen's bubble leads back to the chat as it was
+left, and a rest under way goes on. « Déjà commencée dans le chat », before starting, asks the Coach to note every set
+told so far. The timer in the bar starts a rest without ticking a set, for one told to the Coach. In a superset told one
+exercise at a time, the set waits for the others: « Série faite » logs only those. An iPhone out of reach refuses the
+call and the Coach says so, since nothing is queued.
+
 A rest started from that bar opens on the whole screen (`MuscuRestTimer`): the countdown in large digits in its ring, to
 read from the bench, and it closes by itself at the end. Reduced, it leaves the chat usable and the bar keeps a large
 countdown; a tap on it brings the timer back. The iPhone's screen stays on during that rest. Locked by hand, the lock

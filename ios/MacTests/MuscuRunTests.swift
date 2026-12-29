@@ -347,6 +347,128 @@ struct MuscuRunTests {
         #expect(oneMachine.liftLabel(in: legs) == "10 reps")
     }
 
+    // MARK: Told in the Coach's chat
+
+    private func told(_ name: String, _ sets: [(Int, Double?)], insteadOf: String? = nil, replace: Bool = false) -> MuscuRun.Told {
+        MuscuRun.Told(name: name, insteadOf: insteadOf, sets: sets.map { MuscuRun.Value(reps: $0.0, kg: $0.1) }, replace: replace)
+    }
+
+    @Test func setsToldInTheChatAreDoneOnTheScreenWhichGoesOnFromThere() {
+        var loads = MuscuLoads()
+        var run = MuscuRun(session: legs, loads: loads, now: tuesday, id: "run-2026-09-10-1830")
+        run.tell(told("leg press", [(10, 73), (8, 73)]), in: legs, loads: &loads, now: tuesday.addingTimeInterval(300))
+        #expect(run.stepLabel(in: legs) == "Leg Press · set 3/3")
+        #expect(run.exercises(of: 0, in: legs).first?.kg == 73)
+        #expect(loads.kg(for: "Leg Press") == 73)
+        #expect(run.rest == nil)
+        run.completeSet(in: legs, loads: &loads, now: tuesday.addingTimeInterval(400))
+        #expect(run.allDone(in: legs))
+        #expect(run.finishedBody(calendar: paris).sets.flatMap(\.exercises).map(\.reps) == [10, 8, 10])
+        // A fourth set told after the plan is over is kept too.
+        run.tell(told("Leg Press", [(6, 80)]), in: legs, loads: &loads, now: tuesday.addingTimeInterval(500))
+        #expect(run.log.count == 4)
+        #expect(run.allDone(in: legs))
+    }
+
+    @Test func aSupersetToldOneExerciseAtATimeWaitsForTheOther() {
+        var loads = MuscuLoads()
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        run.tell(told("Seated Row", [(10, 45), (10, 45)]), in: upperBody, loads: &loads, now: tuesday)
+        #expect(run.setsDone == 0)
+        #expect(run.pending(of: 0, in: upperBody).map(\.name) == ["Chest Press"])
+        #expect(run.liftLabel(in: upperBody, locale: Locale(identifier: "en")) == "Chest Press 10 reps")
+        run.setKg(30, key: "0.0")
+        run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(90))
+        #expect(run.setsDone == 1)
+        #expect(run.log[0].exercises.map(\.name) == ["Chest Press", "Seated Row"])
+        run.tell(told("Chest Press", [(9, 30), (8, 30)]), in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(200))
+        #expect(run.setsDone == 2)
+        #expect(run.pending(of: 0, in: upperBody).map(\.name) == ["Seated Row"])
+        // Skipped, the set keeps what was lifted and the block is over.
+        run.skipSet(in: upperBody, now: tuesday.addingTimeInterval(300))
+        #expect(run.current == 1)
+        #expect(run.log.map(\.exercises.count) == [2, 2, 1])
+        #expect(run.pending(of: 0, in: upperBody).count == 2)
+    }
+
+    @Test func aMistakeToldInTheChatIsCorrected() {
+        var loads = MuscuLoads()
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        for i in 0..<3 { run.completeSet(in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(Double(i) * 90)) }
+        #expect(run.current == 1)
+        run.tell(told("Chest Press", [(10, 32.5), (10, 32.5)], replace: true), in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(400))
+        #expect(run.setsDone == 2)
+        #expect(run.current == 0)
+        #expect(run.loggedSets(of: 0).map(\.exercises.count) == [2, 2, 1])
+        #expect(run.loggedSets(of: 0)[0].exercises[0].kg == 32.5)
+        run.tell(told("Seated Row", [], replace: true), in: upperBody, loads: &loads, now: tuesday.addingTimeInterval(410))
+        #expect(run.setsDone == 0)
+        #expect(run.log.map(\.exercises.count) == [1, 1])
+    }
+
+    @Test func aReplacementToldInTheChatTakesThePlannedPlaceAndAnythingElseIsAdded() {
+        var loads = MuscuLoads()
+        var run = MuscuRun(session: upperBody, loads: loads, now: tuesday, id: "run-2026-09-08-1845")
+        run.tell(told("Pec Fly", [(12, 32.5)]), in: upperBody, loads: &loads, now: tuesday)
+        #expect(run.exercises(of: 0, in: upperBody)[0].name == "Pec Fly")
+        #expect(run.log[0].exercises[0].base == "Chest Press")
+        run.tell(told("Tractions", [(6, nil)], insteadOf: "Lat Pulldown"), in: upperBody, loads: &loads, now: tuesday)
+        #expect(run.exercises(of: 1, in: upperBody)[0].name == "Tractions")
+        #expect(run.added == nil)
+        run.tell(told("Cable Curl", [(12, 15)]), in: upperBody, loads: &loads, now: tuesday)
+        #expect(run.added?.map(\.name) == ["Cable Curl"])
+        #expect(run.current == 2)
+        run.tell(told("Cable Curl", [], replace: true), in: upperBody, loads: &loads, now: tuesday)
+        #expect(!run.remainingBlocks(in: upperBody).contains(2))
+        #expect(run.current == 0)
+    }
+
+    @Test func whatTheCoachSendsIsCheckedBeforeItIsNoted() throws {
+        let args = DeviceToolArgs([
+            "session_id": .number(102), "started_at": .string("2026-09-08T18:10"), "rest": .bool(true),
+            "exercises": .array([.object(["name": .string("Leg Press"), "sets": .array([
+                .object(["reps": .number(10), "kg": .string("72,5")]), .object(["reps": .number(8)]),
+            ])])]),
+        ])
+        let log = try MuscuChat.parse(args, now: tuesday, timeZone: paris.timeZone)
+        #expect(log.sessionId == 102)
+        #expect(log.startedAt == tuesday.addingTimeInterval(-35 * 60))
+        #expect(log.told == [told("Leg Press", [(10, 72.5), (8, nil)])])
+        #expect(log.rest && !log.finish)
+
+        let refused: [[String: JSONValue]] = [
+            ["started_at": .string("2026-09-08T19:30")],
+            ["exercises": .array([.object(["name": .string("Leg Press"), "sets": .array([])])])],
+            ["exercises": .array([.object(["name": .string("Leg Press"), "sets": .array([.object(["kg": .number(70)])])])])],
+            ["exercises": .array([.object(["name": .string("Leg Press"), "sets": .array([.object(["reps": .number(5), "kg": .number(900)])])])])],
+            ["session_id": .string("jambes")],
+        ]
+        for raw in refused {
+            #expect(throws: DeviceToolError.self) { try MuscuChat.parse(DeviceToolArgs(raw), now: tuesday, timeZone: paris.timeZone) }
+        }
+    }
+
+    @Test func theCoachReadsTheSetsTickedOnTheScreen() throws {
+        var loads = MuscuLoads(gateway: ["Leg Press": MuscuLastLoad(kg: 73, reps: 10, day: "2026-09-01")])
+        var run = MuscuRun(session: legs, loads: loads, now: tuesday, id: "run-2026-09-10-1830")
+        run.completeSet(in: legs, loads: &loads, now: tuesday.addingTimeInterval(60))
+        guard case let .object(seen) = MuscuChat.describe(run, in: legs, now: tuesday.addingTimeInterval(90), timeZone: paris.timeZone),
+              case let .array(blocks)? = seen["blocks"], case let .object(block)? = blocks.first,
+              case let .array(exercises)? = block["exercises"], case let .object(press)? = exercises.first else {
+            Issue.record("unexpected shape")
+            return
+        }
+        #expect(seen["state"] == .string("under_way"))
+        #expect(seen["startedAt"] == .string("2026-09-08T18:45:00+02:00"))
+        #expect(seen["restSecondsLeft"] == .number(45))
+        #expect(block["setsLeft"] == .number(2))
+        #expect(press["done"] == .array([.object(["reps": .number(10), "kg": .number(73)])]))
+
+        guard case let .object(next) = MuscuChat.describe(next: legs, all: [legs, upperBody], loads: loads) else { return }
+        #expect(next["state"] == .string("not_started"))
+        #expect(next["lastSaved"] == nil)
+    }
+
     @Test func aRestStartedFromTheChatCanBeStretchedAndRunsOut() {
         var rest = MuscuFreeRest(seconds: 90, now: tuesday)
         #expect(rest.until == tuesday.addingTimeInterval(90))

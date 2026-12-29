@@ -1101,6 +1101,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
           return a.sendSnapshot(ws);
         case "presence":
           ws.data.active = e.active === true;
+          if (ws.data.active && (ws.data.scope ?? "app") === "app") a.d.device?.onScreen(ws.data.deviceId);
           if (ws.data.active && a.d.device?.capabilities(ws.data.deviceId)?.platform === "ios") a.d.healthNudge?.();
           return;
         case "prompt":

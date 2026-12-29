@@ -23,7 +23,9 @@ struct CoachSessionBar: View {
                 } else {
                     setRow(run: run, session: muscu)
                 }
-            } else if store.run == nil {
+            } else if let run = store.run, !run.uploaded {
+                openRow(title: String(localized: "Session finished"), detail: String(localized: "To check and save"))
+            } else {
                 restChoices
             }
         }
@@ -49,6 +51,15 @@ struct CoachSessionBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the gym session")
+            // For a set told to the Coach, who notes it in the session.
+            Button {
+                store.startRest()
+                openTimer()
+            } label: {
+                Label("Rest", systemImage: "timer").labelStyle(.iconOnly).font(.footnote.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .tint(Color.accentInk)
             Button {
                 store.completeSet()
                 // The last set has no rest after it.
@@ -154,23 +165,36 @@ struct CoachSessionBar: View {
             .tint(Color.accentInk)
             .modifier(BarBackground())
         } else {
-            Button {
-                Haptics.tap()
-                choosesRest = true
-            } label: {
-                Label("Rest", systemImage: "timer")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Color.card, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.line))
-                    .contentShape(Capsule())
+            HStack(spacing: Spacing.xs) {
+                Button {
+                    Haptics.tap()
+                    choosesRest = true
+                } label: {
+                    chip(Label("Rest", systemImage: "timer"))
+                }
+                .accessibilityHint("Starts a rest between two sets")
+                if store.run == nil, let next = store.session {
+                    Button(action: openMuscu) {
+                        chip(Label(next.name, systemImage: "dumbbell.fill"))
+                    }
+                    .accessibilityHint("Opens the gym session")
+                }
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHint("Starts a rest between two sets")
         }
+    }
+
+    private func chip(_ label: some View) -> some View {
+        label
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Color.ink)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.line))
+            .contentShape(Capsule())
     }
 
     private func openTimer() {

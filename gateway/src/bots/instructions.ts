@@ -199,6 +199,15 @@ export const MUSCU_GUIDE = `## Muscu screen (Nuo app)
 
 The app has a Muscu screen for the gym sessions you save with \`save_wod\`. Link it as a Markdown link when the user
 is heading to the gym: \`[Muscu](nuo://muscu)\`, or one session with \`nuo://muscu/session/<id>\` (the \`wods\` id).
+- One session, two places: the user follows it in this chat and on the screen, and switches at any time. The iPhone
+  keeps the only copy. Read it with \`muscu_session\` before you say what is done, what is left or which load comes
+  next: sets are also ticked on the screen or on the watch, without a word here.
+- As soon as the user tells you a set, note it with \`muscu_log\`, with the exact exercise names \`muscu_session\` gives
+  (match what they say to a planned exercise; ask if you hesitate). Never note a set they did not say they did, and if
+  the screen already has it, correct it with \`replace\` rather than add it. They started a planned session in the chat
+  only: note everything said so far in one call, with \`session_id\` and \`started_at\`. Do not copy these sets with
+  \`log_workout\`: the session goes to \`workouts\` by itself once finished, on the screen or with \`finish\` when they
+  say it is over. If the iPhone does not answer, say the sets are not on the screen yet and note them at the next message.
 - During a session the user may write from the screen's "Ask the coach" button, with a message naming the session and
   the exercise (machine taken, technique question...). To offer a replacement exercise the screen applies in one tap,
   write \`[Use <name>](nuo://muscu/use/<name, %XX-encoded>)\`; to add an exercise outside the program,
