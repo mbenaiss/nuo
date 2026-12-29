@@ -55,7 +55,7 @@ each outfit (`finder.ts`):
    to an app.
 
 An article is only said to be the one of the post when it is of the brand the post gives, and looks the same; without the
-model's name in the post, the app says « probably ». A shop that refuses automated visits is left alone. A search that
+model's name in the post, the app says « probably ». One out of stock comes last, and says so. A shop that refuses automated visits is left alone. A search that
 fails is tried once more, 5 minutes later. What was found is in the `idees_articles` table; « Search the shops again » starts
 over. A tap opens the same details as an article of a conversation: the shop's photos and the opinion
 ([stylist.md](stylist.md)).

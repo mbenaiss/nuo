@@ -88,6 +88,7 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
   let site: ReturnType<typeof Bun.serve>;
   let endpoint = "";
   let base = "";
+  let hurried = 0;
 
   // A photo of its own per number, large enough to pass for one.
   const bmp = (n: number) => {
@@ -121,6 +122,13 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
             <div style="clear:both;height:3000px"></div><div id="more"></div>
             <script>let done; addEventListener("scroll", () => { if (done || scrollY < 900) return; done = true; document.querySelector("#more").innerHTML = ${JSON.stringify([7, 8].map(pin).join(""))} })</script>`);
         }
+        if (pathname === "/brands")
+          return html([1, 2, 3].map((n) => `<div style="width:236px;height:354px;float:left"><img alt="" width="236" height="320" src="/photo-${n}.png"><a href="/b/${n < 3 ? "sandro" : "maje"}">Marque</a> <a href="/p/veste-${n}">Veste ${n}</a></div>`).join(""));
+        if (pathname === "/hurried")
+          return html(++hurried < 2 ? "" : `<meta property="og:type" content="product"><meta property="og:title" content="Gilet"><meta property="og:image" content="/photo-3.png"><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">`);
+        // Without a body for a moment, as a shop that builds its page itself.
+        if (pathname === "/bare")
+          return html(`<script>document.body.remove(); setTimeout(() => { document.documentElement.append(document.createElement("body")); document.body.innerHTML = '<meta property="og:type" content="product"><meta property="og:title" content="Manteau"><meta property="og:image" content="/photo-4.png"><meta property="product:price:amount" content="90"><meta property="product:price:currency" content="EUR">'; }, 1200)</script>`);
         if (pathname === "/login") return html('<form><input type="password"></form>');
         if (pathname === "/pull")
           return html(`<h1>Pull</h1><p>-40% sur tout. Vous aimerez : Pull 100% cachemire</p><script type="application/ld+json">${JSON.stringify({
@@ -218,6 +226,10 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
       expect(pull).toMatchObject([{ url: `${base}/pull`, read: true, product: { name: "Pull à col zippé" }, photo: { mime: "image/png" } }]);
       expect(wall!.map((s) => [s.url, s.read, s.text])).toEqual([1, 3, 4, 5, 6, 7, 8].map((n) => [`${base}/pin/${n}`, false, `Look ${n}`]));
       expect([login, late, elsewhere]).toEqual([[], [], []]);
+      // The article's address and not its brand's; a page empty the first time, or without a body yet, is read all the same.
+      const [brands, again, bare] = await shops.visit([`${base}/brands`, `${base}/hurried`, `${base}/bare`]);
+      expect(brands!.map((s) => s.url)).toEqual([1, 2, 3].map((n) => `${base}/p/veste-${n}`));
+      expect([again, bare].map((l) => l!.map((s) => s.product?.name))).toEqual([["Gilet"], ["Manteau"]]);
       const sheets = await shops.sheets(Array.from({ length: 17 }, (_, i) => ({ n: i + 1, ...wall![i % 7]!.photo })));
       expect(sheets.map((s) => s.bytes.length > 3000)).toEqual([true, true]);
       expect([...(await shops.small(pull![0]!.photo)).slice(0, 2)]).toEqual([0xff, 0xd8]);

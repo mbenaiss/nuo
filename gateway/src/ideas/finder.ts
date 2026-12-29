@@ -82,8 +82,6 @@ export async function findPieces(d: FinderDeps, w: Wanted): Promise<FoundWithPho
         if (!page || !p?.price || !name || found.has(page.url)) continue;
         const brand = p.brand ?? (sameBrand(piece.brand, siteName(page.url)) ? piece.brand : undefined);
         const exact = pick.exact && sameBrand(piece.brand, [brand, name, siteName(page.url)].join(" "));
-        // A close one is only of use if it can be bought; the piece itself is worth knowing even gone.
-        if (!exact && p.available === false) continue;
         found.set(page.url, {
           exact,
           name: head(name, 140),
@@ -96,7 +94,9 @@ export async function findPieces(d: FinderDeps, w: Wanted): Promise<FoundWithPho
           photo: page.photo,
         });
       }
-      const kept = [...found.values()].sort((a, b) => Number(b.exact) - Number(a.exact)).slice(0, KEPT);
+      // The piece itself is worth knowing even gone; among close ones, those that can be bought come first.
+      const rank = (f: FoundArticle) => (f.exact ? 0 : f.available === false ? 2 : 1);
+      const kept = [...found.values()].sort((a, b) => rank(a) - rank(b)).slice(0, KEPT);
       out.push(await Promise.all(kept.map(async (f) => ({ ...f, photo: { mime: "image/jpeg", bytes: await shops.small(f.photo) } }))));
     }
     return out;
@@ -142,7 +142,8 @@ export function searchPrompt(w: Wanted, pictures: number): string {
     "- Then one or two pages of other brands with a garment that looks like it (same cut, collar, material, color), at least one cheaper: an article's page, or a shop's list of them.",
     "- When its brand is not known, only the second kind.",
     `- Shops that deliver where the user lives (time zone ${w.timeZone}), in ${w.language} when they have it. Pages of shops only: no magazine, no forum, no social network, no price comparison.`,
-    "- Only addresses the search gave you: never make one up.",
+    "- Each shop has one version per country: the one of the user's country, with its currency and language (/fr-fr/, not /en-us/, for someone in France). When the search only gives another country's, change that part of the address and nothing else.",
+    "- Apart from that, only addresses the search gave you: never make one up.",
     "- One or two searches per garment are enough. The same page may serve several garments.",
     "",
     "Answer with one JSON object and nothing else:",

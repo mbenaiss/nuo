@@ -53,7 +53,10 @@ export function readPictures(): Picture[] {
     let card: Element = img;
     for (let up = img.parentElement; up && up !== document.body && count(up) === 1; up = up.parentElement) card = up;
     const links = [...card.querySelectorAll<HTMLAnchorElement>("a[href]")];
-    const link = img.closest<HTMLAnchorElement>("a[href]") ?? links.find((a) => big(a)) ?? links[0];
+    // A card may also link to its brand: that address is short, and often on other cards.
+    const elsewhere = (a: HTMLAnchorElement) => Number([...document.links].some((l) => l.href === a.href && !card.contains(l)));
+    const own = () => links.sort((a, b) => elsewhere(a) - elsewhere(b) || b.pathname.length - a.pathname.length)[0];
+    const link = img.closest<HTMLAnchorElement>("a[href]") ?? links.find((a) => big(a)) ?? own();
     const href = link && /^https?:/.test(link.href) ? link.href : undefined;
     const key = href ?? image;
     if (seen.has(key) || seen.has(image)) continue;
@@ -187,7 +190,7 @@ export function readProduct(): Product {
   }
   const states = offers.map(stock);
   // Without the published material, only what follows the word "composition": other products of the page have theirs.
-  const printed = [...document.body.innerText.matchAll(/(?:composition|mati[èe]res?|materials?|fabric)\b[^%]{0,120}?(\d{1,3}(?:[.,]\d)?\s?%[^\n]{2,160})/giu)].map((m) => m[1]!.replace(/\s+/g, " ").trim());
+  const printed = [...(document.body?.innerText ?? "").matchAll(/(?:composition|mati[èe]res?|materials?|fabric)\b[^%]{0,120}?(\d{1,3}(?:[.,]\d)?\s?%[^\n]{2,160})/giu)].map((m) => m[1]!.replace(/\s+/g, " ").trim());
   const published = [main, ...variants].flatMap((n) => list(n.material)).map(text).filter((m) => m !== undefined);
   const materials = [...new Set(published.length ? published : printed)];
   const name = text(main.name) ?? meta("og:title") ?? (document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim() || undefined);

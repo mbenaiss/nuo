@@ -302,12 +302,13 @@ export async function look(endpoint: string, urls: string[], count: number, out:
 
 async function openProduct(tab: Tab, url: string): Promise<{ product: Product; state: PageState; problem?: string }> {
   await tab.go(url);
-  let product = await tab.run(readProduct);
-  // Some shops write their product into the page after it is loaded.
-  for (let wait = 0; wait < 8 && !product.price; wait++) {
+  let product = await tab.run(readProduct).catch(() => undefined);
+  // Some shops write their product into the page after it is loaded, or load another page first.
+  for (let wait = 0; wait < 8 && !product?.price; wait++) {
     await Bun.sleep(700);
-    product = await tab.run(readProduct);
+    product = await tab.run(readProduct).catch(() => product);
   }
+  product ??= await tab.run(readProduct);
   const state = await tab.run(readState);
   return { product, state, ...(state.wall ? { problem: state.wall === "login" ? "asks to sign in" : "refuses automated visits" } : {}) };
 }
@@ -400,22 +401,29 @@ export class ShopWindow {
   async visit(urls: string[]): Promise<OnSale[][]> {
     return eachTogether(urls, async (url) => {
       if (!this.allowed(url)) return [];
-      const tab = await Tab.open(this.cdp, this.context);
-      try {
-        const { product, state, problem } = await openProduct(tab, url);
-        if (problem || !this.allowed(state.url)) return [];
-        if (product.price && (await tab.run(isArticle))) {
-          const photo = product.image && this.allowed(product.image) ? await keep(tab, { image: product.image, shown: product.image }, state.url) : undefined;
-          return photo ? [{ url: state.url, read: true, photo, product }] : [];
-        }
-        return await this.list(tab, state.url);
-      } catch (e) {
-        console.warn(`[shops] ${siteName(url)}: ${(e as Error).message}`);
-        return [];
-      } finally {
-        await tab.close();
-      }
+      // A page that came out empty often answers the second time; one that refuses is not asked again.
+      return (await this.page(url)) ?? (await this.page(url)) ?? [];
     });
+  }
+
+  /** Undefined when the page showed nothing, without a refusal. */
+  private async page(url: string): Promise<OnSale[] | undefined> {
+    const tab = await Tab.open(this.cdp, this.context);
+    try {
+      const { product, state, problem } = await openProduct(tab, url);
+      if (problem || !this.allowed(state.url)) return [];
+      if (product.price && (await tab.run(isArticle))) {
+        const photo = product.image && this.allowed(product.image) ? await keep(tab, { image: product.image, shown: product.image }, state.url) : undefined;
+        return photo ? [{ url: state.url, read: true, photo, product }] : undefined;
+      }
+      const list = await this.list(tab, state.url);
+      return list.length ? list : undefined;
+    } catch (e) {
+      console.warn(`[shops] ${siteName(url)}: ${(e as Error).message}`);
+      return undefined;
+    } finally {
+      await tab.close();
+    }
   }
 
   private async list(tab: Tab, page: string): Promise<OnSale[]> {
