@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		091E2075EC7BA32E8B97E052 /* CustomComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */; };
+		FB3BD8F8B4659F13FD7F9331 /* CustomComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */; };
+		98F2A8D6684836A7C281321C /* CustomWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */; };
+		AE5B7F3ED0A2D0F0B7A181F3 /* CustomWidgetForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */; };
+		FD63220AE9F6CEDCF19AE7AE /* CustomWidgetForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */; };
+		CD12FC0BBF7A65374E6B80BE /* CustomWidgetSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF27600E84E1C61DCF5F691 /* CustomWidgetSpec.swift */; };
+		3F644F6CBB2C30377A9733ED /* CustomWidgetSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF27600E84E1C61DCF5F691 /* CustomWidgetSpec.swift */; };
 		EC3F65AB04C775355EF295F8 /* CustomWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30931F9E6F26F230486F37D7 /* CustomWidget.swift */; };
 		9722F19EB9BB1D663A2FAAAA /* CustomWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */; };
 		001540EFC19567E5595A21FB /* PendingAttachmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21352EE17787CC21123455BE /* PendingAttachmentTests.swift */; };
@@ -1287,6 +1294,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomComplication.swift; sourceTree = "<group>"; };
+		B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetForms.swift; sourceTree = "<group>"; };
+		EEF27600E84E1C61DCF5F691 /* CustomWidgetSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetSpec.swift; sourceTree = "<group>"; };
 		30931F9E6F26F230486F37D7 /* CustomWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidget.swift; sourceTree = "<group>"; };
 		A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetViews.swift; sourceTree = "<group>"; };
 		011A48DC3CD92A186727F5B7 /* MacSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsView.swift; sourceTree = "<group>"; };
@@ -2395,6 +2405,7 @@
 				5ACC83E26267B6E78EA40FAF /* PrivacyInfo.xcprivacy */,
 				05D7226ACEE6D6C1972C4331 /* QuickActionWidgets.swift */,
 				9CAA6A8B2CE9BA325FCAC58D /* SmartStack.swift */,
+				4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */,
 				AF504B5C19132235E322782A /* WatchWidgetsEntry.swift */,
 			);
 			path = Complications;
@@ -2530,6 +2541,8 @@
 				CAE24E84E37A9869E8ED854B /* BotActivityWidget.swift */,
 				30931F9E6F26F230486F37D7 /* CustomWidget.swift */,
 				A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */,
+				B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */,
+				EEF27600E84E1C61DCF5F691 /* CustomWidgetSpec.swift */,
 				5DE003534EA8433AAEBDE3BA /* HomeWidgets.swift */,
 				2D5129E9566738B729DCA709 /* Info.plist */,
 				69AC5A01809C334A9CFCF207 /* MuscuActivityWidget.swift */,
@@ -3887,6 +3900,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB3BD8F8B4659F13FD7F9331 /* CustomComplication.swift in Sources */,
+				98F2A8D6684836A7C281321C /* CustomWidgetViews.swift in Sources */,
+				AE5B7F3ED0A2D0F0B7A181F3 /* CustomWidgetForms.swift in Sources */,
+				CD12FC0BBF7A65374E6B80BE /* CustomWidgetSpec.swift in Sources */,
 				15D8FCF37DB4BF62A89C144C /* AgendaComplications.swift in Sources */,
 				1F91AE5A96CC0C5D1AE00048 /* AgendaHorizon.swift in Sources */,
 				A77FCF8E1718564DA04A5FF9 /* AppIdentity.swift in Sources */,
@@ -4328,6 +4345,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				091E2075EC7BA32E8B97E052 /* CustomComplication.swift in Sources */,
 				9D3899BE7278F3D7027C0CBD /* AgendaComplications.swift in Sources */,
 				2B16B7F6CAC175AA0CF5E87A /* AgendaHorizon.swift in Sources */,
 				CBF3D8C015CE59EACCBF9BEE /* AppIdentity.swift in Sources */,
@@ -4817,6 +4835,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FD63220AE9F6CEDCF19AE7AE /* CustomWidgetForms.swift in Sources */,
+				3F644F6CBB2C30377A9733ED /* CustomWidgetSpec.swift in Sources */,
 				1C7DD09D8733728CBB65651D /* AgendaHorizon.swift in Sources */,
 				BDA591F561F9D4F96F5F625D /* AgendaWidgets.swift in Sources */,
 				DF96D91A2D948890BF5F24A1 /* AppIdentity.swift in Sources */,

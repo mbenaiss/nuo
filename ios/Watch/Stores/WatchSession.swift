@@ -87,6 +87,7 @@ final class WatchSession {
             loadError = nil
             lastLoad = Date()
             ComplicationStore.saveBots(bots)
+            if !isDemo { Task { await ComplicationStore.refreshHomeWidgets() } }
             WatchShortcuts.updateAppShortcutParameters()
             saveCache()
         } catch {

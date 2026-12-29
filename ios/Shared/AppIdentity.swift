@@ -136,6 +136,7 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case muscuWatchWorkout = "muscu.watchWorkout"
     case complicationBots = "complication.bots"
     case complicationLastReply = "complication.lastReply"
+    case complicationHomeWidgets = "complication.homeWidgets"
 
     // Watch complication and control kinds, which the watch faces keep.
     case watchLastReplyKind = "watch.lastReply"
@@ -145,6 +146,7 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
     case watchRemindersKind = "watch.reminders"
     case watchTalkControlKind = "watch.control.talk"
     case watchBotKind = "watch.bot"
+    case watchCustomKind = "watch.custom"
     case watchBotControlKind = "watch.control.bot"
 
     // Categories and identifiers of notifications scheduled on the device.

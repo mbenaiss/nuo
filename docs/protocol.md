@@ -526,25 +526,30 @@ collection routes; no route of their own. 400: a goal or a slot the tool cannot 
 
 ### Home Screen widgets made by the bots
 
-A bot makes a widget from what the user describes with `widget_save` of the `nuo` MCP server (`widget_list`,
-`widget_delete` beside it), forwarded to `POST /api/widgets/tools/:name?bot=<bot id>` (local token); the code is in
-`gateway/src/widgets/`. A widget is a small layout: `title`, `tint`, `background` (one color or two for a gradient),
-`link`, and `blocks` (header, text, metric, list, progress, ring, countdown, chart, row, button, divider, spacer), with
-`small`, `large` and `lock` (Lock Screen) to replace them in that size. They are kept in `data/home-widgets.json`.
+A bot makes a widget from what the user describes with `widget_save` of the `nuo` MCP server (`widget_guide`,
+`widget_list`, `widget_delete` beside it), forwarded to `POST /api/widgets/tools/:name?bot=<bot id>` (local token); the code is in
+`gateway/src/widgets/`. A widget is a small layout: `title`, `tint`, `background` (one color, or two or three for a
+gradient), `link`, and `blocks` (`BLOCK_TYPES` of `spec.ts`), with a layout of its own for the places that need one:
+`small`, `large`, `extraLarge` (iPad), `lock` (Lock Screen and watch rectangle), `circle` and `inline` (one block each,
+Lock Screen and watch faces). Every block and its fields are in `widget_guide`, which a bot reads before making a widget
+(`guide.ts`), so that the tools' descriptions stay short. They are kept in `data/home-widgets.json`.
 
-Three things keep one current: a block with `sql` (text, metric, list, progress, ring, countdown, chart) is filled from a
+Three things keep one current: a block with `sql` (`SQL_BLOCKS`) is filled from a
 read-only query of data.db each time the phone asks, with the dashboards' limits; a `countdown` counts on the phone;
 `refresh: {cron, prompt, timezone?}` gives the bot a scheduled task (`createdBy: "bot"`, no notification, every 15
 minutes at most) in which it gathers the news and calls `widget_save` again. Saving without `refresh` keeps the task,
 `refresh: null` removes it, and deleting the widget deletes it too.
 
-`progress` and `ring` are sent with `progress` (0 to 1), worked out from `value` and `total`; a ring's `text` is what it
-shows in its middle (the percentage when absent). An app that does not know a block type draws nothing for it.
+The gateway sends what the phone cannot work out: `progress` and `ring` as `progress` (0 to 1), a ring's nested rings in
+`blocks`, a `heatmap` as `cells` (whole weeks from Monday, 0 to 1, null for the days to come), the shapes of a `drawing` as
+one `path` of moves, lines and curves (`drawing.ts`), the hours of a `timeline` as dates of today. An app that does not
+know a block type draws nothing for it.
 
 `GET /api/home-widgets` → `[{id, title, description?, tint?, botId, updatedAt}]`; `GET /api/home-widgets/:id` → the
 widget with its queries run (no SQL in it; a failed query leaves `error` on its block); `DELETE /api/home-widgets/:id`
 (app only). The iPhone's « My widget » (`ios/Widgets/CustomWidget*.swift`) lets the user pick one by title in the
-widget's settings and asks for it again about every 15 minutes.
+widget's settings and asks for it again about every 15 minutes; the watch has the same in its complications
+(`ios/Watch/Complications/CustomComplication.swift`), with the titles its app last saw.
 
 ### Scanning and parcels
 

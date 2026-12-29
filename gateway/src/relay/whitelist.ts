@@ -87,6 +87,7 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   obd_tests: "refused",
   obd_clear_codes: "refused",
   car_history: "refused",
+  widget_guide: "refused",
   widget_save: "refused",
   widget_list: "refused",
   widget_delete: "refused",

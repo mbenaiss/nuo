@@ -220,6 +220,7 @@ enum ToolRuleLabel {
         "obd_clear_codes": (String(localized: "Clear the car's fault codes"), String(localized: "Car")),
         "car_history": (String(localized: "Read the car's history"), String(localized: "Car")),
         "wallet_pass_create": (String(localized: "Make a Wallet card"), String(localized: "Wallet")),
+        "widget_guide": (String(localized: "Learn to draw widgets"), String(localized: "Widgets")),
         "widget_save": (String(localized: "Make a Home Screen widget"), String(localized: "Widgets")),
         "widget_list": (String(localized: "View your widgets"), String(localized: "Widgets")),
         "widget_delete": (String(localized: "Delete a widget"), String(localized: "Widgets")),

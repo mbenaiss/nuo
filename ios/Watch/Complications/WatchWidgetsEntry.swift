@@ -15,6 +15,7 @@ struct NuoWatchWidgetsEntry: WidgetBundle {
         TalkControl()
         BotComplication()
         BotControl()
+        CustomComplication()
     }
 }
 #endif
