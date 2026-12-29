@@ -124,6 +124,9 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
         }
         if (pathname === "/brands")
           return html([1, 2, 3].map((n) => `<div style="width:236px;height:354px;float:left"><img alt="" width="236" height="320" src="/photo-${n}.png"><a href="/b/${n < 3 ? "sandro" : "maje"}">Marque</a> <a href="/p/veste-${n}">Veste ${n}</a></div>`).join(""));
+        // The second card's picture is still to come.
+        if (pathname === "/coming")
+          return html(`<div>${[1, 2, 3].map((n) => `<div style="width:236px;height:354px;float:left"><div><img alt="" width="236" height="320" src="${n === 2 ? "/slow.png" : `/photo-${n}.png`}"></div><a href="/p/${n === 2 ? "un-pantalon-au-nom-bien-plus-long" : `veste-${n}`}">Article ${n}</a></div>`).join("")}</div>`);
         if (pathname === "/hurried")
           return html(++hurried < 2 ? "" : `<meta property="og:type" content="product"><meta property="og:title" content="Gilet"><meta property="og:image" content="/photo-3.png"><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">`);
         if (pathname === "/unsaid")
@@ -231,6 +234,8 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
       // The article's address and not its brand's; a page empty the first time, or without a body yet, is read all the same.
       const [brands, again, bare, unsaid] = await shops.visit(["brands", "hurried", "bare", "unsaid"].map((p) => `${base}/${p}`));
       expect(brands!.map((s) => s.url)).toEqual([1, 2, 3].map((n) => `${base}/p/veste-${n}`));
+      const [coming] = await shops.visit([`${base}/coming`]);
+      expect(coming!.map((s) => [s.url, s.text])).toEqual([1, 3].map((n) => [`${base}/p/veste-${n}`, `Article ${n}`]));
       expect([again, bare, unsaid].map((l) => l!.map((s) => s.product?.name))).toEqual([["Gilet"], ["Manteau"], ["Blouson"]]);
       // Asked for again, a page is not opened again; one with all its photos says all that its details show.
       const [same, shirt] = await shops.visit([`${base}/pull`, `${base}/chemise`]);

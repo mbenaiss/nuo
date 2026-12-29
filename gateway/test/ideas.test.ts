@@ -416,27 +416,29 @@ describe("from a link sent to an idea used", () => {
 
   const JACKET = { name: "Blouson zippé", category: "Vestes", colors: ["Marine"], brand: "Suitsupply", look: 1 };
   const outfits = (...clothes: object[]) => () => ({ title: "Tenue d'hiver", subject: { name: "Vêtements" }, clothes });
-  const seen = (url: string, o: { read?: boolean; price?: string; brand?: string; available?: boolean; tint?: number } = {}): OnSale => ({
+  const seen = (url: string, o: { read?: boolean; price?: string; brand?: string; available?: boolean; tint?: number; name?: string } = {}): OnSale => ({
     url,
     read: o.read ?? true,
     photo: { mime: "image/jpeg", bytes: new Uint8Array([0xff, 0xd8, o.tint ?? url.length]) },
-    ...(o.read === false ? { text: `Vu en liste ${url}` } : { product: { name: `Article ${url.at(-1)}`, price: o.price ?? "299 €", ...(o.brand ? { brand: o.brand } : {}), ...(o.available === undefined ? {} : { available: o.available }), images: [], colors: [], sizes: [], materials: [] } }),
+    ...(o.read === false ? { text: `Un article, 299 €` } : { product: { name: o.name ?? `Article ${url.at(-1)}`, price: o.price ?? "299 €", ...(o.brand ? { brand: o.brand } : {}), ...(o.available === undefined ? {} : { available: o.available }), images: [], colors: [], sizes: [], materials: [] } }),
   });
 
   test("the clothes are looked for outfit by outfit, the piece of the post first, without being asked", async () => {
     await open();
     filing = outfits(JACKET, { name: "Pull col rond", category: "Pulls", colors: ["Beige"], look: 1 }, { name: "Jean droit", colors: [], look: 2 });
     answers.set("AAAAA1", post("Trois tenues", { pictures: [{ mime: "image/jpeg", bytes: JPEG }] }));
+    const wrong = "https://suitsupply.com/9";
     const [list, a, b, c] = ["https://suitsupply.com/vestes", "https://suitsupply.com/1", "https://other.example/2", "https://other.example/3"] as const;
     shops.pages = {
-      [list]: [seen(a, { read: false }), seen("https://suitsupply.com/9", { read: false })],
-      [a]: [{ ...seen(a, { tint: 1 }), page: { url: a, text: "Laine", images: [], colors: [], sizes: [], materials: [] } }],
+      [list]: [seen(a, { read: false, tint: 1 }), seen(wrong, { read: false })],
+      [wrong]: [seen(wrong, { name: "Pantalon" })],
+      [a]: [{ ...seen(a, { tint: 9 }), page: { url: a, text: "Laine", images: [], colors: [], sizes: [], materials: [] } }],
       [b]: [seen(b, { brand: "Autre", tint: 2 })],
       [c]: [seen(c, { brand: "Autre", available: false, tint: 3 })],
     };
     shops.search = (p) => ({ pieces: p.includes("Blouson") ? [{ n: 1, pages: [list, b] }, { n: 2, pages: [b, c] }] : [] });
     // Photos 1 and 2 are the pages of articles, then those of the list.
-    shops.compare = () => ({ pieces: [{ n: 1, picks: [{ photo: 1, exact: true }, { photo: 3, exact: true, note: "Même col" }] }, { n: 2, picks: [{ photo: 2 }, { photo: 1, exact: true }] }] });
+    shops.compare = () => ({ pieces: [{ n: 1, picks: [{ photo: 1, exact: true }, { photo: 3, exact: true, note: "Même col" }, { photo: 4 }] }, { n: 2, picks: [{ photo: 2 }, { photo: 1, exact: true }] }] });
     await share(reel("AAAAA1"));
     await ideas().drain();
     const { id } = (await call("GET", "/api/ideas")).data.ideas[0];
@@ -445,14 +447,15 @@ describe("from a link sent to an idea used", () => {
     await ideas().finds.drain();
     const { finds } = (await call("GET", `/api/ideas/${id}`)).data;
     expect(finds.state).toBe("done");
-    // Another brand's is never the piece of the post, whatever the model says; one that is gone comes last.
+    // Another brand's is never the piece of the post, whatever the model says; one that is gone comes last;
+    // an address of the list that leads to something else is left out, and the photo is the one that was chosen.
     expect(finds.pieces.map((p: { articles: { url: string; exact: boolean; brand?: string }[] }) => p.articles.map((x) => [x.url, x.exact, x.brand]))).toEqual([[[a, true, "Suitsupply"], [b, false, "Autre"]], [[b, false, "Autre"], [c, false, "Autre"]], []]);
     expect(finds.pieces[1].articles[1].available).toBe(false);
     expect(finds.pieces[0].articles[0]).toMatchObject({ price: "299 €", note: "Même col" });
     const photo = await fetch(t.base + finds.pieces[0].articles[0].image, { headers: { authorization: `Bearer ${t.token}` } });
     expect([...new Uint8Array(await photo.arrayBuffer())]).toEqual([0xff, 0xd8, 1]);
     // The pages open while the search is still being written, and the garments show while the choice is.
-    expect(shops.visits.filter((v) => v.length)).toEqual([[list], [b], [list, b, c], [a]]);
+    expect(shops.visits.filter((v) => v.length)).toEqual([[list], [b], [list, b, c], [a, wrong]]);
     expect(shops.kept).toEqual([a]);
     expect(shops.asked.map((x) => [x.search, x.pictures])).toEqual([[true, 1], [true, 1], [false, 2]]);
     expect(shops.closed).toBe(1);
