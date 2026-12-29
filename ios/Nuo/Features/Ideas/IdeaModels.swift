@@ -346,7 +346,7 @@ struct Idea: Decodable, Hashable, Sendable, Identifiable {
     /// How long to wait before asking the gateway again; nil when nothing is going on.
     var refreshDelay: Duration? {
         if summary.status == .reading { return .seconds(4) }
-        return finds?.state == .searching ? .seconds(8) : nil
+        return finds?.state == .searching ? .seconds(3) : nil
     }
 
     func found(_ index: Int) -> Finds.Piece? {

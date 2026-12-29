@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import type { Shops } from "../src/ideas/finder";
-import { readPages, readPicks, searchPrompt } from "../src/ideas/finder";
+import { readPages, readPicks, searchPrompt, writtenPages, writtenPieces } from "../src/ideas/finder";
 import type { OnSale } from "../src/style/browse";
 import { linkIn, postLink, savedPosts } from "../src/ideas/links";
 import { instagramFile, PostReader, ReadError, type Post } from "../src/ideas/reader";
@@ -147,6 +147,12 @@ const reel = (code: string) => `https://www.instagram.com/reel/${code}/`;
 const PASTA = { title: "Pâtes au citron", summary: "En 15 min.", subject: { name: "Recettes" }, keywords: ["citron"], recipe: { servings: 2, time: 15, ingredients: [{ name: "Spaghetti", quantity: 200, unit: "g" }, { name: "Sel", text: "un peu" }], steps: ["Cuire"] } };
 
 describe("what the search and the comparison answer", () => {
+  test("an answer still being written gives the pages and the garments already complete", () => {
+    expect(writtenPages('I found "https://no.example/x". {"pieces": [{"n": 1, "pages": ["https://a.example/1", "http://10.0.0.1/", "https://b.exam')).toEqual(["https://a.example/1"]);
+    expect(writtenPieces('{"pieces": [{"n": 1, "picks": [{"photo": 2, "note": "col } \\" montant"}]}, {"n": 2, "picks": [{"pho')).toEqual([{ n: 1, picks: [{ photo: 2, note: 'col } " montant' }] }]);
+    expect(writtenPieces("Let me look")).toEqual([]);
+  });
+
   test("pages of shops only, every garment getting its own before one gets four", () => {
     const answer = { pieces: [{ n: 1, pages: ["https://a.example/1", "http://192.168.1.1/admin", "https://a.example/2", "file:///etc/passwd", "https://a.example/3"] }, { n: 2, pages: ["https://b.example/1", "https://a.example/1"] }, { n: 9, pages: ["https://c.example/"] }] };
     expect(readPages(`Voici : ${JSON.stringify(answer)}`, 2)).toEqual(["https://a.example/1", "https://b.example/1", "https://a.example/2"]);
@@ -176,7 +182,7 @@ describe("from a link sent to an idea used", () => {
   const answers = new Map<string, Post | Error>();
   let filing: (prompt: string) => unknown = () => PASTA;
   /** The shops of a test: what each page sells, the answers of the two sessions, and what was asked. */
-  const shops = { pages: {} as Record<string, OnSale[]>, search: (_: string): unknown => ({ pieces: [] }), compare: (_: string): unknown => ({ pieces: [] }), visits: [] as string[][], asked: [] as { prompt: string; pictures: number; search: boolean }[], closed: 0 };
+  const shops = { pages: {} as Record<string, OnSale[]>, search: (_: string): unknown => ({ pieces: [] }), compare: (_: string): unknown => ({ pieces: [] }), visits: [] as string[][], kept: [] as string[], asked: [] as { prompt: string; pictures: number; search: boolean }[], closed: 0 };
   const window: Shops = {
     visit: async (urls) => (shops.visits.push(urls), urls.map((u) => shops.pages[u] ?? [])),
     sheets: async (photos) => [photos[0]!],
@@ -212,11 +218,14 @@ describe("from a link sent to an idea used", () => {
         },
         finder: {
           shops: async () => window,
-          ask: async (prompt, pictures, { search }) => {
+          keep: (page) => void shops.kept.push(page.url),
+          ask: async (prompt, pictures, { search, heard }) => {
             shops.asked.push({ prompt, pictures: pictures.length, search });
             const a = search ? shops.search(prompt) : shops.compare(prompt);
             if (a instanceof Error) throw a;
-            return JSON.stringify(a);
+            const answer = JSON.stringify(a);
+            for (let i = 40; i < answer.length; i += 40) heard?.(answer.slice(0, i));
+            return answer;
           },
         },
       },
@@ -234,7 +243,7 @@ describe("from a link sent to an idea used", () => {
     reads.length = prompts.length = 0;
     answers.clear();
     filing = () => PASTA;
-    Object.assign(shops, { pages: {}, search: () => ({ pieces: [] }), compare: () => ({ pieces: [] }), visits: [], asked: [], closed: 0 });
+    Object.assign(shops, { pages: {}, search: () => ({ pieces: [] }), compare: () => ({ pieces: [] }), visits: [], kept: [], asked: [], closed: 0 });
   });
 
   test("the share sheet sends a link and nothing else, and the user is told where it went", async () => {
@@ -421,7 +430,7 @@ describe("from a link sent to an idea used", () => {
     const [list, a, b, c] = ["https://suitsupply.com/vestes", "https://suitsupply.com/1", "https://other.example/2", "https://other.example/3"] as const;
     shops.pages = {
       [list]: [seen(a, { read: false }), seen("https://suitsupply.com/9", { read: false })],
-      [a]: [seen(a, { tint: 1 })],
+      [a]: [{ ...seen(a, { tint: 1 }), page: { url: a, text: "Laine", images: [], colors: [], sizes: [], materials: [] } }],
       [b]: [seen(b, { brand: "Autre", tint: 2 })],
       [c]: [seen(c, { brand: "Autre", available: false, tint: 3 })],
     };
@@ -442,8 +451,10 @@ describe("from a link sent to an idea used", () => {
     expect(finds.pieces[0].articles[0]).toMatchObject({ price: "299 €", note: "Même col" });
     const photo = await fetch(t.base + finds.pieces[0].articles[0].image, { headers: { authorization: `Bearer ${t.token}` } });
     expect([...new Uint8Array(await photo.arrayBuffer())]).toEqual([0xff, 0xd8, 1]);
-    expect(shops.visits).toEqual([[list, b, c], [a]]);
-    expect(shops.asked.map((x) => [x.search, x.pictures])).toEqual([[true, 1], [false, 2], [true, 1]]);
+    // The pages open while the search is still being written, and the garments show while the choice is.
+    expect(shops.visits.filter((v) => v.length)).toEqual([[list], [b], [list, b, c], [a]]);
+    expect(shops.kept).toEqual([a]);
+    expect(shops.asked.map((x) => [x.search, x.pictures])).toEqual([[true, 1], [true, 1], [false, 2]]);
     expect(shops.closed).toBe(1);
     expect(pushed().at(-1)).toEqual(["Pieces found", "Tenue d'hiver: 4 items to see", `nuo://ideas/${id}`]);
     const told = (await t.api("POST", "/api/ideas/tools/idea_read", { id }, "local-test-token")).data.text;

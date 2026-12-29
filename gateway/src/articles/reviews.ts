@@ -199,6 +199,12 @@ class Kept<T> {
   private held = new Map<string, { at: number; value: Promise<T> }>();
   constructor(private now: () => number) {}
 
+  put(key: string, value: T) {
+    this.held.delete(key);
+    this.held.set(key, { at: this.now(), value: Promise.resolve(value) });
+    if (this.held.size > KEPT) this.held.delete(this.held.keys().next().value!);
+  }
+
   get(key: string, make: () => Promise<T>, worthKeeping: (v: T) => boolean = () => true): Promise<T> {
     const known = this.held.get(key);
     if (known && this.now() - known.at < KEPT_MS) return known.value;
@@ -213,6 +219,8 @@ class Kept<T> {
     return entry.value;
   }
 }
+
+const seconds = (from: number) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
 
 export class ArticleReviews {
   private pages: Kept<ArticlePage>;
@@ -232,6 +240,11 @@ export class ArticleReviews {
     this.d.judge(from);
     const { text: _text, photo: _photo, ...page } = await this.page(url);
     return page;
+  }
+
+  /** A page read while looking for something else: its details open at once. */
+  remember(page: ArticlePage) {
+    if (!page.problem && isShop(page.url)) this.pages.put(shopAddress(page.url), page);
   }
 
   async review(card: ArticleCard, from: Origin): Promise<ArticleReview> {
@@ -255,8 +268,11 @@ export class ArticleReviews {
       url,
       () =>
         this.oneOfFew(async () => {
+          const from = Date.now();
           try {
-            return await this.d.read(url);
+            const page = await this.d.read(url);
+            console.log(`[articles] ${new URL(url).hostname}: page read in ${seconds(from)}`);
+            return page;
           } catch (e) {
             console.warn(`[articles] ${new URL(url).hostname}: ${(e as Error).message}`);
             return { url, text: "", images: [], colors: [], sizes: [], materials: [], problem: "the page could not be opened" };
@@ -292,6 +308,7 @@ export class ArticleReviews {
   }
 
   private async ask(judge: Judge, card: ArticleCard, page: ArticlePage | undefined): Promise<ArticleReview> {
+    const from = Date.now();
     const runtime = this.d.runtimes.get(judge.agent)!;
     const model = judging(await runtime.models());
     if (!model || this.stopped) throw new HttpError(503, "the opinion could not be written");
@@ -323,6 +340,7 @@ export class ArticleReviews {
       const { stopReason } = await Promise.race([asked, timeout]);
       const review = stopReason === "end_turn" ? parseReview(this.d.mask ? this.d.mask(text) : text) : undefined;
       if (!review) throw new Error("the answer is not a review");
+      console.log(`[articles] opinion written in ${seconds(from)}`);
       return { ...review, basis: page ? "page" : "card" };
     } catch (e) {
       console.warn(`[articles] ${(e as Error)?.message ?? e}`);

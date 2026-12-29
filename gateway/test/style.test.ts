@@ -232,6 +232,11 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
       const [brands, again, bare, unsaid] = await shops.visit(["brands", "hurried", "bare", "unsaid"].map((p) => `${base}/${p}`));
       expect(brands!.map((s) => s.url)).toEqual([1, 2, 3].map((n) => `${base}/p/veste-${n}`));
       expect([again, bare, unsaid].map((l) => l!.map((s) => s.product?.name))).toEqual([["Gilet"], ["Manteau"], ["Blouson"]]);
+      // Asked for again, a page is not opened again; one with all its photos says all that its details show.
+      const [same, shirt] = await shops.visit([`${base}/pull`, `${base}/chemise`]);
+      expect(same).toBe(pull!);
+      expect(shirt![0]!.page).toMatchObject({ url: `${base}/chemise`, name: "Chemise Kenneth", text: expect.stringContaining("tissée en Italie") });
+      expect(shirt![0]!.page!.images).toHaveLength(4);
       const sheets = await shops.sheets(Array.from({ length: 17 }, (_, i) => ({ n: i + 1, ...wall![i % 7]!.photo })));
       expect(sheets.map((s) => s.bytes.length > 3000)).toEqual([true, true]);
       expect([...(await shops.small(pull![0]!.photo)).slice(0, 2)]).toEqual([0xff, 0xd8]);

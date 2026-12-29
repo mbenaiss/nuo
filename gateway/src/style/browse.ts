@@ -90,14 +90,22 @@ export class Tab {
     return r.result.value as T;
   }
 
-  async go(url: string): Promise<void> {
+  async load(url: string): Promise<void> {
     const r = await this.send("Page.navigate", { url });
     if (r.errorText) throw new Error(r.errorText);
+  }
+
+  /** "" while the page is between two documents, as when it redirects. */
+  stage(): Promise<string> {
+    return this.run<string>("location.href === 'about:blank' ? '' : document.readyState").catch(() => "");
+  }
+
+  async go(url: string): Promise<void> {
+    await this.load(url);
     const deadline = Date.now() + LOAD_MS;
     while (Date.now() < deadline) {
       await Bun.sleep(300);
-      // The page may be between two documents while it redirects.
-      if ((await this.run<string>("location.href === 'about:blank' ? '' : document.readyState").catch(() => "")) === "complete") return;
+      if ((await this.stage()) === "complete") return;
     }
   }
 
@@ -189,17 +197,17 @@ export function emptyFolder(out: string) {
 }
 
 /** Scrolls as a reader would until `wanted` pictures are there or the page gives no more. */
-async function gather(tab: Tab, wanted: number): Promise<Picture[]> {
+async function gather(tab: Tab, wanted: number, { pause = 900, patience = 5 } = {}): Promise<Picture[]> {
   const all = new Map<string, Picture>();
   let still = 0;
   // A wall of photos drops the ones scrolled past, so they are read at each stop.
-  for (let i = 0; i < 25 && all.size < wanted && still < 5; i++) {
+  for (let i = 0; i < 25 && all.size < wanted && still < patience; i++) {
     const before = all.size;
     for (const p of await tab.run(readPictures).catch(() => [] as Picture[])) if (!all.has(p.link ?? p.image)) all.set(p.link ?? p.image, p);
     still = all.size === before ? still + 1 : 0;
     if (all.size >= wanted) break;
     if (all.size) await tab.run("window.scrollBy(0, window.innerHeight * 0.8)").catch(() => {});
-    await Bun.sleep(900);
+    await Bun.sleep(pause);
   }
   return [...all.values()].slice(0, wanted);
 }
@@ -300,14 +308,24 @@ export async function look(endpoint: string, urls: string[], count: number, out:
   }
 }
 
+/** Some shops write their product into the page after it is loaded, or load another page first. */
+const WRITTEN_MS = 5_600;
+/** The rest of a page whose article is known already: its photos, above all. */
+const REST_MS = 1_500;
+
 async function openProduct(tab: Tab, url: string): Promise<{ product: Product; state: PageState; problem?: string }> {
-  await tab.go(url);
-  let product = await tab.run(readProduct).catch(() => undefined);
-  // Some shops write their product into the page after it is loaded, or load another page first.
-  for (let wait = 0; wait < 8 && !product?.price; wait++) {
-    await Bun.sleep(700);
+  await tab.load(url);
+  const deadline = Date.now() + LOAD_MS;
+  let product: Product | undefined;
+  let complete: number | undefined;
+  while (!product?.price && Date.now() < deadline && (!complete || Date.now() - complete < WRITTEN_MS)) {
+    await Bun.sleep(250);
+    const stage = await tab.stage();
+    if (!stage || stage === "loading") continue;
+    if (stage === "complete") complete ??= Date.now();
     product = await tab.run(readProduct).catch(() => product);
   }
+  for (const rest = Date.now() + REST_MS; !complete && Date.now() < rest; await Bun.sleep(250)) if ((await tab.stage()) === "complete") break;
   product ??= await tab.run(readProduct);
   const state = await tab.run(readState);
   return { product, state, ...(state.wall ? { problem: state.wall === "login" ? "asks to sign in" : "refuses automated visits" } : {}) };
@@ -370,16 +388,41 @@ export interface OnSale {
   /** The caption in the list: brand, name, price, as the shop writes them. */
   text?: string;
   product?: Product;
+  /** All its page says, when all its photos could be read. */
+  page?: ArticlePage;
 }
 
 /** Of one list, enough to see what the shop has. */
-const ON_A_LIST = 20;
+const ON_A_LIST = 16;
+/** Pages open at the same time for one search, and of the same shop. */
+const TABS = 16;
+const TABS_EACH = 5;
+/** What one page may take, then all those of a visit. */
+const PAGE_MS = 14_000;
+const VISIT_MS = 25_000;
+/** Once most pages have answered, what the last ones still get. */
+const MOST = 0.75;
+const LAST_MS = 4_000;
+/** A page still empty after that is loaded again: it often answers the second time. */
+const EMPTY_MS = 4_000;
+
+const within = <T>(ms: number, work: Promise<T>): Promise<T> => {
+  let timer: Timer;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("took too long")), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
 
 /**
  * Shops visited in a private window, without the user's sign-ins: which pages to open comes from a search made about a
  * stranger's post. `allowed` says which addresses may be opened or fetched.
  */
 export class ShopWindow {
+  /** Several outfits often want the same page. */
+  private pages = new Map<string, Promise<OnSale[]>>();
+  private waiting: { site: string; go: () => void }[] = [];
+  private busy: string[] = [];
+  private closed = false;
+
   private constructor(
     private readonly cdp: Cdp,
     private readonly context: string,
@@ -397,54 +440,141 @@ export class ShopWindow {
     }
   }
 
-  /** What each page has to sell, in the order of the pages; one that shows nothing or refuses gives nothing. */
-  async visit(urls: string[]): Promise<OnSale[][]> {
-    return eachTogether(urls, async (url) => {
-      if (!this.allowed(url)) return [];
-      // A page that came out empty often answers the second time; one that refuses is not asked again.
-      return (await this.page(url)) ?? (await this.page(url)) ?? [];
+  /**
+   * What each page has to sell, in the order of the pages; one that shows nothing, refuses or is much slower than the others
+   * gives nothing. `soon`: before the pages asked for earlier.
+   */
+  visit(urls: string[], soon = false): Promise<OnSale[][]> {
+    const out: OnSale[][] = urls.map(() => []);
+    return new Promise((resolve) => {
+      let left = urls.length;
+      let timer: Timer | undefined;
+      const end = () => (clearTimeout(timer), resolve(out));
+      if (!left) return end();
+      timer = setTimeout(end, VISIT_MS);
+      urls.forEach((url, i) => {
+        void this.page(url, soon).then((found) => {
+          out[i] = found;
+          left--;
+          if (!left) return end();
+          if (urls.length - left !== Math.ceil(urls.length * MOST)) return;
+          clearTimeout(timer);
+          timer = setTimeout(end, LAST_MS);
+        });
+      });
     });
   }
 
-  /** Undefined when the page showed nothing, without a refusal. */
-  private async page(url: string): Promise<OnSale[] | undefined> {
-    const tab = await Tab.open(this.cdp, this.context);
+  private page(url: string, soon: boolean): Promise<OnSale[]> {
+    let page = this.pages.get(url);
+    if (!page) this.pages.set(url, (page = this.allowed(url) ? this.inTurn(url, soon) : Promise.resolve([])));
+    return page;
+  }
+
+  private async inTurn(url: string, soon: boolean): Promise<OnSale[]> {
+    const site = siteName(url);
+    await new Promise<void>((go) => {
+      this.waiting[soon ? "unshift" : "push"]({ site, go });
+      this.next();
+    });
     try {
-      const { product, state, problem } = await openProduct(tab, url);
-      if (problem || !this.allowed(state.url)) return [];
-      if (await tab.run(isArticle)) {
-        // Its other photos are not other articles.
-        if (!product.price) return undefined;
-        const photo = product.image && this.allowed(product.image) ? await keep(tab, { image: product.image, shown: product.image }, state.url) : undefined;
-        return photo ? [{ url: state.url, read: true, photo, product }] : undefined;
+      if (this.closed) return [];
+      const tab = await Tab.open(this.cdp, this.context);
+      try {
+        return await within(PAGE_MS, this.read(tab, url));
+      } finally {
+        await tab.close();
       }
-      const list = await this.list(tab, state.url);
-      return list.length ? list : undefined;
     } catch (e) {
-      console.warn(`[shops] ${siteName(url)}: ${(e as Error).message}`);
-      return undefined;
+      if (!this.closed) console.warn(`[shops] ${site}: ${(e as Error).message}`);
+      return [];
     } finally {
-      await tab.close();
+      this.busy.splice(this.busy.indexOf(site), 1);
+      this.next();
     }
+  }
+
+  private next() {
+    while (this.busy.length < TABS) {
+      const at = this.waiting.findIndex((w) => this.busy.filter((s) => s === w.site).length < TABS_EACH);
+      if (at < 0) return;
+      const [{ site, go }] = this.waiting.splice(at, 1) as [{ site: string; go: () => void }];
+      this.busy.push(site);
+      go();
+    }
+  }
+
+  /** As soon as the page shows an article or a list: the rest of its scripts and pictures are not waited for. */
+  private async read(tab: Tab, url: string): Promise<OnSale[]> {
+    await tab.load(url);
+    let since = 0;
+    let again = false;
+    for (const end = Date.now() + PAGE_MS - 1000; Date.now() < end && !this.closed; ) {
+      await Bun.sleep(250);
+      const stage = await tab.stage();
+      if (!stage || stage === "loading") continue;
+      since ||= Date.now();
+      const waited = Date.now() - since;
+      const state = await tab.run(readState).catch(() => undefined);
+      if (!state) continue;
+      if (!this.allowed(state.url)) return [];
+      if (state.wall) {
+        if (waited > EMPTY_MS) return [];
+        continue;
+      }
+      const product = await tab.run(readProduct).catch(() => undefined);
+      if (await tab.run(isArticle).catch(() => false)) {
+        // Without its price yet; its other photos are not other articles.
+        if (!product?.price) continue;
+        const article = await this.article(tab, state.url, product);
+        return article ? [article] : [];
+      }
+      const shown = (await tab.run(readPictures).catch(() => [])).filter((p) => p.link && p.text).length;
+      // An article's page may show others before it says what it is about.
+      if (shown >= 8 ? waited > 1000 : shown && waited > 3000) {
+        const list = await this.list(tab, state.url);
+        if (list.length) return list;
+      }
+      if (!again && !shown && stage === "complete" && waited > EMPTY_MS) {
+        again = true;
+        since = 0;
+        await tab.load(url);
+      }
+    }
+    return [];
+  }
+
+  private async article(tab: Tab, url: string, product: Product): Promise<OnSale | undefined> {
+    if (!product.image || !this.allowed(product.image)) return undefined;
+    const gallery = async () => {
+      const read = () => tab.run<string[]>(`(${readGallery})(${JSON.stringify(product.images)}, ${JSON.stringify(product.image)})`).catch(() => [] as string[]);
+      const images = await read();
+      if (images.length > 1) return images;
+      await Bun.sleep(700);
+      return read();
+    };
+    const [photo, images, text] = await Promise.all([keep(tab, { image: product.image, shown: product.image }, url), gallery(), tab.run(readText).catch(() => "")]);
+    if (!photo) return undefined;
+    return { url, read: true, photo, product, ...(images.length > 1 && text ? { page: { ...product, images, url, text, photo } } : {}) };
   }
 
   private async list(tab: Tab, page: string): Promise<OnSale[]> {
     const site = siteName(page);
-    const out: OnSale[] = [];
-    for (const p of await gather(tab, ON_A_LIST)) {
-      // Its own articles only, not the advertisements nor the links of the menu to other sites.
-      if (!p.link || !p.text || siteName(p.link) !== site || !this.allowed(p.link) || !this.allowed(p.image)) continue;
-      const photo = await keep(tab, p, page);
-      if (photo) out.push({ url: p.link, read: false, photo, text: p.text });
-    }
-    return out;
+    const found = await Promise.all(
+      (await gather(tab, ON_A_LIST, { pause: 400, patience: 4 })).map(async (p): Promise<OnSale | undefined> => {
+        // Its own articles only, not the advertisements nor the links of the menu to other sites.
+        if (!p.link || !p.text || siteName(p.link) !== site || !this.allowed(p.link) || !this.allowed(p.image)) return undefined;
+        const photo = await keep(tab, p, page);
+        return photo && { url: p.link, read: false, photo, text: p.text };
+      }),
+    );
+    return found.filter((s) => s !== undefined);
   }
 
   /** The photos numbered on as many images as it takes to see each one. */
   async sheets(photos: { n: number; mime: string; bytes: Uint8Array }[]): Promise<{ mime: string; bytes: Uint8Array }[]> {
-    const sheets: { mime: string; bytes: Uint8Array }[] = [];
-    for (let i = 0; i < photos.length; i += ON_A_SHEET) sheets.push({ mime: "image/jpeg", bytes: await sheetOf(this.cdp, photos.slice(i, i + ON_A_SHEET), this.context) });
-    return sheets;
+    const parts = Array.from({ length: Math.ceil(photos.length / ON_A_SHEET) }, (_, i) => photos.slice(i * ON_A_SHEET, (i + 1) * ON_A_SHEET));
+    return Promise.all(parts.map(async (part) => ({ mime: "image/jpeg", bytes: await sheetOf(this.cdp, part, this.context) })));
   }
 
   /** A photo small enough to keep, in a format every phone reads. */
@@ -459,6 +589,8 @@ export class ShopWindow {
   }
 
   async close() {
+    this.closed = true;
+    for (const w of this.waiting.splice(0)) w.go();
     await this.cdp.send("Target.disposeBrowserContext", { browserContextId: this.context }).catch(() => {});
     this.cdp.close();
   }
