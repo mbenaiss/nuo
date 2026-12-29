@@ -111,7 +111,7 @@ struct MainSplitView: View {
             NavigationSplitView(columnVisibility: $columns) {
                 sidebar
             } detail: {
-                NavigationStack(path: $navigator.ideasPath) {
+                NavigationStack(path: Bindable(navigator).ideasPath) {
                     IdeasView()
                         .navigationDestination(for: Route.self) { route in
                             switch route {
