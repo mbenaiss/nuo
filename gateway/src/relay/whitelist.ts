@@ -117,6 +117,10 @@ export const NUO_TOOL_RULES: Record<string, RelayRule> = {
   timed_wod_delete: "refused",
   // Goals read Health and the calendar, and block slots in it.
   goals_list: "refused",
+  ideas_search: "refused",
+  idea_read: "refused",
+  idea_save: "refused",
+  idea_done: "refused",
   goal_save: "refused",
   goal_check: "refused",
   goal_block: "refused",

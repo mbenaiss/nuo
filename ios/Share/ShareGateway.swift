@@ -37,6 +37,19 @@ struct ShareGateway: Sendable {
         })
     }
 
+    /// Keeps an Instagram post among the user's ideas; true when it was there already.
+    func keepIdea(url: URL, note: String?) async throws -> Bool {
+        struct Reply: Decodable { let already: Bool }
+        let body = try JSONEncoder().encode(["url": url.absoluteString].merging(note.map { ["note": $0] } ?? [:]) { first, _ in first })
+        let reply: Reply = try await decode(send { route in
+            var request = request("/api/ideas", route: route, method: "POST")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+            return request
+        })
+        return reply.already
+    }
+
     /// Uploads the prompt body from disk so base64 attachments never sit in memory as a whole.
     func prompt(conversationId: String, bodyFile: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
         let delegate = UploadProgressDelegate(handler: progress)

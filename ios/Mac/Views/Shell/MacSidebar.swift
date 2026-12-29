@@ -84,6 +84,11 @@ struct MacSidebar: View {
                     .tag(SidebarItem.collections)
                 Label("Docs", systemImage: "doc.text")
                     .tag(SidebarItem.docs)
+                if IdeasStore.shared.available {
+                    Label("Ideas", systemImage: "lightbulb")
+                        .badge(IdeasStore.shared.list?.asking.count ?? 0)
+                        .tag(SidebarItem.ideas)
+                }
             }
 
             Section("Reminders") {

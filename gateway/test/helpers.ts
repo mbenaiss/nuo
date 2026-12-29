@@ -346,6 +346,7 @@ export async function startTestApp(
     wallet?: AppOptions["wallet"];
     transcription?: AppOptions["transcription"];
     muscu?: AppOptions["muscu"];
+    ideas?: AppOptions["ideas"];
     wake?: AppOptions["wake"];
     /** Runs before the app starts, on the empty NUO_HOME (old layouts, registry rows). */
     prepare?: (home: string) => void;
@@ -404,6 +405,7 @@ export async function startTestApp(
     wallet: opts.wallet,
     transcription: opts.transcription,
     muscu: opts.muscu,
+    ideas: opts.ideas,
     wake: opts.wake,
   });
   const base = `http://127.0.0.1:${app.server.port}`;

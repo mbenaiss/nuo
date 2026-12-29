@@ -11,6 +11,14 @@ struct ShareInput: @unchecked Sendable {
     let provider: NSItemProvider?
     let itemText: String?
 
+    /// Text or a link alone, with nothing to download.
+    var isLink: Bool {
+        guard let provider else { return true }
+        let types = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
+        return !types.contains { $0.conforms(to: .image) || $0.conforms(to: .fileURL) }
+            && types.contains { $0.conforms(to: .url) || $0.conforms(to: .plainText) }
+    }
+
     static func collect(from inputItems: [Any]) -> [ShareInput] {
         var inputs: [ShareInput] = []
         for case let item as NSExtensionItem in inputItems {

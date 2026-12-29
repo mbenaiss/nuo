@@ -120,6 +120,9 @@ enum MessageContent {
         case let .outfits(outfits):
             let items = outfits.items.map { FactItem(key: $0.title, value: $0.pieces.map(\.name).joined(separator: ", ")) }
             return [.card(.facts(FactsPayload(title: outfits.title, items: items)))]
+        case let .ideas(ideas):
+            let items = ideas.items.map { FactItem(key: $0.title, value: $0.why ?? $0.subject ?? "") }
+            return [.card(.facts(FactsPayload(title: ideas.title ?? String(localized: "Ideas"), items: items)))]
         case let .cosmetic(cosmetic):
             let detail = [cosmetic.brand, cosmetic.score.map { "\($0)/100" }].compactMap { $0 }.joined(separator: " · ")
             return [.card(.product(title: cosmetic.name, detail: detail.nilIfEmpty))]

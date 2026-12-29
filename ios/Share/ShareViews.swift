@@ -8,6 +8,14 @@ struct ShareRootView: View {
             Palette.canvas.ignoresSafeArea()
             if !model.isPaired {
                 NotPairedView(model: model)
+            } else if case let .kept(already) = model.phase {
+                KeptView(model: model, already: already)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else if model.isSettling {
+                ProgressView()
+            } else if model.ideaURL != nil {
+                IdeaComposerView(model: model)
+                    .transition(.opacity)
             } else if case let .sent(_, botId) = model.phase {
                 SentView(model: model, bot: model.bots.first { $0.id == botId })
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -17,6 +25,7 @@ struct ShareRootView: View {
             }
         }
         .animation(.smooth(duration: 0.35), value: model.phase)
+        .animation(.smooth(duration: 0.35), value: model.prefersBot)
     }
 }
 
@@ -313,6 +322,21 @@ private struct SendButton: View {
 private struct SentView: View {
     let model: ShareModel
     let bot: Bot?
+
+    var body: some View {
+        DoneView(
+            title: String(localized: "Sent to \(bot?.config.map { "\($0.emoji) \($0.name)" } ?? String(localized: "your bot"))"),
+            message: String(localized: "You'll get the reply as a notification"),
+            link: String(localized: "Open the conversation"), open: model.openConversation)
+    }
+}
+
+/// The checkmark, what happened, and the way into the app; the sheet leaves by itself.
+struct DoneView: View {
+    let title: String
+    let message: String
+    let link: String
+    let open: () -> Void
     @State private var appeared = false
 
     var body: some View {
@@ -328,17 +352,17 @@ private struct SentView: View {
             }
             .scaleEffect(appeared ? 1 : 0.6)
             VStack(spacing: 6) {
-                Text("Sent to \(bot?.config.map { "\($0.emoji) \($0.name)" } ?? String(localized: "your bot"))")
+                Text(title)
                     .font(.title2.weight(.bold))
                     .foregroundStyle(Palette.ink)
-                Text("You'll get the reply as a notification")
+                Text(message)
                     .font(.subheadline)
                     .foregroundStyle(Palette.text2)
             }
             .multilineTextAlignment(.center)
-            Button(action: model.openConversation) {
+            Button(action: open) {
                 HStack(spacing: 6) {
-                    Text("Open the conversation")
+                    Text(link)
                     Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .bold))
                 }
                 .font(.subheadline.weight(.semibold))

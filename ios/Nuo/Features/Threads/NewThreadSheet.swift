@@ -6,6 +6,8 @@ struct NewThreadSheet: View {
     var botId: String?
     /// The project it starts in, unless another is chosen.
     var projectId: String?
+    /// Written already, for the user to finish.
+    var prompt = ""
     let onStarted: (Conversation) -> Void
     @Environment(BotsStore.self) private var bots
     @Environment(\.dismiss) private var dismiss
@@ -92,6 +94,7 @@ struct NewThreadSheet: View {
             let last = UserDefaults.standard.string(forKey: Self.lastBotKey)
             selected = [botId, last].compactMap(\.self).first { bots.bot(id: $0) != nil } ?? bots.pinnedFirst.first?.id
             project = projectId
+            if text.isEmpty { text = prompt }
             #if os(macOS)
             focused = true
             #endif

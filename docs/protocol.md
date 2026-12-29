@@ -157,7 +157,7 @@ the device key or the app's access token.
 
 | scope | allowed |
 |---|---|
-| `share` | `GET /api/bots`, `GET /api/conversations`, `POST /api/conversations`, `POST /api/conversations/:id/prompt` |
+| `share` | `GET /api/bots`, `GET /api/conversations`, `POST /api/conversations`, `POST /api/conversations/:id/prompt`, `POST /api/ideas` |
 | `widgets` | `GET /api/bots`, `GET /api/conversations`, `GET /api/reminders`, `GET /api/reminders/lists`, `GET /api/calendar/events`, `GET /api/home-widgets` and `/:id`, `POST /api/reminders/:id/done` and `/undone` (no other write, no socket) |
 | `watch` | widgets + `GET /api/conversations/:id/messages`, `POST /api/conversations`, `POST /api/conversations/:id/prompt`, WebSocket with `ping`, `prompt`, `cancel` only |
 
@@ -526,6 +526,22 @@ Apple's sheet to add a card. 400: the card cannot be made as asked; 503: no cert
 `POST /api/goals/tools/:name?bot=<bot id>` (local token); the code is in `gateway/src/goals/` and the behaviour in
 [goals.md](goals.md). The goals are the `objectifs` collection of data.db, so the apps read and edit them through the
 collection routes; no route of their own. 400: a goal or a slot the tool cannot take as given.
+
+### Ideas
+
+What the user saved from Instagram, read and filed ([ideas.md](ideas.md)). Dates are ISO 8601.
+
+- `GET /api/ideas` → `{subjects: [{id, name, emoji, kind, count}], ideas: [Idea], import?: {total, read, unreadable},
+  moment?: {id, when}, nudges}`. `kind` ∈ recipe, travel, workout, clothes, tech, habit, other; `when` ∈ evening, weekend, again.
+- `Idea` = `{id, title, status, subject?, summary?, author?, note?, url, image?, savedAt, doneOn?, question?: {text,
+  options: [{label, subject}]}, imported?}`, `status` ∈ reading, asking, filed, unreadable. `GET /api/ideas/:id` adds
+  `kind`, `details`, `caption?`, `voice?`, `wardrobe?`, `muscu?` and `used`.
+- `POST /api/ideas {url, note?}` → `{idea, already}`; the share sheet's token opens this address only.
+- `POST /api/ideas/import` (the export's bytes, 64 MB at most) → `{found, added}`.
+- `POST /api/ideas/:id/place {subject}`, `/retry`, `/done {done}`, `/use {action, at?}` with `action` ∈ groceries, muscu,
+  habit, remind → `{text, idea}`; `DELETE /api/ideas/:id`.
+- `PATCH /api/ideas/subjects/:id {name?, emoji?}` or `{into}` to merge; `PATCH /api/ideas/settings {nudges}`.
+- Bots: `ideas_search`, `idea_read`, `idea_save`, `idea_done`, through `POST /api/ideas/tools/:name` (local token).
 
 ### Home Screen widgets made by the bots
 
@@ -1507,6 +1523,8 @@ answer comes back as the message `title → 2, 5, comment`, with the `id` of the
 looks made of the user's wardrobe (docs/stylist.md): a piece opens its row (`nuo://data/garde_robe/:id`), a missing one
 asks the bot to look for it, and the buttons send that the outfit is worn, or that another one is wanted. Without `items`
 the line is a single outfit.
+`::ideas {title?, items: [{id, title, subject?, image?, why?}]}` ideas the user saved from Instagram ([ideas.md](ideas.md)),
+each opening its sheet (`nuo://ideas/:id`); `ideas_search` returns the line for the bot to copy.
 `::flight {number, airline?, date, from: {code, city?, time?, terminal?}, to: {code, city?, time?}, gate?, seats?,
 status?, statusKind?, url?}` a flight; with `"mode": "train"` (or `::train`) a train, the station's town as `code`, the
 platform as `gate`. `trip_track` returns it for a trip the gateway follows, `url` opening the trip (`nuo://data/voyages/:id`).

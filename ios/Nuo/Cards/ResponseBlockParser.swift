@@ -431,6 +431,13 @@ enum ResponseBlockParser {
         return OutfitPayload(id: f.string("id"), title: title, occasion: f.string("occasion"), note: f.string("note"), pieces: pieces, missing: f.strings("missing"))
     }
 
+    /// Its id makes the link that opens it, so it holds nothing else than an id.
+    private static func idea(_ json: [String: Any]) -> IdeaPayload? {
+        let f = Fields(json: json)
+        guard let id = f.string("id"), id.allSatisfy({ $0.isHexDigit || $0 == "-" }), let title = f.string("title", "name") else { return nil }
+        return IdeaPayload(id: id, title: title, subject: f.string("subject"), image: f.string("image", "photo"), why: f.string("why", "note"))
+    }
+
     private static func pairs(_ value: Any?) -> [(String, String)] {
         if let pairs = value as? [[Any]] {
             return pairs.filter { $0.count >= 2 }.map { ("\($0[0])", "\($0[1])") }
@@ -757,6 +764,11 @@ enum ResponseBlockParser {
             let items = ((json["items"] ?? json["outfits"]) as? [[String: Any]] ?? [json]).compactMap(outfit)
             guard !items.isEmpty else { return nil }
             return .outfits(OutfitsPayload(title: json["items"] == nil && json["outfits"] == nil ? nil : f.string("title"), items: items))
+
+        case "ideas", "idea":
+            let items = ((json["items"] ?? json["ideas"]) as? [[String: Any]] ?? [json]).compactMap(idea)
+            guard !items.isEmpty else { return nil }
+            return .ideas(IdeasPayload(title: json["items"] == nil && json["ideas"] == nil ? nil : f.string("title"), items: items))
 
         case "product", "food":
             guard let barcode = f.string("barcode", "code", "ean")?.filter(\.isNumber), !barcode.isEmpty else {

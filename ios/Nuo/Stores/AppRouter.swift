@@ -29,6 +29,10 @@ enum Route: Hashable {
     /// A scheduled task's detail, opened from its notification.
     case schedule(taskId: String)
     case settings
+    /// What the user saved from Instagram, one subject of it, one idea.
+    case ideas
+    case ideaSubject(String)
+    case idea(String)
 }
 
 struct VoiceTarget: Identifiable {
@@ -66,6 +70,14 @@ final class AppRouter {
 
     /// The run a notification is about: its task's screen opens it, then clears it.
     var focusedRunId: String?
+
+    /// `nuo://ideas[/<id>]`, over the screen it was opened from.
+    func openIdeas(id: String?) {
+        editor = nil
+        voice = nil
+        let route = id.map(Route.idea) ?? .ideas
+        if path.last != route { path.append(route) }
+    }
 
     func openTask(id: String, runId: String? = nil) {
         editor = nil

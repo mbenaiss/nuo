@@ -55,7 +55,7 @@ final class WorkspaceRouter {
     var settingsSection: SettingsSection?
 
     /// Handles `nuo://data/<collection>[/<rowId>]`, `nuo://dashboard/<slug>`, `nuo://docs/<path>`,
-    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser`, `nuo://terminal`, `nuo://code`, `nuo://settings[/<section>]` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>|/wod/<id>]`; other links
+    /// `nuo://reminders[/<id>]`, `nuo://calendar[/<itemId>]`, `nuo://booking`, `nuo://browser`, `nuo://terminal`, `nuo://code`, `nuo://ideas[/<id>]`, `nuo://settings[/<section>]` and `nuo://muscu[/session/<id>|/use/<name>|/add/<name>|/wod/<id>]`; other links
     /// are left to `AppRouter`.
     @discardableResult
     func open(url: URL) -> Bool {
@@ -91,6 +91,9 @@ final class WorkspaceRouter {
             showsTerminal = true
         case "code":
             showsCode = true
+        case "ideas":
+            tab = .bots
+            AppRouter.shared.openIdeas(id: parts.first)
         case "settings":
             tab = .bots
             settingsSection = SettingsSection(link: url)

@@ -61,15 +61,16 @@ export function searchPages(query: string, sites: string[]): string[] {
 }
 
 /** One tab of the shared browser, closed at the end: the user's own tabs are never touched. */
-class Tab {
+export class Tab {
   private constructor(
     private readonly cdp: Cdp,
     private readonly target: string,
     private readonly session: string,
   ) {}
 
-  static async open(cdp: Cdp): Promise<Tab> {
-    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+  /** `browserContextId`: a private window (Target.createBrowserContext), without the user's sign-ins. */
+  static async open(cdp: Cdp, browserContextId?: string): Promise<Tab> {
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank", ...(browserContextId ? { browserContextId } : {}) });
     const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
     const tab = new Tab(cdp, targetId, sessionId);
     await tab.send("Page.enable");
@@ -128,7 +129,7 @@ async function eachTogether<T, R>(items: T[], run: (item: T, index: number) => P
   return out;
 }
 
-async function fetchImage(url: string, page: string): Promise<{ mime: string; bytes: Uint8Array } | undefined> {
+export async function fetchImage(url: string, page: string): Promise<{ mime: string; bytes: Uint8Array } | undefined> {
   if (!/^https?:/.test(url)) return undefined;
   try {
     const res = await fetch(url, {
@@ -356,7 +357,7 @@ export async function shop(endpoint: string, urls: string[], out: string): Promi
   }
 }
 
-async function browserSocket(endpoint: string): Promise<string> {
+export async function browserSocket(endpoint: string): Promise<string> {
   const res = await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(5000) });
   const { webSocketDebuggerUrl } = (await res.json()) as { webSocketDebuggerUrl?: string };
   if (!webSocketDebuggerUrl) throw new StyleError("the shared browser does not answer");
