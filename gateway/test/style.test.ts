@@ -173,10 +173,10 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
     base = `http://127.0.0.1:${site.port}`;
     chrome = Bun.spawn([CHROME!, "--headless=new", "--no-sandbox", "--no-proxy-server", "--remote-debugging-port=0", `--user-data-dir=${join(dir, "profile")}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
     const portFile = join(dir, "profile", "DevToolsActivePort");
-    for (let i = 0; i < 100 && !existsSync(portFile); i++) await Bun.sleep(100);
+    for (let i = 0; i < 300 && !existsSync(portFile); i++) await Bun.sleep(100);
     await Bun.sleep(100);
     endpoint = `http://127.0.0.1:${readFileSync(portFile, "utf8").split("\n")[0]}`;
-  }, 30_000);
+  }, 40_000);
 
   afterAll(async () => {
     chrome?.kill();

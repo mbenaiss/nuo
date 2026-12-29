@@ -126,7 +126,7 @@ describe.skipIf(!CHROME)("wardrobe: from the photos of a conversation to an outf
     mkdirSync(bot);
     chrome = Bun.spawn([CHROME!, "--headless=new", "--no-sandbox", "--no-proxy-server", "--remote-debugging-port=0", `--user-data-dir=${join(dir, "profile")}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
     const portFile = join(dir, "profile", "DevToolsActivePort");
-    for (let i = 0; i < 100 && !existsSync(portFile); i++) await Bun.sleep(100);
+    for (let i = 0; i < 300 && !existsSync(portFile); i++) await Bun.sleep(100);
     await Bun.sleep(100);
     const cdpPort = Number(readFileSync(portFile, "utf8").split("\n")[0]);
     t = await startTestApp({ localToken: "local-test-token", browser: { cdpPort, systemctl: async () => {} }, scheduler: { now: () => Date.parse("2026-12-29T09:00:00Z") } });

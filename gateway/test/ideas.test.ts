@@ -580,7 +580,7 @@ describe.skipIf(!CHROME)("reading a post's page", () => {
     });
     chrome = Bun.spawn([CHROME!, "--headless=new", "--no-sandbox", "--no-proxy-server", "--remote-debugging-port=0", `--user-data-dir=${join(dir, "chrome")}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
     const portFile = join(dir, "chrome/DevToolsActivePort");
-    for (let i = 0; i < 100 && !existsSync(portFile); i++) await Bun.sleep(100);
+    for (let i = 0; i < 300 && !existsSync(portFile); i++) await Bun.sleep(100);
     await Bun.sleep(100);
     const port = readFileSync(portFile, "utf8").split("\n")[0];
     socket = ((await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()) as { webSocketDebuggerUrl: string }).webSocketDebuggerUrl;
