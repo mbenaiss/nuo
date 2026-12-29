@@ -154,102 +154,16 @@ private struct ArticleRow: View {
     }
 }
 
-/// Everything the bot knows of the article, with the way to its shop.
-private struct ArticleSheet: View {
-    let article: ArticlePayload
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @Environment(\.sendCardPrompt) private var sendPrompt
-    @Environment(\.cardBotName) private var botName
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.md) {
-                    ArticlePhoto(url: article.image, contentMode: .fit)
-                        .frame(height: 340)
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        if let brand = article.brand { Text(brand).font(.subheadline).foregroundStyle(Color.text2) }
-                        Text(article.name).font(.title2.bold()).foregroundStyle(Color.ink)
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                            ArticlePrice(article: article, font: .title)
-                            if let discount = article.discount {
-                                Text(ArticlePrice.discount(discount)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.good)
-                            }
-                        }
-                    }
-                    if !rows.isEmpty { FactsCard(payload: FactsPayload(title: nil, items: rows)) }
-                    if let note = article.note {
-                        Text(richText(note, nil)).font(.body).lineSpacing(TextMetrics.lineSpacing).foregroundStyle(Color.ink)
-                    }
-                }
-                .padding(Spacing.gutter)
-            }
-            .background(Color.canvas)
-            .safeAreaInset(edge: .bottom) { actions }
-            .navigationTitle(article.brand ?? article.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .tint(Color.ink)
-                        .accessibilityLabel("Close")
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 460, minHeight: 680)
-        #endif
-    }
-
-    private var rows: [FactItem] {
-        (article.colorNames.map { [FactItem(key: String(localized: "Colors"), value: $0)] } ?? []) + article.facts
-    }
-
-    @ViewBuilder private var actions: some View {
-        VStack(spacing: Spacing.xs) {
-            if let link = article.link {
-                Button { openURL(link) } label: { label(String(localized: "Open the shop's page"), prominent: true) }
-            }
-            if let sendPrompt {
-                Button {
-                    dismiss()
-                    sendPrompt.send(String(localized: "Tell me more about this item: \(subject)"))
-                } label: {
-                    label(botName.map { String(localized: "Ask \($0)") } ?? String(localized: "Ask the bot"), prominent: false)
-                }
-            }
-        }
-        .buttonStyle(PressableStyle())
-        .padding(Spacing.gutter)
-        .background(Color.canvas)
-    }
-
-    private var subject: String {
-        [article.brand, article.name, article.price, article.link?.absoluteString].compactMap { $0 }.joined(separator: ", ")
-    }
-
-    private func label(_ text: String, prominent: Bool) -> some View {
-        Text(text)
-            .font(.headline)
-            .foregroundStyle(prominent ? Color.onInk : Color.ink)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(prominent ? Color.inkFill : Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-            .contentShape(Rectangle())
-    }
-}
-
 /// The shop's photo on white, as shops shoot them; a bag when there is none.
-private struct ArticlePhoto: View {
+struct ArticlePhoto: View {
     let url: String?
-    var contentMode: ContentMode = .fill
+    var maxPixel: CGFloat?
 
     var body: some View {
         Color.white
             .overlay {
                 if let url {
-                    RemoteImage(url: url, contentMode: contentMode)
+                    RemoteImage(url: url, maxPixel: maxPixel)
                 } else {
                     Color.chip.overlay { Image(systemName: "bag").font(.title2).foregroundStyle(Color.text3) }
                 }
@@ -259,7 +173,7 @@ private struct ArticlePhoto: View {
     }
 }
 
-private struct ArticlePrice: View {
+struct ArticlePrice: View {
     let article: ArticlePayload
     let font: Font
     var stacked = false

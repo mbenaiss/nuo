@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { effectiveInstructions } from "../src/bots/instructions";
 import type { BotConfig } from "../src/protocol";
 import { publishArtifacts } from "../src/runner/artifacts";
-import { look, searchPages, shop, type FoundProduct } from "../src/style/browse";
+import { look, readArticle, searchPages, shop, type FoundProduct } from "../src/style/browse";
 import { lookReport, shopReport } from "../src/style/cli";
 import { guide } from "../src/style/guide";
 
@@ -30,7 +30,7 @@ describe("stylist: where to look and what the bot reads", () => {
   });
 
   test("an article out of stock or not read is reported but left out of the card", () => {
-    const base = { colors: [], sizes: [], materials: [] };
+    const base = { images: [], colors: [], sizes: [], materials: [] };
     const products: FoundProduct[] = [
       { ...base, n: 1, url: "https://lumen.example/a", name: "Damavand", brand: "Napapijri", price: "78 €", oldPrice: "130 €", available: true, sizes: [{ name: "M", available: true }, { name: "L", available: false }] },
       { ...base, n: 2, url: "https://lumen.example/b", name: "Pull", price: "65 €", available: false },
@@ -111,7 +111,7 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
       fetch(req) {
         const { pathname } = new URL(req.url);
         const html = (body: string) => new Response(`<!doctype html><html lang="fr"><body style="margin:0">${body}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
-        const photo = pathname.match(/^\/photo-(\d+)(-small)?\.png$/);
+        const photo = pathname.match(/^\/photo-(\d+)(-small|_\d+x\d+)?\.png$/);
         // Browsers read the format in the bytes: the declared type is what the stylist checks.
         if (photo) return new Response(bmp(Number(photo[1])), { headers: { "content-type": "image/png" } });
         if (pathname === "/wall") {
@@ -142,6 +142,15 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
               },
             ],
           })}</script>`);
+        // One photo published, the others in a carousel: thumbnails, a slide not loaded yet, then other articles.
+        if (pathname === "/chemise")
+          return html(`<header><img src="/photo-50.png"></header><main>
+            <div><div><button><img src="/photo-1-small.png" width="60" height="80"></button><button><img src="/photo-2-small.png" width="60" height="80"></button></div>
+              <div style="display:flex;overflow:hidden;width:420px">${[1, 2, 3].map((n) => `<img width="420" height="560" src="/photo-${n}_420x560.png" srcset="/photo-${n}_420x560.png 420w, /photo-${n}_1200x1600.png 1200w, /photo-${n}_2400x3200.png 2400w">`).join("")}
+              <img style="display:none" data-src="/photo-4.png"></div></div>
+            <div><h1>Chemise Kenneth</h1><p>Popeline de coton, tissée en Italie.</p></div>
+            <section><a href="/pull"><img width="420" height="560" src="/photo-9.png"></a></section></main>
+            <script type="application/ld+json">${JSON.stringify({ "@type": "Product", name: "Chemise Kenneth", image: "/photo-2.png", aggregateRating: { ratingValue: "4,6", reviewCount: 128 }, offers: { price: 69, priceCurrency: "EUR", availability: "InStock" } })}</script>`);
         // Its product comes from a script, a while after the page.
         if (pathname === "/late")
           return html(`<p>Composition : 100 % coton</p><script>setTimeout(() => { for (const [p, c] of [["og:title","Chemise"],["product:price:amount","49,90"],["product:price:currency","EUR"]]) { const m = document.createElement("meta"); m.setAttribute("property", p); m.content = c; document.head.append(m) } }, 1200)</script>`);
@@ -199,5 +208,20 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
     expect(products[1]!.price?.replace(/\s/g, " ")).toBe("49,90 €");
     expect(products[2]!.problem).toContain("no price found");
     expect(existsSync(sheet!)).toBe(true);
+  }, 60_000);
+
+  test("an article gives every photo of its gallery once, the main one first, and what its page says", async () => {
+    const before = await tabs();
+    const a = await readArticle(endpoint, `${base}/chemise`);
+    expect(a.images).toEqual([2, 1, 3].map((n) => `${base}/photo-${n}_1200x1600.png`).concat(`${base}/photo-4.png`));
+    expect(a).toMatchObject({ name: "Chemise Kenneth", available: true, rating: { value: 4.6, best: 5, count: 128 }, url: `${base}/chemise` });
+    expect(a.text).toContain("tissée en Italie");
+    expect(a.photo?.mime).toBe("image/png");
+    // Nothing but the published photo on a page without a gallery, and nothing at all behind a sign-in.
+    expect((await readArticle(endpoint, `${base}/pull`)).images).toEqual([`${base}/photo-5.png`]);
+    expect(await readArticle(endpoint, `${base}/login`)).toMatchObject({ problem: "asks to sign in", images: [] });
+    // Chrome says a tab is closed a moment before it is.
+    for (let i = 0; i < 20 && (await tabs()) > before; i++) await Bun.sleep(100);
+    expect(await tabs()).toBeLessThanOrEqual(before);
   }, 60_000);
 });

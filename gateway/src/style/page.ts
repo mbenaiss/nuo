@@ -71,7 +71,11 @@ export interface Product {
   price?: string;
   oldPrice?: string;
   image?: string;
+  /** The photos of the article in the published data; the page often shows more (readGallery). */
+  images: string[];
   available?: boolean;
+  /** What the shop's customers give it. */
+  rating?: { value: number; best: number; count?: number };
   colors: string[];
   sizes: { name: string; available?: boolean }[];
   /** Composition lines as printed ("100 % laine"). */
@@ -154,6 +158,21 @@ export function readProduct(): Product {
   };
   // The page's own picture shows the color of its address; the published data often starts with a detail.
   const image = meta("og:image:secure_url", "og:image") ?? [main, ...variants].flatMap((n) => list(n.image)).map((i) => (typeof i === "string" ? i : (i?.contentUrl ?? i?.url))).find((i) => typeof i === "string" && i);
+  const addresses = (n: Node | undefined) => [
+    ...new Set(
+      list(n?.image)
+        .flatMap((i) => list(typeof i === "string" ? i : (i?.contentUrl ?? i?.url)))
+        .filter((i) => typeof i === "string" && i)
+        .map((i) => new URL(i, document.baseURI).href),
+    ),
+  ];
+  // Without photos of its own, the group takes those of the variant this page is about, not of every color.
+  const shownVariant = variants.find((v) => [v.url, v["@id"], ...list(v.offers).map((o) => o?.url)].some((u) => typeof u === "string" && URL.canParse(u, document.baseURI) && new URL(u, document.baseURI).href === location.href));
+  const images = addresses(main).length ? addresses(main) : addresses(shownVariant ?? variants.find((v) => v.image));
+  const marks = main.aggregateRating;
+  const average = number(marks?.ratingValue);
+  const best = number(marks?.bestRating) ?? 5;
+  const votes = number(marks?.reviewCount) ?? number(marks?.ratingCount);
   const sizes = new Map<string, boolean | undefined>();
   const colors = new Set<string>();
   for (const n of [main, ...variants]) {
@@ -182,12 +201,100 @@ export function readProduct(): Product {
     ...(price ? { price: money(price) } : {}),
     ...(old$ ? { oldPrice: old$ } : {}),
     ...(image ? { image: new URL(image, document.baseURI).href } : {}),
+    images,
     ...(available === undefined ? {} : { available }),
+    ...(average && average <= best ? { rating: { value: average, best, ...(votes ? { count: votes } : {}) } } : {}),
     colors: [...colors].slice(0, 8),
     sizes: [...sizes].slice(0, 30).map(([name, available]) => ({ name, ...(available === undefined ? {} : { available }) })),
     materials: materials.slice(0, 3),
     ...(description ? { description } : {}),
   };
+}
+
+/**
+ * Every photo of the article: the published ones, or those of the gallery the page shows around its main photo when it
+ * holds more. The first is the main one.
+ */
+export function readGallery(published: string[], main: string | null): string[] {
+  const MOST = 12;
+  const WANTED = 1200;
+  const LEAST = 400;
+  const address = (u: string | null | undefined) => {
+    if (!u || !URL.canParse(u, document.baseURI)) return undefined;
+    const a = new URL(u, document.baseURI);
+    return /^https?:$/.test(a.protocol) && !/\.svg$/i.test(a.pathname) ? a.href : undefined;
+  };
+  // A photo comes in many sizes: its address without what says the size.
+  const key = (u: string) => {
+    let a = new URL(u);
+    const inner = a.searchParams.get("url") ?? a.searchParams.get("src");
+    if (inner && URL.canParse(inner, a)) a = new URL(inner, a);
+    const path = a.pathname
+      .toLowerCase()
+      .replace(/\/[^/]*\b(?:w|h|width|height)[_=]\d[^/]*(?=\/)/g, "")
+      .replace(/[-_@.]?\d{2,4}x\d{0,4}(?=[-_.@/]|$)/g, "")
+      .replace(/[-_](?:small|medium|large|thumb|thumbnail|zoom|grande)(?=\.|$)/g, "")
+      .replace(/\.(?:jpe?g|png|webp|avif|gif)$/, "");
+    return `${path}?${a.searchParams.get("id") ?? ""}`;
+  };
+  const once = (urls: (string | undefined)[]) => [...new Map(urls.filter((u) => u !== undefined).reverse().map((u) => [key(u), u])).values()].reverse();
+  const list = once(published.map(address));
+  const mainKey = main && address(main) ? key(address(main)!) : undefined;
+  const known = new Set([...list.map(key), ...(mainKey ? [mainKey] : [])]);
+
+  const elsewhere = (img: Element) => {
+    const a = img.closest<HTMLAnchorElement>("a[href]");
+    // Other articles are links to their page; a gallery's photos lead nowhere, or to their large version.
+    return !!a && /^https?:$/.test(a.protocol) && a.pathname !== location.pathname && !/\.(?:jpe?g|png|webp|avif)$/i.test(a.pathname);
+  };
+  const photos: { img: HTMLImageElement; url: string; key: string; width: number }[] = [];
+  for (const img of document.images) {
+    if (img.closest("header, footer, nav") || elsewhere(img)) continue;
+    const box = img.getBoundingClientRect();
+    const [w, h] = img.naturalWidth ? [img.naturalWidth, img.naturalHeight] : [box.width, box.height];
+    if (w && h && (w / h < 0.3 || w / h > 2.3)) continue;
+    const sets = [img.srcset, img.dataset.srcset, ...[...(img.closest("picture")?.querySelectorAll("source") ?? [])].map((s) => s.srcset || s.dataset.srcset)];
+    const choices = sets
+      .flatMap((s) => (s ?? "").split(/,\s+/))
+      .map((c) => c.trim().split(/\s+/))
+      .map(([url, size]) => ({ url: address(url), width: /w$/.test(size ?? "") ? parseFloat(size!) : parseFloat(size ?? "1") * box.width }))
+      .filter((c): c is { url: string; width: number } => !!c.url && c.width > 0)
+      .sort((a, b) => a.width - b.width);
+    const large = choices.find((c) => c.width >= WANTED) ?? choices.at(-1);
+    const zoom = address(img.dataset.zoomImage ?? img.dataset.zoom ?? img.dataset.large);
+    const plain = address(img.dataset.src) ?? address(img.currentSrc || img.src);
+    const url = zoom ?? (large && large.width >= Math.max(LEAST, img.naturalWidth) ? large.url : plain);
+    if (!url) continue;
+    // Not loaded yet, its size is unknown: it counts if it stands in the gallery.
+    const width = Math.max(large?.width ?? 0, img.naturalWidth, box.width * 1.5, zoom || (!img.naturalWidth && !box.width) ? LEAST : 0);
+    if (width < LEAST && !known.has(key(url))) continue;
+    photos.push({ img, url, key: key(url), width });
+  }
+  // The gallery is the largest block around the main photo that does not reach the name of the article.
+  const anchor = photos.find((p) => p.key === mainKey) ?? photos.find((p) => known.has(p.key)) ?? photos[0];
+  const title = document.querySelector("h1");
+  const inside = (el: Element) => new Set(photos.filter((p) => el.contains(p.img)).map((p) => p.key)).size;
+  let block: Element | undefined;
+  for (let up = anchor?.img.parentElement; up && up !== document.body && !(title && up.contains(title)); up = up.parentElement) {
+    block = up;
+    if (!title && inside(up) > 1) break;
+  }
+  // In the order of the page, each in its largest version: its thumbnail often comes first.
+  const largest = new Map<string, { url: string; width: number }>();
+  for (const p of photos) if (block?.contains(p.img) && (largest.get(p.key)?.width ?? -1) < p.width) largest.set(p.key, p);
+  const gallery = [...largest.values()].map((p) => p.url);
+  const all = gallery.length > list.length ? gallery : list;
+  if (!all.length) return main && address(main) ? [address(main)!] : [];
+  const first = all.findIndex((u) => key(u) === mainKey);
+  if (first > 0) all.unshift(...all.splice(first, 1));
+  return all.slice(0, MOST);
+}
+
+/** What the page says in words, for an opinion on the article: care, cut, customers' comments. */
+export function readText(): string {
+  const MOST = 8000;
+  const whole = document.querySelector<HTMLElement>("main, [role=main]")?.innerText ?? "";
+  return (whole.length > 400 ? whole : (document.body?.innerText ?? "")).replace(/[ \t\u00a0]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, MOST);
 }
 
 /** Where the page stands: some sites answer with a sign-in page or a robot check instead of what was asked. */

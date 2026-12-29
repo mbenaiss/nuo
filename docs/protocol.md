@@ -1509,7 +1509,13 @@ image?, score?, verdict, counts, flagged: [{name, risk}]}` a cosmetic (tap: `GET
 `::articles {title?, items: [{name, brand?, price?, oldPrice?, badge?, image?, url?, colors?: [{name, hex?}], facts?:
 [{label, value}], note?}]}` things to buy: photo cards to swipe, or a list, each opening its details and its shop's
 page. Prices are text, shown as written; the discount is worked out from `price` and `oldPrice`. Without `items` the
-line is a single article, and consecutive ones are grouped.
+line is a single article, and consecutive ones are grouped. The details add what the gateway reads on the shop's page:
+`POST /api/articles/details {conversationId, url}` → `{url, images, name?, brand?, price?, oldPrice?, available?, rating?:
+{value, best, count?}, colors, sizes: [{name, available?}], materials, description?, problem?}`, every photo of the shop
+with the main one first (`problem` says why the page gave nothing), and `POST /api/articles/review {conversationId, url,
+name, brand?, price?, oldPrice?, facts?, note?}` → `{score, verdict, opinion, pros, cons, facts, basis}`, `score` out of 10 by
+half points, `basis` `page`, or `card` when the page could not be read. Either may take a minute. 400 for an address that is
+not a shop's, 403 in a secret conversation, 404 when no agent can judge, 503 when the opinion failed (docs/stylist.md).
 `::inspirations {title?, items: [{id, image, source?, url?, caption?}]}` a board of photos the user taps to choose; the
 answer comes back as the message `title → 2, 5, comment`, with the `id` of the photos. An `image` of this card or of
 `::articles` may be a file of the bot's folder: the gateway publishes it under `/api/media/…`.

@@ -481,6 +481,7 @@ targets:
       - path: Nuo/Cards/InlineMarkdown.swift
       - path: Nuo/Design/Spacing.swift
       - path: Nuo/Cards/TextExcerpt.swift
+      - path: Nuo/Cards/ArticleDetails.swift
       - path: Nuo/Cards/CardPayloads.swift
       - path: Nuo/Cards/Model/ModelFile.swift
       - path: Nuo/Cards/WorkoutMealHomePayloads.swift
