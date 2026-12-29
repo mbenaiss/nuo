@@ -4,7 +4,7 @@ import UIKit
 
 /// Fake shares for SwiftUI previews and design screenshots.
 enum SharePreviewData {
-    enum Scenario: String { case photos, link, sent, files, notPaired }
+    enum Scenario: String { case photos, link, reel, kept, sent, files, notPaired }
 
     @MainActor
     static func model(_ scenario: Scenario) -> ShareModel {
@@ -23,6 +23,12 @@ enum SharePreviewData {
                 )))],
                 bots: bots, selectedBotId: "voyages",
                 message: "Summarize it and tell me if it's worth it for Christmas"
+            )
+        case .reel, .kept:
+            return ShareModel(
+                previewSlots: [.ready(.link(SharedLink(url: URL(string: "https://www.instagram.com/reel/DEMOlemon15/")!, title: nil)))],
+                bots: bots, selectedBotId: "cobot", phase: scenario == .kept ? .kept(already: false) : .composing,
+                preview: LinkPreview(title: "Lemon pasta in 15 minutes, one pan, no cream", image: photo(.sunset).thumbnail)
             )
         case .sent:
             return ShareModel(
@@ -101,6 +107,8 @@ enum SharePreviewData {
 
 #Preview("Photos") { ShareRootView(model: SharePreviewData.model(.photos)) }
 #Preview("Link") { ShareRootView(model: SharePreviewData.model(.link)) }
+#Preview("Reel") { ShareRootView(model: SharePreviewData.model(.reel)) }
+#Preview("Kept") { ShareRootView(model: SharePreviewData.model(.kept)) }
 #Preview("Sent") { ShareRootView(model: SharePreviewData.model(.sent)) }
 #Preview("Files") { ShareRootView(model: SharePreviewData.model(.files)) }
 #Preview("Not connected") { ShareRootView(model: SharePreviewData.model(.notPaired)) }

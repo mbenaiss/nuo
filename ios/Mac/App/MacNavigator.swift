@@ -81,12 +81,13 @@ enum SidebarItem: Hashable {
     case alerts
     case memory
     case meetings
+    case ideas
 
     var section: MacSection {
         switch self {
         case .threads, .project, .bot: .bots
         case .calendar, .booking: .calendar
-        case .dashboards, .collections, .docs: .files
+        case .dashboards, .collections, .docs, .ideas: .files
         case .reminders: .reminders
         case .schedules, .alerts: .schedules
         case .memory: .memory
@@ -143,6 +144,8 @@ final class MacNavigator {
     var schedule: String?
     var alert: String?
     var memoryBot: String?
+    /// The subject and the idea opened over the ideas.
+    var ideasPath: [Route] = []
 
     var calendarMode: MacCalendarMode = MacCalendarMode(rawValue: UserDefaults.standard.string(forKey: AppIdentity.local(.macCalendarMode)) ?? "") ?? .week {
         didSet { UserDefaults.standard.set(calendarMode.rawValue, forKey: AppIdentity.local(.macCalendarMode)) }
@@ -302,6 +305,12 @@ final class MacNavigator {
                 schedule = taskId
             case .settings:
                 MacWindowRequests.shared.showSettings()
+            case .ideas:
+                sidebar = .ideas
+                ideasPath = []
+            case .ideaSubject, .idea:
+                sidebar = .ideas
+                ideasPath = [route]
             }
         }
         if let target = router.editor {

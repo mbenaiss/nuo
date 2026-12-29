@@ -31,6 +31,7 @@ struct HomeView: View {
                     if !bots.bots.isEmpty { VStack(spacing: 10) {
                         ThreadsHomeCard()
                         ProjectsHomeCard()
+                        IdeasHomeCard()
                     }
                     .padding(.top, -8) }
                     lists

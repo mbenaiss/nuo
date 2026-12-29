@@ -211,7 +211,7 @@ function details(o: Record<string, unknown>, kind: Kind, title: string, clothes:
       const name = str(e?.name, 60);
       return name ? [some({ name, reps: Math.round(num(e?.reps, 1, 100) ?? 10), text: str(e?.text, 40) })] : [];
     });
-    if (exercises.length) d.workout = some({ minutes: num(w?.minutes, 1, 300), sets: Math.round(num(w?.sets, 1, 10) ?? 3), exercises });
+    if (exercises.length) d.workout = some({ minutes: Math.round(num(w?.minutes, 1, 300) ?? 0) || undefined, sets: Math.round(num(w?.sets, 1, 10) ?? 3), exercises });
   } else if (kind === "clothes") {
     const among = (v: unknown, all: string[]) => strs(v, 6, 40).flatMap((x) => all.find((a) => fold(a) === fold(x)) ?? []);
     const pieces = list(o.clothes, 12).flatMap((x) => {

@@ -423,6 +423,23 @@ struct OutfitPiecePayload: Hashable {
     var link: URL? { id.flatMap { URL(string: "nuo://data/garde_robe/\($0)") } }
 }
 
+/// `::ideas`: some of the ideas the user saved, brought back because they fit what they asked.
+struct IdeasPayload: Hashable {
+    var title: String?
+    var items: [IdeaPayload]
+}
+
+struct IdeaPayload: Hashable {
+    var id: String
+    var title: String
+    var subject: String?
+    var image: String?
+    /// Why this one, now.
+    var why: String?
+
+    var link: URL? { URL(string: "nuo://ideas/\(id)") }
+}
+
 struct CosmeticFlag: Hashable {
     var name: String
     var risk: IngredientRisk
@@ -597,6 +614,7 @@ indirect enum ResponseBlock: Hashable {
     case articles(ArticlesPayload)
     case inspirations(InspirationsPayload)
     case outfits(OutfitsPayload)
+    case ideas(IdeasPayload)
     case cosmetic(CosmeticPayload)
     case parcel(ParcelPayload)
     case notice(NoticePayload)

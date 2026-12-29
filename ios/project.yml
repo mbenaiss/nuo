@@ -484,6 +484,8 @@ targets:
       - path: Nuo/Cards/CardPayloads.swift
       - path: Nuo/Cards/Model/ModelFile.swift
       - path: Nuo/Cards/WorkoutMealHomePayloads.swift
+      - path: Nuo/Features/Ideas/IdeaModels.swift
+      - path: Share/IdeaLink.swift
       - path: Nuo/Cards/RecipePayloads.swift
       - path: Nuo/Cards/EmailDraft.swift
       - path: Nuo/Network/NuoError.swift

@@ -105,6 +105,7 @@ struct RootView: View {
             Task { await ThreadsStore.shared.load() }
             ProjectsStore.shared.attach(session)
             Task { await ProjectsStore.shared.load() }
+            IdeasStore.shared.attach(session.api)
             AlertsStore.shared.attach(api: session.api, transport: session.transport)
             Task { await AlertsStore.shared.load() }
             PushManager.shared.api = session.api
@@ -221,6 +222,12 @@ struct MainView: View {
                                 SchedulesView(focusTaskId: taskId)
                             case .settings:
                                 SettingsView()
+                            case .ideas:
+                                IdeasView()
+                            case let .ideaSubject(id):
+                                IdeaSubjectView(id: id)
+                            case let .idea(id):
+                                IdeaView(id: id)
                             }
                         }
                 }
@@ -401,6 +408,8 @@ enum DemoDirector {
         case "editor": router.editor = EditorTarget(botId: "voyages")
         case "coacheditor": router.editor = EditorTarget(botId: "coach")
         case "settings": router.path = [.settings]
+        case "ideas": router.path = [.ideas]
+        case "idea": router.path = [.ideas, .idea(DemoIdeas.pasta)]
         case "browser": WorkspaceRouter.shared.showsBrowser = true
         case "terminal": WorkspaceRouter.shared.showsTerminal = true
         case "code": WorkspaceRouter.shared.showCode(nil)

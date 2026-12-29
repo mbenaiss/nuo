@@ -107,6 +107,21 @@ struct MainSplitView: View {
                     MacCalendarView()
                 }
             }
+        } else if navigator.sidebar == .ideas {
+            NavigationSplitView(columnVisibility: $columns) {
+                sidebar
+            } detail: {
+                NavigationStack(path: $navigator.ideasPath) {
+                    IdeasView()
+                        .navigationDestination(for: Route.self) { route in
+                            switch route {
+                            case let .ideaSubject(id): IdeaSubjectView(id: id)
+                            case let .idea(id): IdeaView(id: id).id(id)
+                            default: IdeasView()
+                            }
+                        }
+                }
+            }
         } else if case .reminders? = navigator.sidebar {
             NavigationSplitView(columnVisibility: $columns) {
                 sidebar
@@ -141,6 +156,7 @@ struct MainSplitView: View {
         case .alerts?: String(localized: "Alerts")
         case .memory?: String(localized: "Memory")
         case .meetings?: String(localized: "Meetings")
+        case .ideas?: String(localized: "Ideas")
         case .reminders?, nil: "Nuo"
         }
     }
@@ -167,7 +183,7 @@ struct MainSplitView: View {
         switch navigator.sidebar {
         case .threads?, .project?, .bot?:
             ConversationList(botId: navigator.startsThreads ? nil : navigator.currentBotId, projectId: navigator.currentProjectId)
-        case .calendar?, .booking?:
+        case .calendar?, .booking?, .ideas?:
             EmptyView()
         case .dashboards?:
             DashboardList()
@@ -197,7 +213,7 @@ struct MainSplitView: View {
             ProjectInfoView(id: id).id(id).readableColumn()
         case .threads?, .project?, .bot?:
             ChatDetail()
-        case .calendar?, .booking?:
+        case .calendar?, .booking?, .ideas?:
             EmptyView()
         case .dashboards?:
             FilesStack {

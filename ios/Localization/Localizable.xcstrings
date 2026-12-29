@@ -1293,6 +1293,46 @@
         }
       }
     },
+    "%lld are new. Nuo reads them a few at a time, over a few hours or days, and tells you when it's done." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld is new. Nuo reads it in the background and tells you when it's done."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld are new. Nuo reads them a few at a time, over a few hours or days, and tells you when it's done."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld est nouvelle. Nuo la lit en arrière-plan et te dit quand c'est fini."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sont nouvelles. Nuo les lit quelques-unes à la fois, en quelques heures ou quelques jours, et te dit quand c'est fini."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld attachments" : {
       "localizations" : {
         "en" : {
@@ -2431,6 +2471,46 @@
         }
       }
     },
+    "%lld ideas" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idea"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ideas"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idées"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items" : {
       "localizations" : {
         "en" : {
@@ -2833,6 +2913,46 @@
         }
       }
     },
+    "%lld posts no longer open on Instagram" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld post no longer opens on Instagram"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posts no longer open on Instagram"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld publication ne s'ouvre plus sur Instagram"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld publications ne s'ouvrent plus sur Instagram"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld proposed slots" : {
       "localizations" : {
         "en" : {
@@ -2866,6 +2986,46 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld créneaux proposés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld questions for you" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld question for you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld questions for you"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld question pour toi"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld questions pour toi"
                 }
               }
             }
@@ -3327,6 +3487,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld s"
+          }
+        }
+      }
+    },
+    "%lld saved posts found" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved post found"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved posts found"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld publication enregistrée trouvée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld publications enregistrées trouvées"
+                }
+              }
+            }
           }
         }
       }
@@ -4459,6 +4659,22 @@
         }
       }
     },
+    "A habit to try, or sport?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A habit to try, or sport?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une habitude à essayer, ou du sport ?"
+          }
+        }
+      }
+    },
     "A HIIT workout goes to the watch's Workout app: start it there." : {
       "localizations" : {
         "fr" : {
@@ -5013,6 +5229,22 @@
         }
       }
     },
+    "A word to remember it by (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A word to remember it by (optional)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un mot pour t'en souvenir (facultatif)"
+          }
+        }
+      }
+    },
     "A word, an idea, a decision… in any order." : {
       "localizations" : {
         "en" : {
@@ -5077,6 +5309,70 @@
         }
       }
     },
+    "Add to Muscu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Muscu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à Muscu"
+          }
+        }
+      }
+    },
+    "Already done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà faites"
+          }
+        }
+      }
+    },
+    "Already in your ideas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in your ideas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà dans tes idées"
+          }
+        }
+      }
+    },
+    "Already in your sessions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in your sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà dans tes séances"
+          }
+        }
+      }
+    },
     "Already started in the chat" : {
       "localizations" : {
         "en" : {
@@ -5099,6 +5395,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AMRAP %lld min"
+          }
+        }
+      }
+    },
+    "And %lld more after these" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "And %lld more after these"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "And %lld more after these"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Et %lld autre après celles-ci"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Et %lld autres après celles-ci"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ask Instagram for the file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask Instagram for the file"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande le fichier à Instagram"
+          }
+        }
+      }
+    },
+    "Ask your ideas…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask your ideas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande à tes idées…"
           }
         }
       }
@@ -10517,6 +10885,22 @@
         }
       }
     },
+    "Bring an idea back at the right moment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring an idea back at the right moment"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ressortir une idée au bon moment"
+          }
+        }
+      }
+    },
     "Brother Sam lives in Bordeaux; birthday on June 9." : {
       "localizations" : {
         "en" : {
@@ -10805,6 +11189,54 @@
         }
       }
     },
+    "Can't be opened" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't be opened"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible à ouvrir"
+          }
+        }
+      }
+    },
+    "Choose the file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the file"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le fichier"
+          }
+        }
+      }
+    },
+    "Choose the file here" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the file here"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le fichier ici"
+          }
+        }
+      }
+    },
     "CLI not installed" : {
       "localizations" : {
         "en" : {
@@ -10833,6 +11265,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLI, serveurs MCP et skills installés sur la machine, à citer avec # dans un message."
+          }
+        }
+      }
+    },
+    "Clothes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clothes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vêtements"
           }
         }
       }
@@ -13955,6 +14403,22 @@
         }
       }
     },
+    "Cook the pasta in little water and keep a glass of it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cook the pasta in little water and keep a glass of it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuis les pâtes dans peu d'eau et gardes-en un verre."
+          }
+        }
+      }
+    },
     "Copied" : {
       "localizations" : {
         "en" : {
@@ -14169,6 +14633,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finisher gainage"
+          }
+        }
+      }
+    },
+    "Core workout without equipment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Core workout without equipment"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gainage sans matériel"
           }
         }
       }
@@ -15483,6 +15963,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jour"
+          }
+        }
+      }
+    },
+    "Daylight in the morning to sleep better at night." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylight in the morning to sleep better at night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lumière du matin pour mieux dormir le soir."
           }
         }
       }
@@ -17221,6 +17717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C'est fait : 312 factures, dans `exports/invoices-2026-10.csv`."
+          }
+        }
+      }
+    },
+    "Done: in the demo, nothing leaves this screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done: in the demo, nothing leaves this screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est fait : dans la démo, rien ne quitte cet écran."
           }
         }
       }
@@ -19537,6 +20049,22 @@
         }
       }
     },
+    "File it yourself with the menu above, or try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File it yourself with the menu above, or try again later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Range-la toi-même avec le menu en haut, ou réessaie plus tard."
+          }
+        }
+      }
+    },
     "File or PDF" : {
       "localizations" : {
         "en" : {
@@ -19565,6 +20093,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ranger dans « Un jour »"
+          }
+        }
+      }
+    },
+    "File under…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File under…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranger dans…"
           }
         }
       }
@@ -19709,6 +20253,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retrouver une conversation"
+          }
+        }
+      }
+    },
+    "Find me these pieces, seen in my idea “%@”: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find me these pieces, seen in my idea “%1$@”: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve-moi ces pièces, vues dans mon idée « %1$@ » : %2$@"
           }
         }
       }
@@ -20443,6 +21003,22 @@
         }
       }
     },
+    "For this weekend?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For this weekend?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ce week-end ?"
+          }
+        }
+      }
+    },
     "For Time" : {
       "localizations" : {
         "fr" : {
@@ -20553,6 +21129,22 @@
         }
       }
     },
+    "For tonight?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For tonight?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ce soir ?"
+          }
+        }
+      }
+    },
     "For you only: open a shell on this computer from your devices, with Face ID each time." : {
       "localizations" : {
         "en" : {
@@ -20629,6 +21221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        }
+      }
+    },
+    "Four rounds, one minute of rest between them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four rounds, one minute of rest between them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quatre tours, une minute de repos entre chaque."
           }
         }
       }
@@ -20757,6 +21365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Depuis la montre"
+          }
+        }
+      }
+    },
+    "Give it to a bot instead" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give it to a bot instead"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plutôt la donner à un bot"
           }
         }
       }
@@ -21321,6 +21945,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revenir au dossier du bot"
+          }
+        }
+      }
+    },
+    "Go out within the hour, without sunglasses." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go out within the hour, without sunglasses."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sors dans l'heure, sans lunettes de soleil."
           }
         }
       }
@@ -21945,6 +22585,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "H:%1$@ B:%2$@"
+          }
+        }
+      }
+    },
+    "Habits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habits"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habitudes"
           }
         }
       }
@@ -22791,6 +23447,22 @@
         }
       }
     },
+    "I did it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I did it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je l'ai fait"
+          }
+        }
+      }
+    },
     "I didn't hear anything." : {
       "localizations" : {
         "en" : {
@@ -23111,6 +23783,22 @@
         }
       }
     },
+    "Import my saved Reels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import my saved Reels"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer mes Reels enregistrés"
+          }
+        }
+      }
+    },
     "In" : {
       "localizations" : {
         "en" : {
@@ -23303,6 +23991,54 @@
         }
       }
     },
+    "In Muscu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Muscu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Muscu"
+          }
+        }
+      }
+    },
+    "In my ideas, find me " : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In my ideas, find me "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans mes idées, trouve-moi "
+          }
+        }
+      }
+    },
+    "In my ideas, find me %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In my ideas, find me %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans mes idées, trouve-moi %@"
+          }
+        }
+      }
+    },
     "In progress" : {
       "localizations" : {
         "en" : {
@@ -23395,6 +24131,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En transit entre deux plateformes"
+          }
+        }
+      }
+    },
+    "In your goals" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your goals"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans tes objectifs"
           }
         }
       }
@@ -23667,6 +24419,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inspecteur"
+          }
+        }
+      }
+    },
+    "Instagram lets no app read what you saved, but it gives you the list yourself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram lets no app read what you saved, but it gives you the list yourself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram ne laisse aucune app lire ce que tu as enregistré, mais il te donne la liste à toi."
+          }
+        }
+      }
+    },
+    "Instagram post" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram post"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publication Instagram"
           }
         }
       }
@@ -24297,6 +25081,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C'est le **thé glacé pêche Orchard** : 25 g de sucre dans la canette, environ 6 morceaux de sucre."
+          }
+        }
+      }
+    },
+    "It's filed by itself, and you're told where" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's filed by itself, and you're told where"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle se range toute seule, et tu sauras où"
           }
         }
       }
@@ -25321,6 +26121,22 @@
         }
       }
     },
+    "Latest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dernières"
+          }
+        }
+      }
+    },
     "Latest Reply" : {
       "localizations" : {
         "fr" : {
@@ -25555,6 +26371,22 @@
         }
       }
     },
+    "Lemon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lemon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Citron"
+          }
+        }
+      }
+    },
     "Lemon and parmesan pasta, 20 min." : {
       "localizations" : {
         "en" : {
@@ -25567,6 +26399,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pâtes au citron et parmesan, 20 min."
+          }
+        }
+      }
+    },
+    "Lemon pasta in 15 minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lemon pasta in 15 minutes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pâtes au citron en 15 minutes"
           }
         }
       }
@@ -25679,6 +26527,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lumières, prises, scènes"
+          }
+        }
+      }
+    },
+    "Like your %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like your %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme ton article « %@ »"
           }
         }
       }
@@ -26355,6 +27219,62 @@
         }
       }
     },
+    "Look for the %lld missing pieces" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Look for the missing piece"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Look for the %lld missing pieces"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Chercher la pièce qui manque"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Chercher les %lld pièces qui manquent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Look for the missing piece" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look for the missing piece"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher la pièce qui manque"
+          }
+        }
+      }
+    },
     "Look up a barcode" : {
       "localizations" : {
         "en" : {
@@ -26823,6 +27743,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "REPAS"
+          }
+        }
+      }
+    },
+    "Merge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner"
+          }
+        }
+      }
+    },
+    "Merge with…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge with…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner avec…"
+          }
+        }
+      }
+    },
+    "Missing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque"
+          }
+        }
+      }
+    },
+    "Mountain climbers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mountain climbers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mountain climbers"
+          }
+        }
+      }
+    },
+    "Move everything to %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move everything to %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout déplacer dans %@ ?"
           }
         }
       }
@@ -28671,6 +29671,22 @@
         }
       }
     },
+    "Navy sweater" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navy sweater"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull marine"
+          }
+        }
+      }
+    },
     "New answer in the secret conversation" : {
       "localizations" : {
         "en" : {
@@ -28683,6 +29699,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle réponse dans la conversation secrète"
+          }
+        }
+      }
+    },
+    "New for you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New for you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau pour toi"
           }
         }
       }
@@ -30447,6 +31479,22 @@
         }
       }
     },
+    "No idea with these words" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No idea with these words"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune idée avec ces mots"
+          }
+        }
+      }
+    },
     "No Internet connection." : {
       "localizations" : {
         "en" : {
@@ -32153,6 +33201,22 @@
         }
       }
     },
+    "Not done yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not done yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore fait"
+          }
+        }
+      }
+    },
     "Not enough space: %@ free is needed." : {
       "localizations" : {
         "en" : {
@@ -32617,6 +33681,22 @@
         }
       }
     },
+    "Nothing here" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ici"
+          }
+        }
+      }
+    },
     "Nothing is deleted on its machine. Its conversations stay, and their bots go back to their own folder." : {
       "localizations" : {
         "en" : {
@@ -32741,6 +33821,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de prévu."
+          }
+        }
+      }
+    },
+    "Nothing to choose. Nuo looks at the post and files it by itself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to choose. Nuo looks at the post and files it by itself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à choisir. Nuo regarde la publication et la range tout seul."
           }
         }
       }
@@ -33017,6 +34113,22 @@
         }
       }
     },
+    "Nuo couldn't open this post: it's private, deleted, or Instagram asked to sign in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo couldn't open this post: it's private, deleted, or Instagram asked to sign in."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo n'a pas pu ouvrir cette publication : elle est privée, supprimée, ou Instagram a demandé de se connecter."
+          }
+        }
+      }
+    },
     "Nuo default alert" : {
       "localizations" : {
         "en" : {
@@ -33045,6 +34157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atelier design Nuo"
+          }
+        }
+      }
+    },
+    "Nuo has it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo has it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo s'en occupe"
           }
         }
       }
@@ -33093,6 +34221,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuo est verrouillé."
+          }
+        }
+      }
+    },
+    "Nuo is reading %lld posts…" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nuo is reading %lld post…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nuo is reading %lld posts…"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nuo lit %lld publication…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nuo lit %lld publications…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Nuo is reading this post. It usually takes a minute or two." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo is reading this post. It usually takes a minute or two."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo lit cette publication. Ça prend en général une minute ou deux."
           }
         }
       }
@@ -33161,6 +34345,22 @@
         }
       }
     },
+    "Nuo makes a subject when one is missing. You can rename or merge them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo makes a subject when one is missing. You can rename or merge them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo crée un sujet quand il en manque un. Tu peux les renommer ou les fusionner."
+          }
+        }
+      }
+    },
     "Nuo notifications are turned off in Settings." : {
       "localizations" : {
         "en" : {
@@ -33189,6 +34389,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuo lit les calendriers de cet appareil (iCloud, Google, Exchange…) pour les afficher, les modifier et calculer tes disponibilités."
+          }
+        }
+      }
+    },
+    "Nuo reads them a few at a time, in the background. You can leave this screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo reads them a few at a time, in the background. You can leave this screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuo les lit quelques-uns à la fois, en arrière-plan. Tu peux quitter cet écran."
           }
         }
       }
@@ -33317,6 +34533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nutrition"
+          }
+        }
+      }
+    },
+    "Off the heat, stir in the lemon, the parmesan and the water until it's creamy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off the heat, stir in the lemon, the parmesan and the water until it's creamy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors du feu, mélange le citron, le parmesan et l'eau jusqu'à ce que ce soit crémeux."
           }
         }
       }
@@ -33593,6 +34825,22 @@
         }
       }
     },
+    "On Instagram, tap Share on a Reel, then Nuo. It reads it and files it by itself: recipes, trips, workouts, clothes, tech…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Instagram, tap Share on a Reel, then Nuo. It reads it and files it by itself: recipes, trips, workouts, clothes, tech…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur Instagram, touche Partager sur un Reel, puis Nuo. Il le lit et le range tout seul : recettes, voyages, sport, vêtements, tech…"
+          }
+        }
+      }
+    },
     "On Sundays at 4 am, once the bot keeps a memory, it rereads it with your recent conversations, merges duplicates, fixes what is outdated and moves details into topic files. It stays silent when nothing changes." : {
       "localizations" : {
         "en" : {
@@ -33733,6 +34981,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En partant"
+          }
+        }
+      }
+    },
+    "On the list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the list"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur la liste"
           }
         }
       }
@@ -33919,6 +35183,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un des widgets que tes bots ont faits. Demandes-en un à un bot : « Fais-moi un widget qui affiche… »"
+          }
+        }
+      }
+    },
+    "One pan, no cream: the pasta water makes the sauce." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One pan, no cream: the pasta water makes the sauce."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une seule poêle, sans crème : l'eau des pâtes fait la sauce."
+          }
+        }
+      }
+    },
+    "One question" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One question"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une question"
           }
         }
       }
@@ -34247,6 +35543,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’ouvrir"
+          }
+        }
+      }
+    },
+    "Open my ideas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open my ideas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir mes idées"
           }
         }
       }
@@ -35395,6 +36707,38 @@
         }
       }
     },
+    "Parmesan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parmesan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parmesan"
+          }
+        }
+      }
+    },
+    "Pasta, Lisbon, jacket…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasta, Lisbon, jacket…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pâtes, Lisbonne, veste…"
+          }
+        }
+      }
+    },
     "PAUSED" : {
       "localizations" : {
         "en" : {
@@ -36503,6 +37847,22 @@
         }
       }
     },
+    "Plan a trip from my idea “%@”: %@. Dates, order of the visits, travel time: ask me what you need." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan a trip from my idea “%1$@”: %2$@. Dates, order of the visits, travel time: ask me what you need."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prépare un voyage à partir de mon idée « %1$@ » : %2$@. Dates, ordre des visites, temps de trajet : demande-moi ce qu'il te faut."
+          }
+        }
+      }
+    },
     "Plan the long run" : {
       "localizations" : {
         "en" : {
@@ -36515,6 +37875,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Préparer la sortie longue"
+          }
+        }
+      }
+    },
+    "Plan the trip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan the trip"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparer le voyage"
+          }
+        }
+      }
+    },
+    "Plank" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plank"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planche"
           }
         }
       }
@@ -37155,6 +38547,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confidentialité"
+          }
+        }
+      }
+    },
+    "Private or deleted on Instagram. You can still file them yourself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private or deleted on Instagram. You can still file them yourself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privées ou supprimées sur Instagram. Tu peux quand même les ranger toi-même."
           }
         }
       }
@@ -38071,6 +39479,22 @@
         }
       }
     },
+    "Recipes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recettes"
+          }
+        }
+      }
+    },
     "Reconnect to the terminal" : {
       "localizations" : {
         "en" : {
@@ -38099,6 +39523,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ENREGISTREMENT"
+          }
+        }
+      }
+    },
+    "Remember this one?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember this one?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu te souviens de celle-ci ?"
+          }
+        }
+      }
+    },
+    "Remind me" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me le rappeler"
+          }
+        }
+      }
+    },
+    "Remove this idea?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this idea?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer cette idée ?"
+          }
+        }
+      }
+    },
+    "Rename the subject" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename the subject"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer le sujet"
           }
         }
       }
@@ -41797,6 +43285,22 @@
         }
       }
     },
+    "Said in the video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Said in the video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit dans la vidéo"
+          }
+        }
+      }
+    },
     "Scan" : {
       "localizations" : {
         "en" : {
@@ -41905,6 +43409,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOM_DU_SECRET"
+          }
+        }
+      }
+    },
+    "Send to Nuo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to Nuo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à Nuo"
+          }
+        }
+      }
+    },
+    "Settings, Accounts Center, “Your information and permissions”, then download or export your information. Choose only the saved items when it's offered, all time, JSON format." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings, Accounts Center, “Your information and permissions”, then download or export your information. Choose only the saved items when it's offered, all time, JSON format."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paramètres, Espace Comptes, « Vos informations et autorisations », puis télécharge ou exporte tes informations. Choisis seulement les éléments enregistrés si c'est proposé, depuis le début, au format JSON."
+          }
+        }
+      }
+    },
+    "Spaghetti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaghetti"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaghettis"
           }
         }
       }
@@ -46609,6 +48161,22 @@
         }
       }
     },
+    "Subjects" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subjects"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sujets"
+          }
+        }
+      }
+    },
     "Subscription" : {
       "localizations" : {
         "en" : {
@@ -46653,6 +48221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sucralose"
+          }
+        }
+      }
+    },
+    "Suede jacket" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suede jacket"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veste en daim"
           }
         }
       }
@@ -47137,6 +48721,38 @@
         }
       }
     },
+    "Tech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tech"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tech"
+          }
+        }
+      }
+    },
+    "Ten minutes outside when you wake up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten minutes outside when you wake up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dix minutes dehors au réveil"
+          }
+        }
+      }
+    },
     "Terminal access refused" : {
       "localizations" : {
         "en" : {
@@ -47185,6 +48801,38 @@
         }
       }
     },
+    "Text of the post" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text of the post"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte de la publication"
+          }
+        }
+      }
+    },
+    "That didn't work" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't work"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ça n'a pas marché"
+          }
+        }
+      }
+    },
     "The bot sees everything: all your conversations with all bots and what they remember, your agenda, trips, parcels, documents, goals, health and car at once, and how they clash. It puts your questions to the bot that can answer them. Keep this for a general-purpose bot: a bot that reads emails or web pages does not need it." : {
       "localizations" : {
         "en" : {
@@ -47217,6 +48865,230 @@
         }
       }
     },
+    "The file is ready in a few hours, sometimes days. Download it to Files: the link only lasts a few days." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is ready in a few hours, sometimes days. Download it to Files: the link only lasts a few days."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier est prêt en quelques heures, parfois quelques jours. Télécharge-le dans Fichiers : le lien ne dure que quelques jours."
+          }
+        }
+      }
+    },
+    "The outfit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The outfit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tenue"
+          }
+        }
+      }
+    },
+    "the quantities, not given in the video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the quantities, not given in the video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les quantités, que la vidéo ne donne pas"
+          }
+        }
+      }
+    },
+    "The Reel stays saved on Instagram." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Reel stays saved on Instagram."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Reel reste enregistré sur Instagram."
+          }
+        }
+      }
+    },
+    "The Reels you save, sorted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Reels you save, sorted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes Reels enregistrés, rangés"
+          }
+        }
+      }
+    },
+    "The subject %@ goes away, its ideas stay." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The subject %@ goes away, its ideas stay."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sujet %@ disparaît, ses idées restent."
+          }
+        }
+      }
+    },
+    "The zip as it is, no need to open it. Nuo only takes the links of your saved posts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The zip as it is, no need to open it. Nuo only takes the links of your saved posts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le zip tel quel, sans l'ouvrir. Nuo n'y prend que les liens de tes publications enregistrées."
+          }
+        }
+      }
+    },
+    "They are all in your ideas already." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They are all in your ideas already."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles sont déjà toutes dans tes idées."
+          }
+        }
+      }
+    },
+    "This file is too large: ask Instagram again with only the saved items, without your photos and videos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is too large: ask Instagram again with only the saved items, without your photos and videos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier est trop lourd : redemande-le à Instagram avec seulement les éléments enregistrés, sans tes photos ni tes vidéos."
+          }
+        }
+      }
+    },
+    "This idea didn't open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This idea didn't open"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette idée ne s'est pas ouverte"
+          }
+        }
+      }
+    },
+    "This post is already filed in Nuo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This post is already filed in Nuo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette publication est déjà rangée dans Nuo"
+          }
+        }
+      }
+    },
+    "This post sells something: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This post sells something: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette publication vend quelque chose : %@"
+          }
+        }
+      }
+    },
+    "Three navy and camel looks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three navy and camel looks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trois tenues marine et camel"
+          }
+        }
+      }
+    },
+    "Three viewpoints in Lisbon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three viewpoints in Lisbon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trois points de vue à Lisbonne"
+          }
+        }
+      }
+    },
     "To check and save" : {
       "localizations" : {
         "en" : {
@@ -47229,6 +49101,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À vérifier et enregistrer"
+          }
+        }
+      }
+    },
+    "To remember" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To remember"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À retenir"
           }
         }
       }
@@ -53291,6 +55179,22 @@
         }
       }
     },
+    "Trips" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trips"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voyages"
+          }
+        }
+      }
+    },
     "Truncated" : {
       "localizations" : {
         "en" : {
@@ -53387,6 +55291,22 @@
         }
       }
     },
+    "Try it for 7 days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try it for 7 days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayer 7 jours"
+          }
+        }
+      }
+    },
     "Try other words." : {
       "localizations" : {
         "en" : {
@@ -53479,6 +55399,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se transforme en nitrites, risque de nitrosamines."
+          }
+        }
+      }
+    },
+    "Two colors, and it always works." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two colors, and it always works."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux couleurs, et ça marche à tous les coups."
           }
         }
       }
@@ -55021,6 +56957,86 @@
         }
       }
     },
+    "Wait for its message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for its message"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attends son message"
+          }
+        }
+      }
+    },
+    "Watch on Instagram" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch on Instagram"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir sur Instagram"
+          }
+        }
+      }
+    },
+    "What the post says" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the post says"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que dit la publication"
+          }
+        }
+      }
+    },
+    "What to do" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to do"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À faire"
+          }
+        }
+      }
+    },
+    "Where to be at sunset, away from the crowds." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where to be at sunset, away from the crowds."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où être au coucher du soleil, loin de la foule."
+          }
+        }
+      }
+    },
     "WHOOP recovery and sleep" : {
       "localizations" : {
         "en" : {
@@ -55131,6 +57147,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TRAVAIL"
+          }
+        }
+      }
+    },
+    "Worked out by Nuo: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worked out by Nuo: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimé par Nuo : %@"
           }
         }
       }
@@ -56837,6 +58869,22 @@
         }
       }
     },
+    "You have it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu l'as"
+          }
+        }
+      }
+    },
     "You stopped the reply." : {
       "localizations" : {
         "en" : {
@@ -57077,6 +59125,22 @@
         }
       }
     },
+    "Your bots also search in what is said in the videos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your bots also search in what is said in the videos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes bots cherchent aussi dans ce qui est dit dans les vidéos."
+          }
+        }
+      }
+    },
     "Your bots ask %@ for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it. Bot access to calendars is set in Settings › Calendar." : {
       "localizations" : {
         "en" : {
@@ -57237,6 +59301,22 @@
         }
       }
     },
+    "Your gateway doesn't keep ideas yet. Update it, or give this post to a bot." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your gateway doesn't keep ideas yet. Update it, or give this post to a bot."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta passerelle ne garde pas encore les idées. Mets-la à jour, ou donne cette publication à un bot."
+          }
+        }
+      }
+    },
     "Your gateway is transcribing, with the speakers." : {
       "localizations" : {
         "en" : {
@@ -57281,6 +59361,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes dépôts git : worktrees, modifications, pull requests"
+          }
+        }
+      }
+    },
+    "Your ideas didn't load" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ideas didn't load"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes idées ne se sont pas chargées"
           }
         }
       }
@@ -57349,6 +59445,22 @@
         }
       }
     },
+    "Your Reels become ideas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Reels become ideas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes Reels deviennent des idées"
+          }
+        }
+      }
+    },
     "Your reminders for today, or the upcoming ones too, to check off right from the Home Screen." : {
       "localizations" : {
         "en" : {
@@ -57409,6 +59521,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta demande est gardée sur la montre et part dès que l'iPhone répond. Tu recevras la réponse en notification."
+          }
+        }
+      }
+    },
+    "Your saved Reels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your saved Reels"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes Reels enregistrés"
           }
         }
       }

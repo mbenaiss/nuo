@@ -20,6 +20,8 @@ final class ShareModel {
         case composing
         case sending(Double)
         case sent(conversationId: String, botId: String)
+        /// The post is in the ideas, where it already was when `already`.
+        case kept(already: Bool)
         case failed(String)
     }
 
@@ -37,6 +39,10 @@ final class ShareModel {
     }
     var phase: Phase = .composing
     let isPaired: Bool
+    /// The user would rather give this post to a bot than to their ideas.
+    var prefersBot = false
+    /// Picture and title of the post to keep, when its page gives them.
+    private(set) var ideaPreview: LinkPreview?
 
     var onFinish: () -> Void = {}
     var onCancel: () -> Void = {}
@@ -59,8 +65,9 @@ final class ShareModel {
     }
 
     #if DEBUG
-    init(previewSlots: [SlotState], bots: [Bot], selectedBotId: String?, message: String = "", phase: Phase = .composing, paired: Bool = true) {
+    init(previewSlots: [SlotState], bots: [Bot], selectedBotId: String?, message: String = "", phase: Phase = .composing, paired: Bool = true, preview: LinkPreview? = nil) {
         inputs = []
+        ideaPreview = preview
         gateway = nil
         isPaired = paired
         loader = ShareItemLoader(workDirectory: FileManager.default.temporaryDirectory)
@@ -104,10 +111,27 @@ final class ShareModel {
 
     var isBusy: Bool {
         switch phase {
-        case .sending, .sent: true
+        case .sending, .sent, .kept: true
         default: false
         }
     }
+
+    /// The Instagram post to keep among the ideas, when the share holds one and nothing else than its text and picture.
+    var ideaURL: URL? {
+        guard !prefersBot, !isLoadingItems else { return nil }
+        let texts = contents.compactMap { content -> String? in
+            switch content {
+            case let .link(link): link.url.absoluteString
+            case let .text(text): text
+            case .image, .file: nil
+            }
+        }
+        guard !contents.contains(where: { if case .file = $0 { true } else { false } }) else { return nil }
+        return IdeaLink.only(in: texts)
+    }
+
+    /// Links load in an instant: the composer waits for them rather than give way to the ideas right after.
+    var isSettling: Bool { isLoadingItems && !inputs.isEmpty && inputs.allSatisfy(\.isLink) }
 
     /// The selected bot refuses the share token: the app sends the share instead.
     var sendsThroughApp: Bool { selectedBot.map(Self.needsApp) ?? false }
@@ -163,6 +187,7 @@ final class ShareModel {
                 } catch {
                     slots[index].state = .failed((error as? LocalizedError)?.errorDescription ?? ShareLoadError.unreadable.errorDescription ?? "")
                 }
+                if ideaPreview == nil, let ideaURL { ideaPreview = await LinkPreview.fetch(ideaURL) }
             }
         }
         refreshBots()
@@ -227,6 +252,40 @@ final class ShareModel {
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
             }
         }
+    }
+
+    /// Hands the post to the gateway, which reads it, files it by itself and says where in a notification.
+    func keepIdea() {
+        guard let ideaURL, let gateway, !isBusy else { return }
+        let note = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        phase = .sending(0.6)
+        Task {
+            do {
+                phase = .kept(already: try await gateway.keepIdea(url: ideaURL, note: note.isEmpty ? nil : note))
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                scheduleDismiss()
+            } catch {
+                // A gateway from before the ideas knows no such address, or refuses it to the share token.
+                if case let ShareGateway.Failure.rejected(status, _) = error, status == 404 || status == 403 {
+                    phase = .failed(String(localized: "Your gateway doesn't keep ideas yet. Update it, or give this post to a bot."))
+                } else {
+                    phase = .failed(Self.describe(error))
+                }
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+            }
+        }
+    }
+
+    func sendToBotInstead() {
+        phase = .composing
+        prefersBot = true
+    }
+
+    func openIdeas() {
+        dismissTask?.cancel()
+        if let url = URL(string: "nuo://ideas") { onOpenURL(url) }
+        onFinish()
     }
 
     /// Leaves the share in the app group and opens the app, which sends it to the bot with its own token.
