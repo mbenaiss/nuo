@@ -127,7 +127,7 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
         if (pathname === "/hurried")
           return html(++hurried < 2 ? "" : `<meta property="og:type" content="product"><meta property="og:title" content="Gilet"><meta property="og:image" content="/photo-3.png"><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">`);
         if (pathname === "/unsaid")
-          return html(`<meta property="og:type" content="article"><meta property="og:title" content="Blouson"><meta property="og:image" content="/photo-5.png"><meta itemprop="price" content="79.99"><meta itemprop="priceCurrency" content="EUR"><img width="300" height="400" src="/photo-6.png"><a href="/marque">Marque</a>`);
+          return html(`<meta property="og:type" content="article"><meta property="og:title" content="Blouson | LUMEN France"><meta property="og:image" content="/photo-5.png"><meta itemprop="price" content="79.99"><meta itemprop="priceCurrency" content="EUR"><img width="300" height="400" src="/photo-6.png"><a href="/marque">Marque</a>`);
         // Without a body for a moment, as a shop that builds its page itself.
         if (pathname === "/bare")
           return html(`<script>document.body.remove(); setTimeout(() => { document.documentElement.append(document.createElement("body")); document.body.innerHTML = '<meta property="og:type" content="product"><meta property="og:title" content="Manteau"><meta property="og:image" content="/photo-4.png"><meta property="product:price:amount" content="90"><meta property="product:price:currency" content="EUR">'; }, 1200)</script>`);

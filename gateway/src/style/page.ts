@@ -193,7 +193,8 @@ export function readProduct(): Product {
   const printed = [...(document.body?.innerText ?? "").matchAll(/(?:composition|mati[èe]res?|materials?|fabric)\b[^%]{0,120}?(\d{1,3}(?:[.,]\d)?\s?%[^\n]{2,160})/giu)].map((m) => m[1]!.replace(/\s+/g, " ").trim());
   const published = [main, ...variants].flatMap((n) => list(n.material)).map(text).filter((m) => m !== undefined);
   const materials = [...new Set(published.length ? published : printed)];
-  const name = text(main.name) ?? meta("og:title") ?? (document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim() || undefined);
+  // A page's title often ends with the shop's name.
+  const name = text(main.name) ?? (meta("og:title")?.split(/\s\|\s/)[0]!.trim() || undefined) ?? (document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim() || undefined);
   const old$ = old && price && old > price ? money(old) : undefined;
   const description = (text(main.description) ?? meta("og:description", "description"))?.slice(0, 300);
   const brand = text(main.brand);
