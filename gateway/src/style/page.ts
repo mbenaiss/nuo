@@ -217,6 +217,9 @@ export function readProduct(): Product {
 /** Whether the page is about one article: a shop's list may also publish products, those it lists. */
 export function isArticle(): boolean {
   if (/product/i.test(document.querySelector('meta[property="og:type"]')?.getAttribute("content") ?? "")) return true;
+  // Some shops only publish a price, without saying it is a product: a list has several, or none.
+  if (document.querySelector('meta[property="product:price:amount"],meta[property="product:sale_price:amount"],meta[property="og:price:amount"]')) return true;
+  if (new Set([...document.querySelectorAll('meta[itemprop="price"]')].map((m) => m.getAttribute("content"))).size === 1) return true;
   const about = (v: any, depth = 0): boolean => {
     if (!v || typeof v !== "object" || depth > 3) return false;
     if (Array.isArray(v)) return v.some((x) => about(x, depth + 1));

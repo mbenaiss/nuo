@@ -126,6 +126,8 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
           return html([1, 2, 3].map((n) => `<div style="width:236px;height:354px;float:left"><img alt="" width="236" height="320" src="/photo-${n}.png"><a href="/b/${n < 3 ? "sandro" : "maje"}">Marque</a> <a href="/p/veste-${n}">Veste ${n}</a></div>`).join(""));
         if (pathname === "/hurried")
           return html(++hurried < 2 ? "" : `<meta property="og:type" content="product"><meta property="og:title" content="Gilet"><meta property="og:image" content="/photo-3.png"><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">`);
+        if (pathname === "/unsaid")
+          return html(`<meta property="og:type" content="article"><meta property="og:title" content="Blouson"><meta property="og:image" content="/photo-5.png"><meta itemprop="price" content="79.99"><meta itemprop="priceCurrency" content="EUR"><img width="300" height="400" src="/photo-6.png"><a href="/marque">Marque</a>`);
         // Without a body for a moment, as a shop that builds its page itself.
         if (pathname === "/bare")
           return html(`<script>document.body.remove(); setTimeout(() => { document.documentElement.append(document.createElement("body")); document.body.innerHTML = '<meta property="og:type" content="product"><meta property="og:title" content="Manteau"><meta property="og:image" content="/photo-4.png"><meta property="product:price:amount" content="90"><meta property="product:price:currency" content="EUR">'; }, 1200)</script>`);
@@ -227,9 +229,9 @@ describe.skipIf(!CHROME)("stylist: reading real pages", () => {
       expect(wall!.map((s) => [s.url, s.read, s.text])).toEqual([1, 3, 4, 5, 6, 7, 8].map((n) => [`${base}/pin/${n}`, false, `Look ${n}`]));
       expect([login, late, elsewhere]).toEqual([[], [], []]);
       // The article's address and not its brand's; a page empty the first time, or without a body yet, is read all the same.
-      const [brands, again, bare] = await shops.visit([`${base}/brands`, `${base}/hurried`, `${base}/bare`]);
+      const [brands, again, bare, unsaid] = await shops.visit(["brands", "hurried", "bare", "unsaid"].map((p) => `${base}/${p}`));
       expect(brands!.map((s) => s.url)).toEqual([1, 2, 3].map((n) => `${base}/p/veste-${n}`));
-      expect([again, bare].map((l) => l!.map((s) => s.product?.name))).toEqual([["Gilet"], ["Manteau"]]);
+      expect([again, bare, unsaid].map((l) => l!.map((s) => s.product?.name))).toEqual([["Gilet"], ["Manteau"], ["Blouson"]]);
       const sheets = await shops.sheets(Array.from({ length: 17 }, (_, i) => ({ n: i + 1, ...wall![i % 7]!.photo })));
       expect(sheets.map((s) => s.bytes.length > 3000)).toEqual([true, true]);
       expect([...(await shops.small(pull![0]!.photo)).slice(0, 2)]).toEqual([0xff, 0xd8]);

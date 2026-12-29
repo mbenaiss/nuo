@@ -412,7 +412,9 @@ export class ShopWindow {
     try {
       const { product, state, problem } = await openProduct(tab, url);
       if (problem || !this.allowed(state.url)) return [];
-      if (product.price && (await tab.run(isArticle))) {
+      if (await tab.run(isArticle)) {
+        // Its other photos are not other articles.
+        if (!product.price) return undefined;
         const photo = product.image && this.allowed(product.image) ? await keep(tab, { image: product.image, shown: product.image }, state.url) : undefined;
         return photo ? [{ url: state.url, read: true, photo, product }] : undefined;
       }
