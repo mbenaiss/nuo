@@ -104,9 +104,11 @@ struct BotComplicationProvider: AppIntentTimelineProvider {
     }
 
     /// The watch face's editor lists these: one per bot the app last saw.
+    /// The description is verbatim: an interpolated literal is a localized key with arguments, on which WidgetKit
+    /// stops the extension, and with it every complication.
     func recommendations() -> [AppIntentRecommendation<BotChoiceIntent>] {
         ComplicationStore.bots.map { bot in
-            AppIntentRecommendation(intent: BotChoiceIntent(bot: WatchBotEntity(bot)), description: "\(bot.emoji) \(bot.name)")
+            AppIntentRecommendation(intent: BotChoiceIntent(bot: WatchBotEntity(bot)), description: Text(verbatim: "\(bot.emoji) \(bot.name)"))
         }
     }
 }
