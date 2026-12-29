@@ -22,6 +22,9 @@ enum CardMetrics {
     static let textInset = Spacing.xxs
     /// Width of a card in a horizontal carousel.
     static let carouselWidth: CGFloat = 280
+    /// An article of the shopping carousel: the next one shows at the edge of an iPhone.
+    static let articleWidth: CGFloat = 256
+    static let articlePhotoHeight: CGFloat = 256
     /// Inner tiles (metrics, flight facts, product macros).
     static let tileRadius = Radius.sm
 }

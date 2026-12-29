@@ -309,6 +309,67 @@ struct ProductPayload: Hashable {
     var portion: Double?
 }
 
+/// `::articles`: things to buy that a bot found, swiped side by side or compared in a list.
+struct ArticlesPayload: Hashable {
+    var title: String?
+    var items: [ArticlePayload]
+}
+
+struct ArticleColor: Hashable {
+    var name: String
+    /// `#1E1E23`, for the swatch; without it only the name shows.
+    var hex: UInt32?
+}
+
+struct ArticlePayload: Hashable {
+    var name: String
+    var brand: String?
+    /// As the shop writes it, currency included.
+    var price: String?
+    /// The price before a discount.
+    var oldPrice: String?
+    var badge: String?
+    var image: String?
+    var url: String?
+    var colors: [ArticleColor] = []
+    var facts: [FactItem] = []
+    var note: String?
+
+    /// Percentage off (40 for 78 € instead of 130 €), when both prices can be read and the old one is higher.
+    var discount: Int? {
+        guard let now = price.flatMap(Self.amount), let before = oldPrice.flatMap(Self.amount), now > 0, before > now else { return nil }
+        let percent = Int(((before - now) / before * 100).rounded())
+        return percent > 0 ? percent : nil
+    }
+
+    var colorNames: String? { colors.isEmpty ? nil : colors.map(\.name).joined(separator: ", ") }
+
+    var link: URL? {
+        guard let url, let link = URL(string: url), ["http", "https"].contains(link.scheme?.lowercased()) else { return nil }
+        return link
+    }
+
+    /// `1 099,90 €`, `$1,099.90` or `65 €` → the number; nil for a range or several prices.
+    static func amount(_ text: String) -> Double? {
+        let numbers = text.matches(of: #/[0-9](?:[0-9.,\s]*[0-9])?/#)
+        guard numbers.count == 1, let number = numbers.first else { return nil }
+        let digits = number.output.filter { !$0.isWhitespace }
+        // A last separator followed by one or two digits starts the cents; any other one groups thousands.
+        if let mark = digits.lastIndex(where: { $0 == "." || $0 == "," }) {
+            let cents = digits[digits.index(after: mark)...]
+            if cents.count <= 2 { return Double("\(digits[..<mark].filter(\.isNumber)).\(cents)") }
+        }
+        return Double(digits.filter(\.isNumber))
+    }
+
+    /// Shops give `//cdn.shop.example/…` or plain http addresses; the app only loads images over https.
+    static func secureImage(_ url: String) -> String {
+        if url.hasPrefix("//") { return "https:" + url }
+        if url.hasPrefix("http://"), !url.contains("/api/media/") { return "https://" + url.dropFirst("http://".count) }
+        return url
+    }
+}
+
 struct CosmeticFlag: Hashable {
     var name: String
     var risk: IngredientRisk
@@ -480,6 +541,7 @@ indirect enum ResponseBlock: Hashable {
     case image(ImagePayload)
     case flight(FlightPayload)
     case product(ProductPayload)
+    case articles(ArticlesPayload)
     case cosmetic(CosmeticPayload)
     case parcel(ParcelPayload)
     case notice(NoticePayload)

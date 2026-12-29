@@ -28,6 +28,17 @@ describe("card guide", () => {
   });
 });
 
+describe("articles to buy", () => {
+  test("they go in one articles card, with what the shop's page says and nothing guessed", () => {
+    expect(CARD_GUIDE).toMatch(/things to buy[^;]+`::articles` card, never a table/);
+    const start = CARD_GUIDE.indexOf("- `::articles {");
+    const articles = CARD_GUIDE.slice(start, CARD_GUIDE.indexOf("\n- ", start));
+    const example = JSON.parse(articles.slice("- `::articles ".length, articles.indexOf("`:\n")));
+    expect(example.items.map((i: { name: string; price: string }) => [i.name, i.price])).toEqual([["Damavand", "$78"], ["Half-zip sweater", "$65"]]);
+    expect(articles).toContain("never guess an image address, a price or a material");
+  });
+});
+
 describe("cardsFromToolText", () => {
   test("a titled key-value listing becomes a facts card, other lines stay around it", () => {
     const out = cardsFromToolText(
