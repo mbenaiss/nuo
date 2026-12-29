@@ -370,6 +370,32 @@ struct ArticlePayload: Hashable {
     }
 }
 
+/// `::inspirations`: photos the user chooses from, before the bot searches for anything.
+struct InspirationsPayload: Hashable {
+    var title: String?
+    var items: [InspirationPayload]
+
+    /// The board as a question whose options are the photos' numbers: it is answered and read back like one.
+    var question: QuestionPayload {
+        QuestionPayload(question: title ?? String(localized: "Which ones do you like?"), options: items.map(\.id), multiple: true)
+    }
+}
+
+struct InspirationPayload: Hashable, Identifiable {
+    /// Its number, as the bot knows the photo.
+    var id: String
+    var image: String
+    /// "Pinterest", "Instagram"…
+    var source: String?
+    var url: String?
+    var caption: String?
+
+    var link: URL? {
+        guard let url, let link = URL(string: url), ["http", "https"].contains(link.scheme?.lowercased()) else { return nil }
+        return link
+    }
+}
+
 struct CosmeticFlag: Hashable {
     var name: String
     var risk: IngredientRisk
@@ -542,6 +568,7 @@ indirect enum ResponseBlock: Hashable {
     case flight(FlightPayload)
     case product(ProductPayload)
     case articles(ArticlesPayload)
+    case inspirations(InspirationsPayload)
     case cosmetic(CosmeticPayload)
     case parcel(ParcelPayload)
     case notice(NoticePayload)
@@ -560,6 +587,15 @@ indirect enum ResponseBlock: Hashable {
         switch self {
         case .heading, .paragraph, .bulletList, .numberedSteps, .quote, .code, .table, .divider: true
         default: false
+        }
+    }
+
+    /// What the card waits an answer to; nil for a card that asks nothing.
+    var asked: [QuestionPayload]? {
+        switch self {
+        case let .questions(questions): questions
+        case let .inspirations(board): [board.question]
+        default: nil
         }
     }
 }

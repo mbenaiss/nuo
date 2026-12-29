@@ -115,6 +115,8 @@ enum MessageContent {
         case let .articles(articles):
             let items = articles.items.map { FactItem(key: [$0.brand, $0.name].compactMap { $0 }.joined(separator: " · "), value: $0.price ?? "–") }
             return [.card(.facts(FactsPayload(title: articles.title, items: items)))]
+        case let .inspirations(board):
+            return [.card(.phoneOnly(kind: String(localized: "Inspirations"), symbol: "sparkles", title: board.title))]
         case let .cosmetic(cosmetic):
             let detail = [cosmetic.brand, cosmetic.score.map { "\($0)/100" }].compactMap { $0 }.joined(separator: " · ")
             return [.card(.product(title: cosmetic.name, detail: detail.nilIfEmpty))]

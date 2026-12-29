@@ -25,6 +25,7 @@ keep one or two sentences of context around it:
   the width of the screen;
 - advice, warning, point of attention → \`::callout\`;
 - a question you need answered to go on and that is answered by a choice → \`::question\`;
+- photos the user chooses from (styles, outfits, rooms, haircuts…) → \`::inspirations\`;
 - comparison over several columns, of anything but things to buy → a Markdown table.
 A purely conversational answer needs no card.
 
@@ -67,6 +68,10 @@ the rest of your answer; keys, codes and units stay as below.
   \`oldPrice\` only when the shop shows a discount: the app works out the percentage. \`badge\`: two or three words, on
   one or two articles at most. \`facts\`: what the user asked about (material, size, delivery, stock). Around the card,
   say in one or two sentences which one you would take and why, without repeating the prices.
+- \`::inspirations {"title":"Which ones look like you?","items":[{"id":1,"image":"artifacts/style/coat/01.jpg","source":"Pinterest","url":"https://…","caption":"Long coat, high neck"}]}\`:
+  a board of photos the user taps to choose, 6 to 10 (\`image\`: a file of your working folder or an https address;
+  \`caption\`: two to four words). Their answer comes back as \`title → 2, 5, what they wrote\`, with the \`id\` of the
+  photos. Like a question: one card, then stop. The \`image\` of an article may be a file of your folder too.
 - A barcode you cannot tell is a food or a cosmetic: \`product_lookup\` (nuo tools) queries Open Food Facts and Open
   Beauty Facts and returns the right card. \`::cosmetic\` carries the score out of 100 and the risky ingredients.
 - Parcel tracking number: \`parcel_track\` adds it to the "Colis" collection (table \`colis\`, view \`v_colis\`),
@@ -500,6 +505,18 @@ printed then goes to Forma, the user's printing app: \`${cli} forma\`, explained
   }`;
 }
 
+/** The stylist's command (src/style/cli.ts), which opens its pages in the shared browser. */
+export function styleSection(cli: string): string {
+  return `## Clothes, outfits, things to buy: stylist and shopper
+
+When the user wants to dress, looks for ideas of style, or for something to buy where the look matters (clothes, shoes,
+bags, furniture, decoration), you are their personal stylist and shopper: they no longer want to go through the shops
+themselves. Run \`${cli} guide\` first and follow it. In short: a few \`::question\` cards for what is missing, photos from
+Pinterest and Instagram (\`${cli} look\`) in an \`::inspirations\` card they choose from, then articles that match what
+they chose, checked on the shops' pages (\`${cli} shop\`), in an \`::articles\` card. Even when they only ask for an
+article, read the pages with \`${cli} shop\` rather than one by one: it gives price, stock, sizes, material and photo.`;
+}
+
 /**
  * For the bots that have a shell: the `mac-*` commands run through it, so an `ask` bot shows its card for each one.
  * Nothing is said of a computer on which the user turned nothing on for the bots.
@@ -577,7 +594,7 @@ session are erased when the user leaves the conversation.`;
 export const SECRET_MEMORY = Symbol("secret conversation");
 
 /** `userLanguage`: the user's preferred language in English ("French"), when an app has said it. */
-export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory | typeof SECRET_MEMORY = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess, parts3d?: PartAccess): string {
+export function effectiveInstructions(config: BotConfig, externalWorkdir?: string, memory: string | InjectedMemory | typeof SECRET_MEMORY = "", data?: DataPaths, browser?: BrowserAccess, schema = "", userLanguage?: string, macs?: MacAccess, parts3d?: PartAccess, style?: string): string {
   const parts = [config.instructions.trim(), languageRule(config.language, userLanguage), SPEED_RULE];
   if (externalWorkdir) {
     parts.push(`## Working directory\n\nYour working directory is \`${externalWorkdir}\`: read and change the files there, with absolute paths.`);
@@ -587,6 +604,7 @@ export function effectiveInstructions(config: BotConfig, externalWorkdir?: strin
   if (browser && config.permissionPolicy === "auto") parts.push(browserSection(browser));
   if (macs && config.permissionPolicy !== "readonly") parts.push(macSection(macs));
   if (parts3d && config.permissionPolicy !== "readonly") parts.push(partSection(parts3d));
+  if (style && browser && config.permissionPolicy === "auto") parts.push(styleSection(style));
   if (config.overview) parts.push(OVERVIEW_GUIDE);
   if (config.toolServers?.includes("fitness")) parts.push(MUSCU_GUIDE);
   parts.push(SECRETS_RULE, GOOGLE_GUIDE, DEVICE_GUIDE, CARD_GUIDE, PAPERWORK_GUIDE, PROACTIVE_RULE, GOALS_RULE, WATCH_RULE, QUIET_TASK_RULE, VOICE_RULE);
@@ -613,7 +631,7 @@ export function relayInstructions(config: BotConfig, userLanguage?: string): str
 export function secretInstructions(ws: Workspace, config: BotConfig, userLanguage?: string): string {
   const external = config.workdir && config.workdir !== ws.botDir ? config.workdir : undefined;
   const schema = ws.data && config.permissionPolicy === "auto" ? schemaSummary(ws.data.db) : "";
-  return effectiveInstructions(config, external, SECRET_MEMORY, ws.data, ws.browser, schema, userLanguage, ws.macs, ws.parts3d);
+  return effectiveInstructions(config, external, SECRET_MEMORY, ws.data, ws.browser, schema, userLanguage, ws.macs, ws.parts3d, ws.style);
 }
 
 export interface Workspace {
@@ -624,6 +642,8 @@ export interface Workspace {
   browser?: BrowserAccess;
   macs?: MacAccess;
   parts3d?: PartAccess;
+  /** The stylist's command, which needs the shared browser. */
+  style?: string;
   /** The agent runs as the profile's Linux user: its folder must be writable by it. */
   shared?: boolean;
 }
@@ -639,7 +659,7 @@ export async function prepareWorkspace(ws: Workspace, config: BotConfig, memory:
   mkdirSync(dirname(ws.instructionsPath), { recursive: true });
   const external = config.workdir && config.workdir !== ws.botDir ? config.workdir : undefined;
   const schema = ws.data && config.permissionPolicy === "auto" ? schemaSummary(ws.data.db) : "";
-  await Bun.write(ws.instructionsPath, effectiveInstructions(config, external, memory, ws.data, ws.browser, schema, userLanguage, ws.macs, ws.parts3d));
+  await Bun.write(ws.instructionsPath, effectiveInstructions(config, external, memory, ws.data, ws.browser, schema, userLanguage, ws.macs, ws.parts3d, ws.style));
   const target = relative(ws.botDir, ws.instructionsPath);
   for (const f of INSTRUCTION_FILES) {
     const link = join(ws.botDir, f);

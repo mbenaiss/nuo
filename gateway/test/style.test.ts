@@ -1,0 +1,203 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { effectiveInstructions } from "../src/bots/instructions";
+import type { BotConfig } from "../src/protocol";
+import { publishArtifacts } from "../src/runner/artifacts";
+import { look, searchPages, shop, type FoundProduct } from "../src/style/browse";
+import { lookReport, shopReport } from "../src/style/cli";
+import { guide } from "../src/style/guide";
+
+const card = (report: string, kind: string) => JSON.parse(report.split("\n").find((l) => l.startsWith(`::${kind} `))!.slice(kind.length + 3));
+
+describe("stylist: where to look and what the bot reads", () => {
+  test("words become a Pinterest search and an Instagram tag", () => {
+    expect(searchPages("Tenue homme été", ["pinterest", "instagram"])).toEqual([
+      "https://www.pinterest.com/search/pins/?q=Tenue%20homme%20%C3%A9t%C3%A9",
+      "https://www.instagram.com/explore/tags/tenuehommeete/",
+    ]);
+    expect(() => searchPages("manteau", ["tiktok"])).toThrow("--on knows pinterest and instagram");
+  });
+
+  test("a board gives a card to choose from, a shop's list does not", () => {
+    const photo = { image: "https://i.pinimg.com/736x/a.jpg", shown: "https://i.pinimg.com/236x/a.jpg", link: "https://www.pinterest.com/pin/1/", text: "Manteau long" };
+    const board = lookReport({ pictures: [{ ...photo, n: 1, file: join(process.cwd(), "artifacts/style/manteau/01.jpg"), source: "Pinterest" }], problems: [{ url: "https://www.instagram.com/explore/tags/manteau/", site: "Instagram", wall: "login", found: 0 }] });
+    expect(card(board, "inspirations").items).toEqual([{ id: 1, image: "artifacts/style/manteau/01.jpg", source: "Pinterest", url: "https://www.pinterest.com/pin/1/" }]);
+    expect(board).toContain('browser-login-needed --site "Instagram"');
+    const list = lookReport({ pictures: [{ ...photo, n: 1, file: "/x/01.jpg", source: "lumen.example" }], problems: [] });
+    expect(list).not.toContain("::inspirations");
+  });
+
+  test("an article out of stock or not read is reported but left out of the card", () => {
+    const base = { colors: [], sizes: [], materials: [] };
+    const products: FoundProduct[] = [
+      { ...base, n: 1, url: "https://lumen.example/a", name: "Damavand", brand: "Napapijri", price: "78 €", oldPrice: "130 €", available: true, sizes: [{ name: "M", available: true }, { name: "L", available: false }] },
+      { ...base, n: 2, url: "https://lumen.example/b", name: "Pull", price: "65 €", available: false },
+      { ...base, n: 3, url: "https://lumen.example/c", problem: "refuses automated visits" },
+    ];
+    const report = shopReport(products);
+    expect(report).toContain("sizes: M, L (out of stock)");
+    expect(report).toContain("OUT OF STOCK");
+    expect(report).toContain("NOT READ, refuses automated visits");
+    expect(report).toContain("material: not on the page");
+    expect(card(report, "articles").items).toEqual([{ name: "Damavand", brand: "Napapijri", price: "78 €", oldPrice: "130 €", url: "https://lumen.example/a" }]);
+  });
+
+  test("only the bots that use the shared browser are stylists", () => {
+    const config = { name: "Cobot", instructions: "Tu aides.", permissionPolicy: "auto", toolServers: [] } as unknown as BotConfig;
+    const browser = { cli: "nuo-browser", endpoint: "http://127.0.0.1:9222", profileDir: "/p" };
+    const read = (c: BotConfig, b?: typeof browser) => effectiveInstructions(c, undefined, "", undefined, b, "", undefined, undefined, undefined, "nuo-style");
+    expect(read(config, browser)).toContain("`nuo-style guide`");
+    expect(read(config)).not.toContain("nuo-style");
+    expect(read({ ...config, permissionPolicy: "readonly" }, browser)).not.toContain("nuo-style");
+    expect(guide("nuo-style")).toContain('nuo-style look "');
+  });
+});
+
+describe("photos of a card of several", () => {
+  const dir = mkdtempSync(join(tmpdir(), "nuo-style-cards-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  test("files of the bot get an address, a lost one leaves the board but not the articles", async () => {
+    mkdirSync(join(dir, "bot"));
+    writeFileSync(join(dir, "bot", "01.jpg"), "jpg");
+    writeFileSync(join(dir, "secret.jpg"), "secret");
+    let n = 0;
+    const options = { bases: [join(dir, "bot")], roots: [join(dir, "bot")], save: async () => `m${++n}.jpg` };
+    const text = [
+      '::inspirations {"title":"Lesquelles ?","items":[{"id":1,"image":"01.jpg"},{"id":2,"image":"../secret.jpg"},{"id":3,"image":"https://i.example/3.jpg"}]}',
+      '::articles {"items":[{"name":"Pull","image":"01.jpg","url":"https://lumen.example/a"},{"name":"Gilet","image":"02.jpg"}]}',
+      '::articles {"items":[{"name":"Pull","image":"//cdn.example/a.jpg"}]}',
+    ];
+    const lines = (await publishArtifacts(text.join("\n"), options)).split("\n");
+    expect(JSON.parse(lines[0]!.slice("::inspirations ".length)).items).toEqual([{ id: 1, image: "/api/media/m1.jpg" }, { id: 3, image: "https://i.example/3.jpg" }]);
+    expect(JSON.parse(lines[1]!.slice("::articles ".length)).items).toEqual([{ name: "Pull", image: "/api/media/m2.jpg", url: "https://lumen.example/a" }, { name: "Gilet" }]);
+    expect(lines[2]).toBe(text[2]!);
+    // While the turn goes on, a card with a photo not written yet waits for the end.
+    expect(await publishArtifacts(text[1]!, { ...options, later: true })).toBe(text[1]!);
+  });
+});
+
+// The pages are read by a real browser: DevTools and layout cannot be faked. Skipped where there is none.
+const CHROME = [process.env.NUO_BROWSER_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/opt/pw-browsers/chromium"].find((p) => p && existsSync(p));
+
+describe.skipIf(!CHROME)("stylist: reading real pages", () => {
+  const dir = mkdtempSync(join(tmpdir(), "nuo-style-"));
+  let chrome: ReturnType<typeof Bun.spawn>;
+  let site: ReturnType<typeof Bun.serve>;
+  let endpoint = "";
+  let base = "";
+
+  // A photo of its own per number, large enough to pass for one.
+  const bmp = (n: number) => {
+    const w = 300, h = 400, row = Math.ceil((w * 3) / 4) * 4;
+    const b = Buffer.alloc(54 + row * h, (n * 37) % 256);
+    b.fill(0, 0, 54);
+    b.write("BM");
+    b.writeUInt32LE(b.length, 2);
+    b.writeUInt32LE(54, 10);
+    b.writeUInt32LE(40, 14);
+    b.writeInt32LE(w, 18);
+    b.writeInt32LE(h, 22);
+    b.writeUInt16LE(1, 26);
+    b.writeUInt16LE(24, 28);
+    return b;
+  };
+
+  beforeAll(async () => {
+    site = Bun.serve({
+      port: 0,
+      fetch(req) {
+        const { pathname } = new URL(req.url);
+        const html = (body: string) => new Response(`<!doctype html><html lang="fr"><body style="margin:0">${body}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+        const photo = pathname.match(/^\/photo-(\d+)(-small)?\.png$/);
+        // Browsers read the format in the bytes: the declared type is what the stylist checks.
+        if (photo) return new Response(bmp(Number(photo[1])), { headers: { "content-type": "image/png" } });
+        if (pathname === "/wall") {
+          const pin = (n: number) =>
+            `<div style="width:236px;height:354px;float:left"><a href="/pin/${n}"><img alt="Épingle" width="236" height="320" src="/photo-${n}-small.png" srcset="/photo-${n}-small.png 1x, /photo-${n}.png 3x, /originals/${n}.png 9x"></a><span>Look ${n}</span></div>`;
+          return html(`<img src="/photo-99.png" width="32" height="32">${[1, 2, 3, 4, 5, 6].map(pin).join("")}
+            <div style="clear:both;height:3000px"></div><div id="more"></div>
+            <script>let done; addEventListener("scroll", () => { if (done || scrollY < 900) return; done = true; document.querySelector("#more").innerHTML = ${JSON.stringify([7, 8].map(pin).join(""))} })</script>`);
+        }
+        if (pathname === "/login") return html('<form><input type="password"></form>');
+        if (pathname === "/pull")
+          return html(`<h1>Pull</h1><p>-40% sur tout. Vous aimerez : Pull 100% cachemire</p><script type="application/ld+json">${JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", name: "Pulls", item: "https://lumen.example/pulls" }] },
+              {
+                "@type": "ProductGroup",
+                name: "Pull &agrave; col zippé",
+                brand: { "@type": "Brand", name: "Lumen" },
+                material: "80% Laine, 20% Polyamide",
+                image: ["/photo-5.png"],
+                hasVariant: ["S", "M", "L"].map((size, i) => ({
+                  "@type": "Product",
+                  size,
+                  color: "Marine",
+                  offers: { "@type": "Offer", price: i ? "78.00" : "90", priceCurrency: "EUR", availability: `https://schema.org/${i ? "InStock" : "OutOfStock"}`, priceSpecification: { priceType: "https://schema.org/StrikethroughPrice", price: 130 } },
+                })),
+              },
+            ],
+          })}</script>`);
+        // Its product comes from a script, a while after the page.
+        if (pathname === "/late")
+          return html(`<p>Composition : 100 % coton</p><script>setTimeout(() => { for (const [p, c] of [["og:title","Chemise"],["product:price:amount","49,90"],["product:price:currency","EUR"]]) { const m = document.createElement("meta"); m.setAttribute("property", p); m.content = c; document.head.append(m) } }, 1200)</script>`);
+        return new Response("Not found", { status: 404 });
+      },
+    });
+    base = `http://127.0.0.1:${site.port}`;
+    chrome = Bun.spawn([CHROME!, "--headless=new", "--no-sandbox", "--no-proxy-server", "--remote-debugging-port=0", `--user-data-dir=${join(dir, "profile")}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
+    const portFile = join(dir, "profile", "DevToolsActivePort");
+    for (let i = 0; i < 100 && !existsSync(portFile); i++) await Bun.sleep(100);
+    await Bun.sleep(100);
+    endpoint = `http://127.0.0.1:${readFileSync(portFile, "utf8").split("\n")[0]}`;
+  }, 30_000);
+
+  afterAll(async () => {
+    chrome?.kill();
+    await chrome?.exited;
+    site?.stop(true);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const tabs = async () => ((await (await fetch(`${endpoint}/json/list`)).json()) as { type: string }[]).filter((t) => t.type === "page").length;
+
+  test("a wall of photos is scrolled, icons are left out and each photo keeps its link and its largest useful size", async () => {
+    const before = await tabs();
+    const r = await look(endpoint, [`${base}/wall`], 8, join(dir, "look"));
+    expect(r.pictures.map((p) => p.link)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${base}/pin/${n}`));
+    expect(r.pictures[0]).toMatchObject({ n: 1, image: `${base}/photo-1.png`, text: "Look 1" });
+    expect(r.pictures.every((p) => existsSync(p.file))).toBe(true);
+    expect(Bun.file(r.sheet!).size).toBeGreaterThan(5000);
+    expect(r.problems).toEqual([]);
+    expect(await tabs()).toBe(before);
+  }, 60_000);
+
+  test("a page that asks to sign in is named, and the others still give their photos", async () => {
+    const r = await look(endpoint, [`${base}/login`, `${base}/wall`], 4, join(dir, "login"));
+    expect(r.pictures).toHaveLength(2);
+    expect(r.problems).toEqual([{ url: `${base}/login`, site: "127.0.0.1", wall: "login", found: 0 }]);
+  }, 60_000);
+
+  test("product pages give the price in stock, the sizes and the material of the product itself", async () => {
+    const { products, sheet } = await shop(endpoint, [`${base}/pull`, `${base}/late`, `${base}/gone`], join(dir, "shop"));
+    expect(products[0]).toMatchObject({
+      name: "Pull à col zippé",
+      brand: "Lumen",
+      available: true,
+      colors: ["Marine"],
+      sizes: [{ name: "S", available: false }, { name: "M", available: true }, { name: "L", available: true }],
+      materials: ["80% Laine, 20% Polyamide"],
+    });
+    expect(products[0]!.price?.replace(/\s/g, " ")).toBe("78 €");
+    expect(products[0]!.oldPrice?.replace(/\s/g, " ")).toBe("130 €");
+    expect(existsSync(products[0]!.file!)).toBe(true);
+    expect(products[1]).toMatchObject({ name: "Chemise", materials: ["100 % coton"] });
+    expect(products[1]!.price?.replace(/\s/g, " ")).toBe("49,90 €");
+    expect(products[2]!.problem).toContain("no price found");
+    expect(existsSync(sheet!)).toBe(true);
+  }, 60_000);
+});

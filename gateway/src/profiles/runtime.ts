@@ -9,6 +9,7 @@ import { AGENT_GATEWAY_ENV } from "../browser/profile";
 
 const BROWSER_SCRIPT = fileURLToPath(new URL("../../scripts/nuo-chrome.sh", import.meta.url));
 const PART_CLI = fileURLToPath(new URL("../parts/cli.ts", import.meta.url));
+const STYLE_CLI = fileURLToPath(new URL("../style/cli.ts", import.meta.url));
 const BROWSER_CLI = fileURLToPath(new URL("../browser/agent-cli.ts", import.meta.url));
 
 export interface ProfileRuntime {
@@ -41,7 +42,7 @@ function link(target: string, path: string) {
 
 /**
  * Profile users cannot reach anything in the gateway user's home (bun, the gateway code): the gateway keeps a
- * copy of bun, bundles of the `nuo` MCP server and of the MCP bridge, a link to the Claude CLI bundled with claude-agent-acp, copies of agy and lightpanda, the browser script, `nuo-browser` and the 3D workshop `nuo-part` in
+ * copy of bun, bundles of the `nuo` MCP server and of the MCP bridge, a link to the Claude CLI bundled with claude-agent-acp, copies of agy and lightpanda, the browser script, `nuo-browser`, the stylist `nuo-style` and the 3D workshop `nuo-part` in
  * /srv/nuo/runtime (created by scripts/profile-os-setup.sh, owned by the gateway user, world-readable).
  * Returns undefined when that folder is not set up.
  */
@@ -68,6 +69,12 @@ export async function prepareProfileRuntime(dir = PROFILE_RUNTIME_DIR): Promise<
   const wrapper = join(bin, "nuo-browser");
   writeFileSync(wrapper, `#!/bin/sh\nexport NUO_ENV_FILE="$(dirname "$HOME")/${AGENT_GATEWAY_ENV}"\nexec "${join(bin, "bun")}" "${join(dir, "nuo-browser.js")}" "$@"\n`);
   chmodSync(wrapper, 0o755);
+  const style = await Bun.build({ entrypoints: [STYLE_CLI], target: "bun", outdir: dir, naming: "nuo-style.js" });
+  if (!style.success) throw new Error(`cannot bundle nuo-style: ${style.logs.map(String).join("; ")}`);
+  chmodSync(join(dir, "nuo-style.js"), 0o644);
+  const styleWrapper = join(bin, "nuo-style");
+  writeFileSync(styleWrapper, `#!/bin/sh\nexport NUO_STYLE_NAME=nuo-style NUO_ENV_FILE="$(dirname "$HOME")/${AGENT_GATEWAY_ENV}"\nexec "${join(bin, "bun")}" "${join(dir, "nuo-style.js")}" "$@"\n`);
+  chmodSync(styleWrapper, 0o755);
   const part = await Bun.build({ entrypoints: [PART_CLI], target: "bun", outdir: dir, naming: { entry: "nuo-part.js", asset: "[name].[ext]" } });
   if (!part.success) throw new Error(`cannot bundle nuo-part: ${part.logs.map(String).join("; ")}`);
   chmodSync(join(dir, "nuo-part.js"), 0o644);

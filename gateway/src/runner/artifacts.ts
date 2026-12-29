@@ -6,9 +6,12 @@ import { MAX_MEDIA_BYTES } from "../store/media";
 
 /**
  * `::artifact {json}` on a line of its own: a file the bot wrote and wants the user to open, download or share.
- * `::image {json}` may name one of its files too.
+ * `::image {json}` may name one of its files too, and so may each photo of `::inspirations` and `::articles`.
  */
-const FILE_CARD_LINE = /^::(artifact|image)[ \t]+(\{.*\})[ \t]*$/gm;
+const FILE_CARD_LINE = /^::(artifact|image|inspirations|articles?)[ \t]+(\{.*\})[ \t]*$/gm;
+
+/** A text with a card that may name files of the bot. */
+export const hasFileCard = (text: string) => /^::(artifact|image|inspirations|articles?)\b/m.test(text);
 
 const MIME: Record<string, string> = {
   ".html": "text/html",
@@ -20,6 +23,7 @@ const MIME: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
+  ".avif": "image/avif",
   ".md": "text/markdown",
   ".txt": "text/plain",
   ".csv": "text/csv",
@@ -68,8 +72,19 @@ class ArtifactError extends Error {
 /** The file of the bot's folder a card names; nothing when it already has an address the app can load. */
 function localPath(kind: string, card: Record<string, unknown>): string | undefined {
   if (kind === "artifact") return typeof card.path === "string" && typeof card.url !== "string" ? card.path : undefined;
+  if (kind !== "image") return undefined;
   const source = [card.url, card.src, card.path].find((v) => typeof v === "string" && v) as string | undefined;
   return !source || /^[a-z][a-z0-9+.-]*:/i.test(source) || source.startsWith("/api/") ? undefined : source;
+}
+
+/** Not an address, `//cdn.shop.example/…` included, which is how some shops write theirs. */
+const isLocal = (source: string) => !/^([a-z][a-z0-9+.-]*:|\/\/|\/api\/)/i.test(source);
+
+/** The photos a card of several names by their file, each in `image`. */
+function photosOf(kind: string, card: Record<string, unknown>): { image: string }[] {
+  if (kind === "artifact" || kind === "image") return [];
+  const items = Array.isArray(card.items) ? card.items : [card];
+  return items.filter((i): i is { image: string } => typeof i?.image === "string" && isLocal(i.image));
 }
 
 /** What the app draws in an `::image` card; any other file gets the `::artifact` card, which opens it. */
@@ -78,13 +93,25 @@ const isPicture = (mime: string) => mime.startsWith("image/") && mime !== "image
 /**
  * Copies every file named by an `::artifact {"path": …}` or `::image {"url": …}` line into the media store and
  * rewrites the line with its `/api/media/…` url, so the app can show, download and share it without reaching the bot's
- * folder. A file that cannot be published gets an `::artifact` card with the reason in `error`.
+ * folder. A file that cannot be published gets an `::artifact` card with the reason in `error`; a photo among several
+ * is left out of its card.
  */
 export async function publishArtifacts(text: string, o: ArtifactOptions): Promise<string> {
   const matches = [...text.matchAll(FILE_CARD_LINE)];
   if (!matches.length) return text;
   const roots = await Promise.all(o.roots.map((r) => realpath(r).catch(() => undefined)));
   const allowed = (p: string) => roots.some((r) => r && (p === r || p.startsWith(r + sep)));
+  const read = async (path: string) => {
+    const real = await firstExisting(isAbsolute(path) ? [path] : o.bases.map((b) => resolve(b, path)));
+    if (!allowed(real)) throw new ArtifactError("runner.artifactOutside");
+    const info = await stat(real);
+    if (!info.isFile()) throw new ArtifactError("runner.artifactMissing");
+    if (info.size > MAX_MEDIA_BYTES) throw new ArtifactError("runner.artifactTooLarge");
+    const name = basename(real);
+    return { real, info, name, mime: artifactMime(name) };
+  };
+  const publish = async ({ real, name, mime }: { real: string; name: string; mime: string }) =>
+    `/api/media/${await o.save(mime, new Uint8Array(await Bun.file(real).arrayBuffer()), name)}`;
   let out = text;
   for (const m of matches) {
     const kind = m[1]!;
@@ -94,20 +121,31 @@ export async function publishArtifacts(text: string, o: ArtifactOptions): Promis
     } catch {
       continue;
     }
+    const photos = photosOf(kind, card);
+    if (photos.length) {
+      const files = await Promise.all(photos.map((p) => read(p.image).catch(() => undefined)));
+      // Published all at once: a photo still being written would otherwise be lost while the turn goes on.
+      if (o.later && !files.every((f) => f && isPicture(f.mime))) continue;
+      for (const [i, photo] of photos.entries()) {
+        const file = files[i];
+        const url = file && isPicture(file.mime) ? await publish(file).catch(() => undefined) : undefined;
+        if (url) photo.image = url;
+        else delete (photo as { image?: string }).image;
+      }
+      // An idea is its photo; an article without one still has its name and its price.
+      if (kind === "inspirations" && Array.isArray(card.items)) card.items = card.items.filter((i) => i?.image);
+      out = out.replace(m[0], () => `::${kind} ${JSON.stringify(card)}`);
+      continue;
+    }
     const path = localPath(kind, card);
     if (path === undefined) continue;
     const { path: _path, url: _url, src: _src, ...rest } = card;
     const title = [rest.title, rest.caption].find((v) => typeof v === "string" && v) ?? basename(path);
     let line: string;
     try {
-      const real = await firstExisting(isAbsolute(path) ? [path] : o.bases.map((b) => resolve(b, path)));
-      if (!allowed(real)) throw new ArtifactError("runner.artifactOutside");
-      const info = await stat(real);
-      if (!info.isFile()) throw new ArtifactError("runner.artifactMissing");
-      if (info.size > MAX_MEDIA_BYTES) throw new ArtifactError("runner.artifactTooLarge");
-      const name = basename(real);
-      const mime = artifactMime(name);
-      const url = `/api/media/${await o.save(mime, new Uint8Array(await Bun.file(real).arrayBuffer()), name)}`;
+      const file = await read(path);
+      const { real, info, name, mime } = file;
+      const url = await publish(file);
       o.saved?.(real, info.mtimeMs);
       line =
         kind === "image" && isPicture(mime)

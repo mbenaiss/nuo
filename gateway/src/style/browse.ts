@@ -1,0 +1,280 @@
+import { mkdirSync, rmSync } from "node:fs";
+import { join, relative } from "node:path";
+import { Cdp } from "../browser/cdp";
+import { readPictures, readProduct, readState, type PageState, type Picture, type Product } from "./page";
+
+const LOAD_MS = 20_000;
+/** Pages read at the same time: more would look like a robot to the shops. */
+const TOGETHER = 3;
+const IMAGE_BYTES = 12 * 1024 * 1024;
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
+
+export class StyleError extends Error {}
+
+export interface Saved {
+  n: number;
+  file: string;
+}
+
+export type FoundPicture = Picture & Saved & { source: string };
+export interface Look {
+  pictures: FoundPicture[];
+  sheet?: string;
+  /** Pages that gave little or nothing, with the reason. */
+  problems: { url: string; site: string; wall?: PageState["wall"]; found: number }[];
+}
+export type FoundProduct = Product & { url: string; n: number; file?: string; problem?: string };
+
+export const siteName = (url: string) => {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  if (/(^|\.)pinterest\./.test(host) || host === "pin.it") return "Pinterest";
+  if (/(^|\.)instagram\.com$/.test(host)) return "Instagram";
+  return host;
+};
+
+/** Where a site shows what it has on a few words. Instagram has no search page to link to, only a page per tag. */
+export function searchPages(query: string, sites: string[]): string[] {
+  return sites.map((site) => {
+    if (site === "pinterest") return `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(query)}`;
+    if (site === "instagram") {
+      const tag = query.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "");
+      return `https://www.instagram.com/explore/tags/${encodeURIComponent(tag)}/`;
+    }
+    throw new StyleError(`--on knows pinterest and instagram, not ${site}: give the address of any other page instead`);
+  });
+}
+
+/** One tab of the shared browser, closed at the end: the user's own tabs are never touched. */
+class Tab {
+  private constructor(
+    private readonly cdp: Cdp,
+    private readonly target: string,
+    private readonly session: string,
+  ) {}
+
+  static async open(cdp: Cdp): Promise<Tab> {
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    const tab = new Tab(cdp, targetId, sessionId);
+    await tab.send("Page.enable");
+    // Pages load their pictures only in a tab the user is looking at.
+    await tab.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    return tab;
+  }
+
+  send<T = any>(method: string, params: Record<string, unknown> = {}) {
+    return this.cdp.send<T>(method, params, this.session);
+  }
+
+  async run<T>(read: (() => T) | string): Promise<T> {
+    const expression = typeof read === "string" ? read : `(${read})()`;
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description?.split("\n")[0] ?? "the page could not be read");
+    return r.result.value as T;
+  }
+
+  async go(url: string): Promise<void> {
+    const r = await this.send("Page.navigate", { url });
+    if (r.errorText) throw new Error(r.errorText);
+    const deadline = Date.now() + LOAD_MS;
+    while (Date.now() < deadline) {
+      await Bun.sleep(300);
+      // The page may be between two documents while it redirects.
+      if ((await this.run<string>("location.href === 'about:blank' ? '' : document.readyState").catch(() => "")) === "complete") return;
+    }
+  }
+
+  /** A picture the page already holds, for the sites that only give it to their own pages. */
+  async held(url: string): Promise<{ mime: string; bytes: Uint8Array } | undefined> {
+    const { frameTree } = await this.send("Page.getResourceTree");
+    const kept = (frameTree.resources as { url: string; mimeType: string }[]).find((r) => r.url === url);
+    if (!kept) return undefined;
+    const { content, base64Encoded } = await this.send("Page.getResourceContent", { frameId: frameTree.frame.id, url });
+    return base64Encoded ? { mime: kept.mimeType, bytes: new Uint8Array(Buffer.from(content, "base64")) } : undefined;
+  }
+
+  async close() {
+    await this.cdp.send("Target.closeTarget", { targetId: this.target }).catch(() => {});
+  }
+}
+
+async function eachTogether<T, R>(items: T[], run: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(TOGETHER, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await run(items[i]!, i);
+      }
+    }),
+  );
+  return out;
+}
+
+async function fetchImage(url: string, page: string): Promise<{ mime: string; bytes: Uint8Array } | undefined> {
+  if (!/^https?:/.test(url)) return undefined;
+  try {
+    const res = await fetch(url, {
+      headers: { accept: "image/webp,image/jpeg,image/png,image/*;q=0.5", referer: `${new URL(page).origin}/`, "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" },
+      signal: AbortSignal.timeout(15_000),
+    });
+    const mime = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+    if (!res.ok || !EXT[mime] || Number(res.headers.get("content-length") ?? 0) > IMAGE_BYTES) return undefined;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return bytes.length > 1000 && bytes.length <= IMAGE_BYTES ? { mime, bytes } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function keep(tab: Tab, p: { image: string; shown?: string }, page: string) {
+  return (await fetchImage(p.image, page)) ?? (p.shown ? await tab.held(p.shown).catch(() => undefined) : undefined);
+}
+
+const name = (n: number) => String(n).padStart(2, "0");
+
+/** Every picture with its number on one image: the bot looks at a single file. */
+async function drawSheet(cdp: Cdp, pictures: Saved[], out: string): Promise<string | undefined> {
+  if (!pictures.length) return undefined;
+  const tab = await Tab.open(cdp);
+  try {
+    const cells = await Promise.all(
+      pictures.map(async (p) => {
+        const file = Bun.file(p.file);
+        return `<figure><img src="data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}"><b>${p.n}</b></figure>`;
+      }),
+    );
+    const { frameTree } = await tab.send("Page.getFrameTree");
+    await tab.send("Page.setDocumentContent", {
+      frameId: frameTree.frame.id,
+      html: `<style>body{margin:0;width:1200px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#fff}
+figure{margin:0;position:relative;height:400px;background:#eee}img{width:100%;height:100%;object-fit:contain}
+b{position:absolute;left:0;top:0;background:#000;color:#fff;font:bold 30px sans-serif;padding:4px 12px}</style>${cells.join("")}`,
+    });
+    await tab.run("Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => true)");
+    const height = Math.ceil(pictures.length / 4) * 408;
+    const { data } = await tab.send("Page.captureScreenshot", { format: "jpeg", quality: 80, captureBeyondViewport: true, clip: { x: 0, y: 0, width: 1200, height, scale: 1 } });
+    const path = join(out, "sheet.jpg");
+    await Bun.write(path, Buffer.from(data, "base64"));
+    return path;
+  } finally {
+    await tab.close();
+  }
+}
+
+function emptyFolder(out: string) {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+}
+
+/** Scrolls as a reader would until `wanted` pictures are there or the page gives no more. */
+async function gather(tab: Tab, wanted: number): Promise<Picture[]> {
+  const all = new Map<string, Picture>();
+  let still = 0;
+  // A wall of photos drops the ones scrolled past, so they are read at each stop.
+  for (let i = 0; i < 25 && all.size < wanted && still < 5; i++) {
+    const before = all.size;
+    for (const p of await tab.run(readPictures).catch(() => [] as Picture[])) if (!all.has(p.link ?? p.image)) all.set(p.link ?? p.image, p);
+    still = all.size === before ? still + 1 : 0;
+    if (all.size >= wanted) break;
+    if (all.size) await tab.run("window.scrollBy(0, window.innerHeight * 0.8)").catch(() => {});
+    await Bun.sleep(900);
+  }
+  return [...all.values()].slice(0, wanted);
+}
+
+export async function look(endpoint: string, urls: string[], count: number, out: string): Promise<Look> {
+  const cdp = await Cdp.connect(await browserSocket(endpoint));
+  try {
+    const share = Math.ceil(count / urls.length);
+    const problems: Look["problems"] = [];
+    const found = await eachTogether(urls, async (url) => {
+      const tab = await Tab.open(cdp);
+      const kept: { picture: Picture; mime: string; bytes: Uint8Array }[] = [];
+      let state: PageState | undefined;
+      try {
+        await tab.go(url);
+        for (const picture of await gather(tab, share + 3)) {
+          if (kept.length === share) break;
+          const file = await keep(tab, picture, url);
+          if (file) kept.push({ picture, ...file });
+        }
+        state = await tab.run(readState);
+      } catch (e) {
+        console.error(`${url}: ${(e as Error).message}`);
+      } finally {
+        await tab.close();
+      }
+      if (kept.length < Math.min(4, share)) problems.push({ url, site: siteName(url), wall: state?.wall, found: kept.length });
+      return kept.map((k) => ({ ...k, source: siteName(url) }));
+    });
+    emptyFolder(out);
+    const pictures: FoundPicture[] = [];
+    const seen = new Set<string>();
+    // One from each page in turn, so that the first photos do not all come from the same site.
+    for (let i = 0; i < share; i++) {
+      for (const list of found) {
+        const one = list[i];
+        if (!one) continue;
+        const hash = Bun.hash(one.bytes).toString();
+        if (seen.has(hash)) continue;
+        seen.add(hash);
+        const n = pictures.length + 1;
+        const file = join(out, `${name(n)}.${EXT[one.mime]}`);
+        await Bun.write(file, one.bytes);
+        pictures.push({ ...one.picture, n, file, source: one.source });
+      }
+    }
+    return { pictures, sheet: await drawSheet(cdp, pictures, out), problems };
+  } finally {
+    cdp.close();
+  }
+}
+
+export async function shop(endpoint: string, urls: string[], out: string): Promise<{ products: FoundProduct[]; sheet?: string }> {
+  const cdp = await Cdp.connect(await browserSocket(endpoint));
+  try {
+    emptyFolder(out);
+    const products = await eachTogether(urls, async (url, i): Promise<FoundProduct> => {
+      const n = i + 1;
+      const tab = await Tab.open(cdp);
+      try {
+        await tab.go(url);
+        let product = await tab.run(readProduct);
+        // Some shops write their product into the page after it is loaded.
+        for (let wait = 0; wait < 8 && !product.price; wait++) {
+          await Bun.sleep(700);
+          product = await tab.run(readProduct);
+        }
+        const state = await tab.run(readState);
+        if (state.wall && !product.price) return { colors: [], sizes: [], materials: [], url, n, problem: state.wall === "login" ? "asks to sign in" : "refuses automated visits" };
+        const image = product.image && (await keep(tab, { image: product.image, shown: product.image }, url));
+        const file = image ? join(out, `${name(n)}.${EXT[image.mime]}`) : undefined;
+        if (image && file) await Bun.write(file, image.bytes);
+        return { ...product, url, n, ...(file ? { file } : {}), ...(product.price ? {} : { problem: "no price found: probably not a product page, or gone" }) };
+      } catch (e) {
+        return { colors: [], sizes: [], materials: [], url, n, problem: (e as Error).message };
+      } finally {
+        await tab.close();
+      }
+    });
+    const pictured = products.flatMap((p) => (p.file ? [{ n: p.n, file: p.file }] : []));
+    return { products, sheet: await drawSheet(cdp, pictured, out) };
+  } finally {
+    cdp.close();
+  }
+}
+
+async function browserSocket(endpoint: string): Promise<string> {
+  const res = await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(5000) });
+  const { webSocketDebuggerUrl } = (await res.json()) as { webSocketDebuggerUrl?: string };
+  if (!webSocketDebuggerUrl) throw new StyleError("the shared browser does not answer");
+  return webSocketDebuggerUrl;
+}
+
+/** As a card names it: relative to the bot's folder, which is where it runs the command. */
+export const cardPath = (file: string) => {
+  const path = relative(process.cwd(), file);
+  return path.startsWith("..") ? file : path;
+};
