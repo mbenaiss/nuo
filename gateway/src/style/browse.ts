@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Cdp } from "../browser/cdp";
-import { cutInPage, readPictures, readProduct, readState, type PageState, type Picture, type Product } from "./page";
+import { cutInPage, readGallery, readPictures, readProduct, readState, readText, type PageState, type Picture, type Product } from "./page";
 
 const LOAD_MS = 20_000;
 /** Pages read at the same time: more would look like a robot to the shops. */
@@ -26,6 +26,20 @@ export interface Look {
   problems: { url: string; site: string; wall?: PageState["wall"]; found: number }[];
 }
 export type FoundProduct = Product & { url: string; n: number; file?: string; problem?: string };
+
+/** All a product page says of its article. */
+export interface ArticlePage extends Product {
+  /** Its address once redirected. */
+  url: string;
+  /** Why nothing could be read. */
+  problem?: string;
+  /** The page in words. */
+  text: string;
+  /** The main photo, for who judges the article. */
+  photo?: { mime: string; bytes: Uint8Array };
+}
+
+const nothing = () => ({ images: [], colors: [], sizes: [], materials: [] });
 
 export const siteName = (url: string) => {
   const host = new URL(url).hostname.replace(/^www\./, "");
@@ -282,6 +296,39 @@ export async function look(endpoint: string, urls: string[], count: number, out:
   }
 }
 
+async function openProduct(tab: Tab, url: string): Promise<{ product: Product; state: PageState; problem?: string }> {
+  await tab.go(url);
+  let product = await tab.run(readProduct);
+  // Some shops write their product into the page after it is loaded.
+  for (let wait = 0; wait < 8 && !product.price; wait++) {
+    await Bun.sleep(700);
+    product = await tab.run(readProduct);
+  }
+  const state = await tab.run(readState);
+  return { product, state, ...(state.wall ? { problem: state.wall === "login" ? "asks to sign in" : "refuses automated visits" } : {}) };
+}
+
+/** One article, with all its photos and what the page says, for its details in the app. */
+export async function readArticle(endpoint: string, url: string): Promise<ArticlePage> {
+  const cdp = await Cdp.connect(await browserSocket(endpoint));
+  try {
+    const tab = await Tab.open(cdp);
+    try {
+      const { product, state, problem } = await openProduct(tab, url);
+      if (!product.price) return { ...nothing(), url: state.url, text: "", problem: problem ?? "no price found: probably not a product page, or gone" };
+      const images = await tab.run<string[]>(`(${readGallery})(${JSON.stringify(product.images)}, ${JSON.stringify(product.image ?? null)})`);
+      const text = await tab.run(readText);
+      const main = images[0] ?? product.image;
+      const photo = main ? await keep(tab, { image: main, shown: main }, url) : undefined;
+      return { ...product, images, url: state.url, text, ...(photo ? { photo } : {}) };
+    } finally {
+      await tab.close();
+    }
+  } finally {
+    cdp.close();
+  }
+}
+
 export async function shop(endpoint: string, urls: string[], out: string): Promise<{ products: FoundProduct[]; sheet?: string }> {
   const cdp = await Cdp.connect(await browserSocket(endpoint));
   try {
@@ -290,21 +337,14 @@ export async function shop(endpoint: string, urls: string[], out: string): Promi
       const n = i + 1;
       const tab = await Tab.open(cdp);
       try {
-        await tab.go(url);
-        let product = await tab.run(readProduct);
-        // Some shops write their product into the page after it is loaded.
-        for (let wait = 0; wait < 8 && !product.price; wait++) {
-          await Bun.sleep(700);
-          product = await tab.run(readProduct);
-        }
-        const state = await tab.run(readState);
-        if (state.wall && !product.price) return { colors: [], sizes: [], materials: [], url, n, problem: state.wall === "login" ? "asks to sign in" : "refuses automated visits" };
+        const { product, problem } = await openProduct(tab, url);
+        if (problem && !product.price) return { ...nothing(), url, n, problem };
         const image = product.image && (await keep(tab, { image: product.image, shown: product.image }, url));
         const file = image ? join(out, `${name(n)}.${EXT[image.mime]}`) : undefined;
         if (image && file) await Bun.write(file, image.bytes);
         return { ...product, url, n, ...(file ? { file } : {}), ...(product.price ? {} : { problem: "no price found: probably not a product page, or gone" }) };
       } catch (e) {
-        return { colors: [], sizes: [], materials: [], url, n, problem: (e as Error).message };
+        return { ...nothing(), url, n, problem: (e as Error).message };
       } finally {
         await tab.close();
       }

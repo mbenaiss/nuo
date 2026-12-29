@@ -17,6 +17,25 @@ The answer goes in two cards (docs/protocol.md): `::inspirations`, the board of 
 photos are files of the bot's folder, published by the gateway: Instagram's addresses expire, and some shops refuse theirs
 to an app.
 
+## The details of an article
+
+Tapping an article shows what the bot wrote at once, then what `src/articles/` finds: the app asks for the page and for the
+opinion separately, so that the photos do not wait.
+
+- The page is opened in the shared browser (`readArticle`): every photo, from the published product data or from the gallery
+  around the main photo when it holds more (`readGallery` in `src/style/page.ts`, 12 at most), sizes left, material,
+  customers' rating, stock. The app loads the photos from the shop; one that refuses leaves the carousel.
+- The opinion (score out of 10, a verdict, for and against, the facts worth knowing) comes from a session of its own, without
+  any tool, like the titles of conversations: the page is a stranger's text. It judges the material and the making against
+  the price first, then the use the user will have of it, then what customers say; the prompt is in `reviews.ts`.
+- When the bot is a stylist, its memory topic `style` and the wardrobe go with the page. For a bot whose agent cannot run
+  without tools, another agent that can judges the page alone, if it is signed in, without what the bot knows of the user;
+  otherwise the app shows no opinion.
+- Both are kept 6 hours in memory. A page that cannot be read is tried again the next time, and the opinion then rests on
+  the card, which the app says.
+- Only the public address of a shop is opened: no IP address, port, or name of the local network. Nothing in a secret
+  conversation.
+
 ## The wardrobe
 
 The user sends photos of their clothes; the bot files each garment, with its own photo cut out of the one sent, then

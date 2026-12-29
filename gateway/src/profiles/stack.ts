@@ -3,13 +3,13 @@ import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { moveClaudeProject } from "../agents/claude";
-import { forcedLanguages, t } from "../i18n/language";
+import { forcedLanguages, languageName, t } from "../i18n/language";
 import { findBinary, type AgentHost } from "../agents/host";
 import { lightpandaMcp, type McpServerSpec } from "../agents/types";
 import { AuthService, type NetworkInfo } from "../auth/service";
 import { FINANCE_COLLECTIONS, type PolicyLookups } from "../auth/policy";
 import { ToolCatalog } from "../bots/catalog";
-import { BotService } from "../bots/service";
+import { BotService, HttpError } from "../bots/service";
 import { BrowserManager, type BrowserOptions } from "../browser/manager";
 import { PROFILE_BROWSER_DIR, writeAgentGatewayEnv } from "../browser/profile";
 import { runner as codeRunner } from "../code/run";
@@ -50,6 +50,8 @@ import { crossWatchGate } from "../scheduler/cross-watch";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
+import { ArticleReviews, type Judge } from "../articles/reviews";
+import { readArticle } from "../style/browse";
 import { Wardrobe } from "../wardrobe/service";
 import { isGoalFollowUpTask, syncGoalFollowUps } from "../goals/followup";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
@@ -60,6 +62,7 @@ import { Threads } from "../threads/service";
 import { TitleWriter } from "../threads/titles";
 import { openDb } from "../store/db";
 import { MediaStore } from "../store/media";
+import { head } from "../text";
 import { LogoStore } from "../bots/logo";
 import { Store } from "../store/store";
 import { OWNER, type Profile } from "./registry";
@@ -110,6 +113,9 @@ export interface StackOptions {
 }
 
 const QUIET_RELEASE_MS = 30_000;
+/** What an opinion on an article is told of the user: characters of the stylist's notes, and garments. */
+const TASTES = 4000;
+const CLOTHES = 80;
 
 const NO_MACHINE_TOOLS: MachineToolSource = { list: async () => [] };
 
@@ -160,6 +166,7 @@ export class ProfileStack {
   readonly muscu?: Muscu;
   readonly goals: Goals;
   readonly wardrobe: Wardrobe;
+  readonly articles?: ArticleReviews;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
   readonly localToken: string;
@@ -407,6 +414,20 @@ export class ProfileStack {
     });
     if (this.owner && o.muscu) this.muscu = new Muscu(o.muscu);
     this.wardrobe = new Wardrobe({ db: this.data.db, store: this.data.store, filesDir: this.data.filesDir, messages: (id) => this.store.messages(id), now: o.scheduler?.now });
+    const browser = this.browser;
+    if (browser) {
+      this.articles = new ArticleReviews({
+        read: async (url) => {
+          await browser.ensure();
+          return readArticle(browser.endpoint, url);
+        },
+        runtimes: o.runtimes,
+        judge: (id) => this.judge(id),
+        dir: () => this.bots.titlesDir(),
+        mask: masked,
+        now: o.scheduler?.now,
+      });
+    }
     this.goals = new Goals({
       db: this.data.db,
       health: (tool, args) => this.device.call(tool, args),
@@ -465,6 +486,23 @@ export class ProfileStack {
     this.runner.noteInterrupted();
   }
 
+  /** The bot of the conversation an article was found in, with what it knows of the user if it is their stylist. */
+  private judge(conversationId: string): Judge {
+    const conv = this.store.conversation(conversationId);
+    const bot = conv && this.store.bot(conv.botId);
+    const config = conv?.useDraft ? (bot?.draft ?? bot?.published?.config) : bot?.published?.config;
+    if (!conv || !bot || !config) throw new HttpError(404, "conversation not found");
+    // A secret conversation's words go to no other session, and its articles to no browser history.
+    if (conv.secret) throw new HttpError(403, "a secret conversation has no review");
+    const language = config.language ?? languageName(this.store.userLanguages()[0]);
+    const judge = { agent: conv.agent ?? config.agent, ...(language ? { language } : {}) };
+    if (config.permissionPolicy !== "auto") return judge;
+    const topic = this.bots.memoryTopics(bot.id).find((t) => t.name === "style");
+    const tastes = topic && head(this.bots.readMemoryTopic(bot.id, "style").content, TASTES);
+    const wardrobe = this.wardrobe.pieces().slice(0, CLOTHES).map((p) => [p.name, p.category, p.colors.join(" and "), p.brand, p.material].filter(Boolean).join(", "));
+    return { ...judge, ...(tastes ? { tastes } : {}), ...(wardrobe.length ? { wardrobe } : {}) };
+  }
+
   async stop() {
     this.runner.noteInterrupted();
     clearInterval(this.quietTimer);
@@ -476,6 +514,7 @@ export class ProfileStack {
     await this.scheduler.stop();
     await this.runner.shutdown();
     await this.threads.stop();
+    await this.articles?.stop();
     this.device.close();
     this.hub.closeAll();
     this.scan.stop();
