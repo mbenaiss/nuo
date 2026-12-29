@@ -2,7 +2,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { callGateway } from "../browser/cli";
 import { cardPath, look, searchPages, shop, StyleError, type FoundProduct, type Look } from "./browse";
-import { guide } from "./guide";
+import { guide, wardrobeGuide } from "./guide";
+import { wardrobeCommand, wardrobeUsage } from "./wardrobe";
 
 /**
  * What the bots need to be a stylist and a shopper (src/bots/instructions.ts, styleSection): photos to choose from, and
@@ -12,9 +13,11 @@ import { guide } from "./guide";
 const name = process.env.NUO_STYLE_NAME ?? `bun run ${process.argv[1]}`;
 const USAGE = `usage:
   ${name} guide                                  how to go from a wish to the articles: read it first
+  ${name} guide wardrobe                         the user's own clothes: filing them, outfits, what is missing
   ${name} look "<words>"... [--on pinterest,instagram] [--count 12] [--name <folder>]
   ${name} look <page address>... [--count 12]    the pictures of any page: a board, a pin, a post, a shop's list
-  ${name} shop <product page address>...         price, stock, sizes, material and photo of up to 12 product pages`;
+  ${name} shop <product page address>...         price, stock, sizes, material and photo of up to 12 product pages
+${wardrobeUsage(name)}`;
 const MOST = 30;
 
 const isAddress = (s: string) => /^https?:\/\//i.test(s);
@@ -66,9 +69,11 @@ export function shopReport(products: FoundProduct[], sheet?: string): string {
 async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
   if (command === "guide") {
-    console.log(guide(name));
+    if (rest[0] && rest[0] !== "wardrobe") throw new StyleError(USAGE);
+    console.log(rest[0] ? wardrobeGuide(name) : guide(name));
     return 0;
   }
+  if (command === "wardrobe") return wardrobeCommand(name, rest);
   if (command !== "look" && command !== "shop") throw new StyleError(USAGE);
   const { values, positionals } = parseArgs({
     args: rest,

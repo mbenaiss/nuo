@@ -75,10 +75,14 @@ private enum ImageCache {
 struct RemoteImage: View {
     let url: String
     var contentMode: ContentMode = .fill
+    /// The longest side to keep in memory, for walls of photos.
+    var maxPixel: CGFloat?
     var onLoad: ((PlatformImage) -> Void)?
     @Environment(\.mediaLoader) private var loader
     @State private var image: PlatformImage?
     @State private var failed = false
+
+    private var cacheKey: NSString { (maxPixel.map { "\(url)#\(Int($0))" } ?? url) as NSString }
 
     var body: some View {
         ZStack {
@@ -96,16 +100,17 @@ struct RemoteImage: View {
             }
         }
         .task(id: url) {
-            if let cached = ImageCache.shared.object(forKey: url as NSString) {
+            if let cached = ImageCache.shared.object(forKey: cacheKey) {
                 image = cached.image
                 onLoad?(cached.image)
                 return
             }
             do {
                 let data = try await loader.load(url)
-                let decoded = await Task.detached(priority: .userInitiated) { PlatformImage.decoded(data) }.value
+                let limit = maxPixel
+                let decoded = await Task.detached(priority: .userInitiated) { PlatformImage.decoded(data, maxPixel: limit) }.value
                 if let decoded {
-                    ImageCache.shared.setObject(ImageBox(decoded), forKey: url as NSString)
+                    ImageCache.shared.setObject(ImageBox(decoded), forKey: cacheKey)
                     withAnimation(.easeOut(duration: 0.2)) { image = decoded }
                     onLoad?(decoded)
                 } else {

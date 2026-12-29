@@ -396,6 +396,33 @@ struct InspirationPayload: Hashable, Identifiable {
     }
 }
 
+/// `::outfits`: looks made of the clothes of the user's wardrobe (the `garde_robe` collection).
+struct OutfitsPayload: Hashable {
+    var title: String?
+    var items: [OutfitPayload]
+}
+
+struct OutfitPayload: Hashable {
+    var id: String?
+    var title: String
+    var occasion: String?
+    var note: String?
+    var pieces: [OutfitPiecePayload]
+    /// What it would need and the user does not have.
+    var missing: [String] = []
+
+    /// What the user tells the bot from the card, which then counts the pieces as worn.
+    var wearing: String { String(localized: "I'm wearing the outfit “\(title)”") }
+}
+
+struct OutfitPiecePayload: Hashable {
+    var id: String?
+    var name: String
+    var image: String?
+
+    var link: URL? { id.flatMap { URL(string: "nuo://data/garde_robe/\($0)") } }
+}
+
 struct CosmeticFlag: Hashable {
     var name: String
     var risk: IngredientRisk
@@ -569,6 +596,7 @@ indirect enum ResponseBlock: Hashable {
     case product(ProductPayload)
     case articles(ArticlesPayload)
     case inspirations(InspirationsPayload)
+    case outfits(OutfitsPayload)
     case cosmetic(CosmeticPayload)
     case parcel(ParcelPayload)
     case notice(NoticePayload)

@@ -420,6 +420,17 @@ enum ResponseBlockParser {
             note: f.string("note"))
     }
 
+    private static func outfit(_ json: [String: Any]) -> OutfitPayload? {
+        let f = Fields(json: json)
+        let pieces = (json["pieces"] as? [[String: Any]] ?? []).compactMap { entry -> OutfitPiecePayload? in
+            let p = Fields(json: entry)
+            guard let name = p.string("name", "title") else { return nil }
+            return OutfitPiecePayload(id: p.string("id"), name: name, image: p.string("image", "photo"))
+        }
+        guard let title = f.string("title", "name"), !pieces.isEmpty else { return nil }
+        return OutfitPayload(id: f.string("id"), title: title, occasion: f.string("occasion"), note: f.string("note"), pieces: pieces, missing: f.strings("missing"))
+    }
+
     private static func pairs(_ value: Any?) -> [(String, String)] {
         if let pairs = value as? [[Any]] {
             return pairs.filter { $0.count >= 2 }.map { ("\($0[0])", "\($0[1])") }
@@ -741,6 +752,11 @@ enum ResponseBlockParser {
             }
             guard !items.isEmpty else { return nil }
             return .inspirations(InspirationsPayload(title: f.string("title", "question"), items: items))
+
+        case "outfits", "outfit":
+            let items = ((json["items"] ?? json["outfits"]) as? [[String: Any]] ?? [json]).compactMap(outfit)
+            guard !items.isEmpty else { return nil }
+            return .outfits(OutfitsPayload(title: json["items"] == nil && json["outfits"] == nil ? nil : f.string("title"), items: items))
 
         case "product", "food":
             guard let barcode = f.string("barcode", "code", "ean")?.filter(\.isNumber), !barcode.isEmpty else {

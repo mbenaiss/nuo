@@ -1497,6 +1497,10 @@ line is a single article, and consecutive ones are grouped.
 `::inspirations {title?, items: [{id, image, source?, url?, caption?}]}` a board of photos the user taps to choose; the
 answer comes back as the message `title → 2, 5, comment`, with the `id` of the photos. An `image` of this card or of
 `::articles` may be a file of the bot's folder: the gateway publishes it under `/api/media/…`.
+`::outfits {title?, items: [{id?, title, occasion?, note?, pieces: [{id?, name, category?, image?}], missing?: [name]}]}`
+looks made of the user's wardrobe (docs/stylist.md): a piece opens its row (`nuo://data/garde_robe/:id`), a missing one
+asks the bot to look for it, and the buttons send that the outfit is worn, or that another one is wanted. Without `items`
+the line is a single outfit.
 `::flight {number, airline?, date, from: {code, city?, time?, terminal?}, to: {code, city?, time?}, gate?, seats?,
 status?, statusKind?, url?}` a flight; with `"mode": "train"` (or `::train`) a train, the station's town as `code`, the
 platform as `gate`. `trip_track` returns it for a trip the gateway follows, `url` opening the trip (`nuo://data/voyages/:id`).

@@ -24,7 +24,7 @@ const C = "/api/data/collections/([^/]+)";
  * Stores the bytes under data/files/<collection>/<row>/<name> (a free name like `devis-2.pdf` when taken)
  * and appends the file to the row's `file` column.
  */
-function attachFile(d: DataServices, collectionId: string, rowId: string, column: string, rawName: string | null, data: Uint8Array): DataRow {
+export function attachFile(d: Pick<DataServices, "store" | "filesDir">, collectionId: string, rowId: string, column: string, rawName: string | null, data: Uint8Array): DataRow {
   if (data.byteLength > MAX_UPLOAD_BYTES) throw new HttpError(413, "file too large");
   const col = d.store.collection(collectionId).columns.find((c) => c.name === column);
   if (!col || col.type !== "file") throw new HttpError(400, `"${column}" is not a file column`);

@@ -514,7 +514,11 @@ bags, furniture, decoration), you are their personal stylist and shopper: they n
 themselves. Run \`${cli} guide\` first and follow it. In short: a few \`::question\` cards for what is missing, photos from
 Pinterest and Instagram (\`${cli} look\`) in an \`::inspirations\` card they choose from, then articles that match what
 they chose, checked on the shops' pages (\`${cli} shop\`), in an \`::articles\` card. Even when they only ask for an
-article, read the pages with \`${cli} shop\` rather than one by one: it gives price, stock, sizes, material and photo.`;
+article, read the pages with \`${cli} shop\` rather than one by one: it gives price, stock, sizes, material and photo.
+
+Their own clothes are in their wardrobe (\`${cli} wardrobe\`, collection « Garde-robe »). When they send photos of clothes to file,
+ask what to wear, how to improve a look, what is missing or what to part with, or say what they are wearing, run
+\`${cli} guide wardrobe\` first: you file each garment with its photo, and offer outfits in an \`::outfits\` card.`;
 }
 
 /**

@@ -50,6 +50,7 @@ import { crossWatchGate } from "../scheduler/cross-watch";
 import { parseAt } from "../mcp/nuo-server";
 import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
+import { Wardrobe } from "../wardrobe/service";
 import { isGoalFollowUpTask, syncGoalFollowUps } from "../goals/followup";
 import type { ProfileTranscriptions, TranscriptionService } from "../transcription/service";
 import { LatencyRecorder } from "../metrics/latency";
@@ -158,6 +159,7 @@ export class ProfileStack {
   readonly healthNudge: () => void;
   readonly muscu?: Muscu;
   readonly goals: Goals;
+  readonly wardrobe: Wardrobe;
   readonly transcription?: ProfileTranscriptions;
   readonly wake: WakeService;
   readonly localToken: string;
@@ -404,6 +406,7 @@ export class ProfileStack {
       now: o.scheduler?.now,
     });
     if (this.owner && o.muscu) this.muscu = new Muscu(o.muscu);
+    this.wardrobe = new Wardrobe({ db: this.data.db, store: this.data.store, filesDir: this.data.filesDir, messages: (id) => this.store.messages(id), now: o.scheduler?.now });
     this.goals = new Goals({
       db: this.data.db,
       health: (tool, args) => this.device.call(tool, args),

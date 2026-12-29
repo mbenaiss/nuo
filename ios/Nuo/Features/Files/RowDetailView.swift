@@ -15,6 +15,7 @@ struct RowDetailView: View {
     @State private var confirmArchive = false
     @State private var pendingRevert: DataChange?
     @State private var showsAllHistory = false
+    @State private var enlarged = false
     private let home = FilesHomeStore.shared
 
     init(collectionId: String, rowId: String, seed: DataRow?, onRowChange: @escaping (DataRow) -> Void = { _ in }) {
@@ -126,6 +127,17 @@ struct RowDetailView: View {
     private func header(_ row: DataRow) -> some View {
         let layout = RowLayout(collection)
         return VStack(alignment: .leading, spacing: 10) {
+            if let photo = CollectionPhotos(collection)?.path(row) {
+                Button { enlarged = true } label: {
+                    RemoteImage(url: photo, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 320)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Enlarge the photo")
+                .fullScreenCover(isPresented: $enlarged) { ImageViewer(url: photo) }
+            }
             HStack(spacing: 8) {
                 if let chip = layout.chip, let option = ValueFormat.option(row[chip.name].string, in: chip) {
                     Button { editing = chip } label: { OptionChip(option: option) }.buttonStyle(.plain)

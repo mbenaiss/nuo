@@ -18,12 +18,53 @@ struct RowLayout {
     }
 }
 
+/// The photos of a collection that has some: its rows show as a wall, under the headings of the column they are sorted by.
+struct CollectionPhotos {
+    let column: DataColumn
+    /// Shown under each title: its first multiple choice, such as the colors of a garment.
+    let detail: DataColumn?
+
+    init?(_ collection: DataCollection?) {
+        guard let collection, let column = collection.visibleColumns.first(where: { $0.type == .file }) else { return nil }
+        self.column = column
+        detail = collection.visibleColumns.first { $0.type == .multiselect }
+    }
+
+    func path(_ row: DataRow) -> String? {
+        ValueFormat.files(row[column.name]).first { DocFileKind.isPhoto($0.name) }?.downloadPath
+    }
+
+    struct Shelf: Identifiable {
+        let id: Int
+        let title: String?
+        var rows: [DataRow]
+    }
+
+    /// Rows that follow each other with the same choice in `heading` share a shelf.
+    static func shelves(_ rows: [DataRow], by heading: DataColumn?) -> [Shelf] {
+        guard let heading, heading.type == .select else { return [Shelf(id: 0, title: nil, rows: rows)] }
+        var out: [Shelf] = []
+        var last: String?
+        for row in rows {
+            let value = row[heading.name].string
+            if out.isEmpty || value != last {
+                let title = ValueFormat.option(value, in: heading)?.display ?? value
+                out.append(Shelf(id: out.count, title: title ?? String(localized: "No \(heading.label.lowercased())"), rows: []))
+                last = value
+            }
+            out[out.count - 1].rows.append(row)
+        }
+        return out
+    }
+}
+
 struct CollectionView: View {
     let collectionId: String
     @Environment(SessionStore.self) private var session
     @State private var store: CollectionStore
     @State private var search = ""
     @State private var debouncer = Debouncer()
+    @State private var showsPhotos = true
     private let home = FilesHomeStore.shared
 
     init(collectionId: String) {
@@ -32,6 +73,11 @@ struct CollectionView: View {
     }
 
     private var collection: DataCollection? { home.collection(collectionId) }
+
+    /// Nil for a collection whose files are not pictures.
+    private var photos: CollectionPhotos? {
+        CollectionPhotos(collection).flatMap { photos in store.rows.contains { photos.path($0) != nil } ? photos : nil }
+    }
 
     var body: some View {
         let layout = RowLayout(collection)
@@ -48,6 +94,8 @@ struct CollectionView: View {
                     WorkspaceEmptyState(symbol: "tray", title: store.query == DataQuery() ? String(localized: "Empty collection") : String(localized: "No results"),
                                         message: store.query == DataQuery() ? String(localized: "Bots add items here.") : String(localized: "Try another filter."),
                                         mascot: store.query == DataQuery() ? .idle : nil)
+                } else if showsPhotos, let photos {
+                    gallery(photos)
                 } else {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(store.rows.enumerated()), id: \.element.id) { index, row in
@@ -93,6 +141,32 @@ struct CollectionView: View {
         }
     }
 
+    // MARK: Photos
+
+    private func gallery(_ photos: CollectionPhotos) -> some View {
+        let columns = [GridItem(.adaptive(minimum: CardMetrics.garmentMinWidth), spacing: Spacing.sm, alignment: .top)]
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.md) {
+            ForEach(CollectionPhotos.shelves(store.rows, by: collection?.column(sortColumn.column))) { shelf in
+                Section {
+                    ForEach(shelf.rows) { row in
+                        NavigationLink(value: FilesRoute.row(collection: collectionId, id: row.id)) {
+                            RowPhotoTile(row: row, photos: photos)
+                        }
+                        .buttonStyle(PressableStyle())
+                        .onAppear { store.rowAppeared(row) }
+                    }
+                } header: {
+                    if let title = shelf.title {
+                        SectionHeader(title: title).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            if store.nextCursor != nil {
+                ProgressView().padding(.vertical, 16).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
     // MARK: Chips
 
     private var sortColumn: (column: String, descending: Bool) {
@@ -104,6 +178,16 @@ struct CollectionView: View {
     private var chips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
+                if store.groupBy == nil, photos != nil {
+                    Button {
+                        Haptics.selection()
+                        showsPhotos.toggle()
+                    } label: {
+                        FilterChip(title: String(localized: "Photos"), symbol: "square.grid.2x2", active: showsPhotos)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(showsPhotos ? .isSelected : [])
+                }
                 if store.groupBy == nil { sortMenu }
                 groupMenu
                 if let drilled = store.drilled {
@@ -280,6 +364,32 @@ struct RowPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? Color.chip : Color.clear)
+    }
+}
+
+private struct RowPhotoTile: View {
+    let row: DataRow
+    let photos: CollectionPhotos
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            WardrobePhoto(url: photos.path(row))
+                .aspectRatio(CardMetrics.garmentRatio, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                .padding(.bottom, 2)
+            Text(row.title.isEmpty ? String(localized: "Untitled") : row.title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .lineLimit(2)
+            if let detail = photos.detail, !row[detail.name].stringArray.isEmpty {
+                Text(ValueFormat.text(row[detail.name], column: detail))
+                    .font(.caption)
+                    .foregroundStyle(Color.text2)
+                    .lineLimit(1)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .contentShape(Rectangle())
     }
 }
 

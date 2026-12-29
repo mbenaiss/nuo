@@ -20,6 +20,12 @@ enum DocFileKind: Equatable {
         return type.conforms(to: .text) ? .text : .other
     }
 
+    /// A picture the app draws itself.
+    static func isPhoto(_ path: String) -> Bool {
+        guard let type = UTType(filenameExtension: (path as NSString).pathExtension.lowercased()) else { return false }
+        return type.conforms(to: .image) && !type.conforms(to: .svg)
+    }
+
     /// A page a bot wrote: shown rendered, its source only on demand.
     static func isWebPage(_ path: String) -> Bool {
         ["html", "htm"].contains((path as NSString).pathExtension.lowercased())

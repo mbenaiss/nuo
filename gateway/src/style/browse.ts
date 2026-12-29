@@ -1,22 +1,24 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Cdp } from "../browser/cdp";
-import { readPictures, readProduct, readState, type PageState, type Picture, type Product } from "./page";
+import { cutInPage, readPictures, readProduct, readState, type PageState, type Picture, type Product } from "./page";
 
 const LOAD_MS = 20_000;
 /** Pages read at the same time: more would look like a robot to the shops. */
 const TOGETHER = 3;
 const IMAGE_BYTES = 12 * 1024 * 1024;
+const ON_A_SHEET = 16;
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 
 export class StyleError extends Error {}
 
 export interface Saved {
-  n: number;
+  /** Its number on the sheet, or the name a piece of the wardrobe goes by. */
+  n: number | string;
   file: string;
 }
 
-export type FoundPicture = Picture & Saved & { source: string };
+export type FoundPicture = Picture & Saved & { n: number; source: string };
 export interface Look {
   pictures: FoundPicture[];
   sheet?: string;
@@ -132,10 +134,10 @@ async function keep(tab: Tab, p: { image: string; shown?: string }, page: string
   return (await fetchImage(p.image, page)) ?? (p.shown ? await tab.held(p.shown).catch(() => undefined) : undefined);
 }
 
-const name = (n: number) => String(n).padStart(2, "0");
+export const name = (n: number) => String(n).padStart(2, "0");
 
 /** Every picture with its number on one image: the bot looks at a single file. */
-async function drawSheet(cdp: Cdp, pictures: Saved[], out: string): Promise<string | undefined> {
+async function drawSheet(cdp: Cdp, pictures: Saved[], out: string, called = "sheet.jpg"): Promise<string | undefined> {
   if (!pictures.length) return undefined;
   const tab = await Tab.open(cdp);
   try {
@@ -155,7 +157,7 @@ b{position:absolute;left:0;top:0;background:#000;color:#fff;font:bold 30px sans-
     await tab.run("Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => true)");
     const height = Math.ceil(pictures.length / 4) * 408;
     const { data } = await tab.send("Page.captureScreenshot", { format: "jpeg", quality: 80, captureBeyondViewport: true, clip: { x: 0, y: 0, width: 1200, height, scale: 1 } });
-    const path = join(out, "sheet.jpg");
+    const path = join(out, called);
     await Bun.write(path, Buffer.from(data, "base64"));
     return path;
   } finally {
@@ -163,7 +165,7 @@ b{position:absolute;left:0;top:0;background:#000;color:#fff;font:bold 30px sans-
   }
 }
 
-function emptyFolder(out: string) {
+export function emptyFolder(out: string) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 }
@@ -182,6 +184,54 @@ async function gather(tab: Tab, wanted: number): Promise<Picture[]> {
     await Bun.sleep(900);
   }
   return [...all.values()].slice(0, wanted);
+}
+
+/** Part of a photo, in hundredths of its width and height: left, top, right, bottom. */
+export type Crop = [number, number, number, number];
+export interface CutPhoto {
+  mime: "image/jpeg";
+  dataBase64: string;
+}
+
+/**
+ * Each photo cut to its garment, upright and small enough for a phone, in the shared browser: nothing else on the
+ * machine reads pictures. A photo that cannot be read gives its reason.
+ */
+export async function cutPhotos(endpoint: string, photos: { file: string; crop?: Crop; turn?: number }[]): Promise<(CutPhoto | { problem: string })[]> {
+  const cdp = await Cdp.connect(await browserSocket(endpoint));
+  try {
+    const tab = await Tab.open(cdp);
+    try {
+      const out: (CutPhoto | { problem: string })[] = [];
+      for (const p of photos) {
+        try {
+          const file = Bun.file(p.file);
+          const source = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+          const cut = await tab.run<string>(`(${cutInPage})(${JSON.stringify(source)}, ${JSON.stringify(p.crop ?? [0, 0, 100, 100])}, ${p.turn ?? 0})`);
+          out.push({ mime: "image/jpeg", dataBase64: cut.slice(cut.indexOf(",") + 1) });
+        } catch (e) {
+          out.push({ problem: `the photo ${p.file} cannot be read (${(e as Error).message})` });
+        }
+      }
+      return out;
+    } finally {
+      await tab.close();
+    }
+  } finally {
+    cdp.close();
+  }
+}
+
+/** Every garment with its id, on as many images as it takes for the bot to see each one. */
+export async function drawSheets(endpoint: string, pictures: Saved[], out: string): Promise<string[]> {
+  const cdp = await Cdp.connect(await browserSocket(endpoint));
+  try {
+    const sheets: string[] = [];
+    for (let i = 0; i < pictures.length; i += ON_A_SHEET) sheets.push((await drawSheet(cdp, pictures.slice(i, i + ON_A_SHEET), out, `sheet-${sheets.length + 1}.jpg`))!);
+    return sheets;
+  } finally {
+    cdp.close();
+  }
 }
 
 export async function look(endpoint: string, urls: string[], count: number, out: string): Promise<Look> {
