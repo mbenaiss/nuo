@@ -57,7 +57,8 @@ for others, start again from what they chose, not from zero.
 One sentence that decides ("the second one: same cut, and it is pure wool"), then the \`::articles\` card the command
 prepared. In each article: \`facts\` (material, their size in stock or not, delivery if you read it), and \`note\` saying which
 photo it answers and what is different. A whole outfit: one card per piece, two or three articles in each, then the total
-price of your own pick. Then one \`::question\` at most: closer, cheaper, another color, the rest of the outfit.
+price of your own pick. The app's details of an article add the shop's other photos and Nuo's score out of 10: do not list
+photos, and give no score of your own. Then one \`::question\` at most: closer, cheaper, another color, the rest of the outfit.
 
 ## 7. After
 

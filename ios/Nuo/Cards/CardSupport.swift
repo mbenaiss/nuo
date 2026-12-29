@@ -34,6 +34,10 @@ extension EnvironmentValues {
     @Entry var cardBotName: String?
     /// Scanning and parcels of the gateway; nil in the demo and before pairing.
     @Entry var scanAPI: (any NuoScanAPI)?
+    /// The conversation the card is in, for what the gateway adds to it; nil in a secret one, whose articles stay there.
+    @Entry var cardConversationId: String?
+    /// The photos, the facts and the opinion of an article; nil in the demo and before pairing.
+    @Entry var articleAPI: (any NuoArticleAPI)?
     /// The `::email` card's drafts; nil before pairing, when the card stays read only.
     @Entry var emailDraftAPI: (any NuoEmailDraftAPI)?
     /// Shows all of a code block or a pasted text the chat laid out in part, by its `TranscriptRows` key.
@@ -78,6 +82,7 @@ struct RemoteImage: View {
     /// The longest side to keep in memory, for walls of photos.
     var maxPixel: CGFloat?
     var onLoad: ((PlatformImage) -> Void)?
+    var onFailure: (() -> Void)?
     @Environment(\.mediaLoader) private var loader
     @State private var image: PlatformImage?
     @State private var failed = false
@@ -115,9 +120,13 @@ struct RemoteImage: View {
                     onLoad?(decoded)
                 } else {
                     failed = true
+                    onFailure?()
                 }
             } catch {
+                // Scrolled away before it was there: it loads when it comes back.
+                guard !Task.isCancelled else { return }
                 failed = true
+                onFailure?()
             }
         }
     }

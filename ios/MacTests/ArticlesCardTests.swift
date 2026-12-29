@@ -68,4 +68,34 @@ struct ArticlesCardTests {
         #expect(damavand.link?.host() == "www.lumen.example")
         #expect(ArticlePayload(name: "Damavand", url: "nuo://settings").link == nil)
     }
+
+    private let details = ArticleDetails(
+        images: ["//cdn.lumen.example/1.jpg", "https://cdn.lumen.example/2.jpg"], rating: .init(value: 4.6, best: 5, count: 128),
+        colors: ["noir"], sizes: [.init(name: "M", available: true), .init(name: "L", available: false), .init(name: "XL")], materials: ["100 % laine"])
+
+    @Test func theShopsPhotosReplaceTheCardsAndOneThatFailsLeaves() {
+        #expect(damavand.photos(nil) == ["https://cdn.lumen.example/damavand.jpg"])
+        #expect(damavand.photos(details) == ["https://cdn.lumen.example/1.jpg", "https://cdn.lumen.example/2.jpg"])
+        #expect(damavand.photos(details, refused: ["https://cdn.lumen.example/1.jpg"]) == ["https://cdn.lumen.example/2.jpg"])
+        #expect(damavand.photos(details, refused: ["https://cdn.lumen.example/1.jpg", "https://cdn.lumen.example/2.jpg"]) == ["https://cdn.lumen.example/damavand.jpg"])
+        #expect(ArticlePayload(name: "Damavand").photos(nil).isEmpty)
+    }
+
+    @Test func factsAreNeverSaidTwice() {
+        let page = ArticlePayload(name: "Damavand").rows(details, nil)
+        #expect(page.map(\.value).prefix(3) == ["noir", "100 % laine", "M, XL"])
+        #expect(page.count == 4)
+        // The card's own facts already hold the material and the sizes.
+        #expect(damavand.rows(details, nil).map(\.value).prefix(2) == ["noir", "100 % laine"])
+        #expect(damavand.rows(details, nil).count == 3)
+        let review = ArticleReview(score: 7.5, verdict: "Bon achat", opinion: "Un vrai pull d'hiver.", pros: [], cons: [], facts: [.init(label: "Coupe", value: "droite")], basis: "page")
+        #expect(damavand.rows(nil, review) == [FactItem(key: "Coupe", value: "droite")])
+    }
+
+    @Test func theGatewaysAnswersAreRead() throws {
+        let page = try JSONDecoder().decode(ArticleDetails.self, from: Data(#"{"url":"https://www.lumen.example/damavand","problem":"refuses automated visits","images":[],"colors":[],"sizes":[],"materials":[]}"#.utf8))
+        #expect(page.problem != nil && damavand.photos(page) == ["https://cdn.lumen.example/damavand.jpg"])
+        let review = try JSONDecoder().decode(ArticleReview.self, from: Data(#"{"score":4,"verdict":"À laisser","opinion":"Trop cher.","pros":[],"cons":["Matière inconnue"],"facts":[],"basis":"card"}"#.utf8))
+        #expect(review.level == .poor && review.fromCardOnly)
+    }
 }
