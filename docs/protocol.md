@@ -1490,6 +1490,10 @@ value, sub?, tone?}], caption?}` shows big figures, `tone` good, warn or bad col
 `::product {barcode, portion_g?}` is a food (the app reads Open Food Facts), `::cosmetic {barcode, name, brand?,
 image?, score?, verdict, counts, flagged: [{name, risk}]}` a cosmetic (tap: `GET /api/scan/:code?kind=cosmetic`),
 `::parcel {id, number, label?, carrier?, status, statusLabel, lastEvent?, lastEventAt?, eta?, url, events}` a parcel.
+`::articles {title?, items: [{name, brand?, price?, oldPrice?, badge?, image?, url?, colors?: [{name, hex?}], facts?:
+[{label, value}], note?}]}` things to buy: photo cards to swipe, or a list, each opening its details and its shop's
+page. Prices are text, shown as written; the discount is worked out from `price` and `oldPrice`. Without `items` the
+line is a single article, and consecutive ones are grouped.
 `::flight {number, airline?, date, from: {code, city?, time?, terminal?}, to: {code, city?, time?}, gate?, seats?,
 status?, statusKind?, url?}` a flight; with `"mode": "train"` (or `::train`) a train, the station's town as `code`, the
 platform as `gate`. `trip_track` returns it for a trip the gateway follows, `url` opening the trip (`nuo://data/voyages/:id`).

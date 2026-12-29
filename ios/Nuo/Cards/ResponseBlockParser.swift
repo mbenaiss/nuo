@@ -162,6 +162,8 @@ enum ResponseBlockParser {
                 let marker = parseMarker(trimmed, repair: !streaming)
                 if case let .questions(asked)? = marker, case let .questions(previous)? = blocks.last {
                     blocks[blocks.count - 1] = .questions(previous + asked)
+                } else if case let .articles(next)? = marker, next.title == nil, case let .articles(previous)? = blocks.last {
+                    blocks[blocks.count - 1] = .articles(ArticlesPayload(title: previous.title, items: previous.items + next.items))
                 } else if let marker {
                     blocks.append(marker)
                 } else if streaming, lines[(index + 1)...].allSatisfy({ $0.trimmingCharacters(in: .whitespaces).isEmpty }),
@@ -399,6 +401,25 @@ enum ResponseBlockParser {
         }
     }
 
+    private static func article(_ json: [String: Any]) -> ArticlePayload? {
+        let f = Fields(json: json)
+        guard let name = f.string("name", "title") else { return nil }
+        let colors = ((json["colors"] as? [Any]) ?? []).compactMap { raw -> ArticleColor? in
+            if let name = raw as? String { return name.isEmpty ? nil : ArticleColor(name: name) }
+            guard let object = raw as? [String: Any] else { return nil }
+            let c = Fields(json: object)
+            guard let name = c.string("name", "label") else { return nil }
+            let hex = c.string("hex", "color").map { $0.hasPrefix("#") ? String($0.dropFirst()) : $0 }
+            return ArticleColor(name: name, hex: hex.flatMap { $0.count == 6 ? UInt32($0, radix: 16) : nil })
+        }
+        return ArticlePayload(
+            name: name, brand: f.string("brand", "shop", "store"), price: f.string("price"),
+            oldPrice: f.string("oldPrice", "old_price", "originalPrice"), badge: f.string("badge"),
+            image: f.string("image", "imageUrl", "photo").map(ArticlePayload.secureImage), url: f.string("url", "link"),
+            colors: colors, facts: pairs(json["facts"] ?? json["details"]).map { FactItem(key: $0.0, value: $0.1) },
+            note: f.string("note"))
+    }
+
     private static func pairs(_ value: Any?) -> [(String, String)] {
         if let pairs = value as? [[Any]] {
             return pairs.filter { $0.count >= 2 }.map { ("\($0[0])", "\($0[1])") }
@@ -589,6 +610,10 @@ enum ResponseBlockParser {
                 return makeBlock(name: kind, json: item)
             }
             guard !blocks.isEmpty else { return nil }
+            let articles = blocks.flatMap { block -> [ArticlePayload] in
+                if case let .articles(payload) = block { payload.items } else { [] }
+            }
+            if articles.count == blocks.count { return .articles(ArticlesPayload(title: f.string("title"), items: articles)) }
             return .carousel(blocks)
 
         case "place", "location", "map":
@@ -695,8 +720,17 @@ enum ResponseBlockParser {
                 status: f.string("status"), statusKind: f.string("statusKind", "state"),
                 actions: actions, isTrain: name == "train" || f.string("mode") == "train", url: f.string("url")))
 
+        case "articles", "article", "shopping":
+            let items = ((json["items"] ?? json["articles"]) as? [[String: Any]] ?? [json]).compactMap(article)
+            guard !items.isEmpty else { return nil }
+            return .articles(ArticlesPayload(title: json["items"] == nil && json["articles"] == nil ? nil : f.string("title"), items: items))
+
         case "product", "food":
-            guard let barcode = f.string("barcode", "code", "ean")?.filter(\.isNumber), !barcode.isEmpty else { return nil }
+            guard let barcode = f.string("barcode", "code", "ean")?.filter(\.isNumber), !barcode.isEmpty else {
+                // Without a barcode it is not a food sheet but something on sale.
+                guard f.string("price") != nil, let article = article(json) else { return nil }
+                return .articles(ArticlesPayload(items: [article]))
+            }
             return .product(ProductPayload(barcode: barcode, portion: f.double("portion_g", "portion", "grams")))
 
         case "cosmetic", "beauty":
