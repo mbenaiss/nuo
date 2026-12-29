@@ -2,8 +2,8 @@ import { stat } from "node:fs/promises";
 import type { RunEvent } from "../agents/types";
 import { publishArtifacts, type ArtifactOptions } from "./artifacts";
 
-const CARDS = ["::artifact", "::image"];
-const isCard = (line: string) => /^::(artifact|image)[ \t]+\{.*\}[ \t]*$/.test(line);
+const CARDS = ["::artifact", "::image", "::inspirations", "::article"];
+const isCard = (line: string) => /^::(artifact|image|inspirations|articles?)[ \t]+\{.*\}[ \t]*$/.test(line);
 const mayBeCard = (line: string) => CARDS.some((c) => (line.length < c.length ? c.startsWith(line) : line.startsWith(c)));
 
 /**

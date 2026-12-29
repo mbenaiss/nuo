@@ -253,12 +253,9 @@ struct AssistantMessageView: View {
 
     /// Cards kept apart by text can each be answered while the bot works on another one: that answer is queued.
     private func questionContext(of block: ResponseBlock) -> QuestionContext {
-        guard case .questions = block, !isLive else { return QuestionContext(canAnswer: false) }
+        guard block.asked != nil, !isLive else { return QuestionContext(canAnswer: false) }
         // The whole message, not only this row's `part`.
-        let cards = ResponseBlockParser.parse(message.text).compactMap { block -> [QuestionPayload]? in
-            guard case let .questions(questions) = block else { return nil }
-            return questions
-        }
+        let cards = ResponseBlockParser.parse(message.text).compactMap(\.asked)
         return QuestionContext(replies: Array(replies), queued: queued, cards: cards, canAnswer: canAnswer || cards.count > 1)
     }
 

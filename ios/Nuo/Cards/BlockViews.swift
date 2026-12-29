@@ -74,6 +74,8 @@ struct BlockView: View {
             ProductCard(payload: payload)
         case let .articles(payload):
             ArticlesCard(payload: payload)
+        case let .inspirations(payload):
+            InspirationsCard(payload: payload)
         case let .cosmetic(payload):
             CosmeticCard(payload: payload)
         case let .parcel(payload):

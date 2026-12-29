@@ -25,6 +25,9 @@ enum CardMetrics {
     /// An article of the shopping carousel: the next one shows at the edge of an iPhone.
     static let articleWidth: CGFloat = 256
     static let articlePhotoHeight: CGFloat = 256
+    /// A photo of the inspirations board: three side by side on an iPhone, tall as people are photographed.
+    static let inspirationMinWidth: CGFloat = 92
+    static let inspirationRatio: CGFloat = 2 / 3
     /// Inner tiles (metrics, flight facts, product macros).
     static let tileRadius = Radius.sm
 }

@@ -52,7 +52,7 @@ import { newId, now, preview, type StoredConversation, type Store } from "../sto
 import { cardsFromToolText } from "./tool-cards";
 import { decodeAttachments, filesNote, saveWorkspaceFile, type SavedFile } from "./attachments";
 import { folderNote } from "../device/folder";
-import { publishArtifacts, type ArtifactOptions } from "./artifacts";
+import { hasFileCard, publishArtifacts, type ArtifactOptions } from "./artifacts";
 import { LiveCards } from "./live-cards";
 import type { Hub } from "./hub";
 import { MCP_IDLE_MS, McpPool, type ToolContent } from "./mcp";
@@ -1614,7 +1614,7 @@ export class Runner {
       for (const step of sa.steps) if (step.status === "running") step.status = sa.state === "completed" ? "completed" : "failed";
       publishSubagent(sa);
     }
-    if (files && /^::(artifact|image)\b/m.test(out)) out = await publishArtifacts(out, files).catch(() => out);
+    if (files && hasFileCard(out)) out = await publishArtifacts(out, files).catch(() => out);
     const durationMs = Date.now() - startedAt;
     const answeredBy = agent && model !== undefined ? { agent, ...(model ? { model } : {}) } : {};
     const lang = this.store.uiLanguage();

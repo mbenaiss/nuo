@@ -725,6 +725,23 @@ enum ResponseBlockParser {
             guard !items.isEmpty else { return nil }
             return .articles(ArticlesPayload(title: json["items"] == nil && json["articles"] == nil ? nil : f.string("title"), items: items))
 
+        case "inspirations", "inspiration", "moodboard":
+            var used: Set<String> = []
+            let items = ((json["items"] ?? json["photos"]) as? [[String: Any]] ?? []).enumerated().compactMap { index, entry -> InspirationPayload? in
+                let e = Fields(json: entry)
+                guard let image = e.string("image", "imageUrl", "photo") else { return nil }
+                var number = index + 1
+                var id = e.string("id", "n") ?? "\(number)"
+                while !used.insert(id).inserted {
+                    id = "\(number)"
+                    number += 1
+                }
+                return InspirationPayload(id: id, image: ArticlePayload.secureImage(image), source: e.string("source"),
+                                          url: e.string("url", "link"), caption: e.string("caption", "title"))
+            }
+            guard !items.isEmpty else { return nil }
+            return .inspirations(InspirationsPayload(title: f.string("title", "question"), items: items))
+
         case "product", "food":
             guard let barcode = f.string("barcode", "code", "ean")?.filter(\.isNumber), !barcode.isEmpty else {
                 // Without a barcode it is not a food sheet but something on sale.

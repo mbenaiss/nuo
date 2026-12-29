@@ -29,7 +29,7 @@ export function localGateway(env: Record<string, string | undefined> = process.e
   return { url: env.NUO_URL || vars.NUO_URL || `http://127.0.0.1:${env.NUO_PORT || vars.NUO_PORT || 8790}`, token };
 }
 
-async function call(method: string, path: string, body?: unknown): Promise<any> {
+export async function callGateway(method: string, path: string, body?: unknown): Promise<any> {
   const g = localGateway();
   const res = await fetch(g.url + path, {
     method,
@@ -46,12 +46,12 @@ async function call(method: string, path: string, body?: unknown): Promise<any> 
 export async function browserCommand(cmd: string, argv: string[], resolveBot: (ref: string) => string | undefined): Promise<number> {
   switch (cmd) {
     case "browser-start": {
-      const r = await call("POST", "/api/browser/start");
+      const r = await callGateway("POST", "/api/browser/start");
       console.log(r.endpoint);
       return 0;
     }
     case "browser-status": {
-      const s = await call("GET", "/api/browser");
+      const s = await callGateway("GET", "/api/browser");
       console.log(`${s.running ? "running" : "stopped"}  ${s.endpoint}  viewers ${s.viewers}${s.idleStopAt ? `  idle stop at ${s.idleStopAt}` : ""}`);
       for (const l of s.logins) console.log(`login needed: ${l.site}${l.url ? ` (${l.url})` : ""} since ${l.createdAt}`);
       return 0;
@@ -65,8 +65,8 @@ export async function browserCommand(cmd: string, argv: string[], resolveBot: (r
       if (!values.site) throw new Error("--site is required");
       const botId = values.bot ? resolveBot(values.bot) : undefined;
       if (values.bot && !botId) throw new Error(`unknown bot "${values.bot}"`);
-      await call("POST", "/api/browser/start");
-      const r = await call("POST", "/api/browser/login-requests", { site: values.site, url: values.url, botId });
+      await callGateway("POST", "/api/browser/start");
+      const r = await callGateway("POST", "/api/browser/login-requests", { site: values.site, url: values.url, botId });
       console.log(`Notification "Login needed on ${r.site}" sent; the user logs in from the Nuo app (Browser screen), then taps Done.`);
       if (values["no-wait"]) {
         console.log(`request ${r.id}`);
@@ -75,13 +75,13 @@ export async function browserCommand(cmd: string, argv: string[], resolveBot: (r
       const deadline = Date.now() + (Number(values.timeout) || 900) * 1000;
       while (Date.now() < deadline) {
         await Bun.sleep(3000);
-        const s = await call("GET", `/api/browser/login-requests/${r.id}`);
+        const s = await callGateway("GET", `/api/browser/login-requests/${r.id}`);
         if (s.status === "done") {
           console.log("The user is done: now check that the session is logged in.");
           return 0;
         }
         // Waiting is activity: the browser must not idle out while the user logs in.
-        await call("POST", "/api/browser/start");
+        await callGateway("POST", "/api/browser/start");
       }
       console.log("Timed out: the user did not log in.");
       return 3;

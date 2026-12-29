@@ -95,3 +95,21 @@ enum QuestionReply {
             .joined(separator: " ")
     }
 }
+
+extension InspirationsPayload {
+    /// `<title> → 2, 5, more casual`: always with the title, so that the bot knows what the numbers are.
+    func message(picked: Set<String>, comment: String, others: String?) -> String {
+        let words = [comment.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, others].compactMap { $0 }.joined(separator: ", ")
+        let answer = QuestionAnswer(choices: items.map(\.id).filter(picked.contains), other: words.nilIfEmpty)
+        return QuestionReply.message(for: [question], answers: [answer], named: true)
+    }
+
+    /// The photos a sent answer names, whatever is written after them.
+    func picked(in reply: String, among cards: [[QuestionPayload]]) -> Set<String> {
+        guard let answer = QuestionReply.answers(in: reply, for: [question], among: cards).first ?? nil else { return [] }
+        guard answer.choices.isEmpty else { return Set(answer.choices) }
+        let ids = Set(items.map(\.id))
+        let parts = (answer.other ?? "").components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        return Set(parts.prefix { ids.contains($0) })
+    }
+}
