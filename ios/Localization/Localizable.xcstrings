@@ -20257,18 +20257,18 @@
         }
       }
     },
-    "Find me these pieces, seen in my idea “%@”: %@" : {
+    "Find me, from my idea “%@”: %@. First the exact piece of the post, then two or three close ones from other brands. Tell me which is which, and say so if the exact one can't be known." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find me these pieces, seen in my idea “%1$@”: %2$@"
+            "value" : "Find me, from my idea “%1$@”: %2$@. First the exact piece of the post, then two or three close ones from other brands. Tell me which is which, and say so if the exact one can't be known."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trouve-moi ces pièces, vues dans mon idée « %1$@ » : %2$@"
+            "value" : "Trouve-moi, dans mon idée « %1$@ » : %2$@. D'abord la pièce exacte de la publication, puis deux ou trois pièces proches d'autres marques. Dis-moi laquelle est laquelle, et préviens-moi si on ne peut pas connaître la pièce exacte."
           }
         }
       }
@@ -27219,6 +27219,22 @@
         }
       }
     },
+    "Look for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look for %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher %@"
+          }
+        }
+      }
+    },
     "Look for the %lld missing pieces" : {
       "localizations" : {
         "en" : {
@@ -27255,22 +27271,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Look for the missing piece" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Look for the missing piece"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chercher la pièce qui manque"
           }
         }
       }
@@ -27775,22 +27775,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fusionner avec…"
-          }
-        }
-      }
-    },
-    "Missing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Missing"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il manque"
           }
         }
       }
@@ -36627,6 +36611,22 @@
         }
       }
     },
+    "Outfit %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenue %lld"
+          }
+        }
+      }
+    },
     "Over a minute: meeting" : {
       "localizations" : {
         "en" : {
@@ -39443,6 +39443,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Citation"
+          }
+        }
+      }
+    },
+    "Read it again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read it again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relire la publication"
           }
         }
       }

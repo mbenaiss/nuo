@@ -182,6 +182,39 @@ struct IdeaDetails: Codable, Hashable, Sendable {
         var name: String
         var category: String?
         var colors: [String]
+        /// Only when the post gives them.
+        var brand: String?
+        var model: String?
+        /// The outfit it is worn in, from 1, when the post shows several.
+        var look: Int?
+
+        var reference: String? {
+            let parts = [brand, model].compactMap { $0 }
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        }
+
+        /// How it is named to a bot.
+        var wanted: String { reference.map { "\(name) (\($0))" } ?? name }
+    }
+
+    /// An outfit, each garment with its place in `clothes`, which `Idea.wardrobe` follows.
+    struct Look: Hashable, Sendable {
+        struct Piece: Hashable, Sendable {
+            var index: Int
+            var garment: Garment
+        }
+
+        var number: Int
+        var pieces: [Piece]
+    }
+
+    var looks: [Look] {
+        var looks: [Look] = []
+        for (index, garment) in (clothes ?? []).enumerated() {
+            let number = garment.look ?? 1, piece = Look.Piece(index: index, garment: garment)
+            if let at = looks.firstIndex(where: { $0.number == number }) { looks[at].pieces.append(piece) } else { looks.append(Look(number: number, pieces: [piece])) }
+        }
+        return looks.sorted { $0.number < $1.number }
     }
 
     struct Habit: Codable, Hashable, Sendable {

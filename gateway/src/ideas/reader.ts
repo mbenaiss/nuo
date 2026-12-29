@@ -18,6 +18,8 @@ export interface Post {
   code?: string;
   caption?: string;
   author?: string;
+  /** The accounts tagged on the post, often the brands of what is shown. */
+  tagged?: string[];
   cover?: Picture;
   /** The post's photos, or pictures taken along its video, four to a sheet. */
   pictures: Picture[];
@@ -128,6 +130,7 @@ export class PostReader {
       code: postLink(page.url)?.code,
       ...(page.caption ? { caption: page.caption } : {}),
       ...(page.author ? { author: page.author } : {}),
+      ...(page.tagged?.length ? { tagged: page.tagged } : {}),
       cover: await picture(page.cover ?? page.photos[0]),
       pictures: [],
       missing: [],

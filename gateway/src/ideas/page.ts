@@ -7,6 +7,8 @@ export interface PostInPage {
   url: string;
   caption?: string;
   author?: string;
+  /** The accounts tagged on it, often the brands of what is shown. */
+  tagged: string[];
   cover?: string;
   video?: string;
   seconds?: number;
@@ -52,6 +54,10 @@ export function readPost(): PostInPage {
   const video = post?.video_versions?.find((v: any) => typeof v?.url === "string")?.url;
   const cover = image(post) ?? meta("og:image");
   const photos = (post?.carousel_media ?? []).map(image).filter(Boolean).slice(0, 8);
+  const tagged = [post, ...(post?.carousel_media ?? [])]
+    .flatMap((m: any) => [...(m?.usertags?.in ?? []).map((t: any) => t?.user), ...(m?.sponsor_tags ?? []).map((t: any) => t?.sponsor), ...(m?.coauthor_producers ?? [])])
+    .map((u: any) => u?.username)
+    .filter((n: any) => typeof n === "string" && n !== author && /^[A-Za-z0-9._]{1,30}$/.test(n));
   const found = !!(caption || video || photos.length || (cover && code && described));
   const shown = document.body?.innerText ?? "";
   const wall = /^\/(accounts\/login|challenge)/.test(location.pathname) || (!found && !!document.querySelector('input[type="password"]'));
@@ -59,6 +65,7 @@ export function readPost(): PostInPage {
   return {
     url: location.href,
     photos,
+    tagged: [...new Set<string>(tagged)].slice(0, 12),
     whole: !!post,
     ...(caption ? { caption } : {}),
     ...(author ? { author } : {}),

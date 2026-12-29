@@ -127,6 +127,8 @@ export class Ideas {
   /** When a post that failed may be tried again; a restart tries it at once. */
   private later = new Map<string, number>();
   private nextImport = 0;
+  /** Asked to be read again on Instagram, though already filed. */
+  private again = new Set<string>();
   /** Filed since the last notification. */
   private fresh: string[] = [];
 
@@ -246,10 +248,10 @@ export class Ideas {
 
   private async process(row: Row): Promise<void> {
     const id = String(row.id);
-    const collection = parse<{ collection?: string }>(row.details)?.collection;
+    const { collection, used } = parse<{ collection?: string; used?: string[] }>(row.details) ?? {};
     try {
       // Read before (the user changed its subject or their note): Instagram is not asked twice.
-      const heard = row.legende || row.voix;
+      const heard = !this.again.has(id) && (row.legende || row.voix);
       const post: Post = heard
         ? { url: String(row.lien), caption: str(row.legende), voice: str(row.voix), author: str(row.auteur), pictures: await this.cover(row), missing: [] }
         : await this.d.read(String(row.lien), { thrifty: row.source === IMPORTED });
@@ -289,12 +291,13 @@ export class Ideas {
         resume: reading.summary || null,
         sujet: reading.question ? null : subject.name,
         mots_cles: reading.keywords.join(", ") || null,
-        details: JSON.stringify({ ...reading.details, ...(collection ? { collection } : {}) }),
+        details: JSON.stringify({ ...reading.details, ...(collection ? { collection } : {}), ...(used?.length ? { used } : {}) }),
         question: reading.question ? JSON.stringify(reading.question) : null,
         statut: reading.question ? UNSURE : FILED,
         erreur: null,
       });
       this.later.delete(id);
+      this.again.delete(id);
       if (row.source !== IMPORTED) this.fresh.push(id);
     } catch (e) {
       this.failed(row, e);
@@ -308,7 +311,10 @@ export class Ideas {
     const waits = reason === "wall" ? WALL_MS : RETRY_MS;
     const over = reason === "gone" || tries >= (reason === "wall" ? WALL_MS.length + 1 : TRIES);
     console.warn(`[ideas] ${row.code}: ${(e as Error)?.message ?? e} (try ${tries}${over ? ", given up" : ""})`);
-    this.write(id, { essais: tries, erreur: reason, ...(over ? { statut: UNREADABLE } : {}) });
+    // Read once already: what it said then stays.
+    const kept = this.again.has(id) && !!row.sujet && !!row.resume;
+    this.write(id, { essais: tries, erreur: over && kept ? null : reason, ...(over ? { statut: kept ? FILED : UNREADABLE } : {}) });
+    if (over) this.again.delete(id);
     if (!over) this.later.set(id, this.now() + waits[tries - 1]!);
     if (over && row.source !== IMPORTED) this.fresh.push(id);
     // The door is shut for every post: the import waits with it.
@@ -522,7 +528,9 @@ export class Ideas {
     return this.summary(this.row(id));
   }
 
+  /** Also for one already filed, which is then read again on Instagram and keeps its subject. */
   retry(id: string): IdeaSummary {
+    this.again.add(String(this.row(id).id));
     this.write(this.row(id).id as string, { statut: TO_READ, essais: 0, erreur: null, source: SHARED });
     this.later.delete(id);
     this.kick();

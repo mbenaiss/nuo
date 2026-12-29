@@ -32,7 +32,10 @@ When Instagram asks everyone to sign in, everything waits, from 15 minutes to 12
 - The Ideas screen (`ios/Nuo/Features/Ideas/`) shows the subjects, the question to answer, the latest ones and a search;
   each idea opens the sheet of its kind.
 - An idea goes on: ingredients to the groceries list, exercises to Muscu, a habit to the goals for 7 days, a reminder.
-  Clothes are set next to the wardrobe ([stylist.md](stylist.md)); what is missing can be asked to a bot.
+  Clothes are listed outfit by outfit, next to the wardrobe ([stylist.md](stylist.md)), with the brand and the model only
+  when the caption, the voice, a tagged account or the pictures give them. Looking for one asks a bot for the exact piece
+  first, then for close ones, each said to be one or the other.
+- « Read it again » reads a filed post again on Instagram; if that fails, what it said stays.
 - Bots look in the ideas first (`ideas_search`, `idea_read`, `idea_done`) and show them in a `::ideas` card
   ([protocol.md](protocol.md)).
 - Now and then Nuo brings one back at the right moment (a recipe before dinner, a trip before the weekend). The menu of
