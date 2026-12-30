@@ -163,6 +163,10 @@ extension DemoBackend: NuoIdeasAPI {
     func placeIdea(id: String, subject: String) async throws -> IdeaSummary { try await DemoIdeas.shared.place(id, subject) }
     func retryIdea(id: String) async throws -> IdeaSummary { try await DemoIdeas.shared.idea(id).summary }
     func searchShops(ideaId: String) async throws -> Idea { try await DemoIdeas.shared.idea(ideaId) }
+    func discussIdea(id: String) async throws -> Conversation {
+        let idea = try await DemoIdeas.shared.idea(id).summary
+        return try await startConversation(botId: "cobot", title: idea.title, opening: String(localized: "What would you like to know about this video?"))
+    }
     func setIdeaDone(id: String, done: Bool) async throws -> IdeaSummary { try await DemoIdeas.shared.setDone(id, done) }
     func useIdea(id: String, action: IdeaAction, at: Date?) async throws -> IdeaUse { try await DemoIdeas.shared.use(id, action) }
     func deleteIdea(id: String) async throws { await DemoIdeas.shared.delete(id) }

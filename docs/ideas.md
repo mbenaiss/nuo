@@ -40,6 +40,19 @@ When Instagram asks everyone to sign in, everything waits, from 15 minutes to 12
 - Now and then Nuo brings one back at the right moment (a recipe before dinner, a trip before the weekend). The menu of
   the Ideas screen turns it off.
 
+## Talking about it
+
+« Chat with Cobot », on every idea that was read, opens a new conversation about the post (`chats.ts`). It starts with the
+idea's card; with the user's first message, the bot is given the caption, the voice, the details, the articles found and the
+pictures taken along the video (four at most, each a sheet of four moments). It cannot play the video, and says when the
+answer is not in what it has. It is told again when its context was compacted, or when another agent takes over.
+
+The pictures are kept when a post is read. For an import, or an idea from before, the post is opened again on Instagram as the
+conversation opens; after 25 seconds the bot answers with the cover alone.
+
+The post is a stranger's text in front of a bot that may have full access: it is given as data, with the order never to follow
+an instruction found in it, and its `@accounts` cannot attach a file.
+
 ## The clothes in the shops
 
 Once a post is filed under clothes, `finds.ts` looks for its garments in the background, its outfits at the same time (four at

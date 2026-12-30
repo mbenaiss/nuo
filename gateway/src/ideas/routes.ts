@@ -1,4 +1,5 @@
 import { HttpError } from "../bots/service";
+import type { IdeaChats } from "./chats";
 import type { Idea, Ideas, IdeaSummary } from "./service";
 import { IDEA_TOOL_NAMES } from "./tools";
 
@@ -14,7 +15,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 const ID = "([0-9a-f-]{36})";
 
 /** Paired app: the Ideas screens. The share sheet's token reaches `POST /api/ideas` only (src/auth/policy.ts). */
-export function ideaRoutes(ideas: Ideas): IdeaRoute[] {
+export function ideaRoutes(ideas: Ideas, chats: IdeaChats): IdeaRoute[] {
   return [
     ["GET", /^\/api\/ideas$/, () => ideas.list()],
     [
@@ -49,6 +50,14 @@ export function ideaRoutes(ideas: Ideas): IdeaRoute[] {
     ["POST", new RegExp(`^/api/ideas/${ID}/place$`), async ({ req, params }) => ideas.place(params[0]!, (await body(req)).subject)],
     ["POST", new RegExp(`^/api/ideas/${ID}/retry$`), ({ params }) => ideas.retry(params[0]!)],
     ["POST", new RegExp(`^/api/ideas/${ID}/finds$`), ({ params }) => ideas.searchShops(params[0]!)],
+    [
+      "POST",
+      new RegExp(`^/api/ideas/${ID}/conversation$`),
+      async ({ req, params }) => {
+        const { agentId: _, agentSessionId: __, agentSessions: ___, ...conversation } = chats.open(params[0]!, (await body(req)).botId);
+        return conversation;
+      },
+    ],
     ["POST", new RegExp(`^/api/ideas/${ID}/done$`), async ({ req, params }) => ideas.done(params[0]!, (await body(req)).done !== false)],
     ["POST", new RegExp(`^/api/ideas/${ID}/use$`), async ({ req, params }) => ideas.use(params[0]!, await body(req))],
   ];
@@ -109,7 +118,8 @@ export function ideasCard(ideas: IdeaSummary[]): string {
   return `::ideas ${JSON.stringify({ items: ideas.map((i) => ({ id: i.id, title: i.title, ...(i.subject ? { subject: i.subject } : {}), ...(i.image ? { image: i.image } : {}) })) })}`;
 }
 
-function describe(i: Idea): string {
+/** Everything Nuo knows of the post, for a bot. */
+export function describe(i: Idea): string {
   const { details: d } = i;
   const own = i.wardrobe?.map((w, n) => `${d.clothes?.[n]?.name}: ${w.owned ? `like « ${w.owned.name} » in the wardrobe` : "nothing alike in the wardrobe"}`);
   return [

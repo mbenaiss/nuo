@@ -298,6 +298,15 @@ export const MIGRATIONS: Migration[] = [
       db.exec("INSERT INTO message_search(message_search, rank) VALUES ('secure-delete', 1)");
     } catch {}
   },
+  // Conversations opened from a saved post (src/ideas/chats.ts); `idea_id` is a row of data.db. `told`: the agent's session that knows it.
+  `
+  CREATE TABLE idea_conversations (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+    idea_id TEXT NOT NULL,
+    told TEXT
+  );
+  CREATE INDEX idea_conversations_idea ON idea_conversations (idea_id);
+  `,
 ];
 
 export function openDb(dataDir: string): Database {

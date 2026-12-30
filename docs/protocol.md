@@ -539,6 +539,9 @@ What the user saved from Instagram, read and filed ([ideas.md](ideas.md)). Dates
   failed?, articles: [{exact, name, brand?, price, oldPrice?, available?, url, image, note?}]}]}`, `state` ∈ none, searching,
   done, `pieces` in the order of `details.clothes`; absent on a gateway that cannot look in shops.
 - `POST /api/ideas/:id/finds` looks in the shops for the clothes of an idea, again when it was done → the idea.
+- `POST /api/ideas/:id/conversation {botId?}` → a new Conversation about the post, which opens on its `::ideas` card. The bot
+  gets what Nuo read of it and its pictures with the user's first message. Without `botId`: the bot named Cobot, else one with
+  full access, else the first published. One opened from this idea and never written in is given back. 400 until it is read.
 - `POST /api/ideas {url, note?}` → `{idea, already}`; the share sheet's token opens this address only.
 - `POST /api/ideas/import` (the export's bytes, 64 MB at most) → `{found, added}`.
 - `POST /api/ideas/:id/place {subject}`, `/retry`, `/done {done}`, `/use {action, at?}` with `action` ∈ groceries, muscu,

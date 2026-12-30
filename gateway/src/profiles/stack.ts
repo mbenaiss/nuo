@@ -52,6 +52,7 @@ import { Muscu, type MuscuOptions } from "../muscu/service";
 import { Goals } from "../goals/service";
 import { ArticleReviews, isShop, type Judge } from "../articles/reviews";
 import { readArticle, ShopWindow } from "../style/browse";
+import { IdeaChats } from "../ideas/chats";
 import type { FinderDeps } from "../ideas/finder";
 import { Wardrobe } from "../wardrobe/service";
 import { PostModel } from "../ideas/model";
@@ -175,6 +176,7 @@ export class ProfileStack {
   readonly goals: Goals;
   readonly wardrobe: Wardrobe;
   readonly ideas: Ideas;
+  readonly ideaChats: IdeaChats;
   private postModel: PostModel;
   readonly articles?: ArticleReviews;
   readonly transcription?: ProfileTranscriptions;
@@ -273,7 +275,7 @@ export class ProfileStack {
     this.machine = this.owner ? (o.machine ?? NO_MACHINE_TOOLS) : NO_MACHINE_TOOLS;
     const secretFiles = this.owner && o.secrets ? new SecretStore(o.secrets) : undefined;
     const mask = secretFiles ? new SecretMask(() => secretFiles.allValues(), undefined, () => this.store.uiLanguage()) : undefined;
-    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, remote: this.remote, worktreeNote: (at) => this.code?.note(at) ?? "", projectNote: (id, root) => this.projects.note(id, root) }, this.machine);
+    this.runner = new Runner(this.store, this.bots, this.catalog, o.runtimes, this.media, this.hub, this.pusher, { ...DEFAULT_RUNNER_OPTIONS, mask, ...o.runner, browserMcp, remote: this.remote, worktreeNote: (at) => this.code?.note(at) ?? "", projectNote: (id, root) => this.projects.note(id, root), idea: { brief: (id, session) => this.ideaChats.brief(id, session), told: (id, session) => this.ideaChats.told(id, session) } }, this.machine);
     const masked = mask && ((text: string) => mask.mask(text));
     const autoTitle = o.runner?.autoTitle ?? process.env.NUO_AUTO_TITLE !== "0";
     this.projects = new Projects({
@@ -493,6 +495,7 @@ export class ProfileStack {
       now: o.ideas?.now ?? o.scheduler?.now,
       autoStart: o.ideas?.autoStart,
     });
+    this.ideaChats = new IdeaChats({ db: this.store.db, store: this.store, ideas: this.ideas, changed: (id) => this.threads.changed(id) });
     // The evening follow-up runs the bot only when a goal needs a slot; the health watch and the cross-checks keep their own check.
     const otherGates = this.scheduler.gate;
     this.scheduler.gate = (task) => (isGoalFollowUpTask(this.store, task) ? this.goals.followUpNeeded(task.botId) : otherGates?.(task));

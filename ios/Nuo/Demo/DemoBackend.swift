@@ -448,6 +448,17 @@ actor DemoBackend: NuoAPI {
         return alertList[index]
     }
 
+    /// One that begins with a word of the bot.
+    func startConversation(botId: String, title: String, opening: String) async throws -> Conversation {
+        var conversation = try await createConversation(botId: botId, useDraft: false)
+        conversation.title = title
+        if let at = conversationList.firstIndex(where: { $0.id == conversation.id }) { conversationList[at] = conversation }
+        messagesByConversation[conversation.id] = [
+            Message(id: "m-\(conversation.id)", conversationId: conversation.id, role: .assistant, text: opening, stopReason: .endTurn, createdAt: Date()),
+        ]
+        return conversation
+    }
+
     // MARK: - Latency
 
     /// A few slow mornings and steady days per bot, the same on every launch so screenshots match.

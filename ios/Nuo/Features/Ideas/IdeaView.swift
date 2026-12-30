@@ -4,6 +4,7 @@ import SwiftUI
 struct IdeaView: View {
     let id: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(BotsStore.self) private var bots: BotsStore?
     @State private var idea: Idea?
     @State private var error: String?
     @State private var ask: IdeaAsk?
@@ -12,6 +13,8 @@ struct IdeaView: View {
     @State private var remindAt = Date.now.addingTimeInterval(86_400)
     @State private var deleting = false
     @State private var working: IdeaAction?
+    /// The conversation about the post is being made.
+    @State private var opening = false
     /// What the last action did.
     @State private var told: String?
     /// The article found in a shop that is open.
@@ -138,6 +141,28 @@ struct IdeaView: View {
         }
     }
 
+    /// The bot the gateway takes for it (`IdeaChats` in gateway/src/ideas/chats.ts).
+    private var discussTitle: String {
+        guard let name = bots?.bots.compactMap({ $0.published?.config.name }).first(where: { $0.lowercased() == "cobot" }) else { return String(localized: "Chat about this video") }
+        return String(localized: "Chat with \(name)")
+    }
+
+    private func discuss() {
+        guard let api = store.api, !opening else { return }
+        Haptics.tap()
+        opening = true
+        Task {
+            defer { opening = false }
+            do {
+                let conversation = try await api.discussIdea(id: id)
+                AppRouter.shared.openChat(botId: conversation.botId, conversationId: conversation.id)
+            } catch {
+                store.failure = error.localizedDescription
+                Haptics.error()
+            }
+        }
+    }
+
     // MARK: Frame
 
     private func header(_ idea: IdeaSummary, kind: IdeaKind) -> some View {
@@ -222,6 +247,11 @@ struct IdeaView: View {
     @ViewBuilder
     private func sheet(_ idea: Idea) -> some View {
         let details = idea.details
+        Button { discuss() } label: {
+            if opening { ProgressView().controlSize(.small) } else { Label(discussTitle, systemImage: "bubble.left.and.text.bubble.right") }
+        }
+        .buttonStyle(InkButtonStyle(prominent: false))
+        .disabled(opening)
         if let ad = details.ad {
             CardNote(text: String(localized: "This post sells something: \(ad)"), symbol: "megaphone.fill", tint: .accentInk)
         }
@@ -474,6 +504,9 @@ struct IdeaView: View {
                     let done = idea.doneOn == nil
                     change { _ = try await $0.setIdeaDone(id: idea.id, done: done) }
                 }
+            }
+            if idea.status == .filed || idea.status == .asking {
+                Button(discussTitle, systemImage: "bubble.left.and.text.bubble.right") { discuss() }.disabled(opening)
             }
             Button("Remind me", systemImage: "bell") { reminding = true }
             if idea.status == .filed, idea.link != nil {

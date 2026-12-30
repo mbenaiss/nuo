@@ -53,6 +53,7 @@ import { carAlert, type CarLog, type CarSignal } from "../car/log";
 import type { Goals } from "../goals/service";
 import { goalLocalRoutes } from "../goals/routes";
 import { ideaLocalRoutes, ideaRoutes } from "../ideas/routes";
+import type { IdeaChats } from "../ideas/chats";
 import type { Ideas } from "../ideas/service";
 import { articleRoutes } from "../articles/routes";
 import type { ArticleReviews } from "../articles/reviews";
@@ -146,6 +147,8 @@ export interface ProfileDeps {
   wardrobe?: Wardrobe;
   /** The Reels and posts the user saved, sorted (src/ideas). */
   ideas?: Ideas;
+  /** The conversations about one of them. */
+  ideaChats?: IdeaChats;
   /** The details of the articles a bot found: photos, facts and opinion (src/articles). */
   articles?: ArticleReviews;
   /** Speech to text for dictation and meetings; without it the apps transcribe on the device only. */
@@ -711,7 +714,7 @@ function profileApi(d: ProfileDeps) {
   const muscuApi = d.muscu ? muscuRoutes(d.muscu, () => d.goals?.refreshSoon()) : undefined;
   const goalLocalApi = d.goals ? goalLocalRoutes(d.goals) : undefined;
   const wardrobeLocalApi = d.wardrobe ? wardrobeLocalRoutes(d.wardrobe, d.media) : undefined;
-  const ideaApi = d.ideas ? ideaRoutes(d.ideas) : undefined;
+  const ideaApi = d.ideas && d.ideaChats ? ideaRoutes(d.ideas, d.ideaChats) : undefined;
   const ideaLocalApi = d.ideas ? ideaLocalRoutes(d.ideas) : undefined;
   const articleApi = d.articles ? articleRoutes(d.articles) : undefined;
   const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;

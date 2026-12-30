@@ -328,6 +328,8 @@ export const en = {
   "ideas.found": "Pieces found",
   "ideas.foundOne": "{idea}: one item to see",
   "ideas.foundIn": "{idea}: {n} items to see",
+  "ideas.notRead": "Nuo has not read this post yet",
+  "ideas.chatOpening": "What would you like to know about this video?",
   "ideas.noShops": "nothing to look for in shops for this idea",
   "scan.risk.endocrine": "Suspected endocrine disruptor",
   "scan.risk.weakHormonal": "Preservative, suspected weak hormonal effect",

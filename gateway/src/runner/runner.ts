@@ -54,6 +54,7 @@ import { decodeAttachments, filesNote, saveWorkspaceFile, type SavedFile } from 
 import { folderNote } from "../device/folder";
 import { hasFileCard, publishArtifacts, type ArtifactOptions } from "./artifacts";
 import { LiveCards } from "./live-cards";
+import type { IdeaBrief } from "../ideas/chats";
 import type { Hub } from "./hub";
 import { MCP_IDLE_MS, McpPool, type ToolContent } from "./mcp";
 import { AgentEnv } from "./agent-env";
@@ -93,6 +94,8 @@ export interface RunnerOptions {
   worktreeNote?: (at: ConversationWorktree | undefined) => string;
   /** What the agent is told of the project its conversation is in; `root` is where the gateway leaves this bot files, unset for a bot without tools. */
   projectNote?: (conversationId: string, root: string | undefined) => Promise<string>;
+  /** The saved post a conversation is about: what the agent's session still has to be told of it (src/ideas/chats.ts). */
+  idea?: { brief(conversationId: string, session: string | undefined): Promise<IdeaBrief | undefined>; told(conversationId: string, session: string | undefined): void };
   /** Where the MCP servers' secrets go (src/runner/agent-env.ts); a private temporary folder when unset. */
   agentEnv?: { dir: string; shared?: boolean };
   /** A secret conversation without a message for this long is erased (src/runner/secret.ts). */
@@ -1569,18 +1572,23 @@ export class Runner {
       // A relay session gets no transcript of the conversation's other turns: they may be the app's, with full access.
       if (!work && !relaySession) sent = this.handoffFor(conversationId, agent!, live.session.agentSessionId, conv.agentId, userMessageId) + text;
       if (project && project !== live.project) sent += project;
+      const idea = work || relaySession ? undefined : await this.ideaBrief(conv, live.session.agentSessionId);
+      if (turn.cancelled) throw new Error("cancelled");
+      if (idea) sent += idea.note;
       this.setPhase(conversationId, messageId, "thinking");
       if (!work) {
         turn.untrusted = this.untrustedTurns.has(conversationId);
         live.untrusted = turn.untrusted || (!!live.untrusted && !!live.session.awaitsBackground);
       }
       const ask = (q: PermissionAsk) => this.askPermission(conversationId, q);
-      const result = work ? await work.run(onEvent, ask) : await live.session.prompt(sent, attachments, onEvent, ask);
+      const result = work ? await work.run(onEvent, ask) : await live.session.prompt(sent, idea ? [...attachments, ...idea.pictures] : attachments, onEvent, ask);
       live.lastUsed = Date.now();
       if (compacted) live.project = undefined;
       else if (project && result.stopReason !== "error") live.project = project;
       // Agents without a session protocol (agy) only learn their conversation id from the first prompt.
       const agentSessionId = live.session.agentSessionId;
+      if (compacted) this.opts.idea?.told(conversationId, undefined);
+      else if (idea && result.stopReason !== "error") this.opts.idea?.told(conversationId, agentSessionId);
       if (!relaySession && agentSessionId && agentSessionId !== this.store.conversation(conversationId)?.agentSessionId) {
         this.store.updateConversation(conversationId, { agentSessionId });
       }
@@ -1754,6 +1762,7 @@ export class Runner {
 
   private async compactSession(conv: StoredConversation, botId: string, config: BotConfig, live: Live, args: string, turn: ActiveTurn): Promise<CompactResult> {
     const native = NATIVE_COMPACT.find((c) => live.session.commands?.includes(c));
+    this.opts.idea?.told(conv.id, undefined);
     const result: CompactResult = native ? await this.nativeCompact(live, native, args) : await this.summaryCompact(conv, botId, config, live, turn);
     result.model = this.lives.get(conv.id)?.model ?? live.model;
     return result;
@@ -2070,6 +2079,16 @@ export class Runner {
       return await this.opts.projectNote?.(conv.id, config.noTools ? undefined : this.bots.attachmentsRoot(conv.botId));
     } catch (e) {
       console.warn(`[runner] project of ${conv.id}: ${(e as Error)?.message ?? e}`);
+      return undefined;
+    }
+  }
+
+  /** Nor does a post that is gone. */
+  private async ideaBrief(conv: StoredConversation, session: string | undefined): Promise<IdeaBrief | undefined> {
+    try {
+      return await this.opts.idea?.brief(conv.id, session);
+    } catch (e) {
+      console.warn(`[runner] idea of ${conv.id}: ${(e as Error)?.message ?? e}`);
       return undefined;
     }
   }

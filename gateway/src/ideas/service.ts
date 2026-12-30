@@ -325,7 +325,8 @@ export class Ideas {
       this.later.delete(id);
       this.again.delete(id);
       const { clothes } = reading.details;
-      if (clothes && !heard && post.pictures.length) this.finds.keepPictures(id, post.pictures);
+      // For the search of its clothes and for a conversation about it; an import's hundreds of posts are opened again when needed.
+      if (!heard && post.pictures.length && (clothes || row.source !== IMPORTED)) this.finds.keepPictures(id, post.pictures);
       if (JSON.stringify(clothes) !== before) this.finds.forget(id);
       // An import brings hundreds of posts: theirs are looked for when the user opens them.
       if (clothes && row.source !== IMPORTED && this.finds.finds(id, clothes)?.state === "none") this.finds.search(id);
@@ -353,6 +354,15 @@ export class Ideas {
   }
 
   /** A post filed before its pictures were kept is opened once more, else its cover does. */
+  /** What the post shows, for a conversation about it. */
+  pictures(id: string): Promise<Picture[]> {
+    return this.finds.pictures(id);
+  }
+
+  coverOf(id: string): Promise<Picture[]> {
+    return this.cover(this.row(id));
+  }
+
   private async picturesOf(id: string): Promise<Picture[]> {
     const row = this.row(id);
     const post = await this.d.read(String(row.lien), { thrifty: true, silent: true }).catch(() => undefined);
