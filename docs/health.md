@@ -229,8 +229,9 @@ seat, the backrest, the pulley, the feet and the load with a verdict for each po
 Eighteen exercises are there, a full body session and its replacements: leg press, hack squat, leg curl, leg extension,
 pec fly, incline press, shoulder press, pulldown and row, each on its machine or with a cable or dumbbells, then the
 triceps and biceps on a cable. `MuscuExercise3D` finds them by the name the Coach gave, and shows no button for an
-exercise that only looks like them: another grip or another machine would show the wrong settings. The page is in the
-app and works offline (`ios/Exercise3D/README.md`).
+exercise that only looks like them: another grip or another machine would show the wrong settings. In the lists, these
+exercises show a picture of their 3D view instead of the machine's photo, and a tap on it opens the view. All of it is
+in the app and works offline (`ios/Exercise3D/README.md`).
 
 None of this touches Santé: no workout session, nothing read and nothing written, so Apple's Workout app can record
 the session at the same time. The watch and the iPhone exchange the set's label, the rest's end and the taps

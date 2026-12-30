@@ -92,7 +92,7 @@ struct MuscuExerciseSheet: View {
     private func row(name: String, photo: String?, detail: String?, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Spacing.sm) {
-                MuscuPhoto(path: photo, size: 44)
+                MuscuPhoto(path: photo, model: store.model3D(for: name), size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                     if let detail { Text(detail).font(.caption).foregroundStyle(Color.text2) }

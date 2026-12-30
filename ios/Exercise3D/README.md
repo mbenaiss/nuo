@@ -55,7 +55,9 @@ dumbbells.
    page, which reads poses, groups and points from the data file.
 3. **The names that open it** in `ios/Nuo/Features/Muscu/MuscuExercise3D.swift`, with tests: an exercise that only
    looks like it must not open it, since it would show the settings of another machine.
-4. **The file in the app**: `xcodegen generate` in `ios/` adds `exercise-3d-<id>.js` to the project.
+4. **Its small picture** for the lists of the Muscu screen: its frame in `scripts/thumbnails.mjs`, then
+   `node scripts/thumbnails.mjs $move` (needs Playwright). It is a photo of the page.
+5. **The files in the app**: `xcodegen generate` in `ios/` adds `exercise-3d-<id>.js` and `.jpg` to the project.
 
 A setting that moves the machine only (a roller, a pulley on a slide with the hands at the same place) is `still`: the
 person is computed once, and the file is half the size.
