@@ -57,6 +57,11 @@ struct IdeaView: View {
         #endif
         .toolbar {
             if let idea {
+                if FavoritesStore.shared.available {
+                    ToolbarItem(placement: .primaryAction) {
+                        FavoriteButton(favorite: payload(idea.summary).favorite, look: .bar).environment(\.keepsFavorites, true)
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) { menu(idea.summary, finds: idea.finds) }
             }
         }
@@ -81,7 +86,11 @@ struct IdeaView: View {
             }
         }
         .sheet(isPresented: $reminding) { remindSheet }
-        .sheet(item: $shown) { ArticleSheet(article: $0.article).environment(\.articleOrigin, .idea(id)) }
+        .sheet(item: $shown) { ArticleSheet(article: $0.article).environment(\.articleOrigin, .idea(id)).environment(\.keepsFavorites, true) }
+    }
+
+    private func payload(_ idea: IdeaSummary) -> IdeaPayload {
+        IdeaPayload(id: idea.id, title: idea.title, subject: idea.subject, image: idea.image)
     }
 
     // MARK: Loading

@@ -57,6 +57,8 @@ final class MacAppController {
         ProjectsStore.shared.attach(session)
         IdeasStore.shared.attach(session.api)
         Task { await IdeasStore.shared.load() }
+        FavoritesStore.shared.attach(session.api)
+        Task { await FavoritesStore.shared.load() }
         Task { await ProjectsStore.shared.load() }
         AlertsStore.shared.attach(api: session.api, transport: session.transport)
         Task { await AlertsStore.shared.load() }
@@ -131,6 +133,7 @@ final class MacAppController {
         guard state == .connected, phase == .ready else { return }
         if wasConnected {
             Task { await bots.load() }
+            Task { await FavoritesStore.shared.load() }
         }
         wasConnected = true
     }

@@ -33,6 +33,9 @@ enum Route: Hashable {
     case ideas
     case ideaSubject(String)
     case idea(String)
+    /// The cards kept with a heart, one of them by its key.
+    case favorites
+    case favorite(String)
 }
 
 struct VoiceTarget: Identifiable {

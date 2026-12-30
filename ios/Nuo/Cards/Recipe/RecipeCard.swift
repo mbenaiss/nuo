@@ -27,6 +27,7 @@ struct RecipeCard: View {
                     .fixedSize()
                     .accessibilityElement(children: .combine)
                 }
+                FavoriteButton(favorite: ResponseBlock.recipe(payload).favorite)
             }
             if let score = payload.score {
                 FoodScoreChip(score: score) { opened = .score }

@@ -46,13 +46,17 @@ private struct OutfitTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(outfit.title).font(.headline).foregroundStyle(Color.ink)
-                if let occasion = outfit.occasion {
-                    Text(occasion).font(.subheadline).foregroundStyle(Color.text2)
+            HStack(alignment: .top, spacing: Spacing.sm) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(outfit.title).font(.headline).foregroundStyle(Color.ink)
+                    if let occasion = outfit.occasion {
+                        Text(occasion).font(.subheadline).foregroundStyle(Color.text2)
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                FavoriteButton(favorite: outfit.favorite)
             }
-            .fixedSize(horizontal: false, vertical: true)
             board
             if let note = outfit.note {
                 Text(inlineMarkdown(note))

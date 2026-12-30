@@ -10,6 +10,7 @@ struct ArticleSheet: View {
     @Environment(\.cardBotName) private var botName
     @Environment(\.articleOrigin) private var origin
     @Environment(\.articleAPI) private var api
+    @Environment(\.keepsFavorites) private var keepsFavorites
     @State private var details: ArticleDetails?
     @State private var opinion = ArticleOpinion.silent
     @State private var refused: Set<String> = []
@@ -39,6 +40,9 @@ struct ArticleSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .tint(Color.ink)
                         .accessibilityLabel("Close")
+                }
+                if keepsFavorites, FavoritesStore.shared.available {
+                    ToolbarItem(placement: .primaryAction) { FavoriteButton(favorite: article.favorite, look: .bar) }
                 }
             }
         }

@@ -32,6 +32,7 @@ struct HomeView: View {
                         ThreadsHomeCard()
                         ProjectsHomeCard()
                         IdeasHomeCard()
+                        FavoritesHomeCard()
                     }
                     .padding(.top, -8) }
                     lists

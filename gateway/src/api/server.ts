@@ -57,6 +57,8 @@ import type { IdeaChats } from "../ideas/chats";
 import type { Ideas } from "../ideas/service";
 import { articleRoutes } from "../articles/routes";
 import type { ArticleReviews } from "../articles/reviews";
+import { favoriteRoutes } from "../favorites/routes";
+import type { Favorites } from "../favorites/service";
 import { wardrobeLocalRoutes } from "../wardrobe/routes";
 import type { Wardrobe } from "../wardrobe/service";
 import type { HomeWidgets } from "../widgets/service";
@@ -145,6 +147,8 @@ export interface ProfileDeps {
   goals?: Goals;
   /** The user's clothes and outfits, for the stylist's command (src/wardrobe). */
   wardrobe?: Wardrobe;
+  /** The cards the user keeps with a heart (src/favorites). */
+  favorites?: Favorites;
   /** The Reels and posts the user saved, sorted (src/ideas). */
   ideas?: Ideas;
   /** The conversations about one of them. */
@@ -716,6 +720,7 @@ function profileApi(d: ProfileDeps) {
   const wardrobeLocalApi = d.wardrobe ? wardrobeLocalRoutes(d.wardrobe, d.media) : undefined;
   const ideaApi = d.ideas && d.ideaChats ? ideaRoutes(d.ideas, d.ideaChats) : undefined;
   const ideaLocalApi = d.ideas ? ideaLocalRoutes(d.ideas) : undefined;
+  const favoriteApi = d.favorites ? favoriteRoutes(d.favorites) : undefined;
   const articleApi = d.articles ? articleRoutes(d.articles) : undefined;
   const muscuLocalApi = d.muscu ? muscuLocalRoutes(d.muscu) : undefined;
   const overviewLocalApi = overviewLocalRoutes(d);
@@ -727,7 +732,7 @@ function profileApi(d: ProfileDeps) {
     if ((ws.data.scope ?? "app") !== "app") return;
     for (const r of d.runner.deferredRequests(undefined, true)) ws.send(JSON.stringify({ type: "permission.request", ...r } satisfies ServerEvent));
   };
-  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, remoteLocalApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, wardrobeLocalApi, articleApi, ideaApi, ideaLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
+  return { d, logoLocalRoutes, scheduleRoutes, memoryRoutes, routes, notify, dataApi, calendarApi, browserApi, browserLocalApi, companionApi, companionLocalApi, codeApi, projectApi, googleApi, googleLocalApi, deviceApi, deviceLocalApi, secretsApi, connectorsApi, remoteLocalApi, scanApi, scanLocalApi, walletLocalApi, widgetApi, widgetLocalApi, muscuApi, muscuLocalApi, goalLocalApi, wardrobeLocalApi, articleApi, favoriteApi, ideaApi, ideaLocalApi, overviewLocalApi, panoramaLocalApi, sendSnapshot, checkExtensionPrompt };
 }
 
 type ProfileApi = ReturnType<typeof profileApi>;
@@ -1060,6 +1065,7 @@ export function startServer(s: ServerDeps): Server<SocketData> {
       (a.widgetApi ? await dispatch(a.widgetApi, path, req.method, { req, url }) : undefined) ??
       (a.muscuApi ? await dispatch(a.muscuApi, path, req.method, { req, url }) : undefined) ??
       (a.ideaApi ? await dispatch(a.ideaApi, path, req.method, { req, url }) : undefined) ??
+      (a.favoriteApi ? await dispatch(a.favoriteApi, path, req.method, { req, url }) : undefined) ??
       (a.articleApi ? await dispatch(a.articleApi, path, req.method, { req, url }) : undefined) ??
       fail(404, "not found");
     return { res, ...ids };

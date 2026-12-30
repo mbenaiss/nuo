@@ -134,7 +134,11 @@ struct PlaceCard: View {
         VStack(alignment: .leading, spacing: 0) {
             mapHeader
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Kicker(text: String(localized: "Maps"), symbol: "map")
+                HStack(spacing: Spacing.xs) {
+                    Kicker(text: String(localized: "Maps"), symbol: "map")
+                    Spacer(minLength: 0)
+                    FavoriteButton(favorite: ResponseBlock.place(payload).favorite)
+                }
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(payload.name).font(.headline).foregroundStyle(Color.ink)
@@ -198,7 +202,11 @@ struct RouteCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
-            Kicker(text: String(localized: "Directions"), symbol: transportSymbol)
+            HStack(spacing: Spacing.xs) {
+                Kicker(text: String(localized: "Directions"), symbol: transportSymbol)
+                Spacer(minLength: 0)
+                FavoriteButton(favorite: ResponseBlock.route(payload).favorite)
+            }
             HStack(alignment: .top, spacing: Spacing.sm) {
                 VStack(spacing: Spacing.xxs) {
                     Circle().fill(Color.accent).frame(width: 9, height: 9)
@@ -255,6 +263,7 @@ struct EventCard: View {
                 }
             }
             Spacer(minLength: 0)
+            FavoriteButton(favorite: ResponseBlock.event(payload).favorite)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -310,6 +319,7 @@ struct ContactCard: View {
                     Image(systemName: "envelope.fill").foregroundStyle(Color.accent).frame(width: 40, height: 40).background(Color.accentSoft, in: Circle())
                 }
             }
+            FavoriteButton(favorite: ResponseBlock.contact(payload).favorite)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -348,12 +358,13 @@ struct MediaCard: View {
     let payload: MediaPayload
 
     var body: some View {
-        Group {
+        HStack(spacing: Spacing.sm) {
             if let raw = payload.url, let url = URL(string: raw) {
                 Link(destination: url) { row }
             } else {
                 row
             }
+            FavoriteButton(favorite: ResponseBlock.media(payload).favorite)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: CardMetrics.compactPadding)
@@ -400,6 +411,7 @@ struct NowPlayingCard: View {
             Image(systemName: payload.isPlaying ? "waveform" : "play.fill")
                 .symbolEffect(.variableColor.iterative, isActive: payload.isPlaying)
                 .foregroundStyle(Color.accent)
+            FavoriteButton(favorite: ResponseBlock.nowPlaying(payload).favorite)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: CardMetrics.compactPadding)

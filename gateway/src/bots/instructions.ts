@@ -424,6 +424,8 @@ export function dataSection(policy: BotConfig["permissionPolicy"], p: DataPaths,
 Nuo replaces Notion and Things. The data is on this machine and the user views it in the app:
 - \`${p.db}\`: SQLite database (\`sqlite3\`), one table per collection (\`SELECT id, label FROM _collections\` for
   the list) and the \`reminders\` table. \`_collections\` and \`_columns\` describe each collection.
+- \`favoris\` holds the cards the user kept with a heart (articles, outfits, recipes, trips, ideas…), those with an
+  \`archived_at\` removed. It says what they like. To show one again, copy its \`carte\` alone on its line, as it is.
 - \`${p.docs}\`: git repository of Markdown documents (notes, plans, health, homelab, travels…).
 - \`${p.dashboards}\`: one JSON file per dashboard.
 

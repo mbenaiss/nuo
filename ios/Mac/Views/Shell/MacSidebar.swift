@@ -89,6 +89,10 @@ struct MacSidebar: View {
                         .badge(IdeasStore.shared.list?.asking.count ?? 0)
                         .tag(SidebarItem.ideas)
                 }
+                if FavoritesStore.shared.available {
+                    Label("Favorites", systemImage: "heart")
+                        .tag(SidebarItem.favorites)
+                }
             }
 
             Section("Reminders") {

@@ -549,6 +549,19 @@ What the user saved from Instagram, read and filed ([ideas.md](ideas.md)). Dates
 - `PATCH /api/ideas/subjects/:id {name?, emoji?}` or `{into}` to merge; `PATCH /api/ideas/settings {nudges}`.
 - Bots: `ideas_search`, `idea_read`, `idea_save`, `idea_done`, through `POST /api/ideas/tools/:name` (local token).
 
+### Favorites
+
+The cards the user keeps with a heart, whatever they show ([favorites.md](favorites.md)). They are the `favoris` collection
+of data.db, which the collection routes and the bots read as any other.
+
+- `GET /api/favorites` → `{favorites: [Favorite]}`, the latest first. `Favorite` = `{key, kind, title, detail?, image?, url?,
+  card?, conversationId?, savedAt}`, `kind` ∈ article, outfit, recipe, meal, trip, place, idea, workout, product, photo, music,
+  event, contact, link, file, other.
+- `PUT /api/favorites` (the same without `savedAt`) → the Favorite. `key` names the thing: sent again, the row is replaced;
+  one removed before comes back on top. 400: no key or title, or a `card` that is not one `::kind {json}` line; 413: a card
+  over 64 KB; 403: from a secret conversation.
+- `DELETE /api/favorites?key=…` → 204, also when it was not there. The row is archived, like any row removed.
+
 ### Home Screen widgets made by the bots
 
 A bot makes a widget from what the user describes with `widget_save` of the `nuo` MCP server (`widget_guide`,

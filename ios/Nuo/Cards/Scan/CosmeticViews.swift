@@ -36,6 +36,7 @@ struct CosmeticCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
+        .overlay(alignment: .topLeading) { FavoriteButton(favorite: ResponseBlock.cosmetic(payload).favorite, look: .photo).offset(x: -Spacing.xs, y: -Spacing.xs) }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .sheet(isPresented: $showsSheet) { CosmeticSheetView(barcode: payload.barcode, fallback: payload) }

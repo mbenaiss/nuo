@@ -17,6 +17,7 @@ struct WorkoutCard: View {
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Color.accentSoft, in: Capsule())
                 }
+                FavoriteButton(favorite: ResponseBlock.workout(payload).favorite)
             }
             let stats = self.stats
             if !stats.isEmpty {

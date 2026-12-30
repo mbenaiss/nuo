@@ -5309,6 +5309,22 @@
         }
       }
     },
+    "Add to Favorites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter aux favoris"
+          }
+        }
+      }
+    },
     "Add to Muscu" : {
       "localizations" : {
         "en" : {
@@ -5321,6 +5337,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à Muscu"
+          }
+        }
+      }
+    },
+    "Add “%@” to Favorites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add “%@” to Favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter « %@ » aux favoris"
           }
         }
       }
@@ -5435,6 +5467,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Articles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Articles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Articles"
           }
         }
       }
@@ -14179,6 +14227,22 @@
         }
       }
     },
+    "Contacts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contacts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contacts"
+          }
+        }
+      }
+    },
     "Containers and images on dev" : {
       "localizations" : {
         "en" : {
@@ -20013,6 +20077,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aéroports et trajets favoris"
+          }
+        }
+      }
+    },
+    "Favorites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoris"
           }
         }
       }
@@ -26675,6 +26755,22 @@
         }
       }
     },
+    "Links" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liens"
+          }
+        }
+      }
+    },
     "Lisbon" : {
       "localizations" : {
         "en" : {
@@ -27775,6 +27871,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "REPAS"
+          }
+        }
+      }
+    },
+    "Meals" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas"
           }
         }
       }
@@ -29587,6 +29699,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cinéma, Odéon"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musique"
           }
         }
       }
@@ -31475,6 +31603,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune conversation"
+          }
+        }
+      }
+    },
+    "No favorite with these words" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No favorite with these words"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun favori avec ces mots"
           }
         }
       }
@@ -33709,6 +33853,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ici"
+          }
+        }
+      }
+    },
+    "Nothing here yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ici pour l'instant"
           }
         }
       }
@@ -36659,6 +36819,22 @@
         }
       }
     },
+    "Outfits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfits"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenues"
+          }
+        }
+      }
+    },
     "Over a minute: meeting" : {
       "localizations" : {
         "en" : {
@@ -38711,6 +38887,22 @@
         }
       }
     },
+    "Products" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Products"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produits"
+          }
+        }
+      }
+    },
     "Profile" : {
       "localizations" : {
         "en" : {
@@ -39507,6 +39699,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sans doute la bonne"
+          }
+        }
+      }
+    },
+    "Remove from Favorites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer des favoris"
+          }
+        }
+      }
+    },
+    "Remove “%@” from Favorites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove “%@” from Favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « %@ » des favoris"
+          }
+        }
+      }
+    },
+    "Search your favorites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search your favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher dans tes favoris"
+          }
+        }
+      }
+    },
+    "Tap the heart on a card of a conversation: an article, a trip, a recipe, an idea…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the heart on a card of a conversation: an article, a trip, a recipe, an idea…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche le cœur sur une carte d'une conversation : un article, un voyage, une recette, une idée…"
+          }
+        }
+      }
+    },
+    "The favorite wasn't saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The favorite wasn't saved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le favori n'a pas été enregistré"
           }
         }
       }
@@ -49181,6 +49453,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elles sont déjà toutes dans tes idées."
+          }
+        }
+      }
+    },
+    "This favorite is no longer here" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This favorite is no longer here"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce favori n'est plus là"
           }
         }
       }
@@ -59457,6 +59745,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton agenda est libre pour les prochaines heures."
+          }
+        }
+      }
+    },
+    "Your favorites didn't load" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your favorites didn't load"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes favoris n'ont pas pu être chargés"
           }
         }
       }
