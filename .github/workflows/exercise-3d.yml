@@ -1,0 +1,38 @@
+name: Exercises in 3D
+
+# The iOS and Mac apps are built and tested on Xcode Cloud (workflows "PR Build" and "Main").
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/Exercise3D/**"
+      - "ios/Nuo/Resources/Exercise3D/**"
+      - ".github/workflows/exercise-3d.yml"
+  pull_request:
+    paths:
+      - "ios/Exercise3D/**"
+      - "ios/Nuo/Resources/Exercise3D/**"
+      - ".github/workflows/exercise-3d.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exercises:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ios/Exercise3D
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+      - run: bun run build
+      # The app ships the built page: it must match the sources.
+      - run: git diff --exit-code -- ../Nuo/Resources/Exercise3D

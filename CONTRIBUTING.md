@@ -8,7 +8,7 @@ than a small fix, open an issue first so we can agree on the approach before you
 | Part | Needs |
 |---|---|
 | gateway (`gateway/`) | [Bun](https://bun.sh) 1.4.2 or newer |
-| document editor (`ios/DocEditor/`) | Bun |
+| document editor (`ios/DocEditor/`), exercises in 3D (`ios/Exercise3D/`) | Bun |
 | apps (`ios/`) | macOS, Xcode 26 or newer, [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
 
 [docs/development.md](docs/development.md) shows how to run the apps in demo mode, run a gateway from your
@@ -20,13 +20,14 @@ checkout and sign the apps with your own Apple account. `ios/Nuo.xcodeproj` is g
 make                 # everything below
 make gateway-check   # gateway: bun install, typecheck, tests
 make editor-check    # document editor: typecheck, tests, bundle into ios/Nuo/Resources/DocEditor
+make exercises-check # exercises in 3D: typecheck, tests, page into ios/Nuo/Resources/Exercise3D
 make ios-build       # iPhone app for the simulator
 make mac-test        # Mac unit tests
 ```
 
-Run the checks of the parts you touched before opening a pull request. GitHub Actions runs the gateway and editor
-checks; the apps build on Xcode Cloud. When you change the document editor, commit the rebuilt bundle with it: CI
-fails if the bundle does not match the sources.
+Run the checks of the parts you touched before opening a pull request. GitHub Actions runs the gateway, editor
+and exercises checks; the apps build on Xcode Cloud. When you change the document editor or the exercises, commit the
+rebuilt bundle with it: CI fails if the bundle does not match the sources.
 
 ## Guidelines
 

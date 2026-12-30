@@ -44877,6 +44877,22 @@
         }
       }
     },
+    "See in 3D" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See in 3D"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir en 3D"
+          }
+        }
+      }
+    },
     "See on iPhone" : {
       "localizations" : {
         "en" : {

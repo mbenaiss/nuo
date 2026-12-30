@@ -789,6 +789,12 @@ enum MuscuFormat {
         return text.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
     }
 
+    /// "3 × 10 · 73 kg"; "3 × 10" with no load known.
+    static func lift(sets: Int, reps: Int, kg: Double?, locale: Locale = .current) -> String {
+        let volume = "\(sets) × \(reps)"
+        return kg.map { "\(volume) · \(self.kg($0, locale: locale)) kg" } ?? volume
+    }
+
     /// The gateway's equipment code in words; nil for a code this app does not know.
     static func equipment(_ code: String) -> String? {
         switch code {

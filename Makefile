@@ -1,6 +1,6 @@
-.PHONY: all hooks gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test deploy local-setup local-run local-pair
+.PHONY: all hooks gateway-check mail-worker-check editor-check exercises-check ci-scripts-check ios-build mac-test deploy local-setup local-run local-pair
 
-all: gateway-check mail-worker-check editor-check ci-scripts-check ios-build mac-test
+all: gateway-check mail-worker-check editor-check exercises-check ci-scripts-check ios-build mac-test
 
 # Git hooks that refuse forbidden words in branch names and commit messages (.githooks).
 hooks:
@@ -16,6 +16,10 @@ mail-worker-check:
 # Round-trip tests of the document editor, then its bundle in ios/Nuo/Resources/DocEditor (commit the result).
 editor-check:
 	cd ios/DocEditor && bun install && bun run typecheck && bun test && bun run build
+
+# The Muscu screen's exercises in 3D, then their page in ios/Nuo/Resources/Exercise3D (commit the result).
+exercises-check:
+	cd ios/Exercise3D && bun install && bun run typecheck && bun test && bun run build
 
 # The Local.xcconfig Xcode Cloud writes from a workflow's environment variables.
 ci-scripts-check:

@@ -116,6 +116,8 @@ final class MuscuStore {
 
     func photo(for name: String) -> String? { catalog?.photos[name] ?? run?.photos?[name] }
 
+    func model3D(for name: String) -> MuscuExercise3D? { MuscuExercise3D(name: name, equipment: catalog?.equipment?[name]) }
+
     func has(_ feature: MuscuCatalog.Feature) -> Bool { catalog?.has(feature) ?? false }
 
     func attach(_ api: any NuoAPI) {

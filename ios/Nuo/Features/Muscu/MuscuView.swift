@@ -147,6 +147,7 @@ private struct MuscuStart: View {
     @Environment(SessionStore.self) private var sessionStore
     @Environment(AppRouter.self) private var router
     @AppStorage(AppIdentity.local(.muscuWatchWorkout)) private var watchWorkout = false
+    @State private var shown3D: MuscuExercise3DTarget?
 
     var body: some View {
         ScrollView {
@@ -168,6 +169,13 @@ private struct MuscuStart: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(exercise.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                                     Text(startLine(exercise)).font(.caption).foregroundStyle(Color.text2)
+                                }
+                                if let model = store.model3D(for: exercise.name) {
+                                    Spacer(minLength: 0)
+                                    MuscuExercise3DButton {
+                                        let kg = store.loads.kg(for: exercise.name)
+                                        shown3D = MuscuExercise3DTarget(model: model, name: exercise.name, detail: MuscuFormat.lift(sets: session.sets, reps: exercise.reps, kg: kg))
+                                    }
                                 }
                             }
                         }
@@ -227,6 +235,7 @@ private struct MuscuStart: View {
             .padding(Spacing.gutter)
             .background(Color.canvas)
         }
+        .fullScreenCover(item: $shown3D) { MuscuExercise3DView(target: $0) }
     }
 
     private func takeFromChat() {
@@ -258,6 +267,7 @@ private struct MuscuRunView: View {
     @Environment(SessionStore.self) private var sessionStore
     @Environment(AppRouter.self) private var router
     @State private var sheet: MuscuSheetTarget?
+    @State private var shown3D: MuscuExercise3DTarget?
 
     var body: some View {
         ScrollView {
@@ -282,6 +292,7 @@ private struct MuscuRunView: View {
                                        store.target(block: run.current, exercise: exercise.index)
                                        sheet = MuscuSheetTarget(mode: .replace(block: run.current, exercise: exercise.index, name: exercise.name, alts: exercise.alts))
                                    },
+                                   onShow3D: { shown3D = $0 },
                                    onAsk: askCoach)
                 }
 
@@ -337,6 +348,7 @@ private struct MuscuRunView: View {
             MuscuExerciseSheet(store: store, session: session, mode: target.mode)
                 .presentationDetents([.large])
         }
+        .fullScreenCover(item: $shown3D) { MuscuExercise3DView(target: $0) }
     }
 
     private func remainingRow(_ bi: Int) -> some View {
@@ -436,6 +448,7 @@ private struct MuscuBlockCard: View {
     let run: MuscuRun
     let canAsk: Bool
     let onReplace: (MuscuRun.LiveExercise) -> Void
+    let onShow3D: (MuscuExercise3DTarget) -> Void
     let onAsk: () -> Void
 
     var body: some View {
@@ -482,7 +495,7 @@ private struct MuscuBlockCard: View {
                 .font(.caption).foregroundStyle(Color.text2)
             }
             ForEach(exercises) { exercise in
-                MuscuExerciseRow(store: store, exercise: exercise, noted: run.noted(exercise, of: run.current), onReplace: { onReplace(exercise) })
+                MuscuExerciseRow(store: store, exercise: exercise, noted: run.noted(exercise, of: run.current), onReplace: { onReplace(exercise) }, onShow3D: show3D(exercise))
                 if exercise.index < exercises.count - 1 {
                     Divider()
                 }
@@ -500,6 +513,13 @@ private struct MuscuBlockCard: View {
         }
         .padding(CardMetrics.padding)
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
+    }
+
+    /// nil when the exercise has no 3D view.
+    private func show3D(_ exercise: MuscuRun.LiveExercise) -> (() -> Void)? {
+        guard let model = store.model3D(for: exercise.name) else { return nil }
+        let detail = MuscuFormat.lift(sets: session.sets, reps: exercise.reps, kg: exercise.kg)
+        return { onShow3D(MuscuExercise3DTarget(model: model, name: exercise.name, detail: detail)) }
     }
 
     /// "Set 3 of 3 · 10 reps · 2 reps in reserve".
@@ -526,6 +546,7 @@ private struct MuscuExerciseRow: View {
     /// Already lifted in this set, told to the Coach: « Set done » logs only the others.
     let noted: MuscuFinishedBody.Exercise?
     let onReplace: () -> Void
+    let onShow3D: (() -> Void)?
     @State private var kgText = ""
     @FocusState private var kgFocused: Bool
 
@@ -547,6 +568,7 @@ private struct MuscuExerciseRow: View {
                     .tint(Color.accentInk)
                 }
                 Spacer(minLength: 0)
+                if let onShow3D { MuscuExercise3DButton(action: onShow3D) }
             }
             if let noted {
                 Label("Noted by the Coach: \(MuscuBlockCard.summary(noted))", systemImage: "checkmark")

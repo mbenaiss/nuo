@@ -13,6 +13,10 @@ CLAUDE.md
 !.claude/hooks/
 docs/design/polish/
 
+# Intermediate files of the 3D exercises (ios/Exercise3D/README.md).
+ios/Exercise3D/model/work/
+__pycache__/
+
 # Private overlay: files that mirror the repository tree and are copied over it at deploy (docs/private-overlay.md).
 private/
 
