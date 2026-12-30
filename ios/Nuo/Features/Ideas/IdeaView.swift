@@ -4,6 +4,7 @@ import SwiftUI
 struct IdeaView: View {
     let id: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(BotsStore.self) private var bots: BotsStore?
     @State private var idea: Idea?
     @State private var error: String?
@@ -59,7 +60,8 @@ struct IdeaView: View {
                 ToolbarItem(placement: .primaryAction) { menu(idea.summary, finds: idea.finds) }
             }
         }
-        .task(id: store.session() + [changes]) { await follow() }
+        // Left and come back to, it starts afresh: a request cut by the time away would keep the old state on screen.
+        .task(id: store.session(active: scenePhase != .background) + [changes, store.visits]) { if scenePhase != .background { await follow() } }
         .refreshable { await load() }
         .ideaAsk($ask)
         .ideaFailure()
@@ -92,20 +94,20 @@ struct IdeaView: View {
             error = nil
         } catch is CancellationError {
         } catch {
-            if idea == nil { self.error = error.localizedDescription }
+            if idea == nil, !Task.isCancelled { self.error = error.localizedDescription }
         }
     }
 
     /// Opened from a notification or right after a share, it may still be read, or its clothes looked for.
     private func follow() async {
-        if store.list == nil { await store.load() }
+        if store.list == nil { Task { await store.load() } }
         await load()
         await searchShops()
         while let delay = idea?.refreshDelay, !Task.isCancelled {
             let reading = idea?.summary.status == .reading
             do { try await Task.sleep(for: delay) } catch { return }
             await load()
-            if reading, idea?.summary.status != .reading { await store.load() }
+            if reading, idea?.summary.status != .reading { Task { await store.load() } }
             await searchShops()
         }
     }

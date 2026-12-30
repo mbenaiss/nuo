@@ -19,6 +19,8 @@ final class IdeasStore {
     /// Bumped when the gateway changes: an answer from the one before is dropped, and a screen opened before there was
     /// one (a notification at launch) loads again.
     private(set) var generation = 0
+    /// Bumped when a notification opens an idea that is already on screen: what the notification says is news to that screen.
+    private(set) var visits = 0
 
     func attach(_ api: any NuoAPI) {
         generation += 1
@@ -36,6 +38,8 @@ final class IdeasStore {
 
     /// The post's subject, asked by the sheets for its name and emoji.
     func subject(of idea: IdeaSummary) -> IdeaSubject? { list?.subject(of: idea) }
+
+    func visitAgain() { visits += 1 }
 
     func load() async {
         if let loading { return await loading.value }

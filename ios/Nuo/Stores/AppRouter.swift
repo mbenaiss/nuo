@@ -76,7 +76,7 @@ final class AppRouter {
         editor = nil
         voice = nil
         let route = id.map(Route.idea) ?? .ideas
-        if path.last != route { path.append(route) }
+        if path.last != route { path.append(route) } else { IdeasStore.shared.visitAgain() }
     }
 
     func openTask(id: String, runId: String? = nil) {
