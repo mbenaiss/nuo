@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { exercise, type ExerciseId, labels, type SettingKind, type ViewName } from "../src/exercises";
-
-const IDS: ExerciseId[] = ["leg-press", "incline-dumbbell-press"];
+import { exercise, EXERCISE_IDS, labels, type SettingKind, type ViewName } from "../src/exercises";
 
 /** Every text of a value, with where it is; numbers and booleans too, so both languages can be compared. */
 function leaves(value: unknown, path = ""): [string, unknown][] {
@@ -10,20 +8,22 @@ function leaves(value: unknown, path = ""): [string, unknown][] {
   return Object.entries(value).flatMap(([key, child]) => leaves(child, `${path}/${key}`));
 }
 
-for (const id of IDS) {
+for (const id of EXERCISE_IDS) {
   describe(id, () => {
     const [en, fr] = [exercise(id, "en"), exercise(id, "fr")];
 
     test("says the same things in English and in French", () => {
       expect(leaves(fr).map(([path]) => path)).toEqual(leaves(en).map(([path]) => path));
       for (const [path, text] of [...leaves(en), ...leaves(fr)]) if (typeof text === "string") expect(text.trim(), path).not.toBe("");
-      expect(fr.steps.map(([title]) => title)).toEqual(["Départ", "Pousse", "En haut", "Retour"]);
-      expect(en.steps.map(([title]) => title)).toEqual(["Start", "Push", "Top", "Return"]);
+      expect(fr.id).toBe(id);
+      expect([fr.steps[0]![0], en.steps[0]![0]]).toEqual(["Départ", "Start"]);
     });
 
     test("gives a verdict and the muscles for every option, and starts on a good one", () => {
       for (const { value, good } of fr.options) {
         const verdict = fr.verdict(value);
+        // The panel has room for three lines on a small phone.
+        expect(verdict.text.length, verdict.text).toBeLessThan(125);
         expect(verdict.text).not.toBe("");
         expect(verdict.tone === "good").toBe(good);
         expect(fr.muscleNote(value)).not.toBe("");
@@ -35,6 +35,12 @@ for (const id of IDS) {
     test("has a camera for each tab and each setting", () => {
       const names: ViewName[] = ["move", "side", "other", "muscles", ...fr.settings.map((s): SettingKind => s.kind)];
       for (const name of names) expect(fr.views[name], name).toBeDefined();
+    });
+    test("keeps its texts short enough for a small phone", () => {
+      for (const { steps, settings } of [en, fr]) {
+        for (const [, text] of steps) expect(text.length, text).toBeLessThan(105);
+        for (const { text } of settings) expect((text ?? "").length, text).toBeLessThan(135);
+      }
     });
   });
 }

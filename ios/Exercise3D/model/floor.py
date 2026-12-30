@@ -1,9 +1,15 @@
 """How much light the floor loses under the machine and the person."""
 
+import sys
+
 from export import *
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
-for ex, a in (("lp", (0.10,)), ("b", (30, 0.4))):
+ALL = {"lp": (0.10,), "b": (30, 0.4)} | {name: (move.settings[move.home], 0.4) for name, move in REGISTRY.items()}
+for ex, a in ALL.items():
+    if len(sys.argv) > 1 and ex not in sys.argv[1:]:
+        continue
     p, out = posed(ex, a)
     mv, mf = machine(ex, a)
     mf = mf[:-2]
@@ -35,7 +41,5 @@ for ex, a in (("lp", (0.10,)), ("b", (30, 0.4))):
     dist = np.full(len(O), 9.0)
     dist[ray] = np.linalg.norm(loc - O[ray], axis=1)
     h = (1 - np.clip(1 - dist / 1.3, 0, 1) ** 0.8).reshape(-1, K).mean(1).reshape(S_, S_)
-    from scipy.ndimage import gaussian_filter
-
     Image.fromarray((gaussian_filter(h, 1.0) * 255).astype(np.uint8)).save(f"{WORK}{ex}_floor.png")
     print(ex, h.min(), h.mean())

@@ -1,7 +1,8 @@
-import { type Exercise, KNEE_ANGLES, type Labels, type SettingKind } from "./exercises";
+import type { Exercise, Labels, Mark, SettingKind, Spot } from "./exercises";
+import { KNEE_ANGLES } from "./exercises/leg-press";
 import type { Phase } from "./motion";
 import type { ExerciseMeta, Vec3 } from "./pack";
-import { RAIL_UP, sledAt } from "./rigs";
+import { type Joints, RAIL_UP, rowOf, sledAt } from "./rigs";
 import type { Stage } from "./stage";
 
 /** What the overlay draws depends on. */
@@ -38,9 +39,10 @@ export class Overlay {
   private shapes = "";
   private width = 1;
   private height = 1;
+  private bottom = 1;
   private top = 0;
-  /** Path of the left dumbbell for the chosen angle of the backrest. */
-  private path: { angle: number; points: Vec3[] } | null = null;
+  /** Path of the left hand (or what moves) for the chosen setting. */
+  private path: { option: number; points: Vec3[] } | null = null;
 
   constructor(
     private readonly stage: Stage,
@@ -52,9 +54,10 @@ export class Overlay {
   ) {}
 
   /** `top`: under the view buttons, where names stop. */
-  resize(width: number, height: number, top: number) {
+  resize(width: number, height: number, top: number, bottom: number) {
     this.width = width;
     this.height = height;
+    this.bottom = bottom;
     this.top = top;
     this.svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   }
@@ -63,7 +66,8 @@ export class Overlay {
     this.shown = new Set();
     this.shapes = "";
     if (moment.tab !== "muscles") {
-      if (this.exercise.id === "leg-press") this.legPress(moment);
+      if (this.meta.grid) this.marks(moment);
+      else if (this.exercise.id === "leg-press") this.legPress(moment);
       else this.inclinePress(moment);
     }
     this.svg.innerHTML = this.shapes;
@@ -90,10 +94,10 @@ export class Overlay {
       this.name("knee", at, `${degrees}°`, `big ${tone}`, 0, -34);
     }
     if (!settings) {
-      if (phase === "top" || phase === "bottom") return;
+      if (phase === "end" || phase === "start") return;
       const start = add([0.4, 0.3, -0.02], RAIL_UP, sledAt(value, amount));
       const end = add(start, RAIL_UP, 0.3);
-      if (phase === "up") this.arrow(start, end, ORANGE);
+      if (phase === "go") this.arrow(start, end, ORANGE);
       else this.arrow(end, start, "#fff");
     } else if (setting === "seat") {
       this.pointer("lever", add(add(this.point("lever"), [0, 0.03, 0.16]), RAIL_UP, sledAt(value, amount)), this.labels.seatLever, -50, 62);
@@ -108,7 +112,7 @@ export class Overlay {
   private inclinePress({ tab, setting, option, value, amount, phase }: Moment) {
     if (tab === "move") {
       this.dumbbellPath(option);
-      if (phase === "top" || amount >= 0.55) return;
+      if (phase === "end" || amount >= 0.55) return;
       const [elbow, wrist] = [this.joint("elL"), this.joint("wrL")];
       this.line(elbow, wrist, "#fff", 3);
       if (amount < 0.12) this.name("forearm", add(elbow, sub(wrist, elbow), 0.5), this.labels.forearm, "", 40, 84);
@@ -128,11 +132,57 @@ export class Overlay {
     }
   }
 
-  private dumbbellPath(angle: number) {
-    if (this.path?.angle !== angle) {
-      const first = (angle / 15) * 8;
-      this.path = { angle, points: this.meta.joints.slice(first, first + 8).map((joints) => joints.dbL!.slice(0, 3) as Vec3) };
+  /** The exercises of the shared kind: what to draw is written with their texts. */
+  private marks({ tab, setting, option, value, amount, phase }: Moment) {
+    const grid = this.meta.grid!;
+    if (tab === "move") {
+      if (this.exercise.path) {
+        // The nearest computed row: the setting rarely falls between two of them.
+        this.drawPath(this.exercise.path, option, Math.round(rowOf(grid.settings, value)) * grid.steps, grid.steps);
+        const points = this.path!.points;
+        if (phase === "go") this.head(points.at(-2)!, points.at(-1)!, ORANGE);
+        else if (phase === "back") this.head(points[1]!, points[0]!, "#fff");
+      }
+      if (amount < 0.12 && phase !== "end") for (const mark of this.exercise.cues ?? []) this.mark(mark, "#fff", value);
+      return;
     }
+    const chosen = this.exercise.settings.find(({ kind }) => kind === setting);
+    const colour = chosen?.text ? "#fff" : TONES[this.exercise.verdict(option).tone];
+    for (const mark of chosen?.marks ?? []) this.mark(mark, colour, value);
+  }
+
+  private mark(mark: Mark, colour: string, value: number) {
+    if (mark.draw === "pointer") {
+      this.pointer(mark.text, this.spot(mark.at), mark.text, mark.dx, mark.dy);
+    } else if (mark.draw === "line") {
+      this.line(this.spot(mark.from), this.spot(mark.to), colour, mark.dashed ? 2.5 : 4, mark.dashed ? "1 7" : "");
+    } else if (mark.draw === "dot") {
+      const [x, y] = this.project(this.spot(mark.at));
+      this.shapes += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${colour}" stroke="#fff" stroke-width="2"/>`;
+    } else {
+      const hinge = this.spot(mark.at);
+      const angle = ((90 - value) * Math.PI) / 180;
+      const towards = (a: number): Vec3 => [0, Math.sin(a), -Math.cos(a)];
+      this.arc(hinge, towards(0), towards(angle), 0.5, colour, 0.22);
+      const tone = Object.keys(TONES).find((key) => TONES[key as keyof typeof TONES] === colour);
+      this.name("lean", add(hinge, towards(angle / 2), 0.62), `${Math.round(90 - value)}°`, `big ${tone}`, 0, 0);
+    }
+  }
+
+  private spot(spot: Spot): Vec3 {
+    if (Array.isArray(spot)) return spot;
+    const { at, by } = typeof spot === "string" ? { at: spot, by: [0, 0, 0] as Vec3 } : spot;
+    const mirrored = at.startsWith("-");
+    const [x, y, z] = add(this.stage.pointAt(mirrored ? at.slice(1) : at), by);
+    return [mirrored ? -x : x, y, z];
+  }
+
+  private dumbbellPath(angle: number) {
+    this.drawPath("dbL", angle, (angle / 15) * 8, 8);
+  }
+
+  private drawPath(name: string, option: number, first: number, steps: number) {
+    if (this.path?.option !== option) this.path = { option, points: this.meta.joints.slice(first, first + steps).map((joints: Joints) => joints[name]!.slice(0, 3) as Vec3) };
     const points = this.path.points.map((p) => this.pair(p)).join(" ");
     this.shapes += `<polyline points="${points}" fill="none" stroke="${ORANGE}" stroke-opacity=".75" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>`;
   }
@@ -175,6 +225,15 @@ export class Overlay {
       `<polyline points="${x0},${y0} ${x},${y}"/><polyline points="${barb(0.55)} ${x},${y} ${barb(-0.55)}"/></g>`;
   }
 
+  /** The tip of an arrow at the end of a path. */
+  private head(before: Vec3, tip: Vec3, colour: string) {
+    const [x0, y0] = this.project(before);
+    const [x, y] = this.project(tip);
+    const direction = Math.atan2(y - y0, x - x0);
+    const barb = (turn: number) => `${(x - 14 * Math.cos(direction + turn)).toFixed(1)},${(y - 14 * Math.sin(direction + turn)).toFixed(1)}`;
+    this.shapes += `<polyline points="${barb(0.6)} ${x.toFixed(1)},${y.toFixed(1)} ${barb(-0.6)}" fill="none" stroke="${colour}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
   /** A name linked by a line to what it is about. */
   private pointer(key: string, point: Vec3, text: string, dx: number, dy: number) {
     const [x, y] = this.project(point);
@@ -184,7 +243,7 @@ export class Overlay {
       `<circle cx="${x}" cy="${y}" r="5" fill="#ff6a2b" stroke="#fff" stroke-width="2"/>`;
   }
 
-  /** Writes a name near a point, kept inside the screen; returns where its middle ended up. */
+  /** Writes a name near a point, kept between the views and the panel; returns where its middle ended up. */
   private name(key: string, point: Vec3, text: string, style: string, dx: number, dy: number): [number, number] {
     let element = this.names.get(key);
     if (!element) {
@@ -199,7 +258,7 @@ export class Overlay {
     const [x, y] = this.project(point);
     const width = element.offsetWidth;
     const left = Math.min(this.width - width - 8, Math.max(8, x + dx - width / 2));
-    const top = Math.max(this.top, y + dy - 16);
+    const top = Math.max(this.top, Math.min(this.bottom - 40, y + dy - 16));
     element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
     return [left + width / 2, top + 16];
   }

@@ -225,9 +225,12 @@ of that rest, because without a workout the app sleeps wrist down.
 
 Before and during a session, an exercise Nuo has in 3D carries a « 3D » button (`MuscuExercise3DView`): a person does it
 on the machine and turns under the finger, with the four steps of a repetition and what to avoid, then how to set the
-seat, the backrest, the feet and the load with a verdict for each position, then the muscles at work. The Leg Press and
-the incline dumbbell press are there; `MuscuExercise3D` finds them by the name the Coach gave, and shows no button for
-an exercise that only looks like them. The page is in the app and works offline (`ios/Exercise3D/README.md`).
+seat, the backrest, the pulley, the feet and the load with a verdict for each position, then the muscles at work.
+Eighteen exercises are there, a full body session and its replacements: leg press, hack squat, leg curl, leg extension,
+pec fly, incline press, shoulder press, pulldown and row, each on its machine or with a cable or dumbbells, then the
+triceps and biceps on a cable. `MuscuExercise3D` finds them by the name the Coach gave, and shows no button for an
+exercise that only looks like them: another grip or another machine would show the wrong settings. The page is in the
+app and works offline (`ios/Exercise3D/README.md`).
 
 None of this touches Santé: no workout session, nothing read and nothing written, so Apple's Workout app can record
 the session at the same time. The watch and the iPhone exchange the set's label, the rest's end and the taps
