@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="exercise-3d.css">
+</head>
+<body>
+<canvas id="stage" role="img"></canvas>
+<div id="shade"></div>
+<svg id="over" aria-hidden="true"></svg>
+<div id="names"></div>
+<div id="views"></div>
+<section id="sheet">
+  <div id="tabs" role="tablist"></div>
+  <div class="pane" id="move">
+    <div class="step"><div><h2 id="step-title"></h2><p id="step-text"></p></div><button id="play"></button></div>
+    <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+    <div id="steps"></div>
+    <ul id="avoid"></ul>
+  </div>
+  <div class="pane" id="settings"><div id="choices"></div><div id="setting"></div></div>
+  <div class="pane" id="muscles"><div id="effort"></div><p id="note"></p></div>
+</section>
+<div id="loading"><b><i></i></b><span></span></div>
+<script src="exercise-3d.js"></script>
+</body>
+</html>

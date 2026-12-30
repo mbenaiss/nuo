@@ -8,6 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		091E2075EC7BA32E8B97E052 /* CustomComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */; };
+		161A5B9B2F51C19BCCA9EB95 /* exercise-3d-body.js in Resources */ = {isa = PBXBuildFile; fileRef = FCDEE2EB9FDFF76D7E72E445 /* exercise-3d-body.js */; };
+		4849BDFF9C05F67F051B2F83 /* MuscuExercise3DTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E8C9D15F784B3D02CEE31B1 /* MuscuExercise3DTests.swift */; };
+		6593D9B576F29C23C2331F62 /* exercise-3d.css in Resources */ = {isa = PBXBuildFile; fileRef = 3E9EB9300E9F4E551F8D1589 /* exercise-3d.css */; };
+		855E10498BD8133B622FFC47 /* MuscuExercise3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */; };
+		99C7F6384BB4DF6D6CBE7498 /* exercise-3d-leg-press.js in Resources */ = {isa = PBXBuildFile; fileRef = 5B019128C3B988E8DBC705D4 /* exercise-3d-leg-press.js */; };
+		A8F9E3A0896C9C7E937DE9F2 /* MuscuExercise3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AED7D8B8342652E29EAC72 /* MuscuExercise3DView.swift */; };
+		B8215A3B69F5543C76837FF1 /* exercise-3d-incline-dumbbell-press.js in Resources */ = {isa = PBXBuildFile; fileRef = 1C02877701BBDE81F6820916 /* exercise-3d-incline-dumbbell-press.js */; };
+		B85B0C577D27DE7EE91FD1BD /* exercise-3d.html in Resources */ = {isa = PBXBuildFile; fileRef = F929028EC29955327F2328CC /* exercise-3d.html */; };
+		BFDC59CCD4FF9AC15D8478B4 /* exercise-3d.js in Resources */ = {isa = PBXBuildFile; fileRef = 96E9D7420F25AC88A0B5C2B4 /* exercise-3d.js */; };
+		DD40669DE676DE2C0FF95600 /* MuscuExercise3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */; };
 		FB3BD8F8B4659F13FD7F9331 /* CustomComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */; };
 		98F2A8D6684836A7C281321C /* CustomWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */; };
 		AE5B7F3ED0A2D0F0B7A181F3 /* CustomWidgetForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */; };
@@ -1338,7 +1348,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07AED7D8B8342652E29EAC72 /* MuscuExercise3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExercise3DView.swift; sourceTree = "<group>"; };
+		1C02877701BBDE81F6820916 /* exercise-3d-incline-dumbbell-press.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-incline-dumbbell-press.js"; sourceTree = "<group>"; };
+		3E8C9D15F784B3D02CEE31B1 /* MuscuExercise3DTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExercise3DTests.swift; sourceTree = "<group>"; };
+		3E9EB9300E9F4E551F8D1589 /* exercise-3d.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "exercise-3d.css"; sourceTree = "<group>"; };
 		4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomComplication.swift; sourceTree = "<group>"; };
+		5B019128C3B988E8DBC705D4 /* exercise-3d-leg-press.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-leg-press.js"; sourceTree = "<group>"; };
+		89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExercise3D.swift; sourceTree = "<group>"; };
+		96E9D7420F25AC88A0B5C2B4 /* exercise-3d.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d.js"; sourceTree = "<group>"; };
 		B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetForms.swift; sourceTree = "<group>"; };
 		EEF27600E84E1C61DCF5F691 /* CustomWidgetSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetSpec.swift; sourceTree = "<group>"; };
 		30931F9E6F26F230486F37D7 /* CustomWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidget.swift; sourceTree = "<group>"; };
@@ -1528,6 +1545,8 @@
 		49AF4AFA2E26EE5362CABBCA /* QuietHours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietHours.swift; sourceTree = "<group>"; };
 		49B95A4BC237B3C23074900D /* ConversationLinkCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationLinkCard.swift; sourceTree = "<group>"; };
 		A12B70E5FE405D6079DABA84 /* ConnectCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectCard.swift; sourceTree = "<group>"; };
+		F929028EC29955327F2328CC /* exercise-3d.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "exercise-3d.html"; sourceTree = "<group>"; };
+		FCDEE2EB9FDFF76D7E72E445 /* exercise-3d-body.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-body.js"; sourceTree = "<group>"; };
 		FDC5DA846A83C18AEC851178 /* ArticlesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticlesCard.swift; sourceTree = "<group>"; };
 		FD6D5C65E3377433EAA47C2A /* ArticleDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleDetails.swift; sourceTree = "<group>"; };
 		B965414FF0AE470040E6842B /* ArticleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleSheet.swift; sourceTree = "<group>"; };
@@ -2738,6 +2757,19 @@
 			path = Stores;
 			sourceTree = "<group>";
 		};
+		708D2C42B08E35F5671FDC1B /* Exercise3D */ = {
+			isa = PBXGroup;
+			children = (
+				FCDEE2EB9FDFF76D7E72E445 /* exercise-3d-body.js */,
+				1C02877701BBDE81F6820916 /* exercise-3d-incline-dumbbell-press.js */,
+				5B019128C3B988E8DBC705D4 /* exercise-3d-leg-press.js */,
+				3E9EB9300E9F4E551F8D1589 /* exercise-3d.css */,
+				F929028EC29955327F2328CC /* exercise-3d.html */,
+				96E9D7420F25AC88A0B5C2B4 /* exercise-3d.js */,
+			);
+			path = Exercise3D;
+			sourceTree = "<group>";
+		};
 		7185BA926E4FA37EEE9A6118 /* Home */ = {
 			isa = PBXGroup;
 			children = (
@@ -2773,6 +2805,7 @@
 			isa = PBXGroup;
 			children = (
 				387E972BBC1FC1BFE890B36C /* DocEditor */,
+				708D2C42B08E35F5671FDC1B /* Exercise3D */,
 				F6A84D755A10840DCA21EB5E /* Pele */,
 			);
 			path = Resources;
@@ -3033,6 +3066,7 @@
 				29BEAE4578480698FCC84AA5 /* MessageWakeTests.swift */,
 				2B35DFAA08D67AF9BC452CDB /* ModelSearchTests.swift */,
 				B0FC7989F5EE5E007566C5C0 /* MuscuRunTests.swift */,
+				3E8C9D15F784B3D02CEE31B1 /* MuscuExercise3DTests.swift */,
 				2FF1D1243FE63375DFBB678E /* MuscuWodTests.swift */,
 				017A202766240262F285F502 /* NFCRecordsTests.swift */,
 				5C6086F3062D6CA0AAEF5D7B /* OBDDecodingTests.swift */,
@@ -3285,6 +3319,8 @@
 				5D90B2F64E1A83C7D0F6A412 /* MuscuRestTimer.swift */,
 				9829F94C69679DC515DBBB12 /* MuscuActivity.swift */,
 				D0257A263EEE4EEC99FBF79C /* MuscuCoach.swift */,
+				89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */,
+				07AED7D8B8342652E29EAC72 /* MuscuExercise3DView.swift */,
 				0417B8217D0FF0B4F3CA3032 /* MuscuExerciseSheet.swift */,
 				93E9B53635822381726C3F85 /* MuscuRecap.swift */,
 				96A1A2C95DF40F11D25A5C01 /* MuscuChat.swift */,
@@ -3704,6 +3740,12 @@
 				2E2E7D409C08A2BE8553992D /* doc-editor.css in Resources */,
 				FBD1FDA7EAC3E666E5E4FF98 /* doc-editor.html in Resources */,
 				BEFE1D799D8F82DA3583D5D8 /* doc-editor.js in Resources */,
+				161A5B9B2F51C19BCCA9EB95 /* exercise-3d-body.js in Resources */,
+				B8215A3B69F5543C76837FF1 /* exercise-3d-incline-dumbbell-press.js in Resources */,
+				99C7F6384BB4DF6D6CBE7498 /* exercise-3d-leg-press.js in Resources */,
+				6593D9B576F29C23C2331F62 /* exercise-3d.css in Resources */,
+				B85B0C577D27DE7EE91FD1BD /* exercise-3d.html in Resources */,
+				BFDC59CCD4FF9AC15D8478B4 /* exercise-3d.js in Resources */,
 				00F4B2ED9585B5234EA5E86F /* pele.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3885,7 +3927,9 @@
 				D0B63C5BDAB1BB19B71B9C01 /* MuscuChat.swift in Sources */,
 				D0B63C5BDAB1BB19B71B91AF /* MuscuRun.swift in Sources */,
 				47C80D2BF6B5D04ED9AEC42F /* MuscuRunTests.swift in Sources */,
+				4849BDFF9C05F67F051B2F83 /* MuscuExercise3DTests.swift in Sources */,
 				CF6AC05113D588007264F9F1 /* MuscuWod.swift in Sources */,
+				DD40669DE676DE2C0FF95600 /* MuscuExercise3D.swift in Sources */,
 				156909273CEDBF8251ED2DCB /* MuscuWodTests.swift in Sources */,
 				B2540C76ED9FD2F3F751200F /* NFCRecords.swift in Sources */,
 				01679CCBD4E7D3D5D5BA1203 /* OBDDecoding.swift in Sources */,
@@ -4250,6 +4294,8 @@
 				6E2609A7CDC74386AAA71F4A /* MuscuActivity.swift in Sources */,
 				F1B3A607BDAEE86794837E44 /* MuscuActivityAttributes.swift in Sources */,
 				8EB6C6678403EB3287FDAC76 /* MuscuCoach.swift in Sources */,
+				855E10498BD8133B622FFC47 /* MuscuExercise3D.swift in Sources */,
+				A8F9E3A0896C9C7E937DE9F2 /* MuscuExercise3DView.swift in Sources */,
 				B1154F4429E79C1C49D2F624 /* MuscuExerciseSheet.swift in Sources */,
 				9F2E88155BC8127379CBE981 /* MuscuRecap.swift in Sources */,
 				A4591FB0BCBFF67E90A41ADF /* MuscuRestLink.swift in Sources */,
