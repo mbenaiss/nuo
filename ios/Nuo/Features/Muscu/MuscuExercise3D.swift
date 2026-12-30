@@ -22,6 +22,9 @@ enum MuscuExercise3D: String, CaseIterable, Sendable {
     case hammerCurl = "hammer-curl"
     case curlBar = "curl-bar"
 
+    /// Its small picture for the lists, a file of the app.
+    var picture: String { "exercise-3d-\(rawValue).jpg" }
+
     private enum Tool { case machine, dumbbells, cable, other }
 
     /// `equipment` is the catalog's code: « Développé incliné » alone does not say dumbbells, machine or barbell. Showing

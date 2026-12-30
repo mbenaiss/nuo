@@ -92,3 +92,11 @@ test("the machine has the points the drawings show, and enough poses for each ba
   expect(bench.meta.points.piv).toBeDefined();
   expect(bench.meta.joints.length % exercise("incline-dumbbell-press", "fr").options.length).toBe(0);
 });
+
+test("every exercise has its small picture for the lists", async () => {
+  for (const id of EXERCISE_IDS) {
+    const picture = await Bun.file(join(resources, `exercise-3d-${id}.jpg`)).bytes();
+    expect([...picture.subarray(0, 3)], id).toEqual([0xff, 0xd8, 0xff]);
+    expect(picture.length, id).toBeLessThan(40_000);
+  }
+});

@@ -165,17 +165,15 @@ private struct MuscuStart: View {
                         Text("Block \(MuscuFormat.letter(bi))").font(.headline).foregroundStyle(Color.ink)
                         ForEach(Array(block.exercises.enumerated()), id: \.offset) { _, exercise in
                             HStack(spacing: Spacing.sm) {
-                                MuscuPhoto(path: store.photo(for: exercise.name), size: 52)
+                                let onShow3D = show3D(exercise)
+                                MuscuPhoto(path: store.photo(for: exercise.name), model: store.model3D(for: exercise.name), size: 52, onShow3D: onShow3D)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(exercise.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                                     Text(startLine(exercise)).font(.caption).foregroundStyle(Color.text2)
                                 }
-                                if let model = store.model3D(for: exercise.name) {
+                                if let onShow3D {
                                     Spacer(minLength: 0)
-                                    MuscuExercise3DButton {
-                                        let kg = store.loads.kg(for: exercise.name)
-                                        shown3D = MuscuExercise3DTarget(model: model, name: exercise.name, detail: MuscuFormat.lift(sets: session.sets, reps: exercise.reps, kg: kg))
-                                    }
+                                    MuscuExercise3DButton(action: onShow3D)
                                 }
                             }
                         }
@@ -241,6 +239,13 @@ private struct MuscuStart: View {
     private func takeFromChat() {
         let text = String(localized: "I already started the session « \(session.name) » (id \(session.id)) with you in this chat: put every set I told you about in the Gym screen, so I can go on there.")
         Task { await MuscuCoach.open(text, send: true, bots: bots, api: sessionStore.api, router: router) }
+    }
+
+    /// nil when the exercise has no 3D view.
+    private func show3D(_ exercise: MuscuExercise) -> (() -> Void)? {
+        guard let model = store.model3D(for: exercise.name) else { return nil }
+        let detail = MuscuFormat.lift(sets: session.sets, reps: exercise.reps, kg: store.loads.kg(for: exercise.name))
+        return { shown3D = MuscuExercise3DTarget(model: model, name: exercise.name, detail: detail) }
     }
 
     private func startLine(_ exercise: MuscuExercise) -> String {
@@ -354,7 +359,7 @@ private struct MuscuRunView: View {
     private func remainingRow(_ bi: Int) -> some View {
         let exercises = run.exercises(of: bi, in: session)
         return HStack(spacing: Spacing.sm) {
-            MuscuPhoto(path: exercises.first.flatMap { store.photo(for: $0.name) }, size: 40)
+            MuscuPhoto(path: exercises.first.flatMap { store.photo(for: $0.name) }, model: exercises.first.flatMap { store.model3D(for: $0.name) }, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercises.map(\.name).joined(separator: " + "))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
@@ -553,7 +558,7 @@ private struct MuscuExerciseRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .top, spacing: Spacing.sm) {
-                MuscuPhoto(path: store.photo(for: exercise.name), size: 76)
+                MuscuPhoto(path: store.photo(for: exercise.name), model: store.model3D(for: exercise.name), size: 76, onShow3D: onShow3D)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(exercise.swapped ? "⇄ \(exercise.name)" : exercise.name)
                         .font(.headline).foregroundStyle(Color.ink)
@@ -641,13 +646,31 @@ private struct MuscuStepper: View {
 
 // MARK: - Pieces
 
+/// The small picture of an exercise: from its 3D view when it has one, else the machine's photo.
 struct MuscuPhoto: View {
     let path: String?
+    var model: MuscuExercise3D?
     let size: CGFloat
+    /// A tap on the picture opens the 3D view, like the « 3D » button beside it.
+    var onShow3D: (() -> Void)?
 
     var body: some View {
+        // Hidden from VoiceOver: it adds nothing to the name and the button beside it.
         Group {
-            if let path {
+            if let onShow3D {
+                Button(action: onShow3D) { picture }.buttonStyle(PressableStyle())
+            } else {
+                picture
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var picture: some View {
+        Group {
+            if let image = model.flatMap({ UIImage(named: $0.picture) }) {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else if let path {
                 RemoteImage(url: path)
             } else {
                 Image(systemName: "dumbbell.fill").font(.system(size: size * 0.35)).foregroundStyle(Color.text3)
@@ -657,7 +680,6 @@ struct MuscuPhoto: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: Radius.xs))
-        .accessibilityHidden(true)
     }
 }
 
