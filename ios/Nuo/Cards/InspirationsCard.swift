@@ -74,6 +74,7 @@ struct InspirationsCard: View {
             .accessibilityLabel(idea.caption ?? String(localized: "Photo \(idea.id)"))
             .accessibilityAddTraits(isChosen ? .isSelected : [])
             .overlay(alignment: .bottomTrailing) { enlargeButton(idea) }
+            .overlay(alignment: .bottomLeading) { FavoriteButton(favorite: idea.favorite, look: .photo) }
             .contextMenu {
                 if let link = idea.link {
                     Button { openURL(link) } label: {

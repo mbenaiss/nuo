@@ -230,6 +230,7 @@ struct AssistantMessageView: View {
                 case let .card(block):
                     BlockView(block: block)
                         .environment(\.questionContext, questionContext(of: block))
+                        .environment(\.cardText, isLive ? nil : message.text)
                         .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 12)).combined(with: .scale(scale: 0.98)), removal: .opacity))
                 }
             }

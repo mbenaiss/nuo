@@ -6,7 +6,11 @@ struct FlightCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
-            Kicker(text: kicker)
+            HStack(spacing: Spacing.xs) {
+                Kicker(text: kicker)
+                Spacer(minLength: 0)
+                FavoriteButton(favorite: ResponseBlock.flight(payload).favorite)
+            }
             HStack(alignment: .center, spacing: Spacing.xs) {
                 endpoint(code: payload.fromCode, city: payload.fromCity, time: payload.departure, terminal: payload.departureTerminal, alignment: .leading)
                 FlightPath(symbol: payload.isTrain ? "tram.fill" : "airplane").frame(maxWidth: .infinity).frame(height: 20)
@@ -129,6 +133,7 @@ struct ImageCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
                 .onTapGesture { showsFull = true }
+                .overlay(alignment: .topTrailing) { FavoriteButton(favorite: ResponseBlock.image(payload).favorite, look: .photo).padding(Spacing.xxs) }
             if let caption = payload.caption {
                 Text(caption).font(.footnote).foregroundStyle(Color.text2).padding(.horizontal, CardMetrics.textInset)
             }
@@ -166,12 +171,14 @@ struct PhotosCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
-            if payload.title != nil || payload.subtitle != nil {
+            if titled {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Kicker(text: String(localized: "Photos"), symbol: "photo.on.rectangle")
                     if let title = payload.title { Text(title).font(.title3.weight(.semibold)).foregroundStyle(Color.ink) }
                     if let subtitle = payload.subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Color.text2) }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .topTrailing) { heart(.plain) }
             }
             let shown = Array(payload.urls.prefix(9))
             let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.xxs), count: shown.count == 1 ? 1 : shown.count == 2 || shown.count == 4 ? 2 : 3)
@@ -190,12 +197,19 @@ struct PhotosCard: View {
                         .onTapGesture { selected = url }
                 }
             }
+            .overlay(alignment: .topTrailing) { if !titled { heart(.photo) } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .fullScreenCover(item: Binding(get: { selected.map(IdentifiedURL.init) }, set: { selected = $0?.id })) { item in
             ImageViewer(url: item.id)
         }
+    }
+
+    private var titled: Bool { payload.title != nil || payload.subtitle != nil }
+
+    private func heart(_ look: HeartButton.Look) -> some View {
+        FavoriteButton(favorite: ResponseBlock.photos(payload).favorite, look: look)
     }
 
     private struct IdentifiedURL: Identifiable { let id: String }

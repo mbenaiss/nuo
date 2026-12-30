@@ -67,8 +67,11 @@ struct ArticlesCard: View {
         VStack(spacing: 0) {
             ForEach(Array(payload.items.enumerated()), id: \.offset) { index, article in
                 if index > 0 { Divider().overlay(Color.line) }
-                Button { open(index) } label: { ArticleRow(article: article) }
-                    .buttonStyle(.plain)
+                HStack(spacing: 0) {
+                    Button { open(index) } label: { ArticleRow(article: article) }
+                        .buttonStyle(.plain)
+                    FavoriteButton(favorite: article.favorite).padding(.trailing, CardMetrics.compactPadding)
+                }
             }
         }
         .card(padding: 0)
@@ -114,6 +117,7 @@ private struct ArticleTile: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
         .buttonStyle(PressableStyle())
+        .overlay(alignment: .topTrailing) { FavoriteButton(favorite: article.favorite, look: .photo).padding(Spacing.xxs) }
     }
 
     @ViewBuilder private var badge: some View {

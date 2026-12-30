@@ -58,6 +58,7 @@ struct ChatView: View {
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
             .environment(\.articleOrigin, store.isSecret ? nil : store.conversation.map { .conversation($0.id) })
+            .environment(\.keepsFavorites, !store.isSecret)
             .sheet(item: $store.permissionCard) { prompt in
                 PermissionSheet(prompt: prompt, botName: store.config?.name ?? String(localized: "The bot")) { option, rule in
                     store.answerPermission(option, rule: rule)

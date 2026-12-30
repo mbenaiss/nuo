@@ -122,6 +122,21 @@ struct MainSplitView: View {
                         }
                 }
             }
+        } else if navigator.sidebar == .favorites {
+            NavigationSplitView(columnVisibility: $columns) {
+                sidebar
+            } detail: {
+                NavigationStack(path: Bindable(navigator).favoritesPath) {
+                    FavoritesView()
+                        .navigationDestination(for: Route.self) { route in
+                            switch route {
+                            case let .favorite(key): FavoriteView(key: key)
+                            case let .idea(id): IdeaView(id: id)
+                            default: FavoritesView()
+                            }
+                        }
+                }
+            }
         } else if case .reminders? = navigator.sidebar {
             NavigationSplitView(columnVisibility: $columns) {
                 sidebar
@@ -157,6 +172,7 @@ struct MainSplitView: View {
         case .memory?: String(localized: "Memory")
         case .meetings?: String(localized: "Meetings")
         case .ideas?: String(localized: "Ideas")
+        case .favorites?: String(localized: "Favorites")
         case .reminders?, nil: "Nuo"
         }
     }
@@ -183,7 +199,7 @@ struct MainSplitView: View {
         switch navigator.sidebar {
         case .threads?, .project?, .bot?:
             ConversationList(botId: navigator.startsThreads ? nil : navigator.currentBotId, projectId: navigator.currentProjectId)
-        case .calendar?, .booking?, .ideas?:
+        case .calendar?, .booking?, .ideas?, .favorites?:
             EmptyView()
         case .dashboards?:
             DashboardList()
@@ -213,7 +229,7 @@ struct MainSplitView: View {
             ProjectInfoView(id: id).id(id).readableColumn()
         case .threads?, .project?, .bot?:
             ChatDetail()
-        case .calendar?, .booking?, .ideas?:
+        case .calendar?, .booking?, .ideas?, .favorites?:
             EmptyView()
         case .dashboards?:
             FilesStack {

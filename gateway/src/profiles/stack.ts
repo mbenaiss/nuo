@@ -55,6 +55,7 @@ import { readArticle, ShopWindow } from "../style/browse";
 import { IdeaChats } from "../ideas/chats";
 import type { FinderDeps } from "../ideas/finder";
 import { Wardrobe } from "../wardrobe/service";
+import { Favorites } from "../favorites/service";
 import { PostModel } from "../ideas/model";
 import { PostReader, type Post } from "../ideas/reader";
 import { Ideas } from "../ideas/service";
@@ -175,6 +176,7 @@ export class ProfileStack {
   readonly muscu?: Muscu;
   readonly goals: Goals;
   readonly wardrobe: Wardrobe;
+  readonly favorites: Favorites;
   readonly ideas: Ideas;
   readonly ideaChats: IdeaChats;
   private postModel: PostModel;
@@ -426,6 +428,7 @@ export class ProfileStack {
     });
     if (this.owner && o.muscu) this.muscu = new Muscu(o.muscu);
     this.wardrobe = new Wardrobe({ db: this.data.db, store: this.data.store, filesDir: this.data.filesDir, messages: (id) => this.store.messages(id), now: o.scheduler?.now });
+    this.favorites = new Favorites({ db: this.data.db, conversation: (id) => this.store.conversation(id), now: o.scheduler?.now });
     const browser = this.browser;
     if (browser) {
       this.articles = new ArticleReviews({

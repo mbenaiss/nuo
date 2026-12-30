@@ -80,6 +80,7 @@ struct RootView: View {
                 bots.refreshActivity()
                 ThreadsStore.shared.readVisibleChat()
                 Task { await AlertsStore.shared.load() }
+                Task { await FavoritesStore.shared.load() }
                 if !session.isDemo {
                     RecordingsStore.shared.resumeAll()
                     Task { await WatchAskRelay.retry() }
@@ -107,6 +108,8 @@ struct RootView: View {
             ProjectsStore.shared.attach(session)
             Task { await ProjectsStore.shared.load() }
             IdeasStore.shared.attach(session.api)
+            FavoritesStore.shared.attach(session.api)
+            Task { await FavoritesStore.shared.load() }
             AlertsStore.shared.attach(api: session.api, transport: session.transport)
             Task { await AlertsStore.shared.load() }
             PushManager.shared.api = session.api
@@ -229,6 +232,10 @@ struct MainView: View {
                                 IdeaSubjectView(id: id)
                             case let .idea(id):
                                 IdeaView(id: id)
+                            case .favorites:
+                                FavoritesView()
+                            case let .favorite(key):
+                                FavoriteView(key: key)
                             }
                         }
                 }
@@ -411,6 +418,7 @@ enum DemoDirector {
         case "settings": router.path = [.settings]
         case "ideas": router.path = [.ideas]
         case "idea": router.path = [.ideas, .idea(DemoIdeas.pasta)]
+        case "favorites": router.path = [.favorites]
         case "browser": WorkspaceRouter.shared.showsBrowser = true
         case "terminal": WorkspaceRouter.shared.showsTerminal = true
         case "code": WorkspaceRouter.shared.showCode(nil)

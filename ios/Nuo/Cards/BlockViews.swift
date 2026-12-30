@@ -505,7 +505,13 @@ struct FactsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            if let title = payload.title { Kicker(text: title) }
+            if let title = payload.title {
+                HStack(spacing: Spacing.xs) {
+                    Kicker(text: title)
+                    Spacer(minLength: 0)
+                    FavoriteButton(favorite: ResponseBlock.facts(payload).favorite)
+                }
+            }
             VStack(spacing: 0) {
                 ForEach(Array(payload.items.enumerated()), id: \.offset) { index, item in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {

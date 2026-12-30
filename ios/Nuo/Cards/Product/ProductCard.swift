@@ -27,6 +27,7 @@ struct ProductCard: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityHint("Opens the product details")
+                .overlay(alignment: .topLeading) { FavoriteButton(favorite: favorite(product), look: .photo).offset(x: -Spacing.xs, y: -Spacing.xs) }
             case let .failed(error):
                 failed(error)
             }
@@ -43,6 +44,12 @@ struct ProductCard: View {
                 sendPrompt?.send(prompt)
             }
         }
+    }
+
+    /// The card only gives the barcode; its name comes with the product.
+    private func favorite(_ product: FoodProduct) -> CardFavorite? {
+        CardFavorite(.product, id: payload.barcode, title: product.name, detail: [product.brand, product.quantity], image: product.imageURL,
+                     block: .product(payload))
     }
 
     private func loaded(_ product: FoodProduct, analysis: ProductAnalysis) -> some View {

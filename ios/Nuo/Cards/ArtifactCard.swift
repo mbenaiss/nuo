@@ -87,6 +87,7 @@ struct ArtifactCard: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Share or save “\(payload.title)”")
             }
+            if payload.error == nil { FavoriteButton(favorite: ResponseBlock.artifact(payload).favorite) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

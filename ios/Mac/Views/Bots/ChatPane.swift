@@ -100,6 +100,7 @@ struct ChatPane: View {
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
             .environment(\.articleOrigin, store.isSecret ? nil : store.conversation.map { .conversation($0.id) })
+            .environment(\.keepsFavorites, !store.isSecret)
     }
 
     private var interactive: some View {

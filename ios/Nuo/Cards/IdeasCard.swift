@@ -17,11 +17,14 @@ struct IdeasCard: View {
             VStack(spacing: 0) {
                 ForEach(Array(payload.items.enumerated()), id: \.offset) { index, idea in
                     if index > 0 { Divider().overlay(Color.line).padding(.leading, 84) }
-                    Button {
-                        Haptics.tap()
-                        if let link = idea.link { openURL(link) }
-                    } label: { row(idea) }
-                        .buttonStyle(.plain)
+                    HStack(spacing: 0) {
+                        Button {
+                            Haptics.tap()
+                            if let link = idea.link { openURL(link) }
+                        } label: { row(idea) }
+                            .buttonStyle(.plain)
+                        FavoriteButton(favorite: idea.favorite).padding(.trailing, Spacing.sm)
+                    }
                 }
             }
             .card(padding: 0)
