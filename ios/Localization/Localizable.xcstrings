@@ -11205,6 +11205,38 @@
         }
       }
     },
+    "Chat about this video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat about this video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discuter de cette vidéo"
+          }
+        }
+      }
+    },
+    "Chat with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat with %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discuter avec %@"
+          }
+        }
+      }
+    },
     "Choose the file" : {
       "localizations" : {
         "en" : {
@@ -57161,6 +57193,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À faire"
+          }
+        }
+      }
+    },
+    "What would you like to know about this video?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What would you like to know about this video?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que veux-tu savoir sur cette vidéo ?"
           }
         }
       }

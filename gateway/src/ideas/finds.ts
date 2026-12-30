@@ -60,7 +60,7 @@ export class IdeaFinds {
     this.stopped = true;
   }
 
-  /** The post's pictures, for the comparison: its video is not downloaded again. */
+  /** The post's pictures, for the comparison and the conversations: its video is not downloaded again. */
   keepPictures(id: string, pictures: Picture[]) {
     const dir = this.dir(id);
     mkdirSync(dir, { recursive: true });
@@ -199,7 +199,8 @@ export class IdeaFinds {
     return `${FOLDER}/${id}/${name}`;
   }
 
-  private async pictures(id: string): Promise<Picture[]> {
+  /** The ones kept with the post, or taken from it again. */
+  async pictures(id: string): Promise<Picture[]> {
     mkdirSync(this.dir(id), { recursive: true });
     const kept = readdirSync(this.dir(id))
       .filter((f) => MOMENT.test(f))

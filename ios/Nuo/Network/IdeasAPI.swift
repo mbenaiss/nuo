@@ -22,6 +22,8 @@ protocol NuoIdeasAPI: Sendable {
     func retryIdea(id: String) async throws -> IdeaSummary
     /// Looks in the shops for the clothes of the post, again when it was done.
     func searchShops(ideaId: String) async throws -> Idea
+    /// A new conversation with the main bot, which knows what the post says and shows.
+    func discussIdea(id: String) async throws -> Conversation
     func setIdeaDone(id: String, done: Bool) async throws -> IdeaSummary
     func useIdea(id: String, action: IdeaAction, at: Date?) async throws -> IdeaUse
     func deleteIdea(id: String) async throws
@@ -66,6 +68,10 @@ extension NuoClient: NuoIdeasAPI {
 
     func searchShops(ideaId: String) async throws -> Idea {
         try await request("POST", Self.idea(ideaId) + "/finds", body: Optional<String>.none)
+    }
+
+    func discussIdea(id: String) async throws -> Conversation {
+        try await request("POST", Self.idea(id) + "/conversation", body: [String: String]())
     }
 
     func setIdeaDone(id: String, done: Bool) async throws -> IdeaSummary {

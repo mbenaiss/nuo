@@ -326,6 +326,8 @@ export const fr: Record<MessageKey, string> = {
   "ideas.found": "Pièces trouvées",
   "ideas.foundOne": "{idea} : un article à voir",
   "ideas.foundIn": "{idea} : {n} articles à voir",
+  "ideas.notRead": "Nuo n'a pas encore lu cette publication",
+  "ideas.chatOpening": "Que veux-tu savoir sur cette vidéo ?",
   "ideas.noShops": "rien à chercher en boutique pour cette idée",
   "scan.risk.endocrine": "Perturbateur endocrinien suspecté",
   "scan.risk.weakHormonal": "Conservateur, effet hormonal faible suspecté",
