@@ -309,8 +309,8 @@ final class MacNavigator {
                 sidebar = .ideas
                 ideasPath = []
             case .ideaSubject, .idea:
+                if sidebar == .ideas, ideasPath.last == route { IdeasStore.shared.visitAgain() } else { ideasPath = [route] }
                 sidebar = .ideas
-                ideasPath = [route]
             }
         }
         if let target = router.editor {

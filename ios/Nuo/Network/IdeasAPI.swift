@@ -33,9 +33,21 @@ protocol NuoIdeasAPI: Sendable {
 }
 
 extension NuoClient: NuoIdeasAPI {
-    func ideas() async throws -> IdeaList { try await request("GET", "/api/ideas") }
+    func ideas() async throws -> IdeaList { try await fetch("/api/ideas") }
 
-    func idea(id: String) async throws -> Idea { try await request("GET", Self.idea(id)) }
+    func idea(id: String) async throws -> Idea { try await fetch(Self.idea(id)) }
+
+    /// Asked again every few seconds: an answer lost while the app was away must not hold the next one for long.
+    private func fetch<T: Decodable>(_ path: String) async throws -> T {
+        var request = try makeRequest("GET", path, body: Optional<String>.none)
+        request.timeoutInterval = 10
+        let (reply, _) = try await perform(request)
+        do {
+            return try NuoJSON.decoder().decode(T.self, from: reply)
+        } catch {
+            throw NuoError.decoding(String(describing: error).prefix(160).description)
+        }
+    }
 
     func keepIdea(url: String, note: String?) async throws -> IdeaSummary {
         struct Reply: Decodable { let idea: IdeaSummary }
