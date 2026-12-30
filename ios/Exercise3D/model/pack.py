@@ -4,13 +4,14 @@ import base64
 import gzip
 import io
 import json
+import sys
 
 import bpy
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
-from export import A_, B_, BIDX, COORD, FA, FB, LAY, WEAR, onto
+from export import A_, B_, BIDX, COORD, FA, FB, LAY, REGISTRY, WEAR, muscles, onto
 from paths import GYM, MAKEHUMAN_ASSETS, RESOURCES, WORK
 
 # Exercise of the app → its short name here, its dumbbell, the masks and fibres of the muscles it works.
@@ -68,7 +69,7 @@ def differences(poses):
     return steps
 
 
-def exercise(app_name, name, dumbbell, masks, fibres):
+def exercise(app_name, name, dumbbell, masks, fibres, move=None):
     pack = Pack()
     computed = np.load(f"{WORK}{name}_poses.npz")
     # Tenths of a millimetre; the 16-bit differences may wrap, and wrap back when the page adds them up.
@@ -103,9 +104,22 @@ def exercise(app_name, name, dumbbell, masks, fibres):
         pack.picture(role, shade, "WEBP", 82)
     pack.picture("floor", Image.open(f"{WORK}{name}_floor.png"), "PNG", None)
 
-    points = json.load(open(f"{WORK}{name}_pts.json"))
-    points = {key: np.round(point, 5).tolist() for key, point in points.items() if len(np.shape(point)) == 1}
-    pack.write(app_name, {"joints": json.load(open(f"{WORK}{name}_joints.json"))["j"], "points": points, "parts": parts})
+    meta = {"joints": json.load(open(f"{WORK}{name}_joints.json"))["j"], "points": {}, "parts": parts}
+    rounded = lambda points: {key: np.round(point, 5).tolist() for key, point in points.items()}  # noqa: E731
+    if move:
+        meta["points"] = rounded(move.points)
+        meta["grid"] = {
+            "settings": move.settings,
+            "steps": move.steps,
+            "still": move.still,
+            "pivots": rounded(move.pivots),
+            "links": move.links,
+            "on": {point: group for point, group in move.on.items() if point in move.points},
+        }
+    else:
+        points = json.load(open(f"{WORK}{name}_pts.json"))
+        meta["points"] = rounded({key: point for key, point in points.items() if len(np.shape(point)) == 1})
+    pack.write(app_name, meta)
 
 
 def calm(light):
@@ -177,6 +191,12 @@ def plain_shoe():
 
 if __name__ == "__main__":
     RESOURCES.mkdir(parents=True, exist_ok=True)
-    body()
+    wanted = sys.argv[1:]
+    if not wanted or "body" in wanted:
+        body()
     for app_name, settings in EXERCISES.items():
-        exercise(app_name, *settings)
+        if not wanted or app_name in wanted:
+            exercise(app_name, *settings)
+    for name, move in REGISTRY.items():
+        if not wanted or name in wanted:
+            exercise(name, name, None, *muscles(move.muscles), move)

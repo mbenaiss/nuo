@@ -86,10 +86,11 @@ export class Person {
   }
 
   /** Draws the mix of poses; returns where its joints are. */
-  pose({ poses, weights }: Mix): Joints {
-    this.blend(poses, weights);
+  pose(mix: Mix): Joints {
+    this.blend(mix.poses, mix.weights);
     for (const layer of this.layers) if (layer.mesh.visible) this.draw(layer);
     const joints = this.pack.meta.joints;
+    const { poses, weights } = mix.joints ?? mix;
     const mixed: Joints = {};
     for (const name in joints[0]) mixed[name] = joints[0][name]!.map((_, i) => poses.reduce((sum, p, k) => sum + joints[p]![name]![i]! * weights[k]!, 0));
     return mixed;

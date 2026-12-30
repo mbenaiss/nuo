@@ -27,6 +27,21 @@ export interface BodyMeta {
 
 export type Vec3 = [number, number, number];
 
+/** How an exercise of the shared kind moves (model/moves.py). */
+export interface Grid {
+  /** Computed values of the setting; for each, `steps` poses along the movement. */
+  settings: number[];
+  steps: number;
+  /** The setting moves the machine only: the person has one row of poses, the joints have them all. */
+  still: boolean;
+  /** Moving group → the point it turns about. */
+  pivots: Record<string, Vec3>;
+  /** Cables and ropes: stretched from one point to another, with their radius and material. */
+  links: [from: string, to: string, radius: number, material: string][];
+  /** Points of the machine that follow a group. */
+  on: Record<string, string>;
+}
+
 export interface ExerciseMeta {
   /** Joints of each computed pose, in metres. */
   joints: Record<string, number[]>[];
@@ -34,6 +49,7 @@ export interface ExerciseMeta {
   points: Record<string, Vec3>;
   /** Parts of the machine and of the dumbbell, as "moving group|material". */
   parts: Record<string, string[]>;
+  grid?: Grid;
 }
 
 export class Pack<Meta> {

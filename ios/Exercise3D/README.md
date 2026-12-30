@@ -32,25 +32,43 @@ Only needed when a body, a machine or a pose changes. The scripts read three thi
 ```sh
 cd ios/Exercise3D/model
 pip install numpy scipy trimesh embreex pillow bpy
-for machine in lp b db; do python3 machines.py $machine; done   # leg press, bench, dumbbell
-for exercise in lp b; do python3 export.py $exercise; done      # one pose per step of the movement and per setting
-python3 floor.py && python3 pack.py
+move=pec-fly
+python3 machines.py $move    # the machine and its soft shadows (one minute)
+python3 export.py $move      # one pose per step of the movement and per setting
+python3 floor.py $move       # the shadow on the floor
+python3 pack.py $move        # the file of the app
 ```
+
+Without a name, `floor.py` and `pack.py` do every exercise, and `pack.py` the body too (`pack.py body` for it alone).
+The first two exercises keep their short names in the scripts: `lp` for the leg press, `b` for the bench, `db` for its
+dumbbells.
 
 ## Add an exercise
 
-1. Its machine in `model/machines.py`, its poses in `model/scenes.py`, its list of positions in `model/export.py`, its
-   name in `EXERCISES` of `model/pack.py`; then compute the files.
-2. Its texts, options and cameras in `src/exercises.ts`, what moves on the machine in `src/rigs.ts`, the lines drawn
-   over it in `src/overlay.ts`.
-3. The names that open it in `ios/Nuo/Features/Muscu/MuscuExercise3D.swift`, with tests: an exercise that only looks
-   like it must not open it, since it would show the settings of another machine.
+1. **The movement and the machine**, one function of `model/gym.py` (machines with a weight stack), `cables.py`
+   (columns and pulleys) or `free.py` (the others). It registers a `Move`: the values of the setting, `scene(setting,
+   amount)` that poses the person and places the moving groups of the machine, `build()` that adds its parts, and four
+   muscles. `moves.py` has the tools: `person`, `feet`, `hold` a bar, `Swing` for an arm that turns. Look at it with
+   `python3 machines.py $move nobake && python3 preview.py $move look.png`, then compute the files.
+2. **The texts, options and cameras** in `src/exercises/`, one function per exercise, and its id in `src/exercises.ts`.
+   The drawings name points of the model (`points` of the `Move`, joints of the person): nothing else to write in the
+   page, which reads poses, groups and points from the data file.
+3. **The names that open it** in `ios/Nuo/Features/Muscu/MuscuExercise3D.swift`, with tests: an exercise that only
+   looks like it must not open it, since it would show the settings of another machine.
+4. **The file in the app**: `xcodegen generate` in `ios/` adds `exercise-3d-<id>.js` to the project.
+
+A setting that moves the machine only (a roller, a pulley on a slide with the hands at the same place) is `still`: the
+person is computed once, and the file is half the size.
 
 ## Where the settings come from
 
 - Seat: the angle of the knee at the start, measured on the modelled person for each of the 8 notches. Another person
   or another machine gives the same angle at another notch, which the text says.
-- Backrest: the trend of Rodríguez-Ridao et al., 2020 (PMC7579505), measured with a barbell, shown as three levels.
+- Backrest of the incline bench: the trend of Rodríguez-Ridao et al., 2020 (PMC7579505), measured with a barbell, shown
+  as three levels.
+- The other machines: the joint is in front of the axle, the handles at the height the movement starts from, the
+  forearm in line with the cable. The good notch is the one that does it for the modelled person, and the text gives
+  the mark to look for on oneself rather than a number to copy.
 
 ## Sources and licences
 
@@ -59,5 +77,5 @@ python3 floor.py && python3 pack.py
   [license page](https://static.makehumancommunity.org/about/license.html)). Its program is under the AGPL: none of
   it is used here, the scripts read the data files alone.
 - Room: [gym_01](https://polyhaven.com/a/gym_01), Poly Haven, CC0.
-- Machines and dumbbells: modelled in `model/machines.py`, without any brand.
+- Machines, bars and dumbbells: modelled in `model/`, without any brand.
 - [three.js](https://threejs.org), MIT.

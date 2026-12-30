@@ -7,6 +7,7 @@ from paths import WORK
 from scenes import dirz, X, Y, Z, U, HIP0, RECL, PN, PUP, SEAT_Y
 
 bl = lambda p: Vector((p[0], -p[2], p[1]))
+AXES = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])  # the scene's axes in Blender's
 PARTS = []
 
 
@@ -98,6 +99,8 @@ def tube(g, m, pts, r, flat=None, res=6, close=False, fillet=0.06):
         e = b + d2 / np.linalg.norm(d2) * f
         Q += [(1 - t) ** 2 * s + 2 * t * (1 - t) * b + t * t * e for t in np.linspace(0, 1, 8)]
     Q.append(P[-1])
+    if flat:
+        return sweep(g, m, Q, rrect(flat[0], flat[1], min(flat) * 0.28, 3))
     cu = bpy.data.curves.new("c", "CURVE")
     cu.dimensions = "3D"
     sp = cu.splines.new("POLY")
@@ -106,27 +109,38 @@ def tube(g, m, pts, r, flat=None, res=6, close=False, fillet=0.06):
         q.co = (*bl(p), 1)
     cu.twist_mode = "Z_UP"
     cu.use_fill_caps = True
-    if flat:
-        pr = bpy.data.curves.new("p", "CURVE")
-        pr.dimensions = "2D"
-        s2 = pr.splines.new("POLY")
-        rp = rrect(flat[0], flat[1], min(flat) * 0.28, 3)
-        s2.points.add(len(rp) - 1)
-        for q, p in zip(s2.points, rp):
-            q.co = (p[0], p[1], 0, 1)
-        s2.use_cyclic_u = True
-        po = bpy.data.objects.new("p", pr)
-        bpy.context.collection.objects.link(po)
-        cu.bevel_mode = "OBJECT"
-        cu.bevel_object = po
-    else:
-        cu.bevel_depth = r
-        cu.bevel_resolution = res
+    cu.bevel_depth = r
+    cu.bevel_resolution = res
     o = bpy.data.objects.new("t", cu)
     bpy.context.collection.objects.link(o)
     bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(o)
+    return new("tube", me, g, m)
+
+
+def sweep(g, m, Q, section):
+    """A section carried along a path without turning on itself: its first side stays level, whatever the path does."""
+    Q = [q for i, q in enumerate(Q) if i == 0 or np.linalg.norm(q - Q[i - 1]) > 1e-6]
+    steps = [(b - a) / np.linalg.norm(b - a) for a, b in zip(Q, Q[1:])]
+    side = next((np.cross([0, 1, 0], d) for d in steps if abs(d[1]) < 0.98), np.array([1.0, 0, 0]))
+    ways = [steps[0], *[(a + b) / np.linalg.norm(a + b) for a, b in zip(steps, steps[1:])], steps[-1]]
+    bm = bmesh.new()
+    rings = []
+    for q, d in zip(Q, ways):
+        side = side - d * (side @ d)
+        side = side / np.linalg.norm(side)
+        up = np.cross(d, side)
+        rings.append([bm.verts.new(bl(q + side * u + up * v)) for u, v in section])
+    n = len(section)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("s")
+    bm.to_mesh(me)
     return new("tube", me, g, m)
 
 
@@ -428,8 +442,28 @@ def run(name, fn, size, pre=None):
     im.save()
 
 
-if __name__ == "__main__":
+def main():
     w = sys.argv[1]
+    from moves import REGISTRY
+    import cables  # noqa: F401  fills REGISTRY, with gym.py
+    import free  # noqa: F401
+
+    if w in REGISTRY:
+        move = REGISTRY[w]
+        # baked as it stands at the start of the movement, on its first setting
+        at = move.scene(move.settings[move.home], 0).groups
+
+        def place(_, objects):
+            for o in objects:
+                if o["g"] in at:
+                    R, T = at[o["g"]]
+                    P = np.array(move.pivots.get(o["g"], (0, 0, 0)), float)
+                    M = np.eye(4)
+                    M[:3, :3] = AXES @ R @ AXES.T
+                    M[:3, 3] = AXES @ (P + T - R @ P)
+                    o.data.transform(Matrix(M.tolist()))
+
+        run(w, move.build, 2048, place)
     if w == "lp":
         run("lp", legpress, 2048)
     if w == "b":
@@ -443,3 +477,10 @@ if __name__ == "__main__":
         run("b", benchm, 2048, pre)
     if w == "db":
         run("db", dumbbell, 512)
+
+
+if __name__ == "__main__":
+    # the machines of gym.py import this file: one copy of it, hence one list of parts
+    import machines
+
+    machines.main()

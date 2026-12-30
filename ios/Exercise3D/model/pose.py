@@ -141,6 +141,23 @@ class Pose:
             for j in (1, 2, 3):
                 a += curl[j - 1]
                 s.R[f"finger{i}-{j}.{sd}"] = H @ rot(ax, a)
+        if np.ndim(thumb) == 2:
+            # the thumb closes over the fingers: where each of its bones goes, along the hand, the bar and the palm
+            b = kn / np.linalg.norm(kn)
+            n = PALM[sd] - b * (PALM[sd] @ b)
+            n /= np.linalg.norm(n)
+            f = np.cross(b, n)
+            f *= np.sign(f @ HANDF[sd])
+            bones = [J(f"finger1-{j}.{sd}") for j in (1, 2, 3)] + [TAIL[IDX[f"finger1-3.{sd}"]]]
+            R = np.eye(3)
+            for j in range(3):
+                d = R @ (bones[j + 1] - bones[j])
+                to = thumb[j][0] * f + thumb[j][1] * b + thumb[j][2] * n
+                ax = np.cross(d, to)
+                R = rot(ax, np.degrees(np.arctan2(np.linalg.norm(ax), d @ to))) @ R
+                s.R[f"finger1-{j + 1}.{sd}"] = H @ R
+            s.fk()
+            return
         d = J(f"finger1-2.{sd}") - J(f"finger1-1.{sd}")
         ax = np.cross(d, PALM[sd])
         a = 0

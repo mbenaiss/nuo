@@ -1,8 +1,7 @@
 import type { Exercise, Labels, ViewName } from "./exercises";
-import { clamp, lift, PHASES, STEP_TIMES, stepAt, TOTAL } from "./motion";
+import { clamp, Tempo, TOTAL } from "./motion";
 import type { ExerciseMeta } from "./pack";
 import { Overlay } from "./overlay";
-import { RIGS } from "./rigs";
 import type { Stage } from "./stage";
 
 type Tab = "move" | "settings" | "muscles";
@@ -18,7 +17,7 @@ const buttonOf = (event: Event) => (event.target as Element).closest("button");
 
 /** The panel under the 3D view, and the clock that moves the person. */
 export class Screen {
-  private readonly rig;
+  private readonly tempo: Tempo;
   private readonly overlay: Overlay;
   private tab: Tab = "move";
   private view: ViewName | null = "move";
@@ -40,9 +39,9 @@ export class Screen {
     meta: ExerciseMeta,
     private readonly labels: Labels,
   ) {
-    this.rig = RIGS[exercise.id];
+    this.tempo = new Tempo(exercise.downFirst);
     this.option = exercise.initial;
-    this.value = this.rig.setting(this.option);
+    this.value = this.settingOf(this.option);
     this.overlay = new Overlay(stage, exercise, meta, labels, document.querySelector<SVGElement>("#over")!, element("names"));
     this.build();
     this.stage.onTouch = () => {
@@ -61,18 +60,23 @@ export class Screen {
 
     const adjusting = this.tab === "settings";
     this.still += (Number(adjusting) - this.still) * Math.min(1, elapsed * 7);
-    const target = this.rig.setting(this.option);
+    const target = this.settingOf(this.option);
     this.value += (target - this.value) * Math.min(1, elapsed * 6);
     if (Math.abs(target - this.value) < Math.abs(target) * 1e-3 + 1e-4) this.value = target;
 
-    const { amount, phase } = lift(this.clock);
+    const { amount, phase } = this.tempo.at(this.clock);
     const raised = amount * (1 - this.still);
     this.stage.pose(this.value, raised < 1e-3 ? 0 : raised);
-    const strength = phase === "up" ? 1 : phase === "down" ? 0.82 : 0.7;
+    const strength = this.tempo.strength(phase);
     this.stage.effort = this.exercise.muscles.map((muscle) => EFFORT[muscle.level(this.option)]! * strength);
     this.stage.render(now);
     this.overlay.draw({ tab: this.tab, setting: this.exercise.settings[this.settingIndex]!.kind, option: this.option, value: this.value, amount: raised, phase });
     if (this.tab === "move") this.drawTimeline();
+  }
+
+  /** The computed setting an option of the screen stands for. */
+  private settingOf(option: number): number {
+    return this.exercise.options.find(({ value }) => value === option)?.at ?? this.stage.rig.setting(option);
   }
 
   private advance(elapsed: number) {
@@ -96,7 +100,7 @@ export class Screen {
     element("choices").innerHTML = exercise.settings.map((setting, i) => `<button data-setting="${i}">${setting.name}</button>`).join("");
     element("bar").setAttribute("aria-label", labels.progress);
     element("bar").innerHTML =
-      PHASES.map(({ from, to }) => `<i style="left:${(from / TOTAL) * 100}%;width:calc(${((to - from) / TOTAL) * 100}% - 3px)"><b></b></i>`).join("") + '<div id="knob"></div>';
+      this.tempo.phases.map(({ from, to }) => `<i style="left:${(from / TOTAL) * 100}%;width:calc(${((to - from) / TOTAL) * 100}% - 3px)"><b></b></i>`).join("") + '<div id="knob"></div>';
     this.setPlaying(this.playing);
     this.drawSetting();
     this.drawMuscles();
@@ -114,7 +118,7 @@ export class Screen {
       const step = buttonOf(event)?.dataset.step;
       if (!step) return;
       this.setPlaying(false);
-      this.goal = STEP_TIMES[Number(step)]!;
+      this.goal = this.tempo.stepTimes[Number(step) as 0 | 1 | 2 | 3];
     };
     element("choices").onclick = (event) => {
       const index = buttonOf(event)?.dataset.setting;
@@ -190,7 +194,7 @@ export class Screen {
 
   private layout() {
     this.stage.resize(innerWidth, innerHeight, element("sheet").offsetHeight - 60);
-    this.overlay.resize(innerWidth, innerHeight, element("views").offsetTop + 46);
+    this.overlay.resize(innerWidth, innerHeight, element("views").offsetTop + 46, innerHeight - element("sheet").offsetHeight);
     if (this.view) this.look(this.view, 0);
   }
 
@@ -226,7 +230,7 @@ export class Screen {
   }
 
   private drawTimeline() {
-    const index = stepAt(this.clock);
+    const index = this.tempo.stepAt(this.clock);
     const [title, text] = this.exercise.steps[index]!;
     if (element("step-title").textContent !== title) {
       element("step-title").textContent = title;
@@ -237,7 +241,7 @@ export class Screen {
     element("knob").style.left = `${percent}%`;
     element("bar").setAttribute("aria-valuenow", String(Math.round(percent)));
     element("bar").querySelectorAll<HTMLElement>("b").forEach((fill, i) => {
-      const { from, to } = PHASES[i]!;
+      const { from, to } = this.tempo.phases[i]!;
       fill.style.transform = `scaleX(${clamp((this.clock - from) / (to - from), 0, 1)})`;
     });
   }

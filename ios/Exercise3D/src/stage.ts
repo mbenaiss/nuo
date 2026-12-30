@@ -5,7 +5,7 @@ import { floorMaterial, MachineMaterials, uniforms } from "./materials";
 import { ease } from "./motion";
 import type { BodyMeta, ExerciseMeta, Pack, Vec3 } from "./pack";
 import { Person } from "./person";
-import { type Groups, type Joints, type Rig, RIGS } from "./rigs";
+import { type Groups, type Joints, pointOf, type Rig, rigOf } from "./rigs";
 
 interface Flight {
   from: THREE.Vector3;
@@ -32,7 +32,8 @@ export class Stage {
   private readonly controls: OrbitControls;
   private readonly person: Person;
   private readonly groups: Groups = {};
-  private readonly rig: Rig;
+  readonly rig: Rig;
+  private readonly links: { from: string; to: string; mesh: THREE.Object3D }[] = [];
   private flight: Flight | null = null;
   private posed = "";
   private last = 0;
@@ -47,7 +48,7 @@ export class Stage {
     private readonly bodyPack: Pack<BodyMeta>,
     private readonly pack: Pack<ExerciseMeta>,
   ) {
-    this.rig = RIGS[id];
+    this.rig = rigOf(id, pack.meta);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -77,7 +78,8 @@ export class Stage {
   }
 
   set effort(levels: number[]) {
-    uniforms.effort.value.fromArray(levels);
+    // An exercise may name fewer than four muscles.
+    uniforms.effort.value.fromArray([...levels, 0, 0, 0].slice(0, 4));
   }
 
   pose(setting: number, amount: number) {
@@ -87,6 +89,7 @@ export class Stage {
     this.posed = key;
     this.joints = this.person.pose(this.rig.mix(setting, amount));
     this.rig.move(this.groups, setting, amount, this.joints, this.pack.meta);
+    for (const { from, to, mesh } of this.links) stretch(mesh, this.pointAt(from), this.pointAt(to));
   }
 
   /** Moves the camera so that the view fits in the part of the picture left free by the panel. */
@@ -128,6 +131,11 @@ export class Stage {
     if (this.person.bare !== bare) this.person.bare = bare;
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Where a named point is, with the pose shown. */
+  pointAt(name: string): Vec3 {
+    return pointOf(name, this.joints, this.pack.meta);
   }
 
   /** Where a point of the scene is on the screen. */
@@ -213,11 +221,30 @@ export class Stage {
         this.scene.add(dumbbell);
       }
     }
+    this.addLinks(materials);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), floorMaterial(this.picture(this.pack, "floor", false, false)));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     floor.renderOrder = -1;
     this.scene.add(floor);
+  }
+
+  /** Cables and ropes: cylinders one metre long, stretched at each pose; the thick ones have round ends. */
+  private addLinks(materials: MachineMaterials) {
+    const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    white.needsUpdate = true;
+    for (const [from, to, radius, material] of this.pack.meta.grid?.links ?? []) {
+      const look = materials.make(material, white);
+      const add = (geometry: THREE.BufferGeometry) => {
+        geometry.setAttribute("aShadeUv", new THREE.BufferAttribute(new Float32Array(geometry.getAttribute("position").count * 2), 2));
+        const mesh = new THREE.Mesh(geometry, look);
+        mesh.castShadow = mesh.receiveShadow = true;
+        this.scene.add(mesh);
+        return mesh;
+      };
+      this.links.push({ from, to, mesh: add(new THREE.CylinderGeometry(radius, radius, 1, 16, 1, true)) });
+      if (radius > 0.008) for (const end of [from, to]) this.links.push({ from: end, to: end, mesh: add(new THREE.SphereGeometry(radius, 16, 12)) });
+    }
   }
 
   /** Parts that move together share a group (`sled`, `back`…), found again by name when posing. */
@@ -245,6 +272,18 @@ export class Stage {
     }
     if (object === "machine") Object.assign(this.groups, groups);
   }
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+function stretch(mesh: THREE.Object3D, from: Vec3, to: Vec3) {
+  const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+  const way = b.clone().sub(a);
+  const length = way.length();
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  if (length < 1e-6) return;
+  mesh.scale.set(1, length, 1);
+  mesh.quaternion.setFromUnitVectors(UP, way.divideScalar(length));
 }
 
 /** Texture coordinates for the relief of the materials, taken from the side each face looks at. */

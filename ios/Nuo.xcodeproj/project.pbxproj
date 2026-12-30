@@ -7,16 +7,32 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0885B8D01179291DCCE1BF01 /* exercise-3d-lat-pulldown.js in Resources */ = {isa = PBXBuildFile; fileRef = 63843B15F042CA933635182F /* exercise-3d-lat-pulldown.js */; };
 		091E2075EC7BA32E8B97E052 /* CustomComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */; };
+		0B971CD9AEA0EE1591F5B55B /* exercise-3d-cable-row.js in Resources */ = {isa = PBXBuildFile; fileRef = E8D5325807F01E2E6CEF1D3F /* exercise-3d-cable-row.js */; };
 		161A5B9B2F51C19BCCA9EB95 /* exercise-3d-body.js in Resources */ = {isa = PBXBuildFile; fileRef = FCDEE2EB9FDFF76D7E72E445 /* exercise-3d-body.js */; };
+		2A1DADD8F8C95A6C1636938F /* exercise-3d-triceps-bar.js in Resources */ = {isa = PBXBuildFile; fileRef = FD9118773D055E954B6D4748 /* exercise-3d-triceps-bar.js */; };
+		2F5950E7E161FF02C6FB76D2 /* exercise-3d-cable-fly.js in Resources */ = {isa = PBXBuildFile; fileRef = F07E7C29B5B0080EDA1CE6C5 /* exercise-3d-cable-fly.js */; };
+		4563852BCCD984AE6422B15D /* exercise-3d-hammer-curl.js in Resources */ = {isa = PBXBuildFile; fileRef = AE5BBB65C8769D71E81547E4 /* exercise-3d-hammer-curl.js */; };
+		45B4717ECA758638A2B18466 /* exercise-3d-curl-bar.js in Resources */ = {isa = PBXBuildFile; fileRef = 5961E338F9579ABBB6DBCA30 /* exercise-3d-curl-bar.js */; };
 		4849BDFF9C05F67F051B2F83 /* MuscuExercise3DTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E8C9D15F784B3D02CEE31B1 /* MuscuExercise3DTests.swift */; };
+		5F56DF066EDEB7000688445B /* exercise-3d-cable-pulldown.js in Resources */ = {isa = PBXBuildFile; fileRef = 239D3C07291D22F97BE2E6AE /* exercise-3d-cable-pulldown.js */; };
+		632566BFBB4AF8AA8BBDA99C /* exercise-3d-hack-squat.js in Resources */ = {isa = PBXBuildFile; fileRef = CC9A70E08C2056520A6896E0 /* exercise-3d-hack-squat.js */; };
 		6593D9B576F29C23C2331F62 /* exercise-3d.css in Resources */ = {isa = PBXBuildFile; fileRef = 3E9EB9300E9F4E551F8D1589 /* exercise-3d.css */; };
+		670D9AFC41B9C28806AB98BF /* exercise-3d-incline-machine-press.js in Resources */ = {isa = PBXBuildFile; fileRef = E71AC721A47D5A238C3D5A60 /* exercise-3d-incline-machine-press.js */; };
 		855E10498BD8133B622FFC47 /* MuscuExercise3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */; };
+		8DFC177A67C5DF2CE0B19CB5 /* exercise-3d-pec-fly.js in Resources */ = {isa = PBXBuildFile; fileRef = 0ABA36C9D21EAE949A54A0D0 /* exercise-3d-pec-fly.js */; };
+		8E34311E845C428F6182CA72 /* exercise-3d-leg-curl.js in Resources */ = {isa = PBXBuildFile; fileRef = 4912D7E9659D2C9E63E5CA70 /* exercise-3d-leg-curl.js */; };
 		99C7F6384BB4DF6D6CBE7498 /* exercise-3d-leg-press.js in Resources */ = {isa = PBXBuildFile; fileRef = 5B019128C3B988E8DBC705D4 /* exercise-3d-leg-press.js */; };
+		A5C9DE04D8AC814B9AA73CBF /* exercise-3d-seated-row.js in Resources */ = {isa = PBXBuildFile; fileRef = 9DC45BE3D49D41869B95232B /* exercise-3d-seated-row.js */; };
 		A8F9E3A0896C9C7E937DE9F2 /* MuscuExercise3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AED7D8B8342652E29EAC72 /* MuscuExercise3DView.swift */; };
 		B8215A3B69F5543C76837FF1 /* exercise-3d-incline-dumbbell-press.js in Resources */ = {isa = PBXBuildFile; fileRef = 1C02877701BBDE81F6820916 /* exercise-3d-incline-dumbbell-press.js */; };
 		B85B0C577D27DE7EE91FD1BD /* exercise-3d.html in Resources */ = {isa = PBXBuildFile; fileRef = F929028EC29955327F2328CC /* exercise-3d.html */; };
+		B9DB739B58AC974C0C17C2AA /* exercise-3d-triceps-rope.js in Resources */ = {isa = PBXBuildFile; fileRef = 56165A3AFED9C384491A8606 /* exercise-3d-triceps-rope.js */; };
 		BFDC59CCD4FF9AC15D8478B4 /* exercise-3d.js in Resources */ = {isa = PBXBuildFile; fileRef = 96E9D7420F25AC88A0B5C2B4 /* exercise-3d.js */; };
+		C4D90A714B49844B2CF8E74D /* exercise-3d-shoulder-press.js in Resources */ = {isa = PBXBuildFile; fileRef = 3E6BC934128C91FEF7AB06C2 /* exercise-3d-shoulder-press.js */; };
+		C67EEDFD56FD3F7A808C18C8 /* exercise-3d-leg-extension.js in Resources */ = {isa = PBXBuildFile; fileRef = 16AE6666C299E261F5BEA2BD /* exercise-3d-leg-extension.js */; };
+		D1BEC9B85135F7B802E4D62C /* exercise-3d-shoulder-press-dumbbell.js in Resources */ = {isa = PBXBuildFile; fileRef = 2B810468812672D388C6B4EF /* exercise-3d-shoulder-press-dumbbell.js */; };
 		DD40669DE676DE2C0FF95600 /* MuscuExercise3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */; };
 		FB3BD8F8B4659F13FD7F9331 /* CustomComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */; };
 		98F2A8D6684836A7C281321C /* CustomWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */; };
@@ -1366,14 +1382,28 @@
 
 /* Begin PBXFileReference section */
 		07AED7D8B8342652E29EAC72 /* MuscuExercise3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExercise3DView.swift; sourceTree = "<group>"; };
+		0ABA36C9D21EAE949A54A0D0 /* exercise-3d-pec-fly.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-pec-fly.js"; sourceTree = "<group>"; };
+		16AE6666C299E261F5BEA2BD /* exercise-3d-leg-extension.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-leg-extension.js"; sourceTree = "<group>"; };
 		1C02877701BBDE81F6820916 /* exercise-3d-incline-dumbbell-press.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-incline-dumbbell-press.js"; sourceTree = "<group>"; };
+		239D3C07291D22F97BE2E6AE /* exercise-3d-cable-pulldown.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-cable-pulldown.js"; sourceTree = "<group>"; };
+		2B810468812672D388C6B4EF /* exercise-3d-shoulder-press-dumbbell.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-shoulder-press-dumbbell.js"; sourceTree = "<group>"; };
+		3E6BC934128C91FEF7AB06C2 /* exercise-3d-shoulder-press.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-shoulder-press.js"; sourceTree = "<group>"; };
 		3E8C9D15F784B3D02CEE31B1 /* MuscuExercise3DTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExercise3DTests.swift; sourceTree = "<group>"; };
 		3E9EB9300E9F4E551F8D1589 /* exercise-3d.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "exercise-3d.css"; sourceTree = "<group>"; };
+		4912D7E9659D2C9E63E5CA70 /* exercise-3d-leg-curl.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-leg-curl.js"; sourceTree = "<group>"; };
 		4AEACE9DD2E04EADF58CCEA6 /* CustomComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomComplication.swift; sourceTree = "<group>"; };
+		56165A3AFED9C384491A8606 /* exercise-3d-triceps-rope.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-triceps-rope.js"; sourceTree = "<group>"; };
+		5961E338F9579ABBB6DBCA30 /* exercise-3d-curl-bar.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-curl-bar.js"; sourceTree = "<group>"; };
 		5B019128C3B988E8DBC705D4 /* exercise-3d-leg-press.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-leg-press.js"; sourceTree = "<group>"; };
+		63843B15F042CA933635182F /* exercise-3d-lat-pulldown.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-lat-pulldown.js"; sourceTree = "<group>"; };
 		89C34E0FB4EDC2919FA79507 /* MuscuExercise3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscuExercise3D.swift; sourceTree = "<group>"; };
 		96E9D7420F25AC88A0B5C2B4 /* exercise-3d.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d.js"; sourceTree = "<group>"; };
+		9DC45BE3D49D41869B95232B /* exercise-3d-seated-row.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-seated-row.js"; sourceTree = "<group>"; };
+		AE5BBB65C8769D71E81547E4 /* exercise-3d-hammer-curl.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-hammer-curl.js"; sourceTree = "<group>"; };
 		B576755D016D98EC25DD36ED /* CustomWidgetForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetForms.swift; sourceTree = "<group>"; };
+		CC9A70E08C2056520A6896E0 /* exercise-3d-hack-squat.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-hack-squat.js"; sourceTree = "<group>"; };
+		E71AC721A47D5A238C3D5A60 /* exercise-3d-incline-machine-press.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-incline-machine-press.js"; sourceTree = "<group>"; };
+		E8D5325807F01E2E6CEF1D3F /* exercise-3d-cable-row.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-cable-row.js"; sourceTree = "<group>"; };
 		EEF27600E84E1C61DCF5F691 /* CustomWidgetSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetSpec.swift; sourceTree = "<group>"; };
 		30931F9E6F26F230486F37D7 /* CustomWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidget.swift; sourceTree = "<group>"; };
 		A6A42442F1703820CC5804F3 /* CustomWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWidgetViews.swift; sourceTree = "<group>"; };
@@ -1562,8 +1592,10 @@
 		49AF4AFA2E26EE5362CABBCA /* QuietHours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietHours.swift; sourceTree = "<group>"; };
 		49B95A4BC237B3C23074900D /* ConversationLinkCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationLinkCard.swift; sourceTree = "<group>"; };
 		A12B70E5FE405D6079DABA84 /* ConnectCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectCard.swift; sourceTree = "<group>"; };
+		F07E7C29B5B0080EDA1CE6C5 /* exercise-3d-cable-fly.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-cable-fly.js"; sourceTree = "<group>"; };
 		F929028EC29955327F2328CC /* exercise-3d.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "exercise-3d.html"; sourceTree = "<group>"; };
 		FCDEE2EB9FDFF76D7E72E445 /* exercise-3d-body.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-body.js"; sourceTree = "<group>"; };
+		FD9118773D055E954B6D4748 /* exercise-3d-triceps-bar.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "exercise-3d-triceps-bar.js"; sourceTree = "<group>"; };
 		FDC5DA846A83C18AEC851178 /* ArticlesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticlesCard.swift; sourceTree = "<group>"; };
 		FD6D5C65E3377433EAA47C2A /* ArticleDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleDetails.swift; sourceTree = "<group>"; };
 		B965414FF0AE470040E6842B /* ArticleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleSheet.swift; sourceTree = "<group>"; };
@@ -2791,8 +2823,24 @@
 			isa = PBXGroup;
 			children = (
 				FCDEE2EB9FDFF76D7E72E445 /* exercise-3d-body.js */,
+				F07E7C29B5B0080EDA1CE6C5 /* exercise-3d-cable-fly.js */,
+				239D3C07291D22F97BE2E6AE /* exercise-3d-cable-pulldown.js */,
+				E8D5325807F01E2E6CEF1D3F /* exercise-3d-cable-row.js */,
+				5961E338F9579ABBB6DBCA30 /* exercise-3d-curl-bar.js */,
+				CC9A70E08C2056520A6896E0 /* exercise-3d-hack-squat.js */,
+				AE5BBB65C8769D71E81547E4 /* exercise-3d-hammer-curl.js */,
 				1C02877701BBDE81F6820916 /* exercise-3d-incline-dumbbell-press.js */,
+				E71AC721A47D5A238C3D5A60 /* exercise-3d-incline-machine-press.js */,
+				63843B15F042CA933635182F /* exercise-3d-lat-pulldown.js */,
+				4912D7E9659D2C9E63E5CA70 /* exercise-3d-leg-curl.js */,
+				16AE6666C299E261F5BEA2BD /* exercise-3d-leg-extension.js */,
 				5B019128C3B988E8DBC705D4 /* exercise-3d-leg-press.js */,
+				0ABA36C9D21EAE949A54A0D0 /* exercise-3d-pec-fly.js */,
+				9DC45BE3D49D41869B95232B /* exercise-3d-seated-row.js */,
+				2B810468812672D388C6B4EF /* exercise-3d-shoulder-press-dumbbell.js */,
+				3E6BC934128C91FEF7AB06C2 /* exercise-3d-shoulder-press.js */,
+				FD9118773D055E954B6D4748 /* exercise-3d-triceps-bar.js */,
+				56165A3AFED9C384491A8606 /* exercise-3d-triceps-rope.js */,
 				3E9EB9300E9F4E551F8D1589 /* exercise-3d.css */,
 				F929028EC29955327F2328CC /* exercise-3d.html */,
 				96E9D7420F25AC88A0B5C2B4 /* exercise-3d.js */,
@@ -3782,8 +3830,24 @@
 				FBD1FDA7EAC3E666E5E4FF98 /* doc-editor.html in Resources */,
 				BEFE1D799D8F82DA3583D5D8 /* doc-editor.js in Resources */,
 				161A5B9B2F51C19BCCA9EB95 /* exercise-3d-body.js in Resources */,
+				2F5950E7E161FF02C6FB76D2 /* exercise-3d-cable-fly.js in Resources */,
+				5F56DF066EDEB7000688445B /* exercise-3d-cable-pulldown.js in Resources */,
+				0B971CD9AEA0EE1591F5B55B /* exercise-3d-cable-row.js in Resources */,
+				45B4717ECA758638A2B18466 /* exercise-3d-curl-bar.js in Resources */,
+				632566BFBB4AF8AA8BBDA99C /* exercise-3d-hack-squat.js in Resources */,
+				4563852BCCD984AE6422B15D /* exercise-3d-hammer-curl.js in Resources */,
 				B8215A3B69F5543C76837FF1 /* exercise-3d-incline-dumbbell-press.js in Resources */,
+				670D9AFC41B9C28806AB98BF /* exercise-3d-incline-machine-press.js in Resources */,
+				0885B8D01179291DCCE1BF01 /* exercise-3d-lat-pulldown.js in Resources */,
+				8E34311E845C428F6182CA72 /* exercise-3d-leg-curl.js in Resources */,
+				C67EEDFD56FD3F7A808C18C8 /* exercise-3d-leg-extension.js in Resources */,
 				99C7F6384BB4DF6D6CBE7498 /* exercise-3d-leg-press.js in Resources */,
+				8DFC177A67C5DF2CE0B19CB5 /* exercise-3d-pec-fly.js in Resources */,
+				A5C9DE04D8AC814B9AA73CBF /* exercise-3d-seated-row.js in Resources */,
+				D1BEC9B85135F7B802E4D62C /* exercise-3d-shoulder-press-dumbbell.js in Resources */,
+				C4D90A714B49844B2CF8E74D /* exercise-3d-shoulder-press.js in Resources */,
+				2A1DADD8F8C95A6C1636938F /* exercise-3d-triceps-bar.js in Resources */,
+				B9DB739B58AC974C0C17C2AA /* exercise-3d-triceps-rope.js in Resources */,
 				6593D9B576F29C23C2331F62 /* exercise-3d.css in Resources */,
 				B85B0C577D27DE7EE91FD1BD /* exercise-3d.html in Resources */,
 				BFDC59CCD4FF9AC15D8478B4 /* exercise-3d.js in Resources */,
