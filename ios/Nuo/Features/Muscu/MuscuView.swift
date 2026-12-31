@@ -111,6 +111,7 @@ struct MuscuScreen: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) { Image(systemName: "xmark") }
+                .tint(Color.ink)
                 .accessibilityLabel("Close")
         }
         if MuscuCoach.bot(in: bots) != nil {
@@ -132,6 +133,7 @@ struct MuscuScreen: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
+                .tint(Color.ink)
                 .accessibilityLabel("Options")
             }
         }
@@ -494,7 +496,7 @@ private struct MuscuBlockCard: View {
             if block.note != nil || canAsk {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     if let note = block.note {
-                        Text("\(Text("Coach").bold()) \(note)").font(.body).foregroundStyle(Color.ink)
+                        Text("\(Text(verbatim: "Coach").bold()) \(note)").font(.body).foregroundStyle(Color.ink)
                     }
                     if canAsk {
                         Button("Ask the Coach", action: onAsk)
@@ -611,9 +613,9 @@ private struct MuscuExerciseSets: View {
     private func row(_ number: Int, kg: Double?, reps: Int?, tint: Color, @ViewBuilder mark: () -> some View) -> some View {
         HStack(spacing: 0) {
             Text(number, format: .number).frame(width: Self.numberWidth, alignment: .leading)
-            Text(kg.map { "\(MuscuFormat.kg($0)) kg" } ?? "").frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: kg.map { "\(MuscuFormat.kg($0)) kg" } ?? "").frame(maxWidth: .infinity, alignment: .leading)
             Text(reps.map { String(localized: "\($0) reps") } ?? "").frame(maxWidth: .infinity, alignment: .leading)
-            mark()
+            HStack(spacing: 0) { mark() }.frame(minWidth: Self.markWidth, alignment: .trailing)
         }
         .font(.body.monospacedDigit())
         .foregroundStyle(tint)
@@ -638,6 +640,8 @@ private struct MuscuExerciseSets: View {
     }
 
     private static let numberWidth: CGFloat = 26
+    /// Kept on the rows without a mark, so the columns line up.
+    private static let markWidth: CGFloat = 20
     /// The smallest pair of plates of most machines and bars.
     private static let kgStep = 2.5
 
@@ -648,13 +652,19 @@ private struct MuscuExerciseSets: View {
             HStack(spacing: 0) {
                 step("minus", label: "Fewer kg") { setKg((exercise.kg ?? 0) - Self.kgStep) }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    TextField(text: $kgText, prompt: Text(verbatim: "0")) { Text("Weight") }
-                        .keyboardType(.decimalPad)
-                        .focused($kgFocused)
-                        .multilineTextAlignment(.trailing)
-                        .font(.title2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(Color.ink)
+                    // A text field sized to itself cuts its last digits ("42…" for 42.5): the text sets the width.
+                    Text(verbatim: kgText.isEmpty ? "0" : kgText)
+                        .padding(.leading, 4)
                         .fixedSize()
+                        .hidden()
+                        .overlay {
+                            TextField(text: $kgText, prompt: Text(verbatim: "0")) { Text("Weight") }
+                                .keyboardType(.decimalPad)
+                                .focused($kgFocused)
+                                .multilineTextAlignment(.trailing)
+                                .foregroundStyle(Color.ink)
+                        }
+                        .font(.title2.weight(.semibold).monospacedDigit())
                     Text(verbatim: "kg").font(.subheadline).foregroundStyle(Color.text2)
                 }
                 .frame(maxWidth: .infinity)

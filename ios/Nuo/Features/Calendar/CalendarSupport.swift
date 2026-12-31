@@ -84,6 +84,13 @@ enum AgendaText {
         capitalized(date.formatted(Date.FormatStyle(locale: .current).month(.wide).year()))
     }
 
+    /// Fits between the buttons of the iPhone's bar: the year only when it is not this one.
+    static func barMonthTitle(_ date: Date, now: Date = .now) -> String {
+        let style = Date.FormatStyle(locale: .current)
+        let thisYear = AgendaCalendar.current.isDate(date, equalTo: now, toGranularity: .year)
+        return capitalized(date.formatted(thisYear ? style.month(.wide) : style.month(.abbreviated).year()))
+    }
+
     static func shortDay(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(locale: .current).weekday(.abbreviated).day().month(.abbreviated))
     }

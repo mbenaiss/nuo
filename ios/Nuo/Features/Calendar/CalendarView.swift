@@ -70,7 +70,7 @@ struct CalendarView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
             .dismissesKeyboardOnTouch()
-            .navigationTitle(AgendaText.monthTitle(selectedDay))
+            .navigationTitle(AgendaText.barMonthTitle(selectedDay))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .safeAreaInset(edge: .bottom) {
@@ -464,7 +464,7 @@ struct EventQuickAddBar: View {
                     .font(.title2)
                     .foregroundStyle(Color.accentInk)
                     .padding(.leading, Spacing.xs - 2)
-                TextField("New event… (in French) “Déj jeudi 13h”", text: $text)
+                TextField("New event… (in French) “Déj jeudi 13h”", text: $text, prompt: Text("New event… (in French) “Déj jeudi 13h”").foregroundStyle(Color.text3))
                     .font(.body)
                     .focused($focused)
                     .submitLabel(.done)

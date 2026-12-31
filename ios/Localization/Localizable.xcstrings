@@ -2772,7 +2772,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld séries faites sur %lld · %@"
+            "value" : "%lld sur %lld séries · %@"
           }
         }
       }

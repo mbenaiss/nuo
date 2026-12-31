@@ -110,6 +110,8 @@ private struct HomeRoomRow: View {
             }
             .font(.footnote.monospacedDigit())
             .lineLimit(1)
+            // The name gives way: otherwise half the row is its own and the readings are cut.
+            .layoutPriority(1)
         }
         .padding(.vertical, 11)
         .accessibilityElement(children: .combine)
