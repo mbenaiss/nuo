@@ -71,3 +71,44 @@ enum AgendaCalendar {
         return days
     }
 }
+
+/// A line of the agenda list: the title of a day, one of its items, or the card of a day with none. The list makes a
+/// line when it comes on screen: with whole days, a busy one took longer to lay out than a frame lasts.
+struct AgendaLine: Identifiable, Hashable, Sendable {
+    struct ID: Hashable, Sendable {
+        let day: Date
+        /// Nil for the title.
+        let part: String?
+
+        static func title(_ day: Date) -> ID { ID(day: day, part: nil) }
+    }
+
+    enum Content: Hashable, Sendable {
+        case title
+        case nothing
+        /// The place of the item among those of its day.
+        case item(Int, of: Int)
+    }
+
+    let id: ID
+    let content: Content
+
+    var day: Date { id.day }
+    /// The line that closes its day, with the gap to the next one under it.
+    var closesDay: Bool {
+        switch content {
+        case .title: false
+        case .nothing: true
+        case let .item(index, count): index == count - 1
+        }
+    }
+
+    static func lines(of days: [Date], uids: (Date) -> [String]) -> [AgendaLine] {
+        days.flatMap { day -> [AgendaLine] in
+            let title = AgendaLine(id: .title(day), content: .title)
+            let items = uids(day)
+            guard !items.isEmpty else { return [title, AgendaLine(id: ID(day: day, part: ""), content: .nothing)] }
+            return [title] + items.enumerated().map { index, uid in AgendaLine(id: ID(day: day, part: uid), content: .item(index, of: items.count)) }
+        }
+    }
+}

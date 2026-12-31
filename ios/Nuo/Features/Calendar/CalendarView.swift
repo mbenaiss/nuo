@@ -574,9 +574,9 @@ struct AgendaListView: View {
     let onSelect: (AgendaItem) -> Void
 
     @State private var store = CalendarStore.shared
-    @State private var position = ScrollPosition(idType: Date.self)
+    @State private var position = ScrollPosition(idType: AgendaLine.ID.self)
     @State private var programmatic = false
-    /// First day rendered. Scrolling to a day makes the lazy stack size every section above it, so the past
+    /// First day rendered. Scrolling to a day makes the lazy stack size every line above it, so the past
     /// is revealed a page at a time when its top is reached instead of all at once.
     @State private var floor: Date?
     @State private var settled = false
@@ -595,23 +595,23 @@ struct AgendaListView: View {
         AgendaDays(days: Array(all[firstShown...]), hasEarlier: firstShown > 0, bottomInset: bottomInset, showsAccessCard: showsAccessCard,
                    position: $position, onDismissAccess: onDismissAccess, onEdge: reached, onSelect: onSelect)
             .equatable()
-        .onAppear {
-            if floor == nil { floor = Self.floor(below: min(selectedDay, Date())) }
-            scroll(to: selectedDay, animated: false)
-        }
-        // Lazy rows above the target only get their real height once laid out: aim again when the data lands.
-        .onChange(of: store.loaded) { _, _ in scroll(to: selectedDay, animated: false) }
-        .task {
-            try? await Task.sleep(for: .milliseconds(300))
-            scroll(to: selectedDay, animated: false)
-            try? await Task.sleep(for: .milliseconds(500))
-            settled = true
-        }
-        .onChange(of: jump) { _, _ in jumpTo(selectedDay) }
-        .onChange(of: position.viewID(type: Date.self)) { _, day in
-            guard let day, !programmatic else { return }
-            if !AgendaCalendar.current.isDate(day, inSameDayAs: selectedDay) { selectedDay = day }
-        }
+            .onAppear {
+                if floor == nil { floor = Self.floor(below: min(selectedDay, Date())) }
+                scroll(to: selectedDay, animated: false)
+            }
+            // Lazy rows above the target only get their real height once laid out: aim again when the data lands.
+            .onChange(of: store.loaded) { _, _ in scroll(to: selectedDay, animated: false) }
+            .task {
+                try? await Task.sleep(for: .milliseconds(300))
+                scroll(to: selectedDay, animated: false)
+                try? await Task.sleep(for: .milliseconds(500))
+                settled = true
+            }
+            .onChange(of: jump) { _, _ in jumpTo(selectedDay) }
+            .onChange(of: position.viewID(type: AgendaLine.ID.self)?.day) { _, day in
+                guard let day, !programmatic else { return }
+                if !AgendaCalendar.current.isDate(day, inSameDayAs: selectedDay) { selectedDay = day }
+            }
     }
 
     /// The first or the last day shown came on screen.
@@ -634,7 +634,7 @@ struct AgendaListView: View {
     }
 
     private func scroll(to day: Date, animated: Bool) {
-        let target = AgendaCalendar.current.startOfDay(for: day)
+        let target = AgendaLine.ID.title(AgendaCalendar.current.startOfDay(for: day))
         programmatic = true
         if animated {
             withAnimation(.snappy) { position.scrollTo(id: target, anchor: .topLeading) }
@@ -668,38 +668,39 @@ private struct AgendaDays: View, Equatable {
     }
 
     var body: some View {
+        let lines = AgendaLine.lines(of: days) { AgendaDay(day: $0).items.map(\.uid) }
         TimelineView(.periodic(from: .now, by: 60)) { context in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Spacing.lg) {
-                    if showsAccessCard {
-                        CalendarAccessCard()
-                            .overlay(alignment: .topTrailing) {
-                                Button(action: onDismissAccess) {
-                                    Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Color.text3).padding(Spacing.sm)
+                // No spacing: the lines of a day touch, and each day keeps the gap under its last one.
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    Group {
+                        if showsAccessCard {
+                            CalendarAccessCard()
+                                .overlay(alignment: .topTrailing) {
+                                    Button(action: onDismissAccess) {
+                                        Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Color.text3).padding(Spacing.sm)
+                                    }
+                                    .accessibilityLabel("Hide")
                                 }
-                                .accessibilityLabel("Hide")
-                            }
-                            .padding(.horizontal, Spacing.gutter)
+                        }
+                        if let error = store.error {
+                            StaleBanner(message: error) { Task { await store.load() } }
+                        }
+                        if !store.loaded {
+                            SkeletonRows(count: 5)
+                        }
                     }
-                    if let error = store.error {
-                        StaleBanner(message: error) { Task { await store.load() } }
+                    .padding(.horizontal, Spacing.gutter)
+                    .padding(.bottom, Spacing.lg)
+                    ForEach(lines) { line in
+                        // The margins belong to each line: around the stack, aligning a day's leading edge shifts the list.
+                        AgendaLineView(line: line, now: context.date, onSelect: onSelect)
                             .padding(.horizontal, Spacing.gutter)
-                    }
-                    if !store.loaded {
-                        SkeletonRows(count: 5)
-                            .padding(.horizontal, Spacing.gutter)
-                    }
-                    ForEach(days, id: \.self) { day in
-                        // The margins belong to each day: around the stack, aligning a day's leading edge shifts the list.
-                        AgendaDaySection(day: day, now: context.date, onSelect: onSelect)
-                            .padding(.horizontal, Spacing.gutter)
-                            .id(day)
+                            .padding(.bottom, line.closesDay && line.id != lines.last?.id ? Spacing.lg : 0)
+                            .id(line.id)
                             .onAppear {
-                                if day == days.first {
-                                    onEdge(day, hasEarlier)
-                                } else if day == days.last {
-                                    onEdge(day, false)
-                                }
+                                if line.id == lines.first?.id { onEdge(line.day, hasEarlier) }
+                                if line.id == lines.last?.id { onEdge(line.day, false) }
                             }
                     }
                 }
@@ -717,57 +718,132 @@ private struct AgendaDays: View, Equatable {
     }
 }
 
-/// One day of the agenda: its title, then a card of its items with the « Maintenant » marker today.
+/// A line of the list. The card of a day is cut into its lines, which touch.
+private struct AgendaLineView: View {
+    let line: AgendaLine
+    let now: Date
+    let onSelect: (AgendaItem) -> Void
+
+    var body: some View {
+        switch line.content {
+        case .title:
+            AgendaDayTitle(day: line.day).padding(.bottom, Spacing.xs)
+        case .nothing:
+            AgendaNothingCard(isToday: AgendaCalendar.current.isDateInToday(line.day))
+        case let .item(index, count):
+            let top = index == 0, bottom = index == count - 1
+            AgendaDayItem(day: AgendaDay(day: line.day), index: index, now: now, onSelect: onSelect)
+                .padding(.top, top ? Spacing.xxs : 0)
+                .padding(.bottom, bottom ? Spacing.xxs : 0)
+                .background(Color.card, in: UnevenRoundedRectangle(
+                    topLeadingRadius: top ? Radius.lg : 0, bottomLeadingRadius: bottom ? Radius.lg : 0,
+                    bottomTrailingRadius: bottom ? Radius.lg : 0, topTrailingRadius: top ? Radius.lg : 0, style: .continuous))
+        }
+    }
+}
+
+/// What a day shows.
+@MainActor
+private struct AgendaDay {
+    let isToday: Bool
+    let items: [AgendaItem]
+
+    init(day: Date) {
+        isToday = AgendaCalendar.current.isDateInToday(day)
+        items = isToday && CalendarDemo.emptyToday ? [] : CalendarStore.shared.items(on: day)
+    }
+
+    /// Where « Maintenant » goes: before that item, or after the last one. Only today has one.
+    func nowIndex(_ now: Date) -> Int? {
+        isToday ? items.firstIndex { !$0.allDay && $0.start > now } ?? items.count : nil
+    }
+}
+
+/// One day of the agenda by itself: its title, then a card of its items with the « Maintenant » marker today.
 struct AgendaDaySection: View {
     let day: Date
     let now: Date
     let onSelect: (AgendaItem) -> Void
 
-    @State private var store = CalendarStore.shared
-
     var body: some View {
-        let isToday = AgendaCalendar.current.isDateInToday(day)
-        let items = isToday && CalendarDemo.emptyToday ? [] : store.items(on: day)
-        let nowIndex = isToday ? items.firstIndex { !$0.allDay && $0.start > now } ?? items.count : nil
-        return VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                Text(AgendaText.dayTitle(day))
-                    .font(.title3.bold())
-                    .foregroundStyle(isToday ? Color.accentInk : Color.ink)
-                if let subtitle = AgendaText.daySubtitle(day) {
-                    Text(subtitle).font(.subheadline).foregroundStyle(Color.text3)
-                }
-                Spacer()
-            }
-            .accessibilityAddTraits(.isHeader)
-            if items.isEmpty {
-                HStack(spacing: Spacing.sm) {
-                    if isToday { MascotView(state: .sleep, size: MascotMetrics.inline) }
-                    Text(isToday ? String(localized: "Nothing planned today.") : String(localized: "Nothing planned."))
-                        .font(.subheadline).foregroundStyle(Color.text3)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, CardMetrics.padding)
-                .padding(.vertical, isToday ? CardMetrics.compactPadding : CardMetrics.padding)
-                .groupCard()
+        let shown = AgendaDay(day: day)
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            AgendaDayTitle(day: day)
+            if shown.items.isEmpty {
+                AgendaNothingCard(isToday: shown.isToday)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.uid) { index, item in
-                        if index == nowIndex, index > 0 { NowMarker(now: now) }
-                        Button { onSelect(item) } label: {
-                            AgendaRow(item: item, now: now) { store.toggleReminder(item) }
-                                .padding(.horizontal, CardMetrics.rowInset)
-                                .padding(.vertical, Spacing.xs)
-                        }
-                        .buttonStyle(.plain)
-                        if index < items.count - 1, index + 1 != nowIndex {
-                            Divider().overlay(Color.line).padding(.leading, CardMetrics.rowInset + CalendarMetrics.timeLabelWidth + Spacing.sm)
-                        }
+                    ForEach(Array(shown.items.enumerated()), id: \.element.uid) { index, _ in
+                        AgendaDayItem(day: shown, index: index, now: now, onSelect: onSelect)
                     }
-                    if nowIndex == items.count, items.count > 0 { NowMarker(now: now) }
                 }
                 .padding(.vertical, Spacing.xxs)
                 .groupCard()
+            }
+        }
+    }
+}
+
+private struct AgendaDayTitle: View {
+    let day: Date
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Text(AgendaText.dayTitle(day))
+                .font(.title3.bold())
+                .foregroundStyle(AgendaCalendar.current.isDateInToday(day) ? Color.accentInk : Color.ink)
+            if let subtitle = AgendaText.daySubtitle(day) {
+                Text(subtitle).font(.subheadline).foregroundStyle(Color.text3)
+            }
+            Spacer()
+        }
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct AgendaNothingCard: View {
+    let isToday: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.sm) {
+            if isToday { MascotView(state: .sleep, size: MascotMetrics.inline) }
+            Text(isToday ? String(localized: "Nothing planned today.") : String(localized: "Nothing planned."))
+                .font(.subheadline).foregroundStyle(Color.text3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, CardMetrics.padding)
+        .padding(.vertical, isToday ? CardMetrics.compactPadding : CardMetrics.padding)
+        .groupCard()
+    }
+}
+
+/// An item of a day, with what separates it from the next one.
+private struct AgendaDayItem: View {
+    let day: AgendaDay
+    let index: Int
+    let now: Date
+    let onSelect: (AgendaItem) -> Void
+
+    var body: some View {
+        let nowIndex = day.nowIndex(now)
+        // An item that just left the day may be asked for once more before its line goes.
+        if day.items.indices.contains(index) {
+            let item = day.items[index]
+            VStack(spacing: 0) {
+                if index == nowIndex, index > 0 { NowMarker(now: now) }
+                Button { onSelect(item) } label: {
+                    AgendaRow(item: item, now: now) { CalendarStore.shared.toggleReminder(item) }
+                        .padding(.horizontal, CardMetrics.rowInset)
+                        .padding(.vertical, Spacing.xs)
+                }
+                .buttonStyle(.plain)
+                if index < day.items.count - 1 {
+                    if index + 1 != nowIndex {
+                        Divider().overlay(Color.line).padding(.leading, CardMetrics.rowInset + CalendarMetrics.timeLabelWidth + Spacing.sm)
+                    }
+                } else if nowIndex == day.items.count {
+                    NowMarker(now: now)
+                }
             }
         }
     }

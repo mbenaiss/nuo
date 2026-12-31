@@ -29,4 +29,13 @@ struct AgendaCalendarTests {
         let listed = AgendaCalendar.listed([day(-1), day(1), day(4), day(12)], in: range, including: [day(4).addingTimeInterval(3_600), day(2), day(20)])
         #expect(listed == [day(1), day(2), day(4), day(20)])
     }
+
+    @Test func cutsTheDaysIntoLines() {
+        let friday = Date(timeIntervalSince1970: 1_798_758_000), saturday = friday.addingTimeInterval(86_400)
+        let lines = AgendaLine.lines(of: [friday, saturday]) { $0 == friday ? ["dentist", "dinner"] : [] }
+        #expect(lines.map(\.content) == [.title, .item(0, of: 2), .item(1, of: 2), .title, .nothing])
+        #expect(lines.map(\.closesDay) == [false, false, true, false, true])
+        #expect(lines[3].id == .title(saturday))
+        #expect(Set(lines.map(\.id)).count == lines.count)
+    }
 }

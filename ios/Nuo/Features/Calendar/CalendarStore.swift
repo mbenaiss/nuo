@@ -152,9 +152,11 @@ final class CalendarStore {
 
     private func absorb(_ fetched: [AgendaItem], covering page: DateInterval) {
         range = DateInterval(start: min(range.start, page.start), end: max(range.end, page.end))
-        var known = Dictionary(items.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
-        for item in fetched { known[item.uid] = item }
-        items = Self.merge(Array(known.values))
+        let fresh = Dictionary(fetched.map { ($0.uid, $0) }, uniquingKeysWith: { _, last in last })
+        let known = Set(items.map(\.uid))
+        let merged = Self.merge(items.map { fresh[$0.uid] ?? $0 } + fetched.filter { !known.contains($0.uid) })
+        // The end of the list asks for one more page each time it is reached, often to find nothing there.
+        if merged != items { items = merged }
     }
 
     private func persist() {
