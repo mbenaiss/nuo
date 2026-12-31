@@ -37,3 +37,11 @@ The bot editor also offers eleven sets of seven icons (`ios/Shared/BotIcon.swift
 bot can take any icon. Five sets are drawn in the bot's colour from `ios/Shared/BotIcons/BotIcons.json`; the six others are
 pictures that keep their own colours, `<set>-<character>-<state>.heic` in the same folder. The no gradient rule doesn't
 apply to them. Tinted widgets show the silhouette instead.
+
+Settings › Bot Icons gives one set to every bot at once (`BotIconSet`): each keeps its character from another set, else takes
+the one of its job, and two bots share a character only once the seven are taken.
+
+## Settings
+
+The same groups on iPhone and Mac: this device, the bots, accounts and services, the gateway and computers. The iPhone's
+first page only leads to other pages, apart from the first name and the theme.

@@ -252,6 +252,8 @@ export const fr: Record<MessageKey, string> = {
   "bots.toolRuleRemoved": "Règle d'outil : {tool} retirée",
   "bots.logoSet": "Logo image défini",
   "bots.logoRemoved": "Logo image retiré",
+  "bots.iconSet": "Icône changée",
+  "bots.iconRemoved": "Icône retirée",
   "bots.commandsAdded": "Ajout des commandes",
   "agents.onServer": "sur le serveur",
   "agents.onServerProfile": "sur le serveur, avec le compte du profil (HOME {home})",

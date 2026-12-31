@@ -293,6 +293,7 @@ app keeps what it has decoded, never the answer on disk.
 | `PUT /api/bots/:id/no-tools` | `{noTools: boolean}` | `Bot` — the only way to change `BotConfig.noTools`: the published version (a new version « Sans outil : oui/non ») and the draft change in place. `400` when the bot has `toolServers`, `overview`, a `tool` command or an agent other than Claude |
 | `POST /api/bot-logos` | the image bytes (PNG, JPEG or WebP; the `Content-Type` is not trusted) | `201 {logo}`: stores a bot's image logo in the profile's media folder as `logo-<uuid>.png\|jpg\|webp` and returns the id for `BotConfig.logo`. The gateway reads the real content: `415` for anything but PNG, JPEG or WebP (SVG and GIF included), `413` over 1 MB or over 2048 px on a side (read from the header), `400` when empty. App token only |
 | `PUT /api/bots/:id/logo` | `{logo: string \| null}` | `Bot`: sets the logo (an id from `POST /api/bot-logos` of this profile, else `400`) or removes it (`null` or `""`), on the published version (a new version « Image logo set/removed », so it can be rolled back) and the draft in place. This is what the gateway host's `bot-image` command calls with the local token |
+| `PUT /api/bots/icons` | `{icons: {<botId>: icon \| null}, replaceImages?: boolean}` | `Bot[]` (every bot): sets or removes the icon of the named bots, on the published version (a new version « Icon changed/removed », so it can be rolled back) and the draft in place; the rest of a pending draft stays unpublished. `replaceImages: true` also takes off their `logo`, which would hide the icon. One unknown bot (`404`) or malformed icon (`400`) changes none |
 | `DELETE /api/bots/:id` | | `204` (also deletes the bot's folder, instructions and memory, and the images only that bot's versions and draft point to) |
 | `GET /api/bots/:id/memory` | | `BotMemory` `{content, updatedAt?}` (`content` is `""` when empty) |
 | `PUT /api/bots/:id/memory` | `{content}` | `BotMemory` — replaces the whole memory (64 KB max) |
@@ -1445,7 +1446,8 @@ does what the app does, through the running gateway, for a bot that is asked in 
 `BotConfig.icon` is optional: the icon the user picked in the sets that come with the apps, as `<set>-<character>`
 (`plush-coach`). The gateway checks its form only (lowercase letters around one hyphen, else `400`), so a new set needs no
 new gateway. The app, the widgets, the watch and the share sheet draw it instead of the emoji, unless the bot has a `logo`,
-and draw the emoji's silhouette for an icon they don't know. `BotLatency` carries `icon` too.
+and draw the emoji's silhouette for an icon they don't know. `BotLatency` carries `icon` too. `PUT /api/bots/icons`
+changes several bots at once.
 
 ## Bot slug and memory
 

@@ -124,6 +124,22 @@ actor DemoBackend: NuoAPI {
         }
     }
 
+    func setBotIcons(_ icons: [String: String?], replacingImages: Bool) async throws -> [Bot] {
+        for (botId, icon) in icons {
+            _ = try mutate(botId) { bot in
+                bot.draft?.icon = icon
+                if replacingImages { bot.draft?.logo = nil }
+                guard let published = bot.published else { return }
+                var config = published.config
+                config.icon = icon
+                if replacingImages { config.logo = nil }
+                guard config != published.config else { return }
+                bot.published = BotVersion(version: published.version + 1, config: config, note: String(localized: "Icon changed"), publishedAt: Date())
+            }
+        }
+        return try await bots()
+    }
+
     func setPermissions(botId: String, policy: PermissionPolicy) async throws -> Bot {
         try mutate(botId) { bot in
             bot.draft?.permissionPolicy = policy

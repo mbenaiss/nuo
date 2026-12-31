@@ -815,7 +815,7 @@ private struct CharacterButton: View {
     }
 }
 
-private extension BotIcon.Series {
+extension BotIcon.Series {
     var label: LocalizedStringKey {
         switch self {
         case .plush: "Plush toys"
