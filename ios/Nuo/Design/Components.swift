@@ -23,6 +23,27 @@ enum Effort {
     }
 }
 
+/// Rebuilds only its content when an observed value the content reads changes, and leaves the view around it alone.
+struct Observing<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+}
+
+extension View {
+    /// `onChange` of an observed value, which this view's own `body` then does not read.
+    func onObservedChange<Value: Equatable>(of value: @escaping () -> Value, perform action: @escaping (Value, Value) -> Void) -> some View {
+        modifier(ObservedChange(value: value, action: action))
+    }
+}
+
+private struct ObservedChange<Value: Equatable>: ViewModifier {
+    let value: () -> Value
+    let action: (Value, Value) -> Void
+
+    func body(content: Content) -> some View { content.onChange(of: value(), action) }
+}
+
 extension AgentInfo {
     /// Readable agent name ("Claude Code" etc.) for menus.
     var displayName: String { name }

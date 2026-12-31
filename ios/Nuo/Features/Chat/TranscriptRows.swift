@@ -566,11 +566,24 @@ private extension Substring {
     }
 }
 
-struct TranscriptItem: Identifiable {
+struct TranscriptItem: Identifiable, Equatable {
     let message: Message
     let row: TranscriptRow
+    /// The answer being written.
+    let isLive: Bool
 
     var id: String { row.id }
+
+    /// A streaming answer grows in its last row, `row` holds what each one shows of it: the rows above are the same
+    /// while its whole text, compared again once it is done, is not.
+    static func == (lhs: TranscriptItem, rhs: TranscriptItem) -> Bool {
+        guard lhs.isLive == rhs.isLive, lhs.row == rhs.row else { return false }
+        guard lhs.isLive else { return lhs.message == rhs.message }
+        var old = lhs.message, new = rhs.message
+        old.text = ""
+        new.text = ""
+        return old == new
+    }
 }
 
 /// The rows of a conversation, laid out again only for a message that changed: the transcript is rebuilt on every delta
@@ -615,7 +628,7 @@ final class TranscriptRowCache {
             for row in rows {
                 var row = row
                 if items.isEmpty { row.joint = .start }
-                items.append(TranscriptItem(message: message, row: row))
+                items.append(TranscriptItem(message: message, row: row, isLive: isLive))
             }
         }
         entries = kept

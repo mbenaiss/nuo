@@ -337,9 +337,17 @@ final class ConversationStore {
         return badge
     }
 
+    /// The whole text of `message` as it stands now.
+    func text(of message: Message) -> String {
+        messages.last { $0.id == message.id }?.text ?? message.text
+    }
+
+    /// Whether `turnPhase` has a phase, without reading the answer being written.
+    var hasTurnPhase: Bool { isRunning && !isCompacting }
+
     /// Phase shown by the status line; nil when no turn runs. A prompt not started yet counts as queued.
     var turnPhase: TurnPhase? {
-        guard isRunning, !isCompacting else { return nil }
+        guard hasTurnPhase else { return nil }
         if let phase = turnBadge?.phase { return phase }
         if pendingPermission != nil { return .waitingPermission }
         guard let live = liveMessageId, let message = messages.last(where: { $0.id == live }) else { return .queued }

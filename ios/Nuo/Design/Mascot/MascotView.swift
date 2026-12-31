@@ -15,99 +15,50 @@ struct MascotView: View {
     var animated = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var stateStart = Date()
-    /// Stays true where windows can't be hidden by others.
-    @State private var isWindowVisible = true
-
-    /// States that can stay on screen for hours, slow enough for a third of the frames.
-    private var isCalm: Bool { state == .idle || state == .sleep || state == .done }
-    /// Each frame lays the mascot out again: asleep on a locked Mac, it kept the app awake all day. The scene stays
-    /// active there, only the window says that nobody sees it.
-    private var isPaused: Bool { !isWindowVisible || (isCalm ? scenePhase != .active : scenePhase == .background) }
-    /// The flash of `done` and the blink of `idle` last a tenth of a second and more.
-    private var frameInterval: Double { isCalm ? 1 / 12 : 1 / 30 }
 
     var body: some View {
         Group {
             if animated && !reduceMotion {
-                TimelineView(.animation(minimumInterval: frameInterval, paused: isPaused)) { context in
-                    MascotFrameView(frame: MascotFrame(state: state, time: context.date.timeIntervalSince(stateStart)), size: size)
-                }
-                #if os(macOS)
-                .background { WindowVisibilityReader { isWindowVisible = $0 } }
+                #if os(watchOS)
+                MascotTimeline(state: state, size: size)
+                #else
+                MascotStage(state: state, size: size)
                 #endif
             } else {
                 MascotFrameView(frame: MascotFrame(still: state), size: size)
             }
         }
         .frame(width: size, height: size)
-        .onChange(of: state) { stateStart = Date() }
         .accessibilityElement()
         .accessibilityLabel("Nuo")
         .accessibilityAddTraits(.isImage)
     }
 }
 
-#if os(macOS)
-/// Says whether any part of the window can be seen: not when it is minimised, fully covered, or when the display sleeps
-/// (half a minute after the Mac is locked, the window says it is visible again, on a black screen).
-private struct WindowVisibilityReader: NSViewRepresentable {
-    let onChange: (Bool) -> Void
+#if os(watchOS)
+/// One frame after the other: the watch has no Core Animation.
+private struct MascotTimeline: View {
+    let state: MascotState
+    let size: CGFloat
 
-    func makeNSView(context: Context) -> Reader { Reader(onChange: onChange) }
-    func updateNSView(_ view: Reader, context: Context) { view.onChange = onChange }
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var stateStart = Date()
 
-    final class Reader: NSView {
-        var onChange: (Bool) -> Void
-        /// Followed from the notifications: when the display goes to sleep, `CGDisplayIsAsleep` still says no.
-        private var isDisplayAsleep = false
+    /// States that can stay on screen for hours, slow enough for a third of the frames.
+    private var isCalm: Bool { state == .idle || state == .sleep || state == .done }
+    private var isPaused: Bool { isCalm ? scenePhase != .active : scenePhase == .background }
 
-        init(onChange: @escaping (Bool) -> Void) {
-            self.onChange = onChange
-            super.init(frame: .zero)
+    var body: some View {
+        TimelineView(.animation(minimumInterval: isCalm ? 1 / 12 : 1 / 30, paused: isPaused)) { context in
+            MascotFrameView(frame: MascotFrame(state: state, time: context.date.timeIntervalSince(stateStart)), size: size)
         }
-
-        @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Not used") }
-
-        override func viewWillMove(toWindow newWindow: NSWindow?) {
-            super.viewWillMove(toWindow: newWindow)
-            NotificationCenter.default.removeObserver(self)
-            NSWorkspace.shared.notificationCenter.removeObserver(self)
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let window else { return }
-            NotificationCenter.default.addObserver(self, selector: #selector(report), name: NSWindow.didChangeOcclusionStateNotification, object: window)
-            isDisplayAsleep = CGDisplayIsAsleep(CGMainDisplayID()) != 0
-            let workspace = NSWorkspace.shared.notificationCenter
-            workspace.addObserver(self, selector: #selector(displaySlept), name: NSWorkspace.screensDidSleepNotification, object: nil)
-            workspace.addObserver(self, selector: #selector(displayWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
-            // Not while SwiftUI is still placing the view. A window that opens is not visible yet: it says so just after.
-            DispatchQueue.main.async { [weak self] in self?.report() }
-        }
-
-        @objc private func displaySlept() {
-            isDisplayAsleep = true
-            report()
-        }
-
-        @objc private func displayWoke() {
-            isDisplayAsleep = false
-            report()
-        }
-
-        @objc private func report() {
-            guard let window else { return }
-            onChange(window.occlusionState.contains(.visible) && !isDisplayAsleep)
-        }
+        .onChange(of: state) { stateStart = Date() }
     }
 }
 #endif
 
 /// Where things sit on the pebble, as fractions of the square canvas (measured on the source art).
-private enum MascotGeometry {
+enum MascotGeometry {
     static let leftEye = CGPoint(x: 0.362, y: 0.487)
     static let rightEye = CGPoint(x: 0.637, y: 0.487)
     static let eyeWidth: CGFloat = 0.11
@@ -120,7 +71,7 @@ private enum MascotGeometry {
     static let glow = Color(red: 1, green: 0.416, blue: 0.169)
 }
 
-private enum MascotEyes: Equatable {
+enum MascotEyes: Hashable {
     case open
     /// Thoughtful glance up and to the right.
     case glance
@@ -132,12 +83,12 @@ private enum MascotEyes: Equatable {
     case smiling
 }
 
-private enum MascotMouth: Equatable {
+enum MascotMouth: Hashable {
     case none, line, open, smile
 }
 
 /// One animation frame. `glow` is the glow layer's strength (0...1.2), `glowScale` its radius factor.
-private struct MascotFrame {
+struct MascotFrame {
     var eyes = MascotEyes.open
     var mouth = MascotMouth.none
     var glow: Double = 0.7
@@ -221,13 +172,8 @@ private struct MascotFrameView: View {
 
     var body: some View {
         ZStack {
-            // Desaturated rather than flattened to a silhouette on a tinted Home Screen widget; no effect elsewhere.
-            Image("MascotBody").resizable().interpolation(.high).widgetAccentedRenderingMode(.desaturated)
-            RadialGradient(
-                colors: [MascotGeometry.glow.opacity(0.95), MascotGeometry.glow.opacity(0.45), MascotGeometry.glow.opacity(0)],
-                center: MascotGeometry.glowCenter, startRadius: 0, endRadius: size * MascotGeometry.glowRadius * frame.glowScale)
-                // Wider than tall, like light spreading through the base of the pebble.
-                .scaleEffect(x: 1.2, y: 0.85, anchor: MascotGeometry.glowCenter)
+            MascotBody()
+            MascotGlow(size: size, center: MascotGeometry.glowCenter, scale: frame.glowScale)
                 .opacity(min(frame.glow, 1))
                 .brightness(max(0, frame.glow - 1) * 0.5)
                 .mask { Image("MascotBody").resizable() }
@@ -243,7 +189,28 @@ private struct MascotFrameView: View {
     }
 }
 
-private struct MascotFace: View {
+struct MascotBody: View {
+    var body: some View {
+        // Desaturated rather than flattened to a silhouette on a tinted Home Screen widget; no effect elsewhere.
+        Image("MascotBody").resizable().interpolation(.high).widgetAccentedRenderingMode(.desaturated)
+    }
+}
+
+struct MascotGlow: View {
+    let size: CGFloat
+    let center: UnitPoint
+    var scale: CGFloat = 1
+
+    var body: some View {
+        RadialGradient(
+            colors: [MascotGeometry.glow.opacity(0.95), MascotGeometry.glow.opacity(0.45), MascotGeometry.glow.opacity(0)],
+            center: center, startRadius: 0, endRadius: size * MascotGeometry.glowRadius * scale)
+            // Wider than tall, like light spreading through the base of the pebble.
+            .scaleEffect(x: 1.2, y: 0.85, anchor: center)
+    }
+}
+
+struct MascotFace: View {
     let eyes: MascotEyes
     let mouth: MascotMouth
     let size: CGFloat
@@ -303,7 +270,7 @@ private struct MascotFace: View {
 }
 
 /// Four-point spark above the pebble while it works.
-private struct MascotSpark: View {
+struct MascotSpark: View {
     let size: CGFloat
     let intensity: Double
 
@@ -326,7 +293,7 @@ private struct MascotSpark: View {
 }
 
 /// A small « z » drifting up from the top right while asleep.
-private struct MascotSleepZ: View {
+struct MascotSleepZ: View {
     let size: CGFloat
     let progress: Double
 

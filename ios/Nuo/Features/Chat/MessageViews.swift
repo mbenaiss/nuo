@@ -194,6 +194,8 @@ struct AssistantMessageView: View {
     var canAnswer = true
     /// The blocks a chat row shows, which the chat chose; without it the view shows the whole answer.
     var part: AssistantPart?
+    /// The answer as it stands when it is copied: a row is not rebuilt for the text written below it.
+    var currentText: (() -> String)?
 
     var body: some View {
         let groups = self.groups
@@ -262,7 +264,7 @@ struct AssistantMessageView: View {
 
     @ViewBuilder
     private var answerMenu: some View {
-        Button { PlatformPasteboard.copy(ResponseBlockParser.plainText(message.text)) } label: { Label("Copy", systemImage: "doc.on.doc") }
+        Button(action: copyAnswer, label: { Label("Copy", systemImage: "doc.on.doc") })
         if let linker, !isLive {
             ForEach(files, id: \.self) { file in
                 Button { linker.reveal(file) } label: { Label("Show “\(file.lastPathComponent)” in Finder", systemImage: "folder") }
@@ -272,16 +274,17 @@ struct AssistantMessageView: View {
 
     /// The same actions in the text view's own menu, which takes the long press and the right click over the text.
     private var textMenu: [ProseMenuItem] {
-        let text = message.text
-        var items = [ProseMenuItem(title: String(localized: "Copy Answer"), systemImage: "doc.on.doc") {
-            PlatformPasteboard.copy(ResponseBlockParser.plainText(text))
-        }]
+        var items = [ProseMenuItem(title: String(localized: "Copy Answer"), systemImage: "doc.on.doc", action: copyAnswer)]
         if let linker, !isLive {
             for file in files {
                 items.append(ProseMenuItem(title: String(localized: "Show “\(file.lastPathComponent)” in Finder"), systemImage: "folder") { linker.reveal(file) })
             }
         }
         return items
+    }
+
+    private func copyAnswer() {
+        PlatformPasteboard.copy(ResponseBlockParser.plainText(currentText?() ?? message.text))
     }
 
     private struct FileScan: Equatable {
