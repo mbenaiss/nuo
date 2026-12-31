@@ -156,19 +156,19 @@ struct HomeShortcutLabel: View {
     var creates = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Image(systemName: symbol).font(.body.weight(.medium)).foregroundStyle(creates ? Color.accentInk : Color.ink)
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
             if let count, count > 0 {
                 Text(count, format: .number)
-                    .font(.callout.weight(.semibold).monospacedDigit())
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(urgent ? Color.accentInk : Color.text2)
             }
         }
-        .padding(.horizontal, Spacing.sm)
+        .padding(.horizontal, Spacing.xs)
         .padding(.vertical, Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: 54)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         .contentShape(Rectangle())
     }
 }

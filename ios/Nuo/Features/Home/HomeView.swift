@@ -171,7 +171,7 @@ struct HomeView: View {
     private var shortcuts: some View {
         let lists = bots.bots.isEmpty ? 0 : 1 + [ProjectsStore.shared.supported, IdeasStore.shared.available,
                                                  FavoritesStore.shared.available && !FavoritesStore.shared.list.isEmpty].filter { $0 }.count
-        let single = typeSize > .xLarge
+        let single = typeSize > .large
         let paired = !single && !lists.isMultiple(of: 2)
         return VStack(spacing: Spacing.xs) {
             if !paired { newBot }
@@ -277,27 +277,34 @@ private struct HomeDecisions: View {
     var body: some View {
         let waiting = ThreadsStore.shared.waiting()
         if !waiting.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(waiting.prefix(Self.shown)) { conversation in
-                    if conversation.id != waiting.first?.id { separator }
-                    row(conversation)
-                }
-                if waiting.count > Self.shown {
-                    separator
-                    Button {
-                        router.path.append(.threads)
-                    } label: {
-                        Text("Show All").font(.body).foregroundStyle(Color.accentInk)
-                            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                            .padding(.leading, 34 + BotRow.gap)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
+            VStack(alignment: .leading, spacing: 10) {
+                HomeTitle("Waiting for you")
+                rows(waiting)
             }
-            .padding(.horizontal, 16)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
+    }
+
+    private func rows(_ waiting: [Conversation]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(waiting.prefix(Self.shown)) { conversation in
+                if conversation.id != waiting.first?.id { separator }
+                row(conversation)
+            }
+            if waiting.count > Self.shown {
+                separator
+                Button {
+                    router.path.append(.threads)
+                } label: {
+                    Text("Show All").font(.body).foregroundStyle(Color.accentInk)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .padding(.leading, 34 + BotRow.gap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     }
 
     private var separator: some View { Divider().overlay(Color.line).padding(.leading, 34 + BotRow.gap) }
@@ -319,6 +326,9 @@ private struct HomeDecisions: View {
                 Spacer(minLength: 8)
                 Text(asks ? String(localized: "home.answer", defaultValue: "Answer") : String(localized: "home.look", defaultValue: "Look"))
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(Color.accentInk)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 34)
