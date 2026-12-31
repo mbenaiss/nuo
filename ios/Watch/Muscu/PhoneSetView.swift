@@ -82,6 +82,10 @@ struct PhoneSetView: View {
                         Image(systemName: "figure.strengthtraining.traditional")
                     }
                 }
+                // Beside the set's number, so the tiles clear « Set done » on a small watch.
+                if run.lifts.count == 1, let equipment = run.lifts[0].equipment {
+                    Text(equipment).fontWeight(.regular).lineLimit(1).minimumScaleFactor(0.75)
+                }
                 Spacer(minLength: 0)
                 if let started = run.startedAt {
                     Text(timerInterval: started...Date.distantFuture, countsDown: false)
@@ -117,7 +121,7 @@ struct PhoneSetView: View {
                     .font(alone ? .system(size: 22, weight: .semibold) : .watchTitle)
                     .lineLimit(alone ? 2 : 1)
                     .minimumScaleFactor(0.7)
-                if let equipment = lift.equipment {
+                if !alone, let equipment = lift.equipment {
                     Text(equipment).font(.watchDetail).foregroundStyle(.secondary)
                 }
             }
@@ -127,6 +131,8 @@ struct PhoneSetView: View {
                 tile(String(localized: "Load"), value: load(lift.key), unit: "kg", field: .kg(lift.key),
                      crown: kgBinding(lift.key), range: 0...500, step: 0.5)
             }
+            // A load that shrinks to fit must not shrink its tile.
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -149,7 +155,7 @@ struct PhoneSetView: View {
             }
             .foregroundStyle(focused ? Color.black : Color.white)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(focused ? Color.white : .surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
