@@ -55,6 +55,7 @@ import { folderNote } from "../device/folder";
 import { hasFileCard, publishArtifacts, type ArtifactOptions } from "./artifacts";
 import { LiveCards } from "./live-cards";
 import type { IdeaBrief } from "../ideas/chats";
+import { DeltaGate } from "./delta-gate";
 import type { Hub } from "./hub";
 import { MCP_IDLE_MS, McpPool, type ToolContent } from "./mcp";
 import { AgentEnv } from "./agent-env";
@@ -411,6 +412,7 @@ export class Runner {
   private goals = new Set<string>();
   private liveActivities = new Map<string, LiveActivity[]>();
   private turnStates = new Map<string, TurnState>();
+  private deltas = new DeltaGate((e) => this.publish(e));
   private nuo?: NuoEndpoint;
   private agentEnv: AgentEnv;
   private idleCompactTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -1042,6 +1044,10 @@ export class Runner {
   }
 
   private emit(e: ServerEvent) {
+    this.deltas.push(e);
+  }
+
+  private publish(e: ServerEvent) {
     if (e.type === "message.end" && this.scheduled.has(e.conversationId)) e = { ...e, scheduled: true };
     this.track(e);
     this.hub.broadcast(e);
@@ -2102,6 +2108,11 @@ export class Runner {
   private handoffFor(conversationId: string, agent: AgentId, sessionId: string, previousAgent: string | undefined, beforeMessageId?: string): string {
     const conv = this.store.conversation(conversationId);
     if (!conv) return "";
+    const fallback = previousAgent ?? agent;
+    // Relay turns are Claude's too, but in a session of their own this one never saw (the request the unlock replays).
+    const relayTurns = !!conv.agentSessions?.[relayNativeKey(agent)];
+    // One agent all along is the usual case, and a long conversation takes a while to read back.
+    if (!relayTurns && !this.store.answeredByAnother(conversationId, agent, fallback)) return "";
     const messages = this.store.messages(conversationId);
     const end = beforeMessageId ? messages.findIndex((m) => m.id === beforeMessageId) : -1;
     const history = end >= 0 ? messages.slice(0, end) : messages;
@@ -2109,9 +2120,6 @@ export class Runner {
     const syncedTo = native && native.sessionId === sessionId ? native.syncedTo : undefined;
     const from = syncedTo ? history.findIndex((m) => m.id === syncedTo) + 1 : 0;
     const unseen = history.slice(from);
-    const fallback = previousAgent ?? agent;
-    // Relay turns are Claude's too, but in a session of their own this one never saw (the request the unlock replays).
-    const relayTurns = !!conv.agentSessions?.[relayNativeKey(agent)];
     if (!relayTurns && !unseen.some((m) => m.role === "assistant" && !isNotice(m) && (m.agent ?? fallback) !== agent)) return "";
     return handoffTranscript(unseen, from > 0);
   }

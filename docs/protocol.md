@@ -269,7 +269,9 @@ refreshed token. Extension tokens: only `watch` may open a socket.
 ## REST
 
 JSON answers of 1 KB or more are sent `Content-Encoding: gzip` to clients that accept it (`Accept-Encoding`, which
-URLSession and fetch send and decode by themselves).
+URLSession and fetch send and decode by themselves). A `GET` answer of that size carries an `ETag`: sent back in
+`If-None-Match`, an answer that has not changed is a `304` without a body. Answers stay `Cache-Control: no-store`: an
+app keeps what it has decoded, never the answer on disk.
 
 | Method & path | Body | Response |
 |---|---|---|
@@ -749,7 +751,9 @@ Server → client (every event carries `conversationId` except `notification` an
 ```
 
 `message.delta` text is appended. A message is final at `message.end`; `GET …/messages` returns the
-same content persisted.
+same content persisted. The first piece of an answer (or of the thoughts) goes out at once, the ones that follow are
+joined over 50 ms (`gateway/src/runner/delta-gate.ts`): up to twenty events a second whatever the agent's pace. Any
+other event of the conversation sends what is held first, so the order is the agent's.
 
 ### Running turns
 

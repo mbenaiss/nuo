@@ -209,13 +209,25 @@ function acceptsGzip(header: string | null): boolean {
   });
 }
 
-/** Messages, rows and calendar months are large and repetitive JSON; URLSession and fetch inflate gzip transparently. */
+/**
+ * Messages, rows and calendar months are large and repetitive JSON; URLSession and fetch inflate gzip transparently.
+ * An app that already holds the same reply gets a 304: nothing to compress here, to carry, nor to decode there.
+ */
 function reply(req: Request, data: unknown): Response {
   const text = JSON.stringify(data);
   if (text === undefined) return json(data);
-  if (text.length < GZIP_MIN_BYTES || !acceptsGzip(req.headers.get("accept-encoding"))) return new Response(text, { headers: { "content-type": JSON_TYPE } });
-  return new Response(Bun.gzipSync(Buffer.from(text), { level: 4 }), { headers: { "content-type": JSON_TYPE, "content-encoding": "gzip", vary: "accept-encoding" } });
+  const headers: Record<string, string> = { "content-type": JSON_TYPE };
+  if (text.length < GZIP_MIN_BYTES) return new Response(text, { headers });
+  if (req.method === "GET") {
+    // Weak: the compressed reply and the plain one carry the same tag, and proxies compress on their own.
+    headers.etag = `W/"${text.length.toString(36)}-${Bun.hash(text).toString(36)}"`;
+    if (sameTag(req.headers.get("if-none-match"), headers.etag)) return new Response(null, { status: 304, headers: { etag: headers.etag } });
+  }
+  if (!acceptsGzip(req.headers.get("accept-encoding"))) return new Response(text, { headers });
+  return new Response(Bun.gzipSync(Buffer.from(text), { level: 4 }), { headers: { ...headers, "content-encoding": "gzip", vary: "accept-encoding" } });
 }
+
+const sameTag = (sent: string | null, tag: string) => !!sent && sent.split(",").some((t) => t.trim().replace(/^W\//, "") === tag.slice(2));
 
 async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
   try {

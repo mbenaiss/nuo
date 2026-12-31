@@ -532,6 +532,13 @@ export class Store {
     }));
   }
 
+  /** Some answer came from another agent than `agent`; `fallback` stands for those stored before answers named theirs. */
+  answeredByAnother(conversationId: string, agent: string, fallback: string): boolean {
+    return !!this.db
+      .query("SELECT 1 FROM messages WHERE conversation_id = ? AND role = 'assistant' AND COALESCE(agent, ?) <> ? LIMIT 1")
+      .get(conversationId, fallback, agent);
+  }
+
   // Scheduled tasks
 
   createTask(t: Omit<ScheduledTask, "id" | "createdAt" | "updatedAt" | "action"> & { action?: TaskAction }): ScheduledTask {
