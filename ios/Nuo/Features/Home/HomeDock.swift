@@ -106,6 +106,7 @@ struct HomeDock: View {
                 .foregroundStyle(Color.ink)
                 .autocorrectionDisabled(text.hasPrefix("@") || tagQuery != nil)
                 .textInputAutocapitalization(text.hasPrefix("@") || tagQuery != nil ? .never : .sentences)
+                .padding(.vertical, Spacing.xs)
                 .frame(minHeight: 44)
                 .onKeyPress(.upArrow) { pickerKey({ move(-1) }, tag: { tags.move(-1, text: text) }) }
                 .onKeyPress(.downArrow) { pickerKey({ move(1) }, tag: { tags.move(1, text: text) }) }
