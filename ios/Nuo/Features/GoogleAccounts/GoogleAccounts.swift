@@ -1,138 +1,6 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Réglages › Comptes Google: the profile's Google accounts, which its bots use for Gmail, Drive and Agenda.
-struct GoogleAccountsView: View {
-    @Environment(SessionStore.self) private var session
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @State private var state: GoogleAccountsState?
-    @State private var error: String?
-    @State private var notice: String?
-    @State private var connecting = false
-    @State private var request: GoogleConnectRequest?
-    @State private var disconnecting: GoogleAccount?
-
-    private var api: (any NuoGoogleAPI)? { session.api as? any NuoGoogleAPI }
-
-    var body: some View {
-        GroupedList {
-            if let error {
-                Section { Text(error).foregroundStyle(Color.bad) }.cardRows()
-            }
-            if let notice {
-                Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Color.ink) }.cardRows()
-            }
-            if let state, !state.configured {
-                Section {
-                    Label("The gateway has no Google client yet: add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to its configuration.", systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Color.text2)
-                }
-                .cardRows()
-            }
-            Section {
-                ForEach(state?.accounts ?? []) { account in
-                    GoogleAccountRow(account: account, onReconnect: { request = GoogleConnectRequest(account: account) }, onDisconnect: { disconnecting = account })
-                }
-                Button {
-                    request = GoogleConnectRequest(account: nil)
-                } label: {
-                    HStack {
-                        Label("Add a Google account", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
-                        Spacer()
-                        if connecting { ProgressView().controlSize(.small) }
-                    }
-                }
-                .disabled(connecting || state?.configured == false)
-            } header: {
-                Text("Connected accounts")
-            } footer: {
-                Text("Your bots read and search Gmail, Drive and Calendar, and prepare drafts; they only send an email once you confirm. Tokens stay encrypted on your gateway, specific to this profile.")
-            }
-            .cardRows()
-            Section {
-                Text("Google shows “Google hasn't verified this app”: Nuo is your private app. Tap “Advanced”, then “Go to Nuo (unsafe)”, and check the requested access.")
-                    .font(.footnote)
-                    .foregroundStyle(Color.text2)
-            } header: {
-                Text("Google warning")
-            }
-            .cardRows()
-        }
-        .overlay { if state == nil && error == nil { ProgressView() } }
-        #if os(iOS)
-        .scrollContentBackground(.hidden)
-        .background(Color.canvas)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .navigationTitle("Google Accounts")
-        .task { await load() }
-        .refreshable { await load() }
-        .sheet(item: $request) { request in
-            GoogleServicesSheet(request: request) { services in
-                self.request = nil
-                Task { await connect(services: services, email: request.account?.email) }
-            }
-        }
-        .confirmationDialog(
-            disconnecting.map { String(localized: "Disconnect \($0.email)?") } ?? "",
-            isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Disconnect", role: .destructive) {
-                guard let account = disconnecting else { return }
-                Task { await disconnect(account) }
-            }
-        } message: {
-            Text("Nuo revokes its access at Google: your bots will no longer read these emails, files and calendars.")
-        }
-    }
-
-    private func load() async {
-        guard let api else { return }
-        do {
-            state = try await api.googleAccounts()
-            error = nil
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
-
-    private func connect(services: [GoogleService], email: String?) async {
-        guard let api else { return }
-        connecting = true
-        defer { connecting = false }
-        notice = nil
-        do {
-            guard let result = try await GoogleSignIn.run(api: api, services: services, email: email, session: webAuthenticationSession) else { return }
-            if result.error == nil {
-                Haptics.success()
-                notice = result.message
-                error = nil
-            } else {
-                Haptics.error()
-                error = result.message
-            }
-            await load()
-        } catch {
-            Haptics.error()
-            self.error = error.localizedDescription
-        }
-    }
-
-    private func disconnect(_ account: GoogleAccount) async {
-        guard let api else { return }
-        do {
-            try await api.disconnectGoogle(email: account.email)
-            Haptics.success()
-            notice = nil
-            state?.accounts.removeAll { $0.email == account.email }
-        } catch {
-            Haptics.error()
-            self.error = error.localizedDescription
-        }
-    }
-}
-
 /// Google's consent page in a web authentication session, back to the app on the gateway's callback. Shared by
 /// Settings, the Connecteurs screen and the `::connect` card of a conversation.
 enum GoogleSignIn {
@@ -150,12 +18,12 @@ enum GoogleSignIn {
 }
 
 /// Which services to grant; a reconnection starts from the account's current ones plus whatever is added.
-private struct GoogleConnectRequest: Identifiable {
+struct GoogleConnectRequest: Identifiable {
     let account: GoogleAccount?
     var id: String { account?.email ?? "new" }
 }
 
-private struct GoogleServicesSheet: View {
+struct GoogleServicesSheet: View {
     let request: GoogleConnectRequest
     let onContinue: ([GoogleService]) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -208,7 +76,7 @@ private struct GoogleServicesSheet: View {
     }
 }
 
-private struct GoogleAccountRow: View {
+struct GoogleAccountRow: View {
     let account: GoogleAccount
     let onReconnect: () -> Void
     let onDisconnect: () -> Void
@@ -250,13 +118,6 @@ private struct GoogleAccountRow: View {
             Button("Reconnect", systemImage: "arrow.triangle.2.circlepath", action: onReconnect)
             Button("Disconnect", systemImage: "person.crop.circle.badge.minus", role: .destructive, action: onDisconnect)
         }
-    }
-}
-
-enum GoogleAccountsDemo {
-    static var opensScreen: Bool {
-        let arguments = ProcessInfo.processInfo.arguments
-        return arguments.contains("-demo") && arguments.contains("-demoGoogle")
     }
 }
 

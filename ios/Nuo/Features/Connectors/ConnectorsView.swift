@@ -2,7 +2,7 @@ import AuthenticationServices
 import SwiftUI
 
 /// Réglages › Connecteurs, and the step after pairing: every outside service the bots use, connected from here.
-/// Google accounts sign in with one tap; the other services take a key pasted once, or an address then a sign-in. Nothing
+/// Google accounts sign in with one tap and are managed on their rows; the other services take a key pasted once, or an address then a sign-in. Nothing
 /// is set on the gateway machine itself, beyond installing it.
 struct ConnectorsView: View {
     /// Shown right after pairing: a welcome header, and a Done button that closes the sheet.
@@ -17,6 +17,8 @@ struct ConnectorsView: View {
     @State private var notice: String?
     @State private var editing: Connector?
     @State private var connectingGoogle = false
+    @State private var reconnecting: GoogleConnectRequest?
+    @State private var disconnecting: GoogleAccount?
 
     private var api: (any NuoConnectorsAPI)? { session.api as? any NuoConnectorsAPI }
     private var googleAPI: (any NuoGoogleAPI)? { session.api as? any NuoGoogleAPI }
@@ -63,6 +65,18 @@ struct ConnectorsView: View {
                 }
                 .cardRows()
             }
+            #if os(iOS)
+            if !onboarding {
+                Section {
+                    SettingsButton("Browser", icon: "safari") { WorkspaceRouter.shared.showsBrowser = true }
+                } header: {
+                    Text("Websites")
+                } footer: {
+                    Text("The gateway's browser: sign in to the sites (LinkedIn…) your agents use. You type your passwords yourself.")
+                }
+                .cardRows()
+            }
+            #endif
         }
         .overlay { if state == nil && error == nil { ProgressView() } }
         #if os(iOS)
@@ -87,6 +101,24 @@ struct ConnectorsView: View {
                 if saved.isGoogle { Task { await load() } }
             }
         }
+        .sheet(item: $reconnecting) { request in
+            GoogleServicesSheet(request: request) { services in
+                reconnecting = nil
+                Task { await connectGoogle(services: services, email: request.account?.email) }
+            }
+        }
+        .confirmationDialog(
+            disconnecting.map { String(localized: "Disconnect \($0.email)?") } ?? "",
+            isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Disconnect", role: .destructive) {
+                guard let account = disconnecting else { return }
+                Task { await disconnectGoogle(account) }
+            }
+        } message: {
+            Text("Nuo revokes its access at Google: your bots will no longer read these emails, files and calendars.")
+        }
     }
 
     @ViewBuilder private var googleSection: some View {
@@ -94,16 +126,10 @@ struct ConnectorsView: View {
             Section {
                 if connector.connected {
                     ForEach(google?.accounts ?? []) { account in
-                        HStack(spacing: 10) {
-                            Image(systemName: account.needsReconnect ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                                .foregroundStyle(account.needsReconnect ? Color.bad : Color.good)
-                            Text(account.email).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
-                            Spacer(minLength: 0)
-                            Text(account.grantedServices.map(\.label).formatted(.list(type: .and))).font(.caption).foregroundStyle(Color.text2).lineLimit(1)
-                        }
+                        GoogleAccountRow(account: account, onReconnect: { reconnecting = GoogleConnectRequest(account: account) }, onDisconnect: { disconnecting = account })
                     }
                     Button {
-                        Task { await connectGoogle() }
+                        Task { await connectGoogle(services: GoogleService.allCases, email: nil) }
                     } label: {
                         HStack {
                             Label(google?.accounts.isEmpty == false ? String(localized: "Add a Google account") : String(localized: "Connect Gmail, Calendar and Drive"), systemImage: "plus.circle.fill")
@@ -113,9 +139,6 @@ struct ConnectorsView: View {
                         }
                     }
                     .disabled(connectingGoogle)
-                    if google?.accounts.isEmpty == false {
-                        NavigationLink("Manage Google accounts") { GoogleAccountsView() }
-                    }
                 } else {
                     Button { editing = connector } label: { ConnectorRow(connector: connector) }
                         .buttonStyle(.plain)
@@ -124,11 +147,26 @@ struct ConnectorsView: View {
             } header: {
                 Text(verbatim: "Google")
             } footer: {
-                Text(connector.connected
+                Text(google?.accounts.isEmpty == false
+                    ? String(localized: "Your bots read and search Gmail, Drive and Calendar, and prepare drafts; they only send an email once you confirm. Tokens stay encrypted on your gateway, specific to this profile.")
+                    : connector.connected
                     ? String(localized: "Google asks you to pick the account and to allow Gmail, Calendar and Drive; untick what you keep to yourself. Google may warn that it has not verified the app: it is your own, tap Advanced, then Go to.")
                     : String(localized: "Once, create a Google OAuth client for your gateway (about two minutes), then every account connects in one tap."))
             }
             .cardRows()
+        }
+    }
+
+    private func disconnectGoogle(_ account: GoogleAccount) async {
+        guard let googleAPI else { return }
+        do {
+            try await googleAPI.disconnectGoogle(email: account.email)
+            Haptics.success()
+            notice = nil
+            google?.accounts.removeAll { $0.email == account.email }
+        } catch {
+            Haptics.error()
+            self.error = error.localizedDescription
         }
     }
 
@@ -149,12 +187,12 @@ struct ConnectorsView: View {
         state?.connectors[index] = connector
     }
 
-    private func connectGoogle() async {
+    private func connectGoogle(services: [GoogleService], email: String?) async {
         guard let googleAPI else { return }
         connectingGoogle = true
         defer { connectingGoogle = false }
         do {
-            guard let result = try await GoogleSignIn.run(api: googleAPI, services: GoogleService.allCases, email: nil, session: webAuthenticationSession) else { return }
+            guard let result = try await GoogleSignIn.run(api: googleAPI, services: services, email: email, session: webAuthenticationSession) else { return }
             if result.error == nil {
                 Haptics.success()
                 notice = result.message
@@ -168,6 +206,14 @@ struct ConnectorsView: View {
             Haptics.error()
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// `-demo -demoScreen settings -demoConnectors`, for scripted screenshots.
+enum ConnectorsDemo {
+    static var opensScreen: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-demo") && arguments.contains("-demoConnectors")
     }
 }
 

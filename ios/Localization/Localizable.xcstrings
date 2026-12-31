@@ -11285,6 +11285,22 @@
         }
       }
     },
+    "Calendars not authorized yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendars not authorized yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendriers pas encore autorisés."
+          }
+        }
+      }
+    },
     "Can't be opened" : {
       "localizations" : {
         "en" : {
@@ -14175,22 +14191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecté"
-          }
-        }
-      }
-    },
-    "Connected accounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connected accounts"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comptes connectés"
           }
         }
       }
@@ -22317,22 +22317,6 @@
         }
       }
     },
-    "Google Accounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google Accounts"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comptes Google"
-          }
-        }
-      }
-    },
     "Google Calendar" : {
       "localizations" : {
         "en" : {
@@ -22461,22 +22445,6 @@
         }
       }
     },
-    "Google shows “Google hasn't verified this app”: Nuo is your private app. Tap “Advanced”, then “Go to Nuo (unsafe)”, and check the requested access." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google shows “Google hasn't verified this app”: Nuo is your private app. Tap “Advanced”, then “Go to Nuo (unsafe)”, and check the requested access."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google affiche « Google n'a pas validé cette application » : Nuo est ton application privée. Touche « Paramètres avancés », puis « Accéder à Nuo (non sécurisé) », et coche les accès demandés."
-          }
-        }
-      }
-    },
     "Google sign-in failed" : {
       "localizations" : {
         "en" : {
@@ -22489,22 +22457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connexion Google échouée"
-          }
-        }
-      }
-    },
-    "Google warning" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google warning"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avertissement de Google"
           }
         }
       }
@@ -23607,6 +23559,22 @@
         }
       }
     },
+    "On one of these computers or on the gateway." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On one of these computers or on the gateway."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un de ces ordinateurs ou sur la passerelle."
+          }
+        }
+      }
+    },
     "One line" : {
       "localizations" : {
         "en" : {
@@ -23735,6 +23703,22 @@
         }
       }
     },
+    "The gateway's browser: sign in to the sites (LinkedIn…) your agents use. You type your passwords yourself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gateway's browser: sign in to the sites (LinkedIn…) your agents use. You type your passwords yourself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le navigateur de la passerelle : connecte-toi aux sites (LinkedIn…) que tes agents utilisent. Tu tapes toi-même tes mots de passe."
+          }
+        }
+      }
+    },
     "This character keeps its own colors." : {
       "localizations" : {
         "en" : {
@@ -23747,6 +23731,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce personnage garde ses propres couleurs."
+          }
+        }
+      }
+    },
+    "Websites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sites web"
           }
         }
       }
@@ -23779,6 +23779,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu peux toujours choisir un autre personnage pour un bot dans son éditeur."
+          }
+        }
+      }
+    },
+    "Your bots ask %@ for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your bots ask %@ for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes bots demandent ces informations à %@ au moment où ils en ont besoin, même quand Nuo est fermé. L'iPhone répond toujours en premier ; un Mac ouvert prend le relais seulement si l'iPhone ne répond pas. Rien n'est stocké sur la passerelle : tes données de santé restent sur l'iPhone et ne partent que dans la réponse au bot qui les demande."
           }
         }
       }
@@ -51976,22 +51992,6 @@
         }
       }
     },
-    "The gateway has no Google client yet: add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to its configuration." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The gateway has no Google client yet: add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to its configuration."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La passerelle n'a pas encore de client Google : ajoute GOOGLE_OAUTH_CLIENT_ID et GOOGLE_OAUTH_CLIENT_SECRET à sa configuration."
-          }
-        }
-      }
-    },
     "The gateway has no booking address (NUO_BOOKING_HOSTS)." : {
       "localizations" : {
         "en" : {
@@ -60070,22 +60070,6 @@
         }
       }
     },
-    "Your bots ask %@ for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it. Bot access to calendars is set in Settings › Calendar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your bots ask %@ for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it. Bot access to calendars is set in Settings › Calendar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes bots demandent ces informations à %@ au moment où ils en ont besoin, même quand Nuo est fermé. L'iPhone répond toujours en premier ; un Mac ouvert prend le relais seulement si l'iPhone ne répond pas. Rien n'est stocké sur la passerelle : tes données de santé restent sur l'iPhone et ne partent que dans la réponse au bot qui les demande. L'accès des bots aux calendriers se règle dans Réglages › Calendrier."
-          }
-        }
-      }
-    },
     "Your bots can let you know when a long task is done." : {
       "localizations" : {
         "en" : {
@@ -60114,22 +60098,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes bots lisent et cherchent dans Gmail, Drive et Agenda, et préparent des brouillons ; ils n'envoient un e-mail qu'après ta confirmation. Les jetons restent chiffrés sur ta passerelle, propres à ce profil."
-          }
-        }
-      }
-    },
-    "Your bots read, create, edit and delete your events and calendars, iCloud included, through this device when you ask them to." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your bots read, create, edit and delete your events and calendars, iCloud included, through this device when you ask them to."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes bots lisent, créent, modifient et suppriment tes évènements et tes calendriers, iCloud compris, à travers cet appareil quand tu le leur demandes."
           }
         }
       }
@@ -68100,22 +68068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecter Gmail, Agenda et Drive"
-          }
-        }
-      }
-    },
-    "Manage Google accounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage Google accounts"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gérer les comptes Google"
           }
         }
       }

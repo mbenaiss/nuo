@@ -163,16 +163,16 @@ export class GoogleAccounts {
   resolve(service: GoogleService, email?: string): string {
     const all = this.list();
     const label = SERVICE_LABELS[service];
-    if (!all.length) throw new HttpError(404, `No Google account is connected to this profile (Settings › Google Accounts in the Nuo app). ${connectCard(service)}`);
+    if (!all.length) throw new HttpError(404, `No Google account is connected to this profile (Settings › Connectors in the Nuo app). ${connectCard(service)}`);
     if (email) {
       const a = all.find((x) => x.email === email.trim().toLowerCase());
       if (!a) throw new HttpError(404, `The account ${email} is not connected. Connected accounts: ${all.map((x) => x.email).join(", ")}.`);
-      if (!a.services.includes(service)) throw new HttpError(403, `The account ${a.email} has not authorized ${label} (Settings › Google Accounts). ${connectCard(service, a.email)}`);
+      if (!a.services.includes(service)) throw new HttpError(403, `The account ${a.email} has not authorized ${label} (Settings › Connectors). ${connectCard(service, a.email)}`);
       return a.email;
     }
     const withService = all.filter((x) => x.services.includes(service));
     if (withService.length === 1) return withService[0]!.email;
-    if (!withService.length) throw new HttpError(403, `No connected account has authorized ${label} (Settings › Google Accounts). ${connectCard(service)}`);
+    if (!withService.length) throw new HttpError(403, `No connected account has authorized ${label} (Settings › Connectors). ${connectCard(service)}`);
     throw new HttpError(400, `Several accounts have ${label}: set account to one of ${withService.map((x) => x.email).join(", ")}.`);
   }
 

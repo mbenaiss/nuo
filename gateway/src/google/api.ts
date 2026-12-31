@@ -286,7 +286,7 @@ export class GoogleTools {
 
   private listAccounts(): string {
     const all = this.accounts.list();
-    if (!all.length) return `No Google account connected (Settings › Google Accounts in the Nuo app). If the user asked for something that needs one, ${connectCard("gmail").replace(/^Answer/, "answer")}`;
+    if (!all.length) return `No Google account connected (Settings › Connectors in the Nuo app). If the user asked for something that needs one, ${connectCard("gmail").replace(/^Answer/, "answer")}`;
     return all
       .map((x) => `- ${x.email}: ${x.services.map((s) => SERVICE_LABELS[s]).join(", ") || "no service"}${x.status === "error" ? ` (to connect again: ${x.lastError ?? "error"})` : ""}`)
       .join("\n");

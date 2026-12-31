@@ -1,8 +1,8 @@
 import XCTest
 
 final class SettingsSectionTests: XCTestCase {
-    func testTheReconnectLinkOfARevokedGoogleAccountOpensGoogleAccounts() {
-        XCTAssertEqual(SettingsSection(link: URL(string: "nuo://settings/google")!), .google)
+    func testTheReconnectLinkOfARevokedGoogleAccountOpensConnectors() {
+        XCTAssertEqual(SettingsSection(link: URL(string: "nuo://settings/google")!), .connectors)
     }
 
     func testTheConnectorsLinkOpensConnectors() {

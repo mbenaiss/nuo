@@ -53,5 +53,6 @@ the one of its job, and two bots share a character only once the seven are taken
 
 ## Settings
 
-The same groups on iPhone and Mac: this device, the bots, accounts and services, the gateway and computers. The iPhone's
-first page only leads to other pages, apart from the first name and the theme.
+The same groups on iPhone and Mac: this device, the bots, accounts and services, the gateway and computers. A setting
+has one place: the Google accounts are with the other connectors, the terminal and the code with the computers. The
+iPhone's first page only leads to other pages, apart from the first name and the theme.
