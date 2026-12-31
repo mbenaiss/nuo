@@ -149,7 +149,7 @@ final class MacNavigator {
 
     /// The window is wide enough for the sidebar, a list, a conversation and the day beside it.
     var hasRoomForDay = false
-    static let dayPanelWindowWidth: CGFloat = 1240
+    nonisolated static let dayPanelWindowWidth: CGFloat = 1240
 
     var showsPalette = false
     var showsQuickEntry = false
