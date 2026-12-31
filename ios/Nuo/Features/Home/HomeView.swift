@@ -169,6 +169,7 @@ struct HomeView: View {
                 HStack(spacing: BotRow.gap) {
                     Image(systemName: "plus")
                         .font(.title3)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .frame(width: BotRow.avatar)
                     Text("New bot").font(.body)
                     Spacer()

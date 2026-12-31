@@ -14,6 +14,8 @@ struct HomeDock: View {
     @State private var tags = ToolTagPalette()
     @State private var dictationKey = "home-\(UUID().uuidString)"
     @FocusState private var focused: Bool
+    /// Height of a line of the field, which grows with the text size while the buttons beside it do not.
+    @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = 22
 
     var body: some View {
         VStack(spacing: 8) {
@@ -98,8 +100,11 @@ struct HomeDock: View {
     }
 
     private var fieldRow: some View {
-        HStack(alignment: .bottom, spacing: 6) {
+        // Keeps the buttons on the middle of the last line.
+        let lift = max(0, (lineHeight + 2 * Spacing.xs - 44) / 2)
+        return HStack(alignment: .bottom, spacing: 6) {
             recipient
+                .padding(.bottom, lift)
             TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(Color.text3), axis: .vertical)
                 .font(.body)
                 .lineLimit(1...4)
@@ -117,9 +122,10 @@ struct HomeDock: View {
             if !dictating {
                 DictationButton(key: dictationKey, text: $text, vocabulary: [targetBot?.config?.name ?? ""], size: 30, compact: true,
                                 finishesOnDisappear: false)
-                    .padding(.bottom, 7)
+                    .padding(.bottom, 7 + lift)
                     .transition(.opacity)
                 trailing
+                    .padding(.bottom, lift)
             }
         }
     }
@@ -152,6 +158,7 @@ struct HomeDock: View {
             Button(action: openPicker) {
                 Text(verbatim: "@")
                     .font(.title3.weight(.medium))
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .foregroundStyle(Color.accentInk)
                     .frame(width: 44, height: 44)
                     .background(pickerQuery != nil ? Color.chip : Color.clear, in: Circle())
