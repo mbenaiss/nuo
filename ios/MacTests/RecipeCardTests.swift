@@ -109,6 +109,6 @@ struct RecipeCardTests {
 
     @Test func theWatchShowsARecipeInOneLine() {
         let line = #"::recipe {"name":"Bowl poulet tikka","calories":675,"score":16}"#
-        #expect(MessageContent.blocks(line) == [.card(.compact(.init(kind: "RECIPE", symbol: "frying.pan.fill", tint: .accent, title: "Bowl poulet tikka", detail: "675 kcal · 16/20")))])
+        #expect(MessageContent.blocks(line) == [.card(.compact(.init(kind: "RECIPE", symbol: "frying.pan.fill", tint: .neutral, title: "Bowl poulet tikka", detail: "675 kcal · 16/20")))])
     }
 }

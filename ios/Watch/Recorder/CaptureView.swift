@@ -15,7 +15,7 @@ struct CaptureView: View {
             case .starting:
                 VStack(spacing: 8) {
                     ProgressView()
-                    Text("Starting the microphone…").font(.footnote).foregroundStyle(.secondary)
+                    Text("Starting the microphone…").font(.watchDetail).foregroundStyle(.secondary)
                 }
             case .recording where recorder.isTentative:
                 ScrollView {
@@ -80,24 +80,24 @@ struct CaptureView: View {
         VStack(spacing: 8) {
             if let error = recorder.error {
                 Label(error, systemImage: "mic.slash.fill")
-                    .font(.footnote)
+                    .font(.watchDetail)
                     .foregroundStyle(Color.accent)
-                Button("Try again", action: start)
+                Button("Try again", action: start).buttonStyle(WatchButtonStyle(prominent: true))
             } else {
                 switch ask.phase {
                 case .sending:
                     ProgressView()
-                    Text(ask.sendingLive ? String(localized: "Sending via iPhone…") : String(localized: "Sending to iPhone…")).font(.footnote).foregroundStyle(.secondary)
+                    Text(ask.sendingLive ? String(localized: "Sending via iPhone…") : String(localized: "Sending to iPhone…")).font(.watchDetail).foregroundStyle(.secondary)
                 case .queued:
                     QueuedAskPanel(reason: ask.queuedReason, onDone: leave)
                 case let .failed(message):
                     Label(message, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
+                        .font(.watchDetail)
                         .foregroundStyle(Color.accent)
-                    Button("Try again", action: start)
+                    Button("Try again", action: start).buttonStyle(WatchButtonStyle(prominent: true))
                 case .idle, .listening, .capped:
                     VoiceButton(size: 80, action: start)
-                    Text("Tap to talk to \(targetName)").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text("Tap to talk to \(targetName)").font(.watchDetail).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }
         }

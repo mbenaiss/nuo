@@ -254,6 +254,10 @@ enum WatchSuggestions {
         return Array(([clean] + recent.filter { $0.compare(clean, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame }).prefix(recentLimit))
     }
 
+    /// Half a small watch is narrower than "Dis-m'en plus": several words may take two lines, one word shrinks instead
+    /// of breaking in the middle.
+    static func lineLimit(_ label: String) -> Int { label.contains(" ") ? 2 : 1 }
+
     /// Two short pills side by side, a long one alone.
     static func rows(_ suggestions: [WatchSuggestion]) -> [[WatchSuggestion]] {
         var rows: [[WatchSuggestion]] = []

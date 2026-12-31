@@ -17,7 +17,7 @@ struct CoachWorkoutView: View {
                 }
                 if let failure = workout.failure {
                     Label(failure, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2)
+                        .font(.watchDetail)
                         .foregroundStyle(Color.accent)
                 }
             }
@@ -25,71 +25,56 @@ struct CoachWorkoutView: View {
         }
         // Started from low in the list: the live screen opens at its top, on the countdown.
         .id(workout.isActive)
-        .navigationTitle {
-            Label("Workout", systemImage: "heart.fill").foregroundStyle(Color.accent)
-        }
+        .navigationTitle("Workout")
     }
 
     private var picker: some View {
         VStack(spacing: 6) {
-            Text("Start a workout")
-                .font(.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(Array(stride(from: 0, to: CoachWorkout.Kind.allCases.count, by: 2)), id: \.self) { start in
-                HStack(spacing: 6) {
-                    ForEach(CoachWorkout.Kind.allCases[start..<min(start + 2, CoachWorkout.Kind.allCases.count)]) { kind in
-                        Button {
-                            WKInterfaceDevice.current().play(.start)
-                            // HIIT turns on the minute: the countdown and the tap at each one.
-                            Task { await workout.start(kind, plan: kind == .hiit ? .minuteClock : nil) }
-                        } label: {
-                            Label(kind.title, systemImage: kind.symbol)
-                                .font(.footnote.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                                .frame(maxWidth: .infinity, minHeight: 36)
-                                .padding(.horizontal, 6)
-                                .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .buttonStyle(PillPressStyle())
-                        .disabled(workout.phase == .starting)
-                    }
-                    if start + 1 == CoachWorkout.Kind.allCases.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
-                }
+            header("Start a workout")
+            ForEach(CoachWorkout.Kind.allCases) { kind in
+                // HIIT turns on the minute: the countdown and the tap at each one.
+                choice(kind.title, symbol: kind.symbol) { await workout.start(kind, plan: kind == .hiit ? .minuteClock : nil) }
             }
             let wods = WatchWods.plans
             if !wods.isEmpty {
-                Text("Coach's WODs")
-                    .font(.footnote.weight(.semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 4)
+                header("Coach's WODs").padding(.top, 4)
                 ForEach(wods) { wod in
-                    Button {
-                        WKInterfaceDevice.current().play(.start)
-                        Task { await workout.start(.hiit, plan: wod) }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: Self.symbol(of: wod)).foregroundStyle(Color.accent)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(wod.name).font(.footnote.weight(.semibold)).lineLimit(1)
-                                Text(Self.summary(of: wod)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                    .buttonStyle(PillPressStyle())
-                    .disabled(workout.phase == .starting)
+                    choice(wod.name, detail: Self.summary(of: wod), symbol: Self.symbol(of: wod)) { await workout.start(.hiit, plan: wod) }
                 }
             }
             Text("Recorded in Health on the watch. The watch sends nothing to your bots.")
-                .font(.caption2)
+                .font(.watchDetail)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 2)
         }
+    }
+
+    private func header(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.watchDetail.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 4)
+    }
+
+    private func choice(_ title: String, detail: String? = nil, symbol: String, start: @escaping @MainActor () async -> Void) -> some View {
+        Button {
+            WKInterfaceDevice.current().play(.start)
+            Task { await start() }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.watchTitle).foregroundStyle(.secondary).frame(width: 26)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.watchTitle).lineLimit(1).minimumScaleFactor(0.75)
+                    if let detail { Text(detail).font(.watchDetail).foregroundStyle(.secondary).lineLimit(1) }
+                }
+            }
+            .padding(.vertical, 4)
+            .watchRow()
+        }
+        .buttonStyle(PillPressStyle())
+        .disabled(workout.phase == .starting)
     }
 
     private var live: some View {
@@ -101,22 +86,24 @@ struct CoachWorkoutView: View {
                     VStack(spacing: 2) {
                         if let kind = workout.kind {
                             Label(kind.title, systemImage: kind.symbol)
-                                .font(.caption2.weight(.semibold))
+                                .font(.watchDetail.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }
                         Text(Duration.seconds(workout.elapsed(at: context.date)), format: .time(pattern: .hourMinuteSecond))
-                            .font(.system(size: 34, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(workout.phase == .paused ? Color.secondary : Color.accent2)
+                            .font(.system(size: 42, weight: .semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .foregroundStyle(workout.phase == .paused ? Color.secondary : .white)
                     }
                 }
             }
-            HStack(spacing: 14) {
-                metric(symbol: "heart.fill", tint: .red, value: workout.heartRate.map { "\(Int($0.rounded()))" } ?? "--", unit: String(localized: "bpm"))
-                metric(symbol: "flame.fill", tint: .accent, value: "\(Int(workout.activeCalories.rounded()))", unit: String(localized: "kcal"))
+            HStack(spacing: 10) {
+                metric(symbol: "heart.fill", tint: .bad, value: workout.heartRate.map { "\(Int($0.rounded()))" } ?? "--", unit: String(localized: "bpm"))
+                metric(symbol: "flame.fill", tint: .secondary, value: "\(Int(workout.activeCalories.rounded()))", unit: String(localized: "kcal"))
             }
             // The iPhone's gym session drives the sets and rests: its set and « Set done », not the watch's own rests.
             if WatchRest.shared.phoneRun != nil {
-                CoachGymSection()
+                CoachGymSection(leads: true)
             } else if workout.kind == .strength {
                 rests
             }
@@ -125,22 +112,15 @@ struct CoachWorkoutView: View {
                     workout.phase == .paused ? workout.resume() : workout.pause()
                 } label: {
                     Label(workout.phase == .paused ? "Resume" : "Pause", systemImage: workout.phase == .paused ? "play.fill" : "pause.fill")
-                        .font(.footnote.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(PillPressStyle())
-                Button {
+                .buttonStyle(WatchButtonStyle())
+                Button(role: .destructive) {
                     WKInterfaceDevice.current().play(.stop)
                     Task { await workout.end() }
                 } label: {
                     Label("End", systemImage: "stop.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(Color.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(PillPressStyle())
+                .buttonStyle(WatchButtonStyle())
                 .disabled(workout.phase == .ending)
             }
             if let coach {
@@ -148,11 +128,8 @@ struct CoachWorkoutView: View {
                     path.append(.conversation(botId: coach.id, conversationId: nil, prompt: nil))
                 } label: {
                     Label("Ask \(coach.displayName)", systemImage: "mic.fill")
-                        .font(.footnote.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(Color.accent.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(PillPressStyle())
+                .buttonStyle(WatchButtonStyle())
             }
         }
     }
@@ -162,19 +139,19 @@ struct CoachWorkoutView: View {
         let paused = workout.phase == .paused
         return VStack(spacing: 1) {
             Text(Self.counter(plan, position))
-                .font(.caption2.weight(.semibold))
+                .font(.watchDetail.weight(.semibold))
                 .foregroundStyle(.secondary)
             // The plain minute clock has nothing to name: the minute and its countdown say it all.
             if let title = position.isOver ? String(localized: "WOD done")
                 : position.step.work ? position.step.name ?? (plan.repeats ? nil : plan.name) : String(localized: "Rest") {
                 Text(title)
-                    .font(.headline)
-                    .foregroundStyle(position.step.work && !position.isOver ? Color.accent : Color.secondary)
+                    .font(.watchTitle)
+                    .foregroundStyle(position.step.work && !position.isOver ? Color.white : .secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             }
             if let detail = position.step.detail, !position.isOver {
-                Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
+                Text(detail).font(.watchDetail).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
             }
             Group {
                 if let remaining = position.remaining, !position.isOver {
@@ -183,18 +160,20 @@ struct CoachWorkoutView: View {
                     Text(Duration.seconds(workout.elapsed(at: date)), format: .time(pattern: .minuteSecond))
                 }
             }
-            .font(.system(size: 40, weight: .bold).monospacedDigit())
-            .foregroundStyle(paused ? Color.secondary : (position.remaining ?? 99) <= 3.5 && !position.isOver ? Color.red : Color.accent2)
+            .font(.system(size: 48, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(paused ? Color.secondary : (position.remaining ?? 99) <= 3.5 && !position.isOver ? Color.accent : .white)
             if let next = position.next, !position.isOver, next.name != nil || !next.work {
                 Text(next.work ? String(localized: "Then \(next.name ?? plan.name)") : String(localized: "Then rest"))
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             if position.remaining != nil, !position.isOver {
                 Text(Duration.seconds(workout.elapsed(at: date)), format: .time(pattern: .hourMinuteSecond))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .font(.watchDetail.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -203,28 +182,13 @@ struct CoachWorkoutView: View {
     private var rests: some View {
         VStack(spacing: 4) {
             HStack {
-                Text("Rest").font(.caption2.weight(.semibold))
+                Text("Rest").font(.watchDetail.weight(.semibold))
                 Spacer(minLength: 0)
-                Text("Set \(workout.sets + 1)").font(.caption2).foregroundStyle(.secondary)
+                Text("Set \(workout.sets + 1)").font(.watchDetail)
             }
-            HStack(spacing: 4) {
-                ForEach(CoachWorkout.restChoices, id: \.self) { seconds in
-                    Button {
-                        WKInterfaceDevice.current().play(.click)
-                        workout.rest(seconds)
-                    } label: {
-                        Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, minHeight: 34)
-                            .background(seconds == workout.restSeconds ? Color.accent.opacity(0.3) : Color.surface2,
-                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .buttonStyle(PillPressStyle())
-                    .accessibilityLabel(String(localized: "Rest \(seconds) seconds"))
-                }
-            }
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            RestChoices(selected: workout.restSeconds) { workout.rest($0) }
         }
     }
 
@@ -258,9 +222,11 @@ struct CoachWorkoutView: View {
     private func metric(symbol: String, tint: Color, value: String, unit: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Image(systemName: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(tint)
-            Text(value).font(.system(size: 22, weight: .semibold).monospacedDigit())
-            Text(unit).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.system(size: 26, weight: .semibold).monospacedDigit())
+            Text(unit).font(.watchDetail).foregroundStyle(.secondary)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 }
 
@@ -273,19 +239,19 @@ struct WorkoutBanner: View {
         Button(action: onOpen) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 HStack(spacing: 6) {
-                    Image(systemName: "heart.fill").foregroundStyle(.red)
+                    Image(systemName: "heart.fill").foregroundStyle(Color.bad)
                     Text(Duration.seconds(workout.elapsed(at: context.date)), format: .time(pattern: .minuteSecond))
                         .monospacedDigit()
                     if let rate = workout.heartRate {
                         Text("\(Int(rate.rounded())) bpm").foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right").font(.watchDetail).foregroundStyle(.secondary)
                 }
-                .font(.footnote.weight(.semibold))
-                .padding(.horizontal, 10)
-                .frame(minHeight: 36)
-                .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .font(.watchTitle)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .watchRow()
             }
         }
         .buttonStyle(PillPressStyle())

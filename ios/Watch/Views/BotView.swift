@@ -11,12 +11,12 @@ struct BotView: View {
         ScrollView {
             VStack(spacing: 12) {
                 if AskCenter.shared.phoneReachable || bot.needsPhone || session.isDemo {
-                    HStack(alignment: .bottom, spacing: 6) {
+                    HStack(alignment: .bottom, spacing: 8) {
                         // The watch's button speaks to its own bot: this one answers by voice in its conversation.
                         VoiceButton(size: 86) { path.append(.conversation(botId: bot.id, conversationId: nil, prompt: nil)) }
                             .handGestureShortcut(.primaryAction)
                             .accessibilityLabel("Talk to \(bot.displayName)")
-                        MicButton(prompt: String(localized: "Write to \(bot.displayName)"), size: 30, symbol: "keyboard") { text in
+                        MicButton(prompt: String(localized: "Write to \(bot.displayName)"), size: 44, symbol: "keyboard", prominent: false) { text in
                             start(text)
                         }
                     }
@@ -27,7 +27,7 @@ struct BotView: View {
                     }
                 }
                 Text("Tap to talk")
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
 
                 if bot.isFitnessCoach && CoachWorkout.isAvailable {
@@ -35,13 +35,10 @@ struct BotView: View {
                         Label {
                             Text(CoachWorkout.shared.isActive ? "Workout in progress" : "Start a workout")
                         } icon: {
-                            Image(systemName: "heart.fill").foregroundStyle(.red)
+                            Image(systemName: "heart.fill").foregroundStyle(Color.bad)
                         }
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(PillPressStyle())
+                    .buttonStyle(WatchButtonStyle())
                 }
 
                 if bot.isFitnessCoach {
@@ -66,7 +63,7 @@ struct BotView: View {
         .navigationTitle {
             HStack(spacing: 4) {
                 WatchBotAvatar(bot: bot, size: 22)
-                Text(bot.displayName).foregroundStyle(Color.accent)
+                Text(bot.displayName).foregroundStyle(.white)
             }
         }
         .task {
@@ -81,7 +78,7 @@ struct BotView: View {
     private var recents: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Recent")
-                .font(.footnote.weight(.semibold))
+                .font(.watchDetail.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 4)
                 .padding(.top, 4)
@@ -91,18 +88,16 @@ struct BotView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(conversation.title)
-                            .font(.footnote.weight(.semibold))
+                            .font(.watchTitle)
                             .lineLimit(1)
                         Text(conversation.updatedAt, format: .relative(presentation: .named))
-                            .font(.caption2)
+                            .font(.watchDetail)
                             .foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
-                    .padding(.horizontal, 10)
-                    .background(Color.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.vertical, 6)
+                    .watchRow()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PillPressStyle())
             }
         }
     }
@@ -167,22 +162,16 @@ struct MicButton: View {
     let prompt: String
     var size: CGFloat = 86
     var symbol = "mic.fill"
+    var prominent = true
     let onSubmit: (String) -> Void
 
     var body: some View {
         TextFieldLink(prompt: Text(prompt)) {
-            ZStack {
-                Circle()
-                    .fill(Color.accent)
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.36, weight: .semibold))
-                    .foregroundStyle(.black)
-            }
-            .frame(width: size, height: size)
+            RoundLabel(symbol: symbol, size: size, fill: prominent ? .accent : .surface2, ink: prominent ? .black : .white)
         } onSubmit: { text in
             onSubmit(text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PillPressStyle())
         .accessibilityLabel(prompt)
     }
 }

@@ -144,20 +144,19 @@ struct QuickActionsCardView: View {
                     .widgetAccentable()
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Talk to Nuo")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.headline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Text("Over a minute: meeting")
-                        .font(.system(size: 12))
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

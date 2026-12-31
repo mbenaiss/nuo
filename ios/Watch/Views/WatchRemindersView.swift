@@ -15,13 +15,13 @@ struct WatchRemindersView: View {
                 let items = snapshot.visible(at: .now, limit: 12)
                 if snapshot.status == .offline {
                     Label("Offline", systemImage: "wifi.slash")
-                        .font(.caption2)
+                        .font(.watchDetail)
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
                 }
                 if items.isEmpty {
                     Text("Nothing to do")
-                        .font(.footnote)
+                        .font(.watchText)
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
                 }
@@ -33,7 +33,7 @@ struct WatchRemindersView: View {
                 }
                 if let failure {
                     Label(failure, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2)
+                        .font(.watchDetail)
                         .foregroundStyle(Color.accent)
                         .listRowBackground(Color.clear)
                 }
@@ -77,16 +77,17 @@ private struct ReminderRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 18))
-                .foregroundStyle(ticked ? Color.accent : .secondary)
+                .font(.title3)
+                .foregroundStyle(ticked ? Color.good : .secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.watchTitle)
                     .strikethrough(ticked)
-                    .lineLimit(2)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
                 if let due = ReminderWidgetText.due(item, now: .now) {
                     Text(due)
-                        .font(.caption2)
+                        .font(.watchDetail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

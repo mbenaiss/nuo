@@ -24,10 +24,10 @@ struct CardRow: View {
                        detail: title == nil ? "" : String(localized: "See on iPhone"))
         case let .product(title, detail):
             HStack(spacing: 8) {
-                Text("🛒").font(.title3)
+                Image(systemName: "cart.fill").font(.watchTitle).foregroundStyle(.secondary).frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.footnote.weight(.semibold)).lineLimit(2)
-                    if let detail { Text(detail).font(.caption2).foregroundStyle(.secondary) }
+                    Text(title).font(.watchTitle).lineLimit(2)
+                    if let detail { Text(detail).font(.watchDetail).foregroundStyle(.secondary) }
                 }
             }
         }
@@ -37,17 +37,17 @@ struct CardRow: View {
 extension View {
     func watchCard() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(Color.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(12)
+            .background(Color.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
 private extension WatchCard.Tint {
     var color: Color {
         switch self {
-        case .accent: .accent
+        case .neutral: .secondary
         case .good: .good
-        case .bad: .red
+        case .bad: .bad
         }
     }
 }
@@ -62,33 +62,32 @@ struct TableCards: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if let time = row.time {
                         Text(WatchMarkdown.inline(time))
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Color.accent)
+                            .font(.watchDetail)
+                            .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
                     Text(WatchMarkdown.inline(row.title))
-                        .font(.footnote.weight(.semibold))
+                        .font(.watchTitle)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(row.lines.enumerated()), id: \.offset) { _, line in
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             if !line.label.isEmpty {
                                 Text(line.label)
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.secondary)
                                     .lineLimit(1)
                                     .fixedSize()
                             }
                             Text(WatchMarkdown.inline(line.value))
-                                .foregroundStyle(.secondary)
                                 .lineLimit(3)
                         }
-                        .font(.caption2)
+                        .font(.watchDetail)
                     }
                 }
                 .watchCard()
             }
             if table.hidden > 0 {
                 Label(String(localized: "+ \(table.hidden) rows on the iPhone"), systemImage: "iphone")
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .padding(.leading, 4)
             }
@@ -102,26 +101,26 @@ private struct FlightRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text([String(localized: "Flight"), flight.number, flight.date].compactMap { $0 }.joined(separator: " · "))
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color.accent)
+                .font(.watchDetail)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             HStack(alignment: .firstTextBaseline) {
                 endpoint(flight.fromCode, flight.departure, alignment: .leading)
                 Spacer(minLength: 4)
                 Image(systemName: "airplane")
-                    .font(.footnote)
-                    .foregroundStyle(Color.accent)
+                    .font(.watchDetail)
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
                 endpoint(flight.toCode, flight.arrival, alignment: .trailing)
             }
-            HStack(spacing: 6) {
-                if let gate = flight.gate { pill(String(localized: "Gate"), gate) }
-                if let status = flight.status { pill(String(localized: "Status"), status, tint: statusTint(status)) }
+            HStack(alignment: .top, spacing: 6) {
+                if let gate = flight.gate { figure(String(localized: "Gate"), gate) }
+                if let status = flight.status { figure(String(localized: "Status"), status, tint: statusTint(status)) }
             }
             if let seats = flight.seats {
                 Text("Seats \(seats)")
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
             }
         }
@@ -129,26 +128,23 @@ private struct FlightRow: View {
 
     private func endpoint(_ code: String, _ time: String?, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 0) {
-            Text(code).font(.system(size: 22, weight: .bold))
-            if let time { Text(time).font(.caption2).foregroundStyle(.secondary) }
+            Text(code).font(.system(size: 26, weight: .semibold))
+            if let time { Text(time).font(.watchDetail).foregroundStyle(.secondary) }
         }
     }
 
-    private func pill(_ label: String, _ value: String, tint: Color = .primary) -> some View {
+    private func figure(_ label: String, _ value: String, tint: Color = .primary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label).font(.system(size: 10)).foregroundStyle(.secondary)
-            Text(value).font(.caption.weight(.bold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.watchDetail).foregroundStyle(.secondary)
+            Text(value).font(.watchTitle).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func statusTint(_ status: String) -> Color {
         let text = status.lowercased()
-        if text.contains("retard") || text.contains("delay") { return .orange }
-        if text.contains("annul") || text.contains("cancel") { return .red }
+        if text.contains("retard") || text.contains("delay") { return .accent }
+        if text.contains("annul") || text.contains("cancel") { return .bad }
         return .good
     }
 }
@@ -161,14 +157,14 @@ private struct FactsRow: View {
         VStack(alignment: .leading, spacing: 5) {
             if let title {
                 Text(title)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.accent)
+                    .font(.watchDetail)
+                    .foregroundStyle(.secondary)
             }
             ForEach(items.prefix(6), id: \.self) { item in
                 HStack {
-                    Text(item.key).font(.caption2).foregroundStyle(.secondary)
+                    Text(item.key).font(.watchDetail).foregroundStyle(.secondary)
                     Spacer(minLength: 6)
-                    Text(item.value).font(.caption.weight(.semibold)).lineLimit(1)
+                    Text(item.value).font(.watchTitle).lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
         }
@@ -181,11 +177,11 @@ private struct CalloutRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: callout.style.symbol)
-                .font(.footnote)
+                .font(.watchTitle)
                 .foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 1) {
-                if let title = callout.title { Text(WatchMarkdown.inline(title)).font(.footnote.weight(.semibold)) }
-                Text(WatchMarkdown.inline(callout.text)).font(.caption2).foregroundStyle(.secondary)
+                if let title = callout.title { Text(WatchMarkdown.inline(title)).font(.watchTitle) }
+                Text(WatchMarkdown.inline(callout.text)).font(.watchDetail).foregroundStyle(.secondary)
             }
         }
     }
@@ -193,9 +189,9 @@ private struct CalloutRow: View {
     private var tint: Color {
         switch callout.style {
         case .success: .good
-        case .warning: .orange
+        case .warning: .accent
         case .tip: .secondary
-        case .error: .red
+        case .error: .bad
         case .info: .secondary
         }
     }
@@ -210,10 +206,10 @@ private struct WeatherRow: View {
                 .symbolRenderingMode(.multicolor)
                 .font(.system(size: 28))
             VStack(alignment: .leading, spacing: 0) {
-                Text(weather.location).font(.caption2).foregroundStyle(.secondary)
-                Text(weather.temperature).font(.system(size: 24, weight: .semibold))
+                Text(weather.location).font(.watchDetail).foregroundStyle(.secondary)
+                Text(weather.temperature).font(.system(size: 30, weight: .semibold))
                 Text([weather.condition, range].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -238,19 +234,19 @@ private struct CompactRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.watchTitle)
                 .foregroundStyle(tint)
-                .frame(width: 20)
+                .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(kind)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(tint)
+                    .font(.watchDetail)
+                    .foregroundStyle(.secondary)
                 Text(title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.watchTitle)
                     .lineLimit(2)
                 if !detail.isEmpty {
                     Text(detail)
-                        .font(.caption2)
+                        .font(.watchDetail)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -265,14 +261,14 @@ private struct QuestionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Label("QUESTION", systemImage: "questionmark.bubble.fill")
-                .font(.system(size: 11, weight: .bold))
+                .font(.watchDetail.weight(.semibold))
                 .foregroundStyle(Color.accent)
             ForEach(questions, id: \.self) { question in
-                Text(question.question).font(.footnote.weight(.semibold))
+                Text(question.question).font(.watchTitle)
                 ForEach(question.options, id: \.self) { option in
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Image(systemName: question.multiple ? "square" : "circle").font(.system(size: 9)).foregroundStyle(.secondary)
-                        Text(option).font(.caption2)
+                        Image(systemName: question.multiple ? "square" : "circle").font(.watchDetail).foregroundStyle(.secondary)
+                        Text(option).font(.watchText)
                     }
                 }
             }

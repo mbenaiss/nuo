@@ -35,13 +35,10 @@ struct HomeView: View {
                             HStack(spacing: 6) {
                                 if item.text ?? item.transcript != nil {
                                     Button("Send now") { ask.sendAgain(item.id) }
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .tint(.accent)
                                 }
                                 Button("Delete", role: .destructive) { ask.dismissFailure(item.id) }
-                                    .font(.system(size: 12))
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(WatchButtonStyle())
                         }
                     }
                 }
@@ -78,8 +75,12 @@ struct HomeView: View {
             }
             if !session.bots.isEmpty {
                 NavigationLink(value: WatchRoute.reminders) {
-                    Label("Reminders", systemImage: "checklist")
-                        .font(.footnote.weight(.semibold))
+                    Label {
+                        Text("Reminders")
+                    } icon: {
+                        Image(systemName: "checklist").foregroundStyle(.secondary)
+                    }
+                    .font(.watchTitle)
                 }
                 Section("Bots") {
                     ForEach(session.orderedBots) { bot in
@@ -124,19 +125,20 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 MascotView(state: .sleep, size: 48)
                 Label("Offline", systemImage: "wifi.slash")
-                    .font(.headline)
+                    .font(.watchTitle)
                     .foregroundStyle(Color.accent)
                 Text(error)
-                    .font(.footnote)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                 Button("Try again") { Task { await session.load() } }
+                    .buttonStyle(WatchButtonStyle())
             }
             .listRowBackground(Color.clear)
         } else {
             VStack(spacing: 6) {
                 MascotView(state: .idle, size: 56)
-                Text("No bots").font(.headline)
-                Text("Create a bot on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+                Text("No bots").font(.watchTitle)
+                Text("Create a bot on your iPhone.").font(.watchDetail).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)

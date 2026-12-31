@@ -4,73 +4,55 @@ import WatchKit
 /// A gym session followed in the Coach's chat, on the Coach's screen: « Set done » for the iPhone's session, or a rest
 /// of the watch's own. Nothing is read or written in Santé, so Apple's Workout app can record the session.
 struct CoachGymSection: View {
+    /// During a workout « Set done » is the screen's main action; on the Coach's screen the microphone is.
+    var leads = false
     @State private var unreachable = false
     @State private var sending = false
 
     var body: some View {
         if let run = WatchRest.shared.phoneRun {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 // The set's own screen, where the crown corrects its reps and loads before « Set done ».
                 NavigationLink(value: WatchRoute.gymSet) {
                     HStack(spacing: 6) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(run.step)
-                                .font(.footnote.weight(.semibold))
+                                .font(.watchTitle)
                                 .lineLimit(2)
                             if !run.lift.isEmpty {
                                 Text(run.lift)
-                                    .font(.caption2)
+                                    .font(.watchDetail)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
                             }
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
+                            .font(.watchDetail.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .watchRow()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PillPressStyle())
                 Button {
                     setDone()
                 } label: {
                     Label("Set done", systemImage: "checkmark")
-                        .font(.footnote.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(Color.accent.opacity(0.25), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(PillPressStyle())
+                .buttonStyle(WatchButtonStyle(prominent: leads))
                 .disabled(sending)
                 if unreachable {
                     Text("iPhone unreachable.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.watchDetail)
+                        .foregroundStyle(Color.accent)
                 }
             }
         } else if !CoachWorkout.shared.isActive {
-            VStack(spacing: 4) {
-                HStack {
-                    Text("Rest").font(.caption2.weight(.semibold))
-                    Spacer(minLength: 0)
-                }
-                HStack(spacing: 4) {
-                    ForEach(CoachWorkout.restChoices, id: \.self) { seconds in
-                        Button {
-                            WKInterfaceDevice.current().play(.click)
-                            WatchRest.shared.start(seconds: seconds, title: String(localized: "Rest"), next: String(localized: "Next set"))
-                        } label: {
-                            Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
-                                .font(.footnote.weight(.semibold).monospacedDigit())
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .frame(maxWidth: .infinity, minHeight: 34)
-                                .background(Color.surface2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        }
-                        .buttonStyle(PillPressStyle())
-                    }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Rest").font(.watchDetail.weight(.semibold)).foregroundStyle(.secondary).padding(.leading, 4)
+                RestChoices { seconds in
+                    WatchRest.shared.start(seconds: seconds, title: String(localized: "Rest"), next: String(localized: "Next set"))
                 }
             }
         }
@@ -83,6 +65,35 @@ struct CoachGymSection: View {
             sending = false
             unreachable = !sent
             WKInterfaceDevice.current().play(sent ? .success : .failure)
+        }
+    }
+}
+
+/// The lengths of a rest side by side; one tap starts it.
+struct RestChoices: View {
+    /// The length last taken, in white like any selected choice.
+    var selected: Int?
+    let onStart: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(CoachWorkout.restChoices, id: \.self) { seconds in
+                Button {
+                    WKInterfaceDevice.current().play(.click)
+                    onStart(seconds)
+                } label: {
+                    Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
+                        .font(.watchTitle.monospacedDigit())
+                        .foregroundStyle(seconds == selected ? Color.black : .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(seconds == selected ? Color.white : .surface2, in: Capsule())
+                }
+                .buttonStyle(PillPressStyle())
+                .accessibilityLabel(String(localized: "Rest \(seconds) seconds"))
+            }
         }
     }
 }

@@ -18,9 +18,23 @@ struct ComplicationMascot: View {
             .renderingMode(.template)
             .scaledToFit()
             .frame(width: size, height: size)
-            .foregroundStyle(Color(red: 1, green: 0.945, blue: 0.843))
+            .foregroundStyle(.white)
             .widgetAccentable()
             .accessibilityLabel("Nuo")
+    }
+}
+
+/// A bot on a watch face: its silhouette, whatever icon it has in the app, since most faces tint their complications.
+struct ComplicationBotShape: View {
+    let emoji: String
+    let color: String?
+    let name: String
+    var size: CGFloat = 26
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name), size: size, cutsEyes: renderingMode != .fullColor)
+            .widgetAccentable()
     }
 }
 
@@ -80,15 +94,13 @@ struct LastReplyView: View {
         case .accessoryInline:
             Text("\(entry.reply?.bot.emoji ?? "💬") \(text)")
         case .accessoryCorner:
-            Text(entry.reply?.bot.emoji ?? "💬")
-                .font(.title3)
-                .widgetLabel { Text(text) }
+            shape(size: 26).widgetLabel { Text(text) }
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
                 if let reply = entry.reply {
-                    VStack(spacing: -1) {
-                        Text(reply.bot.emoji).font(.system(size: 18))
+                    VStack(spacing: 1) {
+                        shape(size: 24)
                         Text(reply.at, style: .relative)
                             .font(.system(size: 9, weight: .semibold).monospacedDigit())
                             .multilineTextAlignment(.center)
@@ -105,10 +117,18 @@ struct LastReplyView: View {
         }
     }
 
+    @ViewBuilder private func shape(size: CGFloat) -> some View {
+        if let bot = entry.reply?.bot {
+            ComplicationBotShape(emoji: bot.emoji, color: bot.color, name: bot.name, size: size)
+        } else {
+            ComplicationMascot(size: size)
+        }
+    }
+
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
-                Text(entry.reply?.bot.emoji ?? "💬")
+                shape(size: 18)
                 Text(entry.reply?.bot.name ?? "Nuo")
                     .font(.headline)
                     .widgetAccentable()

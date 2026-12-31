@@ -112,7 +112,7 @@ struct WatchRootView: View {
                                     // The bots are not loaded yet (a launch from a complication): they come, then the answer.
                                     VStack(spacing: 8) {
                                         ProgressView()
-                                        Text(delivery.text).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                        Text(delivery.text).font(.watchText).foregroundStyle(.secondary).multilineTextAlignment(.center)
                                     }
                                     .task { await session.load() }
                                 }

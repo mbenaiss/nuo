@@ -8,7 +8,7 @@ struct WatchSettingsView: View {
         List {
             Section {
                 Toggle(isOn: $session.speaksAnswers) {
-                    Label("Read replies aloud", systemImage: "speaker.wave.2.fill")
+                    SettingLabel("Read replies aloud", symbol: "speaker.wave.2.fill")
                 }
             } footer: {
                 Text("Tap the screen to stop the voice.")
@@ -21,7 +21,7 @@ struct WatchSettingsView: View {
                             Text("\(bot.emoji) \(bot.displayName)").tag(Optional(bot.id))
                         }
                     } label: {
-                        Label("Button", systemImage: "mic.fill")
+                        SettingLabel("Button", symbol: "mic.fill")
                     }
                 } footer: {
                     Text("Say a bot's name first to reach another one: \"Coach, my workout today?\"")
@@ -32,12 +32,31 @@ struct WatchSettingsView: View {
                 Button {
                     session.askPhoneForCredentials()
                 } label: {
-                    Label("Resync iPhone", systemImage: "arrow.triangle.2.circlepath")
+                    SettingLabel("Resync iPhone", symbol: "arrow.triangle.2.circlepath")
                 }
                 .disabled(session.isDemo)
             }
         }
         .navigationTitle("Settings")
+    }
+}
+
+/// A row's name with its icon in grey: orange is kept for what needs attention.
+private struct SettingLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+
+    init(_ title: LocalizedStringKey, symbol: String) {
+        self.title = title
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -49,14 +68,14 @@ struct PairingPromptView: View {
             VStack(spacing: 10) {
                 MascotView(state: .idle, size: 64)
                 Text("Open Nuo on your iPhone")
-                    .font(.headline)
+                    .font(.watchTitle)
                     .multilineTextAlignment(.center)
                 Text("The watch picks up access to your gateway on its own.")
-                    .font(.footnote)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("Try again") { session.askPhoneForCredentials() }
-                    .tint(.accent)
+                    .buttonStyle(WatchButtonStyle(prominent: true))
             }
             .padding(.top, 6)
         }
