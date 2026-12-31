@@ -295,6 +295,7 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
+        .dismissesKeyboardOnTouch(scroll: .interactively)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showsTools) { MachineToolsView() }

@@ -101,6 +101,18 @@ final class BotEditorStore {
         }
     }
 
+    /// The bot's own image would hide the drawing just picked.
+    func choose(_ icon: BotIcon) {
+        config.icon = icon.id
+        removeLogo()
+    }
+
+    func choose(_ shape: BotCharacter.Shape) {
+        config.emoji = shape.emoji
+        config.icon = nil
+        removeLogo()
+    }
+
     func removeLogo() {
         config.logo = nil
         logoError = nil
@@ -263,6 +275,7 @@ enum ConfigDiff {
             String(localized: "Permissions: \(config.permissionPolicy.rawValue)"),
         ]
         if config.logo != nil { lines.append(String(localized: "Image: custom")) }
+        if let icon = config.icon { lines.append(String(localized: "Icon: \(icon)")) }
         if let workdir = config.workdir, !workdir.isEmpty { lines.append(String(localized: "Folder: \(workdir)")) }
         if config.briefing == true { lines.append(String(localized: "Morning brief: yes")) }
         if config.proactive == true { lines.append(String(localized: "Suggestions every morning: yes")) }
@@ -280,7 +293,7 @@ enum ConfigDiff {
 
     static func changedFields(from old: BotConfig, to new: BotConfig) -> [String] {
         var fields: [String] = []
-        if old.name != new.name || old.emoji != new.emoji || old.logo != new.logo || old.color != new.color { fields.append("identité") }
+        if old.name != new.name || old.emoji != new.emoji || old.logo != new.logo || old.icon != new.icon || old.color != new.color { fields.append("identité") }
         if old.description != new.description { fields.append("description") }
         if old.agent != new.agent || old.model != new.model || old.effort != new.effort { fields.append("cerveau") }
         if old.instructions != new.instructions { fields.append("instructions") }

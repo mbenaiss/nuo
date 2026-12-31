@@ -36,11 +36,12 @@ struct WidgetBotTile: View {
     let emoji: String
     let color: String
     var name: String?
+    var icon: String?
     var size: CGFloat = 40
     @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
-        BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name), size: size, cutsEyes: renderingMode != .fullColor)
+        BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name, icon: icon), size: size, cutsEyes: renderingMode != .fullColor)
     }
 }
 
@@ -135,7 +136,7 @@ struct WidgetBotsView: View {
                 VStack(spacing: 6) {
                     Link(destination: bot.newLink) {
                         VStack(spacing: 7) {
-                            WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 50)
+                            WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, icon: bot.icon, size: 50)
                             Text(bot.name)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(WPalette.ink)
@@ -170,7 +171,7 @@ struct WidgetBotsView: View {
         ZStack(alignment: .topTrailing) {
             Link(destination: bot.newLink) {
                 VStack(alignment: .leading, spacing: 6) {
-                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 38)
+                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, icon: bot.icon, size: 38)
                     Spacer(minLength: 0)
                     Text(bot.name)
                         .font(.subheadline.weight(.semibold))
@@ -243,7 +244,7 @@ struct WidgetRecentsView: View {
 
     private func row(_ item: WidgetConversationItem) -> some View {
         HStack(alignment: large ? .top : .center, spacing: 10) {
-            WidgetBotTile(emoji: item.emoji, color: item.color, name: item.botName, size: large ? 40 : 32)
+            WidgetBotTile(emoji: item.emoji, color: item.color, name: item.botName, icon: item.icon, size: large ? 40 : 32)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(item.botName)
@@ -289,7 +290,7 @@ struct WidgetBotSmallView: View {
         } else if let bot {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 44)
+                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, icon: bot.icon, size: 44)
                     Spacer()
                     Link(destination: bot.voiceLink) { WidgetMicButton(size: 30) }
                 }
@@ -330,7 +331,7 @@ struct WidgetVoiceCircleView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 1) {
                 if let bot {
-                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 24)
+                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, icon: bot.icon, size: 24)
                 } else {
                     Image(systemName: "mic.fill").font(.system(size: 20))
                 }

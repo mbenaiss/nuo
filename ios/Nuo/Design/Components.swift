@@ -42,12 +42,13 @@ struct BotAvatar: View {
     let color: String
     var name: String?
     var logo: String?
+    var icon: String?
     var eyes = BotCharacter.Eyes.awake
     var size: CGFloat = 44
 
     var body: some View {
         BotLogoImage(logo: logo, size: size) {
-            BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name), eyes: eyes, size: size)
+            BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name, icon: icon), eyes: eyes, size: size)
         }
         .frame(width: size, height: size)
     }
@@ -55,7 +56,7 @@ struct BotAvatar: View {
 
 extension BotAvatar {
     init(config: BotConfig?, eyes: BotCharacter.Eyes = .awake, size: CGFloat = 44) {
-        self.init(emoji: config?.emoji ?? "", color: config?.color ?? "", name: config?.name, logo: config?.logo, eyes: eyes, size: size)
+        self.init(emoji: config?.emoji ?? "", color: config?.color ?? "", name: config?.name, logo: config?.logo, icon: config?.icon, eyes: eyes, size: size)
     }
 }
 
@@ -103,7 +104,7 @@ struct InkButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(prominent ? Color.onAccent : destructive ? Color.bad : Color.ink)
-            .background(prominent ? Color.accent : Color.chip, in: Capsule())
+            .actionSurface(prominent: prominent)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)

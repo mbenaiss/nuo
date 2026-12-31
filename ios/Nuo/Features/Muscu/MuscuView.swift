@@ -184,6 +184,19 @@ private struct MuscuStart: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                 }
+                // Off, Apple's Workout app records the session and the rests reach the wrist as notifications.
+                if WatchSync.shared.hasWatchApp {
+                    Toggle(isOn: $watchWorkout) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Nuo workout on the watch").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                            Text("Opens Nuo on the watch with a Strength workout, so each rest shows there. It replaces a workout of Apple's Workout app.")
+                                .font(.caption).foregroundStyle(Color.text2)
+                        }
+                    }
+                    .tint(Color.accent)
+                    .padding(CardMetrics.padding)
+                    .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
+                }
                 let others = store.sessions.filter { $0.id != session.id }
                 if !others.isEmpty {
                     Text("Other sessions").font(.headline).foregroundStyle(Color.ink).padding(.top, Spacing.xs)
@@ -206,34 +219,24 @@ private struct MuscuStart: View {
             }
             .padding(Spacing.gutter)
         }
-        .safeAreaInset(edge: .bottom) {
+        .floatingBar {
             VStack(spacing: Spacing.sm) {
-                // Off, Apple's Workout app records the session and the rests reach the wrist as notifications.
-                if WatchSync.shared.hasWatchApp {
-                    Toggle(isOn: $watchWorkout) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Nuo workout on the watch").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                            Text("Opens Nuo on the watch with a Strength workout, so each rest shows there. It replaces a workout of Apple's Workout app.")
-                                .font(.caption).foregroundStyle(Color.text2)
-                        }
-                    }
-                    .tint(Color.accent)
-                }
-                MuscuPrimaryButton(title: String(localized: "Start"), symbol: "play.fill") { store.start() }
                 if store.has(.chat), MuscuCoach.bot(in: bots) != nil {
                     Button(action: takeFromChat) {
                         Label("Already started in the chat", systemImage: "bubble.left.and.text.bubble.right")
                             .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
+                            .foregroundStyle(Color.ink)
+                            .padding(.horizontal, Spacing.md)
+                            .frame(minHeight: 44)
+                            .chipSurface()
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentInk)
+                    .buttonStyle(PressableStyle())
                     .accessibilityHint("The Coach puts the sets you told it about in this session")
                 }
+                MuscuPrimaryButton(title: String(localized: "Start"), symbol: "play.fill") { store.start() }
             }
-            .padding(Spacing.gutter)
-            .background(Color.page)
+            .padding(.horizontal, Spacing.gutter)
+            .padding(.vertical, Spacing.xs)
         }
         .fullScreenCover(item: $shown3D) { MuscuExercise3DView(target: $0) }
     }
@@ -326,24 +329,26 @@ private struct MuscuRunView: View {
             }
             .padding(Spacing.gutter)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
+        .dismissesKeyboardOnTouch(scroll: .interactively)
+        .floatingBar {
             if !run.allDone(in: session) {
                 HStack(spacing: Spacing.sm) {
-                    Button { store.skipSet() } label: {
-                        Text("Skip")
-                            .font(.headline)
-                            .foregroundStyle(Color.ink)
-                            .padding(.horizontal, Spacing.lg)
-                            .frame(minHeight: 54)
-                            .background(Color.chip, in: Capsule())
+                    // The number pad has no key to put it away.
+                    if Keyboard.shared.isShown {
+                        Button { Keyboard.dismiss() } label: { sideLabel(Image(systemName: "keyboard.chevron.compact.down")) }
+                            .accessibilityLabel("Hide keyboard")
+                    } else {
+                        Button { store.skipSet() } label: { sideLabel(Text("Skip")) }
+                            .accessibilityHint("Skips this set without saving it")
                     }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityHint("Skips this set without saving it")
-                    MuscuPrimaryButton(title: String(localized: "Set done")) { store.completeSet() }
+                    MuscuPrimaryButton(title: String(localized: "Set done")) {
+                        Keyboard.dismiss()
+                        store.completeSet()
+                    }
                 }
-                .padding(Spacing.gutter)
-                .background(Color.page)
+                .buttonStyle(PressableStyle())
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.vertical, Spacing.xs)
             }
         }
         .toolbar {
@@ -362,6 +367,15 @@ private struct MuscuRunView: View {
                 .presentationDetents([.large])
         }
         .fullScreenCover(item: $shown3D) { MuscuExercise3DView(target: $0) }
+    }
+
+    private func sideLabel(_ label: some View) -> some View {
+        label
+            .font(.headline)
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, Spacing.lg)
+            .frame(minWidth: 84, minHeight: 54)
+            .actionSurface(prominent: false)
     }
 
     private func remainingRow(_ bi: Int) -> some View {
@@ -552,14 +566,6 @@ private struct MuscuExerciseSets: View {
         .onChange(of: kgText) { _, text in
             let kg = Self.parse(text)
             if kg != exercise.kg { store.setKg(kg, key: exercise.key) }
-        }
-        .toolbar {
-            if kgFocused {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("OK") { kgFocused = false }
-                }
-            }
         }
     }
 
@@ -768,7 +774,7 @@ struct MuscuPrimaryButton: View {
             .font(.headline)
             .foregroundStyle(Color.onAccent)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Color.accent, in: Capsule())
+            .actionSurface(prominent: true)
         }
         .buttonStyle(PressableStyle())
     }

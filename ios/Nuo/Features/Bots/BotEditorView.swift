@@ -71,7 +71,7 @@ private struct BotEditorForm: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 110)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .task {
                 guard let focus = DemoDirector.editorFocus else { return }
                 try? await Task.sleep(for: .milliseconds(400))
@@ -83,7 +83,7 @@ private struct BotEditorForm: View {
             }
             }
             .background(Color.canvas)
-            .safeAreaInset(edge: .bottom) { footer }
+            .floatingBar { footer }
             .navigationTitle("Edit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -142,6 +142,9 @@ private struct BotEditorForm: View {
             .sheet(isPresented: $showsEmoji) {
                 AppearancePicker(store: store)
                     .presentationDetents([.medium, .large])
+                    #if os(macOS)
+                    .frame(width: 480, height: 620)
+                    #endif
             }
             .task { await store.loadVersions() }
         }
@@ -421,16 +424,15 @@ private struct BotEditorForm: View {
             Button {
                 showsPublish = true
             } label: {
-                if store.publishing { ProgressView().tint(Color.onInk) } else { Text("Publish v\(store.nextVersion)") }
+                if store.publishing { ProgressView().tint(Color.onAccent) } else { Text("Publish v\(store.nextVersion)") }
             }
             .buttonStyle(InkButtonStyle())
             .disabled(!store.hasDraft || store.publishing)
             .opacity(store.hasDraft ? 1 : 0.45)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
-        .background(Color.canvas)
+        .padding(.vertical, Spacing.xs)
+        .hiddenWhileTyping()
     }
 }
 
@@ -653,45 +655,33 @@ private struct AppearancePicker: View {
     @State private var importing = false
 
     private var shape: BotCharacter.Shape { BotCharacter(emoji: store.config.emoji, color: nil, name: store.config.name).shape }
+    private var icon: BotIcon? { BotIcon(id: store.config.icon) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                LazyVStack(spacing: 24) {
                     BotAvatar(config: store.config, size: 96).padding(.top, 8)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 8)], spacing: 8) {
+                    imageControls
+                    colors
+                    CharacterGrid(title: "Silhouettes") {
                         ForEach(BotCharacter.Shape.allCases) { choice in
-                            Button {
-                                Haptics.selection()
-                                store.config.emoji = choice.emoji
-                            } label: {
-                                BotCharacterView(character: BotCharacter(emoji: choice.emoji, color: store.config.color), size: 42)
-                                    .frame(maxWidth: .infinity, minHeight: 60)
-                                    .background(choice == shape ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PressableStyle())
-                            .accessibilityLabel(choice.label)
-                            .accessibilityAddTraits(choice == shape ? .isSelected : [])
+                            CharacterButton(
+                                character: BotCharacter(emoji: choice.emoji, color: store.config.color),
+                                selected: store.config.logo == nil && icon == nil && choice == shape
+                            ) { store.choose(choice) }
+                                .accessibilityLabel(choice.label)
                         }
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
-                        ForEach(BotCharacter.palette, id: \.pastel) { choice in
-                            let selected = choice.pastel == store.config.color.uppercased()
-                            Button {
-                                Haptics.selection()
-                                store.config.color = choice.pastel
-                            } label: {
-                                Circle()
-                                    .fill(Color(hex: choice.vivid))
-                                    .frame(width: 32, height: 32)
-                                    .overlay(Circle().inset(by: -4).strokeBorder(selected ? Color.ink : Color.clear, lineWidth: 2))
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Circle())
+                    ForEach(BotIcon.Series.allCases) { series in
+                        CharacterGrid(title: series.label) {
+                            ForEach(series.icons) { choice in
+                                CharacterButton(
+                                    character: BotCharacter(emoji: nil, color: store.config.color, icon: choice.id),
+                                    selected: store.config.logo == nil && choice == icon
+                                ) { store.choose(choice) }
+                                    .accessibilityLabel(choice.role.label)
                             }
-                            .buttonStyle(PressableStyle())
-                            .accessibilityLabel("Color")
-                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
                     VStack(alignment: .leading, spacing: 6) {
@@ -702,7 +692,6 @@ private struct AppearancePicker: View {
                         Text("Shown where a drawing doesn't fit, like notifications and menus: \(store.config.emoji)")
                             .font(.footnote).foregroundStyle(Color.text2)
                     }
-                    imageControls
                 }
                 .padding(20)
             }
@@ -710,6 +699,32 @@ private struct AppearancePicker: View {
             .navigationTitle("Appearance")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+        }
+    }
+
+    @ViewBuilder private var colors: some View {
+        if store.config.logo == nil, icon?.series.isPicture == true {
+            Text("This character keeps its own colors.").font(.footnote).foregroundStyle(Color.text2)
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
+                ForEach(BotCharacter.palette, id: \.pastel) { choice in
+                    let selected = choice.pastel == store.config.color.uppercased()
+                    Button {
+                        Haptics.selection()
+                        store.config.color = choice.pastel
+                    } label: {
+                        Circle()
+                            .fill(Color(hex: choice.vivid))
+                            .frame(width: 32, height: 32)
+                            .overlay(Circle().inset(by: -4).strokeBorder(selected ? Color.ink : Color.clear, lineWidth: 2))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Color")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
         }
     }
 
@@ -765,6 +780,70 @@ private struct AppearancePicker: View {
                 Task { await store.chooseLogo(data) }
             }
         #endif
+    }
+}
+
+private struct CharacterGrid<Content: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline).foregroundStyle(Color.ink)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 8)], spacing: 8) { content }
+        }
+    }
+}
+
+private struct CharacterButton: View {
+    let character: BotCharacter
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            BotCharacterView(character: character, size: 52)
+                .frame(maxWidth: .infinity, minHeight: 68)
+                .background(selected ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private extension BotIcon.Series {
+    var label: LocalizedStringKey {
+        switch self {
+        case .plush: "Plush toys"
+        case .clay: "Big ears"
+        case .ink: "High tide"
+        case .wood: "Wooden toys"
+        case .canvas: "Grumpy drawer"
+        case .gouache: "Little storms"
+        case .refined: "Familiar shapes"
+        case .outline: "One line"
+        case .duo: "Pairs"
+        case .hats: "Funny hats"
+        case .paper: "Paper cuts"
+        }
+    }
+}
+
+private extension BotIcon.Role {
+    var label: LocalizedStringKey {
+        switch self {
+        case .assistant: "Assistant"
+        case .travel: "Travel"
+        case .coach: "Coach"
+        case .home: "Home"
+        case .notes: "Meeting notes"
+        case .cooking: "Cooking"
+        case .stylist: "Stylist"
+        }
     }
 }
 

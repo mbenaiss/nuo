@@ -179,6 +179,7 @@ struct PlacePickerSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("Place")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for an address")
@@ -225,7 +226,7 @@ struct PlacePickerSheet: View {
                 Text("Search for an address or long-press the map")
                     .font(.footnote.weight(.medium))
                     .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(.regularMaterial, in: Capsule())
+                    .glassEffect(.regular, in: .capsule)
                     .padding(.bottom, 10)
                     .allowsHitTesting(false)
             }

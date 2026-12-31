@@ -87,7 +87,7 @@ struct ChatPane: View {
 
     private var framed: some View {
         transcript
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .floatingBar(spacing: 0) {
                 ChatPaneBottomBar(
                     store: store, tags: tags, composerFocused: $composerFocused, nearBottom: nearBottom,
                     onScrollToBottom: jumpToBottom)
@@ -672,7 +672,7 @@ struct MacErrorBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .glassSurface(radius: 14, interactive: false)
     }
 }
 

@@ -116,6 +116,7 @@ struct NewBotSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("New Bot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

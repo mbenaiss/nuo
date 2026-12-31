@@ -101,6 +101,7 @@ struct ThreadDetailsView: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("Details")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

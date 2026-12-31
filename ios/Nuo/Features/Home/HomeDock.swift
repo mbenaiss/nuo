@@ -39,7 +39,7 @@ struct HomeDock: View {
             bar
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 6)
+        .padding(.bottom, Spacing.xs)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: pickerQuery != nil)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: tagQuery != nil)
         .sensoryFeedback(.impact(weight: .light), trigger: tagQuery != nil) { _, open in open }
@@ -106,6 +106,7 @@ struct HomeDock: View {
                 .foregroundStyle(Color.ink)
                 .autocorrectionDisabled(text.hasPrefix("@") || tagQuery != nil)
                 .textInputAutocapitalization(text.hasPrefix("@") || tagQuery != nil ? .never : .sentences)
+                .padding(.vertical, Spacing.xs)
                 .frame(minHeight: 44)
                 .onKeyPress(.upArrow) { pickerKey({ move(-1) }, tag: { tags.move(-1, text: text) }) }
                 .onKeyPress(.downArrow) { pickerKey({ move(1) }, tag: { tags.move(1, text: text) }) }
@@ -355,7 +356,7 @@ private struct BotPalette: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlighted ? Color.card.opacity(0.85) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(highlighted ? Color.ink.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
     }
 

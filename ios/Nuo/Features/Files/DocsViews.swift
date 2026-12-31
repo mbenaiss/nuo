@@ -679,8 +679,10 @@ struct DocFormatBar: View {
             .padding(.horizontal, 8)
         }
         .frame(height: 46)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .clipShape(Capsule())
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, Spacing.xs)
+        .padding(.bottom, Spacing.xs)
     }
 
     private var divider: some View {

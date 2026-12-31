@@ -6,7 +6,7 @@ struct WatchBotAvatar: View {
     var size: CGFloat = 28
 
     var body: some View {
-        BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name), eyes: eyes, size: size)
+        BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name, icon: bot.config?.icon), eyes: eyes, size: size)
     }
 }
 

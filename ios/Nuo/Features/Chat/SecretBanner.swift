@@ -9,7 +9,6 @@ struct SecretBanner: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .background(Color.page)
             .accessibilityAddTraits(.isStaticText)
     }
 }

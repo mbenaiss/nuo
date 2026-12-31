@@ -16,10 +16,24 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 - Lists and grouped rows rather than tiles. Row icons are grey, without a tile behind them.
 - San Francisco in the system text styles, so the text follows the size chosen in Settings. The large sizes are for the one
   thing that matters on the screen (the rest timer, a score).
-- Translucency only on bars that float over content. What can be tapped is at least 44 points.
+- What can be tapped is at least 44 points.
+
+## Glass and keyboard
+
+- Liquid Glass only on what floats: the composer, palettes, chips and buttons over a transcript, the actions at the bottom of
+  a screen. Never inside a card or a list. `floatingBar` (`ios/Nuo/Design/FloatingBar.swift`) places such a bar: it has no
+  ground of its own, the content fades under it, and the shared button styles turn to glass there. The glass is not tinted,
+  except the orange of the one main action and a light neutral tint on a quick add field, which lies over rows of text.
+- A tap or a scroll outside a field puts the keyboard away: `dismissesKeyboardOnTouch` on the content, before the
+  `floatingBar`. A bar of buttons that is no use while typing takes `hiddenWhileTyping`.
 
 ## Bots
 
 A bot is a flat silhouette of its job in one colour (`ios/Shared/BotCharacter.swift`), chosen by its emoji, or by its name
 when the emoji says nothing. Its eyes say what it is doing: asleep (gateway out of reach), awake, working, asking you
 something, done. Notifications and menus, where a drawing doesn't fit, keep the emoji. A bot with its own picture keeps it.
+
+The bot editor also offers eleven sets of seven icons (`ios/Shared/BotIcon.swift`), each acting the same five states. Any
+bot can take any icon. Five sets are drawn in the bot's colour from `ios/Shared/BotIcons/BotIcons.json`; the six others are
+pictures that keep their own colours, `<set>-<character>-<state>.heic` in the same folder. The no gradient rule doesn't
+apply to them. Tinted widgets show the silhouette instead.

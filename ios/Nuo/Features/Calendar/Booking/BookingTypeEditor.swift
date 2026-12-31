@@ -152,6 +152,7 @@ struct BookingTypeEditor: View {
                     }
                 }
             }
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(original == nil ? String(localized: "New Page") : draft.kind == .proposal ? String(localized: "Proposal") : String(localized: "Edit Page"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

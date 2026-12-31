@@ -104,14 +104,6 @@ extension View {
     func card(padding: CGFloat = CardMetrics.padding, radius: CGFloat = Radius.lg) -> some View {
         modifier(CardBackground(padding: padding, radius: radius))
     }
-
-    /// Floating glass surface used by the composer and the home dock. Interactive glass takes the touches over its
-    /// whole area, including those meant for a menu drawn on top of it.
-    func glassSurface(radius: CGFloat, interactive: Bool = true) -> some View {
-        self
-            .glassEffect(.regular.tint(Color.card.opacity(0.55)).interactive(interactive), in: .rect(cornerRadius: radius))
-            .shadow(color: .black.opacity(0.08), radius: 20, y: 10)
-    }
 }
 
 enum AppearanceMode: String, CaseIterable, Identifiable {

@@ -116,8 +116,7 @@ struct WorktreeChip: View {
             .foregroundStyle(Color.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Color.chip, in: Capsule())
-            .contentShape(Capsule())
+            .chipSurface()
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Changes in \(worktree.folder)")

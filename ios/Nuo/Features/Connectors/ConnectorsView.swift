@@ -313,6 +313,7 @@ struct ConnectorKeysSheet: View {
             .background(Color.canvas)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(connector.title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }

@@ -83,7 +83,7 @@ final class LiveActivityCenter {
         let config = bot.config
         let attributes = NuoActivityAttributes(
             botId: bot.id, botName: config?.name ?? "Bot", botEmoji: config?.emoji ?? "✨",
-            botColor: config?.color ?? "#EFECE6", conversationId: conversationId)
+            botColor: config?.color ?? "#EFECE6", botIcon: config?.icon, conversationId: conversationId)
         do {
             let activity = try Activity.request(
                 attributes: attributes, content: ActivityContent(state: state, staleDate: staleDate), pushType: .token)

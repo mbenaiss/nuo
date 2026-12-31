@@ -33,7 +33,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
         let items = bots.compactMap { bot -> WidgetBotItem? in
             guard let config = bot.config else { return nil }
             return WidgetBotItem(
-                id: bot.id, name: config.name, emoji: config.emoji, color: config.color,
+                id: bot.id, name: config.name, emoji: config.emoji, color: config.color, icon: config.icon,
                 preview: bot.lastMessagePreview.map(WidgetText.plain), lastAt: bot.lastMessageAt,
                 latestConversationId: latest[bot.id]?.id)
         }
@@ -44,7 +44,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
                 guard let bot = byId[conversation.botId] else { return nil }
                 let isLatest = bot.latestConversationId == conversation.id
                 return WidgetConversationItem(
-                    id: conversation.id, botId: bot.id, botName: bot.name, emoji: bot.emoji, color: bot.color,
+                    id: conversation.id, botId: bot.id, botName: bot.name, emoji: bot.emoji, color: bot.color, icon: bot.icon,
                     title: conversation.title, preview: isLatest ? bot.preview : nil, updatedAt: conversation.updatedAt)
             }
         self.init(status: .ready, bots: items, recents: Array(recents.prefix(4)), fetchedAt: .now)
@@ -56,6 +56,7 @@ struct WidgetBotItem: Codable, Hashable, Sendable, Identifiable {
     var name: String
     var emoji: String
     var color: String
+    var icon: String?
     var preview: String?
     var lastAt: Date?
     var latestConversationId: String?
@@ -75,6 +76,7 @@ struct WidgetConversationItem: Codable, Hashable, Sendable, Identifiable {
     var botName: String
     var emoji: String
     var color: String
+    var icon: String?
     var title: String
     var preview: String?
     var updatedAt: Date
@@ -167,7 +169,7 @@ extension WidgetSnapshot {
                           preview: nil, lastAt: nil, latestConversationId: nil),
         ]
         func recent(_ id: String, _ bot: WidgetBotItem, _ title: String, _ preview: String?, _ ago: TimeInterval) -> WidgetConversationItem {
-            WidgetConversationItem(id: id, botId: bot.id, botName: bot.name, emoji: bot.emoji, color: bot.color,
+            WidgetConversationItem(id: id, botId: bot.id, botName: bot.name, emoji: bot.emoji, color: bot.color, icon: bot.icon,
                                    title: title, preview: preview, updatedAt: now.addingTimeInterval(-ago))
         }
         let recents = [

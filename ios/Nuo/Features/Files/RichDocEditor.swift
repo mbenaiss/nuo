@@ -41,7 +41,11 @@ final class RichDocEditor: NSObject {
         #if os(iOS)
         configuration.dataDetectorTypes = []
         #endif
+        #if os(iOS)
+        webView = EditorWebView(frame: .zero, configuration: configuration)
+        #else
         webView = WKWebView(frame: .zero, configuration: configuration)
+        #endif
         super.init()
         schemeHandler.editor = self
         configuration.userContentController.add(MessageProxy(self), name: "nuo")
@@ -287,6 +291,11 @@ struct RichDocEditorView: NSViewRepresentable {
     }
 }
 #else
+/// Without the bar iOS adds over the keyboard of a web page: the format bar is there, with its own key to close it.
+private final class EditorWebView: WKWebView {
+    override var inputAccessoryView: UIView? { nil }
+}
+
 struct RichDocEditorView: UIViewRepresentable {
     let editor: RichDocEditor
     @Environment(\.colorScheme) private var colorScheme

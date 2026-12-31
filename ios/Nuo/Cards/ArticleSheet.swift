@@ -32,7 +32,7 @@ struct ArticleSheet: View {
                 .padding(Spacing.gutter)
             }
             .background(Color.canvas)
-            .safeAreaInset(edge: .bottom, spacing: 0) { actions }
+            .floatingBar { actions }
             .navigationTitle(article.brand ?? article.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -113,8 +113,6 @@ struct ArticleSheet: View {
         .buttonStyle(PressableStyle())
         .padding(.horizontal, Spacing.gutter)
         .padding(.vertical, Spacing.xs)
-        .background(Color.canvas)
-        .overlay(alignment: .top) { Divider().overlay(Color.line) }
     }
 
     private var subject: String {
@@ -126,11 +124,10 @@ struct ArticleSheet: View {
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(prominent ? Color.onInk : Color.ink)
+            .foregroundStyle(prominent ? Color.onAccent : Color.ink)
             .padding(.horizontal, Spacing.xs)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(prominent ? Color.inkFill : Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .actionSurface(prominent: prominent)
     }
 }
 

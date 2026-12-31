@@ -104,6 +104,7 @@ struct SecretsView: View {
         .background(Color.canvas)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .dismissesKeyboardOnTouch(scroll: .interactively)
         .navigationTitle("Secrets")
         .task { await load() }
         .refreshable { await load() }
@@ -464,6 +465,7 @@ private struct SecretEditorSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(isNew ? String(localized: "New Secret") : String(localized: "Edit Secret"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

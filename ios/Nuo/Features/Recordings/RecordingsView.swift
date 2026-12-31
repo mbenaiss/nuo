@@ -216,7 +216,7 @@ struct RecordingDetailView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .floatingBar {
                 Button {
                     asksBot = true
                 } label: {

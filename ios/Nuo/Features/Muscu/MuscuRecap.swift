@@ -84,14 +84,15 @@ struct MuscuRecap: View {
             }
             .padding(Spacing.gutter)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
+        .dismissesKeyboardOnTouch(scroll: .interactively)
+        .floatingBar {
             MuscuPrimaryButton(title: String(localized: "Save"), symbol: "checkmark") {
                 Task { await store.send(into: into) }
             }
             .disabled(store.upload == .sending)
-            .padding(Spacing.gutter)
-            .background(Color.page)
+            .padding(.horizontal, Spacing.gutter)
+            .padding(.vertical, Spacing.xs)
+            .hiddenWhileTyping()
         }
     }
 
@@ -236,7 +237,7 @@ struct MuscuRecap: View {
                 }
                 .padding(Spacing.gutter)
             }
-            .safeAreaInset(edge: .bottom) {
+            .floatingBar {
                 VStack(spacing: Spacing.xs) {
                     MuscuPrimaryButton(title: String(localized: "Send to the Coach"), symbol: "bubble.left.and.text.bubble.right") {
                         sendToCoach(changes.filter { kept.contains($0.id) })
@@ -245,11 +246,11 @@ struct MuscuRecap: View {
                     .opacity(kept.isEmpty ? 0.5 : 1)
                     Button("Keep the session type as is", action: onClose)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.text2)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(Color.ink)
+                        .buttonStyle(InkButtonStyle(prominent: false))
                 }
-                .padding(Spacing.gutter)
-                .background(Color.page)
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.vertical, Spacing.xs)
             }
         }
     }

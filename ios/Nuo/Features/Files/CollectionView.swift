@@ -120,7 +120,7 @@ struct CollectionView: View {
             .padding(.bottom, 30)
         }
         .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.immediately)
+        .dismissesKeyboardOnTouch()
         .background(Color.canvas)
         .navigationTitle(collection.map { "\($0.emoji ?? "") \($0.label)".trimmingCharacters(in: .whitespaces) } ?? collectionId)
         .navigationBarTitleDisplayMode(.inline)

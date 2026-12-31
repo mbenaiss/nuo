@@ -163,10 +163,10 @@ struct MuscuWodStart: View {
             }
             .padding(Spacing.gutter)
         }
-        .safeAreaInset(edge: .bottom) {
+        .floatingBar {
             MuscuPrimaryButton(title: String(localized: "Start, 10 s countdown"), symbol: "play.fill") { store.start() }
-                .padding(Spacing.gutter)
-                .background(Color.page)
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.vertical, Spacing.xs)
         }
     }
 }
@@ -180,8 +180,8 @@ struct MuscuWodRunView: View {
     let run: MuscuWodRun
     @State private var confirmsAbandon = false
 
-    private static let ground = Color(red: 0.07, green: 0.07, blue: 0.08)
-    static let panel = Color(red: 0.12, green: 0.12, blue: 0.13)
+    private static let ground = Color(hex: 0x111111)
+    static let panel = Color(hex: 0x1F1F1F)
     static let orange = Color(red: 1, green: 0.42, blue: 0.17)
     static let green = Color(red: 0.24, green: 0.84, blue: 0.55)
     static let blue = Color(red: 0.35, green: 0.66, blue: 1)
@@ -635,20 +635,18 @@ struct MuscuWodRecap: View {
                         partialCard
                         rpeCard
                         uploadStatus
+                        Text("The Coach gets the score, the round times and the effort. The watch's figures stay on this iPhone.")
+                            .font(.caption).foregroundStyle(Color.text2)
                     }
                     .padding(Spacing.gutter)
                 }
-                .safeAreaInset(edge: .bottom) {
-                    VStack(spacing: Spacing.xs) {
-                        MuscuPrimaryButton(title: String(localized: "Save for the Coach"), symbol: "checkmark") {
-                            Task { await store.send() }
-                        }
-                        .disabled(store.upload == .sending)
-                        Text("The Coach gets the score, the round times and the effort. The watch's figures stay on this iPhone.")
-                            .font(.caption).foregroundStyle(Color.text2).multilineTextAlignment(.center)
+                .floatingBar {
+                    MuscuPrimaryButton(title: String(localized: "Save for the Coach"), symbol: "checkmark") {
+                        Task { await store.send() }
                     }
-                    .padding(Spacing.gutter)
-                    .background(Color.page)
+                    .disabled(store.upload == .sending)
+                    .padding(.horizontal, Spacing.gutter)
+                    .padding(.vertical, Spacing.xs)
                 }
             }
         }
