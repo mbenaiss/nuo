@@ -12,18 +12,18 @@ struct HomeCapture: View {
     var body: some View {
         VStack(spacing: 5) {
             if isRecording {
-                VoiceButton(size: 76, symbol: "waveform", fill: Color(hex: 0xE5383B), ink: .white, action: action)
+                VoiceButton(size: 76, symbol: "waveform", fill: .bad, ink: .black, action: action)
                     .accessibilityLabel("Back to the recording")
                 Text(String(localized: "watch.recording.live", defaultValue: "Recording"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.watchTitle)
             } else {
                 VoiceButton(size: 76, action: action)
                     .handGestureShortcut(.primaryAction)
                     .accessibilityLabel(isListening ? String(localized: "Back to the request") : String(localized: "Talk to Nuo"))
                 Text(isListening ? String(localized: "Listening") : String(localized: "Talk to Nuo"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.watchTitle)
                 Text("Over a minute: meeting recorded")
-                    .font(.system(size: 11))
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -36,7 +36,7 @@ struct HomeCapture: View {
 /// Bars that follow the voice.
 struct LevelMeter: View {
     var level: Float
-    var tint: Color = .accent
+    var tint: Color = .white
     var bars = 13
 
     var body: some View {
@@ -70,40 +70,34 @@ struct ListeningPanel: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("For \(targetName)")
-                .font(.system(size: 13, weight: .medium))
+                .font(.watchDetail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if capped {
                 Text("One minute reached: the mic is off. Send what was said?")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.orange)
+                    .font(.watchDetail)
+                    .foregroundStyle(Color.accent)
                     .multilineTextAlignment(.center)
             } else {
                 LevelMeter(level: level)
             }
             Text(NoteFormat.clock(seconds))
-                .font(.system(size: 15, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.watchTitle.monospacedDigit())
             Button(action: onSend) {
                 Label("Send", systemImage: "arrow.up")
-                    .font(.system(size: 16, weight: .semibold))
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.accent)
+            .buttonStyle(WatchButtonStyle(prominent: true))
             .handGestureShortcut(.primaryAction)
             Button("Cancel", role: .cancel, action: onCancel)
-                .font(.system(size: 13))
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .buttonStyle(WatchButtonStyle())
             if !capped {
                 Text("Double pinch to send")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .font(.watchDetail)
+                    .foregroundStyle(.secondary)
             }
             if becomesRecording {
                 Label("Over a minute: meeting recorded", systemImage: "record.circle")
-                    .font(.system(size: 11))
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -120,16 +114,15 @@ struct QueuedAskPanel: View {
         VStack(spacing: 8) {
             Image(systemName: "iphone.slash")
                 .font(.system(size: 30))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color.accent)
             Text("Waiting for iPhone")
-                .font(.headline)
+                .font(.watchTitle)
             Text(reason ?? String(localized: "Your request is kept on the watch and goes as soon as the iPhone answers. You'll get the reply as a notification."))
-                .font(.caption2)
+                .font(.watchDetail)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("OK", action: onDone)
-                .buttonStyle(.borderedProminent)
-                .tint(.accent)
+                .buttonStyle(WatchButtonStyle(prominent: true))
                 .handGestureShortcut(.primaryAction)
         }
     }
@@ -145,10 +138,10 @@ struct PendingAskRow: View {
         HStack(spacing: 8) {
             Image(systemName: waiting ? "iphone.slash" : "arrow.up.circle")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(waiting ? Color.orange : Color.accent)
+                .foregroundStyle(waiting ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
             VStack(alignment: .leading, spacing: 1) {
-                Text(label).font(.system(size: 13, weight: .semibold)).lineLimit(2)
-                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+                Text(label).font(.watchTitle).lineLimit(2)
+                Text(detail).font(.watchDetail).foregroundStyle(.secondary).lineLimit(2)
             }
         }
     }
@@ -180,22 +173,22 @@ struct RecorderScreen: View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
                 Circle()
-                    .fill(state == .recording ? Color.red : Color.orange)
+                    .fill(state == .recording ? Color.bad : Color.accent)
                     .frame(width: 9, height: 9)
                     .opacity(state == .recording && blink ? 0.25 : 1)
                 Text(state == .recording ? String(localized: "RECORDING") : String(localized: "PAUSED"))
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(state == .recording ? Color.red : Color.orange)
+                    .font(.watchDetail.weight(.semibold))
+                    .foregroundStyle(state == .recording ? Color.bad : Color.accent)
             }
             Text(NoteFormat.clock(elapsed))
-                .font(.system(size: 34, weight: .semibold).monospacedDigit())
+                .font(.system(size: 40, weight: .semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if state == .recording {
-                LevelMeter(level: level, tint: .red, bars: 15)
+                LevelMeter(level: level, bars: 15)
             } else {
                 Text("A call or Siri took the microphone.")
-                    .font(.system(size: 12))
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -203,40 +196,35 @@ struct RecorderScreen: View {
                 if state == .recording {
                     Button(action: onMark) {
                         Label(markers == 0 ? String(localized: "Marker") : String(localized: "Marker · \(markers)"), systemImage: "bookmark.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.accent)
+                    .buttonStyle(WatchButtonStyle(prominent: true))
                     .handGestureShortcut(.primaryAction)
                 } else {
                     Button(action: onResume) {
                         Label("Resume", systemImage: "record.circle")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .buttonStyle(WatchButtonStyle(prominent: true))
                     .handGestureShortcut(.primaryAction)
                 }
                 Button(action: onStop) {
                     Image(systemName: "stop.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .frame(width: 30)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(WatchButtonStyle())
+                .frame(width: 56)
                 .accessibilityLabel("Stop recording")
             }
             if let warning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.orange)
+                    .font(.watchDetail)
+                    .foregroundStyle(Color.accent)
                     .multilineTextAlignment(.center)
             } else {
                 Text(state == .recording ? String(localized: "Double pinch to mark a moment") : String(localized: "Double pinch to resume"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .font(.watchDetail)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
         .overlay {
@@ -287,23 +275,22 @@ struct RecorderFinishedScreen: View {
                 .font(.system(size: 34))
                 .foregroundStyle(Color.good)
             Text("Saved")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.watchTitle)
             HStack(spacing: 10) {
                 Label(NoteFormat.clock(duration), systemImage: "timer")
                 Label("\(markers)", systemImage: "bookmark.fill")
             }
-            .font(.system(size: 13, weight: .medium).monospacedDigit())
+            .font(.watchDetail.monospacedDigit())
             .foregroundStyle(.secondary)
             transferRow
             if interrupted {
                 Text("Interrupted by a restart: the last few seconds may be missing.")
-                    .font(.system(size: 11))
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             Button("OK", action: onDone)
-                .buttonStyle(.borderedProminent)
-                .tint(.accent)
+                .buttonStyle(WatchButtonStyle(prominent: true))
                 .handGestureShortcut(.primaryAction)
         }
     }
@@ -312,18 +299,18 @@ struct RecorderFinishedScreen: View {
         switch transfer {
         case let .sending(left):
             Label(left == 0 ? String(localized: "Sending to iPhone…") : String(localized: "Sending to iPhone · \(left) chunks"), systemImage: "arrow.up.circle")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.accent)
+                .font(.watchDetail)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         case let .waitingPhone(left):
             Label(String(localized: "Waiting for iPhone · \(left) chunks kept"), systemImage: "iphone.slash")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.orange)
+                .font(.watchDetail)
+                .foregroundStyle(Color.accent)
                 .multilineTextAlignment(.center)
         case .delivered:
             Label("On iPhone: summary being prepared", systemImage: "iphone")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.good)
+                .font(.watchDetail)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
     }
@@ -345,37 +332,31 @@ struct ConfirmationCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("CONFIRMATION", systemImage: "hand.raised.fill")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.orange)
+                .font(.watchDetail.weight(.semibold))
+                .foregroundStyle(Color.accent)
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.watchTitle)
                 .fixedSize(horizontal: false, vertical: true)
             if let confirmLabel {
                 Button(action: onConfirm) {
                     Text(confirmLabel)
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.good)
+                .buttonStyle(WatchButtonStyle(prominent: true))
                 .disabled(busy)
             } else {
                 Label("Confirm on iPhone", systemImage: "iphone")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
             }
             if let cancelLabel {
                 Button(role: .cancel, action: onCancel) {
                     Text(cancelLabel)
-                        .font(.system(size: 14))
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(WatchButtonStyle())
                 .disabled(busy)
             }
         }
-        .padding(10)
-        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .watchCard()
     }
 }
 
@@ -384,8 +365,26 @@ struct LatencyRow: View {
 
     var body: some View {
         Label(AskLatency.label(seconds), systemImage: "bolt.fill")
-            .font(.system(size: 11, weight: .medium))
+            .font(.watchDetail)
             .foregroundStyle(.secondary)
+    }
+}
+
+/// The disc of a microphone: the screen's one orange button, or a grey one beside it.
+struct RoundLabel: View {
+    let symbol: String
+    let size: CGFloat
+    var fill: Color = .accent
+    var ink: Color = .black
+    @Environment(\.inWatchBar) private var inBar
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.4, weight: .semibold))
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .watchSurface(fill, glass: inBar, in: Circle())
+            .contentShape(Circle())
     }
 }
 
@@ -399,15 +398,8 @@ struct VoiceButton: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                Circle()
-                    .fill(fill)
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.36, weight: .semibold))
-                    .foregroundStyle(ink)
-            }
-            .frame(width: size, height: size)
+            RoundLabel(symbol: symbol, size: size, fill: fill, ink: ink)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PillPressStyle())
     }
 }

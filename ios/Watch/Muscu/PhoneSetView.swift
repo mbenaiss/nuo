@@ -47,11 +47,25 @@ struct PhoneSetView: View {
                             .font(.title2)
                             .foregroundStyle(Color.good)
                         Text("Every set is done. Finish the session on the iPhone.")
-                            .font(.footnote)
+                            .font(.watchText)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 20)
+                }
+            }
+        }
+        .watchBar {
+            if let run = WatchRest.shared.phoneRun {
+                VStack(spacing: 4) {
+                    if unreachable {
+                        Text("iPhone unreachable.")
+                            .font(.watchDetail)
+                            .foregroundStyle(Color.accent)
+                    }
+                    Button { setDone(run) } label: { Label("Set done", systemImage: "checkmark") }
+                        .buttonStyle(WatchButtonStyle(prominent: true))
+                        .disabled(sending)
                 }
             }
         }
@@ -67,23 +81,19 @@ struct PhoneSetView: View {
                     } icon: {
                         Image(systemName: "figure.strengthtraining.traditional")
                     }
-                    .font(.footnote.weight(.bold).monospacedDigit())
-                    .foregroundStyle(Color.accent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color.accent.opacity(0.22), in: Capsule())
                 }
                 Spacer(minLength: 0)
+                if let started = run.startedAt {
+                    Text(timerInterval: started...Date.distantFuture, countsDown: false)
+                        .multilineTextAlignment(.trailing)
+                }
             }
-            if let started = run.startedAt {
-                Text(timerInterval: started...Date.distantFuture, countsDown: false)
-                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Color.accent2)
-            }
+            .font(.watchDetail.weight(.semibold).monospacedDigit())
+            .foregroundStyle(.secondary)
             if run.lifts.isEmpty {
                 // An iPhone that sends only its two lines.
-                Text(run.step).font(.headline).lineLimit(2)
-                if !run.lift.isEmpty { Text(run.lift).font(.footnote).foregroundStyle(.secondary) }
+                Text(run.step).font(.watchTitle).lineLimit(2)
+                if !run.lift.isEmpty { Text(run.lift).font(.watchDetail).foregroundStyle(.secondary) }
             } else {
                 ForEach(run.lifts, id: \.key) { lift in
                     exercise(lift, alone: run.lifts.count == 1)
@@ -91,23 +101,9 @@ struct PhoneSetView: View {
             }
             if !run.after.isEmpty {
                 Text("Next up: \(run.after)")
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-            }
-            Button(action: { setDone(run) }) {
-                Label("Set done", systemImage: "checkmark")
-                    .font(.footnote.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .background(Color.accent.opacity(0.3), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-            .buttonStyle(PillPressStyle())
-            .disabled(sending)
-            .padding(.top, 2)
-            if unreachable {
-                Text("iPhone unreachable.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
             Color.clear.frame(height: 1).id("end")
         }
@@ -118,11 +114,11 @@ struct PhoneSetView: View {
         VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(lift.name)
-                    .font(alone ? .system(size: 22, weight: .bold) : .headline)
+                    .font(alone ? .system(size: 22, weight: .semibold) : .watchTitle)
                     .lineLimit(alone ? 2 : 1)
                     .minimumScaleFactor(0.7)
                 if let equipment = lift.equipment {
-                    Text(equipment).font(.caption2).foregroundStyle(.secondary)
+                    Text(equipment).font(.watchDetail).foregroundStyle(.secondary)
                 }
             }
             HStack(spacing: 6) {
@@ -140,23 +136,23 @@ struct PhoneSetView: View {
         let focused = focus == field
         return VStack(alignment: .leading, spacing: 0) {
             Text(label)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(focused ? Color.black.opacity(0.7) : Color.accent)
+                .font(.watchDetail)
+                .foregroundStyle(focused ? Color.black.opacity(0.7) : .secondary)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
-                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 30, weight: .semibold).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if let unit {
-                    Text(unit).font(.caption2.weight(.semibold))
+                    Text(unit).font(.watchDetail)
                 }
             }
             .foregroundStyle(focused ? Color.black : Color.white)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(focused ? Color.accent : Color.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(focused ? Color.white : .surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .focusable()
         .focused($focus, equals: field)
         .digitalCrownRotation(crown, from: range.lowerBound, through: range.upperBound, by: step, sensitivity: .medium,

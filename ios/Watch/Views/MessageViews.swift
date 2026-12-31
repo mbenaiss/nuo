@@ -9,10 +9,7 @@ struct MessageView: View {
             HStack {
                 Spacer(minLength: 24)
                 Text(message.wake.flatMap { $0.isShown ? $0.summary : nil } ?? message.text)
-                    .font(.footnote)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(Color.userBubble, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .userBubble()
             }
         case .assistant:
             VStack(alignment: .leading, spacing: 6) {
@@ -21,12 +18,22 @@ struct MessageView: View {
                 }
                 AssistantContent(text: message.text)
                 if message.stopReason == .cancelled {
-                    Text("Interrupted").font(.caption2).foregroundStyle(.secondary)
+                    Text("Interrupted").font(.watchDetail).foregroundStyle(.secondary)
                 } else if message.stopReason == .error {
-                    Text("Error while replying").font(.caption2).foregroundStyle(Color.accent)
+                    Text("Error while replying").font(.watchDetail).foregroundStyle(Color.accent)
                 }
             }
         }
+    }
+}
+
+extension View {
+    /// What the user said, on its grey bubble.
+    func userBubble() -> some View {
+        font(.watchText)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.userBubble, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -35,14 +42,11 @@ struct WorkRow: View {
 
     var body: some View {
         Label(label, systemImage: "gearshape.fill")
-            .font(.system(size: 12))
+            .font(.watchDetail)
             .lineLimit(2)
             .minimumScaleFactor(0.75)
             .foregroundStyle(.secondary)
             .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Color.surface, in: Capsule())
     }
 }
 
@@ -66,11 +70,11 @@ private struct BlockRow: View {
         switch block {
         case let .heading(value):
             Text(WatchMarkdown.inline(value))
-                .font(.footnote.weight(.bold))
+                .font(.watchTitle)
                 .fixedSize(horizontal: false, vertical: true)
         case let .paragraph(value):
             Text(WatchMarkdown.inline(value))
-                .font(.footnote)
+                .font(.watchText)
                 .fixedSize(horizontal: false, vertical: true)
         case let .bullets(items):
             ListRows(items: items) { _ in "•" }
@@ -78,15 +82,15 @@ private struct BlockRow: View {
             ListRows(items: items) { "\($0 + 1)." }
         case let .quote(value):
             HStack(spacing: 6) {
-                Capsule().fill(Color.accent.opacity(0.6)).frame(width: 2)
+                Capsule().fill(.tertiary).frame(width: 2)
                 Text(WatchMarkdown.inline(value))
-                    .font(.footnote)
+                    .font(.watchText)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case let .code(value):
             Text(value)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.watchDetail.monospaced())
                 .foregroundStyle(.secondary)
                 .padding(6)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,12 +114,12 @@ private struct ListRows: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(marker(index))
-                        .foregroundStyle(Color.accent)
+                        .foregroundStyle(.secondary)
                         .monospacedDigit()
                     Text(WatchMarkdown.inline(item))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.footnote)
+                .font(.watchText)
             }
         }
     }

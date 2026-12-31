@@ -161,27 +161,31 @@ struct WatchRestView: View {
             let over = rest.until <= context.date
             VStack(spacing: 6) {
                 Text(over ? String(localized: "Back to it") : rest.title)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.accent)
+                    .font(.watchTitle)
+                    .foregroundStyle(.secondary)
                 ZStack {
-                    Circle().stroke(Color.white.opacity(0.15), lineWidth: 8)
+                    Circle().stroke(Color.surface2, lineWidth: 8)
                     Circle()
-                        .trim(from: 0, to: progress(at: context.date))
-                        .stroke(Color.accent, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .trim(from: 0, to: rest.fractionLeft(at: context.date))
+                        .stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     if over {
                         Image(systemName: "figure.strengthtraining.traditional").font(.title)
                     } else {
                         Text(timerInterval: context.date...rest.until, countsDown: true)
-                            .font(.system(size: 34, weight: .bold))
+                            .font(.system(size: 44, weight: .semibold))
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .padding(.horizontal, 12)
                     }
                 }
                 .padding(.horizontal, 12)
                 Text(rest.next)
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.center)
                 if !over {
                     // Small, so the ring keeps its size.
@@ -213,15 +217,8 @@ struct WatchRestView: View {
 
     private func restButton(_ text: Text) -> some View {
         text
-            .font(.caption.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 28)
-            .background(Color.white.opacity(0.15), in: Capsule())
-    }
-
-    /// Part of the rest already gone, for the ring.
-    private func progress(at date: Date) -> Double {
-        guard rest.total > 0 else { return 1 }
-        let left = max(0, rest.until.timeIntervalSince(date))
-        return min(1, max(0, 1 - left / Double(rest.total)))
+            .font(.watchTitle)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(Color.surface2, in: Capsule())
     }
 }

@@ -212,6 +212,9 @@ targets:
       - path: Watch/Complications
       - path: Nuo/Network/Protocol.swift
       - path: Watch/Stores/WatchKeychain.swift
+      # A bot's silhouette on a face; its icons (Shared/BotIcons) stay out of the extension.
+      - path: Shared/BotCharacter.swift
+      - path: Shared/BotIcon.swift
       - path: Shared/WidgetGateway.swift
       - path: Shared/AppIdentity.swift
       - path: Shared/WidgetCredentials.swift

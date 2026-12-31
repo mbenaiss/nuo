@@ -27,6 +27,16 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 - A tap or a scroll outside a field puts the keyboard away: `dismissesKeyboardOnTouch` on the content, before the
   `floatingBar`. A bar of buttons that is no use while typing takes `hiddenWhileTyping`.
 
+## Apple Watch
+
+- Black ground, grey rows and cards, system text styles. `ios/Watch/Views/WatchTheme.swift` holds the colours, the three
+  text styles and `WatchButtonStyle`: a capsule as wide as the screen, orange with black text for the one main action, grey
+  for the others. A microphone is a round button that follows the same rule.
+- What must stay in reach under a scrolling screen (the reply in a conversation, « Set done ») goes in a `watchBar`, where
+  the buttons are glass and the content fades under them. Nothing else is glass.
+- A value the crown is changing turns white, like any selected choice. White is also the rest ring and the workout clock.
+- On a watch face a bot is its silhouette, whatever its icon in the apps: most faces tint what they show.
+
 ## Bots
 
 A bot is a flat silhouette of its job in one colour (`ios/Shared/BotCharacter.swift`), chosen by its emoji, or by its name

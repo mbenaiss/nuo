@@ -3,7 +3,7 @@ import SwiftUI
 struct WatchBotAvatar: View {
     let bot: Bot
     var eyes = BotCharacter.Eyes.awake
-    var size: CGFloat = 28
+    var size: CGFloat = 32
 
     var body: some View {
         BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name, icon: bot.config?.icon), eyes: eyes, size: size)
@@ -19,10 +19,10 @@ struct RecentRow: View {
             WatchBotAvatar(bot: bot)
             VStack(alignment: .leading, spacing: 0) {
                 Text(conversation.title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.watchTitle)
                     .lineLimit(1)
                 Text(conversation.updatedAt, format: .relative(presentation: .named))
-                    .font(.caption2)
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
             }
         }
@@ -34,35 +34,31 @@ struct BotRow: View {
     /// The bot the watch's button speaks to.
     let isButton: Bool
 
+    private var isWorking: Bool { (bot.activeTurns ?? 0) > 0 }
+
     var body: some View {
         HStack(spacing: 8) {
-            WatchBotAvatar(bot: bot, eyes: (bot.activeTurns ?? 0) > 0 ? .working : .awake)
+            WatchBotAvatar(bot: bot, eyes: isWorking ? .working : .awake)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(bot.displayName)
-                        .font(.footnote.weight(.semibold))
+                        .font(.watchTitle)
                         .lineLimit(1)
                     if isButton {
                         Image(systemName: "mic.fill")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Color.accent)
+                            .font(.watchDetail)
+                            .foregroundStyle(.secondary)
                             .accessibilityLabel("Button")
                     }
                 }
-                if let preview = bot.lastMessagePreview, !preview.isEmpty {
-                    Text(preview)
-                        .font(.caption2)
+                if let detail = isWorking ? String(localized: "Working…") : bot.lastMessagePreview, !detail.isEmpty {
+                    Text(detail)
+                        .font(.watchDetail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
-            if (bot.activeTurns ?? 0) > 0 {
-                Circle()
-                    .fill(Color.good)
-                    .frame(width: 6, height: 6)
-                    .accessibilityLabel("Working")
-            }
         }
     }
 }

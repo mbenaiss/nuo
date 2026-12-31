@@ -36,13 +36,10 @@ struct WatchCaptureTests {
         try render("montre-1-accueil", title: "Nuo") {
             VStack(alignment: .leading, spacing: 6) {
                 HomeCapture(isRecording: false) {}
-                Text("Recent").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).padding(.leading, 6)
+                Text("Recent").font(.watchDetail.weight(.semibold)).foregroundStyle(.secondary).padding(.leading, 6)
                 ForEach(recents) { conversation in
                     RecentRow(bot: general, conversation: conversation)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .watchRow()
                 }
             }
         }
@@ -104,11 +101,8 @@ struct WatchCaptureTests {
         HStack {
             Spacer(minLength: 24)
             Text(text)
-                .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(Color.userBubble, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .userBubble()
         }
     }
 
@@ -124,7 +118,7 @@ struct WatchCaptureTests {
     private func render<Content: View>(_ name: String, title: String, height: CGFloat = Self.size.height, @ViewBuilder content: () -> Content) throws {
         let screen = VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.accent).lineLimit(1)
+                Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                 Spacer()
                 Text("9:41").font(.system(size: 15, weight: .semibold))
             }

@@ -22,7 +22,7 @@ enum WatchCard: Hashable {
     }
 
     enum Tint: Hashable {
-        case accent, good, bad
+        case neutral, good, bad
     }
 }
 
@@ -131,19 +131,19 @@ enum MessageContent {
         case let .event(event):
             return [.card(.event(title: event.title, when: when(event), location: event.location))]
         case let .place(place):
-            return [compact(String(localized: "PLACE"), "mappin.and.ellipse", .accent, place.name, place.category, place.distance, place.openStatus, place.address)]
+            return [compact(String(localized: "PLACE"), "mappin.and.ellipse", .neutral, place.name, place.category, place.distance, place.openStatus, place.address)]
         case let .contact(contact):
-            return [compact("CONTACT", "person.crop.circle.fill", .accent, contact.name, contact.organization, contact.phone ?? contact.email)]
+            return [compact("CONTACT", "person.crop.circle.fill", .neutral, contact.name, contact.organization, contact.phone ?? contact.email)]
         case let .stock(stock):
             return [compact(String(localized: "STOCKS"), stock.positive ? "chart.line.uptrend.xyaxis" : "chart.line.downtrend.xyaxis",
                             stock.positive ? .good : .bad, stock.name ?? stock.symbol,
                             stock.name == nil ? nil : stock.symbol, stock.price, stock.change)]
         case let .route(route):
-            return [compact(String(localized: "ROUTE"), "arrow.triangle.turn.up.right.diamond.fill", .accent, "\(route.from) → \(route.to)", route.duration, route.distance)]
+            return [compact(String(localized: "ROUTE"), "arrow.triangle.turn.up.right.diamond.fill", .neutral, "\(route.from) → \(route.to)", route.duration, route.distance)]
         case let .nowPlaying(track):
-            return [compact(String(localized: "MUSIC"), "music.note", .accent, track.title, track.artist, track.album)]
+            return [compact(String(localized: "MUSIC"), "music.note", .neutral, track.title, track.artist, track.album)]
         case let .parcel(parcel):
-            return [compact(String(localized: "PARCEL"), "shippingbox.fill", .accent, parcel.label ?? String(localized: "Parcel \(parcel.number)"), parcel.statusLabel, parcel.lastEvent)]
+            return [compact(String(localized: "PARCEL"), "shippingbox.fill", .neutral, parcel.label ?? String(localized: "Parcel \(parcel.number)"), parcel.statusLabel, parcel.lastEvent)]
         case let .media(media):
             return [.card(.phoneOnly(kind: String(localized: "Link"), symbol: "play.rectangle.fill", title: media.title))]
         case let .rings(rings):
@@ -166,17 +166,17 @@ enum MessageContent {
         case let .connect(connect):
             return [.card(.phoneOnly(kind: String(localized: "Connect"), symbol: "link", title: connect.service.capitalized))]
         case let .workout(workout):
-            return [compact(String(localized: "WORKOUT"), workout.sportSymbol, .accent, workout.title ?? workout.sport ?? String(localized: "Workout"),
+            return [compact(String(localized: "WORKOUT"), workout.sportSymbol, .neutral, workout.title ?? workout.sport ?? String(localized: "Workout"),
                             workout.duration.map(line), workout.distance.map(line), workout.calories.map(line))]
         case let .meal(meal):
             return [compact(String(localized: "MEAL"), "fork.knife", .good, meal.name ?? meal.moment ?? String(localized: "Meal"),
                             meal.calories.map(line), meal.protein.map { String(localized: "Protein \(line($0))") })]
         case let .recipe(recipe):
-            return [compact(String(localized: "RECIPE"), "frying.pan.fill", .accent, recipe.name,
+            return [compact(String(localized: "RECIPE"), "frying.pan.fill", .neutral, recipe.name,
                             recipe.calories.map(line), recipe.score.map { "\($0.label)/20" })]
         case let .home(home):
             let alert = home.alerts.first?.text
-            return [compact(String(localized: "HOME"), alert == nil ? "house.fill" : "exclamationmark.triangle.fill", alert == nil ? .accent : .bad,
+            return [compact(String(localized: "HOME"), alert == nil ? "house.fill" : "exclamationmark.triangle.fill", alert == nil ? .neutral : .bad,
                             alert ?? home.title ?? String(localized: "Home"), alert == nil ? home.summary : nil,
                             home.energy?.today.map(line))]
         }
