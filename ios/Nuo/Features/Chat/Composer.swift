@@ -10,6 +10,10 @@ struct Composer: View {
     @State private var picking: AttachmentSource?
     @State private var dictationKey = "composer-\(UUID().uuidString)"
     @State private var clipboard = ClipboardImages()
+    /// Height of a line of the field, which grows with the text size while the buttons beside it do not.
+    @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = 22
+    /// Keeps the buttons on the middle of the last line.
+    private var lift: CGFloat { max(0, (lineHeight + 22 - 44) / 2) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -36,7 +40,7 @@ struct Composer: View {
             }
 
             HStack(alignment: .bottom, spacing: 2) {
-                if !dictating { moreMenu.transition(.opacity) }
+                if !dictating { moreMenu.padding(.bottom, lift).transition(.opacity) }
                 ZStack(alignment: .topLeading) {
                     if store.draft.isEmpty {
                         ViewThatFits(in: .horizontal) {
@@ -61,9 +65,9 @@ struct Composer: View {
                     DictationButton(key: dictationKey, text: $store.draft, vocabulary: [store.config?.name ?? ""],
                                     size: 30, compact: true, finishesOnDisappear: false)
                         .padding(.horizontal, 6)
-                        .padding(.bottom, 7)
+                        .padding(.bottom, 7 + lift)
                         .transition(.opacity)
-                    trailingButton
+                    trailingButton.padding(.bottom, lift)
                 }
             }
             if dictating {
@@ -123,6 +127,7 @@ struct Composer: View {
         } label: {
             Image(systemName: "plus")
                 .font(.title3)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(Color.ink)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
