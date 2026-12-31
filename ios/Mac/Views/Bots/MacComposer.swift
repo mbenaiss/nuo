@@ -80,6 +80,9 @@ struct MacComposer: View {
         .animation(.snappy(duration: 0.2), value: store.queued)
         .animation(.snappy(duration: 0.2), value: store.goalMode)
         .animation(.snappy(duration: 0.2), value: dictating)
+        .onChange(of: dictating) { _, started in
+            if started { store.warm() }
+        }
         .onChange(of: focused.wrappedValue, initial: true) { _, isFocused in
             if isFocused { DictationController.shared.prewarm() }
         }

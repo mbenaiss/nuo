@@ -37,6 +37,8 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     /// The bot works without its memory, no list or search shows it, and deleting it erases everything it left.
     func createSecretConversation(botId: String, useDraft: Bool) async throws -> Conversation
     func messages(conversationId: String) async throws -> [Message]
+    /// The user started to write: the gateway starts the bot's agent before the message comes. Older ones answer 404.
+    func warm(conversationId: String) async
     func deleteConversation(id: String) async throws
     func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation
     func registerDevice(apnsToken: String, environment: String) async throws
@@ -205,6 +207,8 @@ struct NuoClient: NuoAPI {
     func messages(conversationId: String) async throws -> [Message] {
         try await request("GET", "/api/conversations/\(conversationId)/messages")
     }
+
+    func warm(conversationId: String) async { try? await send("POST", "/api/conversations/\(conversationId)/warm") }
 
     func deleteConversation(id: String) async throws {
         held.forget(under: "/api/conversations/\(id)")

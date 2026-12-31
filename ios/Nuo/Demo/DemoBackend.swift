@@ -267,6 +267,8 @@ actor DemoBackend: NuoAPI {
         messagesByConversation[conversationId] ?? []
     }
 
+    func warm(conversationId: String) async {}
+
     func deleteConversation(id: String) async throws {
         conversationList.removeAll { $0.id == id }
         messagesByConversation[id] = nil

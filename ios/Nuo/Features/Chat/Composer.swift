@@ -82,6 +82,9 @@ struct Composer: View {
         .animation(.snappy(duration: 0.25), value: store.goalMode)
         .animation(.snappy(duration: 0.2), value: store.isRunning)
         .animation(.snappy(duration: 0.25), value: dictating)
+        .onChange(of: dictating) { _, started in
+            if started { store.warm() }
+        }
         .onAppear { DictationController.shared.prewarm() }
         .onDisappear {
             DictationController.shared.leave(dictationKey)

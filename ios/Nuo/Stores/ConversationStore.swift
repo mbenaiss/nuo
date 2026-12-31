@@ -111,10 +111,12 @@ final class ConversationStore {
     var draft = "" {
         didSet {
             if paletteQuery != nil, oldValue != draft { paletteHighlight = 0 }
+            if oldValue.isEmpty, !draft.isEmpty { warm() }
             if detached, let onDetachedChange, oldValue != draft { onDetachedChange(.draft(draft)) }
         }
     }
     var paletteHighlight = 0
+    @ObservationIgnored private var warmedAt: Date?
     /// Commands the app runs itself (`open`, `app`); the chat screen presents them.
     var localCommand: LocalCommand?
     var attachments: [PendingAttachment] = []
@@ -389,6 +391,15 @@ final class ConversationStore {
         if AnswerNotifier.shared.visibleChat === self { AnswerNotifier.shared.visibleChat = nil }
         listeners.forEach { $0.cancel() }
         listeners.removeAll()
+    }
+
+    /// A message on its way: the bot gets ready while it is written or dictated. Asked again after a while only, since
+    /// the gateway keeps what it started.
+    func warm() {
+        guard !isRunning, !isSecret, let id = conversation?.id, warmedAt.map({ Date().timeIntervalSince($0) > 600 }) ?? true else { return }
+        warmedAt = Date()
+        let api = session.api
+        Task { await api.warm(conversationId: id) }
     }
 
     func toggleSecret() {
