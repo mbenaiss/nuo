@@ -67,6 +67,11 @@ export interface BotConfig {
    * `GET /api/media/:id`. Absent when the bot has none.
    */
   logo?: string;
+  /**
+   * The icon picked in the sets that come with the apps, `<set>-<character>` (e.g. `plush-coach`). The gateway only checks
+   * its form: a new set needs no new gateway, and an app that does not know it draws the bot from its emoji.
+   */
+  icon?: string;
   color: string; // hex, e.g. "#E0EEFF"
   description: string;
   agent: AgentId;
@@ -453,6 +458,7 @@ export interface BotLatency extends LatencyStats {
   name: string;
   emoji: string;
   logo?: string;
+  icon?: string;
   color?: string;
   daily: LatencyDay[]; // days with at least one answer, oldest first
 }

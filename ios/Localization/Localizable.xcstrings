@@ -5439,6 +5439,22 @@
         }
       }
     },
+    "Assistant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        }
+      }
+    },
     "Attach a file, choose a folder or set a goal" : {
       "localizations" : {
         "en" : {
@@ -10053,6 +10069,22 @@
         }
       }
     },
+    "Big ears" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Big ears"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les grandes oreilles"
+          }
+        }
+      }
+    },
     "Binary" : {
       "localizations" : {
         "en" : {
@@ -11329,6 +11361,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuage"
+          }
+        }
+      }
+    },
+    "Coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coach"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coach"
           }
         }
       }
@@ -14431,6 +14479,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cuis les pâtes dans peu d'eau et gardes-en un verre."
+          }
+        }
+      }
+    },
+    "Cooking" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cooking"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuisine"
           }
         }
       }
@@ -19905,6 +19969,22 @@
         }
       }
     },
+    "Familiar shapes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Familiar shapes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traits familiers"
+          }
+        }
+      }
+    },
     "Family dinner" : {
       "localizations" : {
         "en" : {
@@ -21417,6 +21497,22 @@
         }
       }
     },
+    "Funny hats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funny hats"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drôles de coiffes"
+          }
+        }
+      }
+    },
     "Give it to a bot instead" : {
       "localizations" : {
         "en" : {
@@ -22525,6 +22621,22 @@
         }
       }
     },
+    "Grumpy drawer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grumpy drawer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tiroir syndiqué"
+          }
+        }
+      }
+    },
     "Guar gum" : {
       "localizations" : {
         "en" : {
@@ -23223,6 +23335,22 @@
         }
       }
     },
+    "High tide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High tide"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marée de panique"
+          }
+        }
+      }
+    },
     "History" : {
       "localizations" : {
         "en" : {
@@ -23331,6 +23459,182 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Home Assistant : pièces, capteurs, énergie"
+          }
+        }
+      }
+    },
+    "Icon: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icône : %@"
+          }
+        }
+      }
+    },
+    "Little storms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Little storms"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les petits orages"
+          }
+        }
+      }
+    },
+    "Meeting notes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeting notes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes rendus"
+          }
+        }
+      }
+    },
+    "One line" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One line"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fil libre"
+          }
+        }
+      }
+    },
+    "Pairs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À deux voix"
+          }
+        }
+      }
+    },
+    "Paper cuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paper cuts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papier découpé"
+          }
+        }
+      }
+    },
+    "Plush toys" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plush toys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peluches"
+          }
+        }
+      }
+    },
+    "Silhouettes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silhouettes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silhouettes"
+          }
+        }
+      }
+    },
+    "Stylist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stylist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Styliste"
+          }
+        }
+      }
+    },
+    "This character keeps its own colors." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This character keeps its own colors."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce personnage garde ses propres couleurs."
+          }
+        }
+      }
+    },
+    "Wooden toys" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wooden toys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La troupe à ressort"
           }
         }
       }

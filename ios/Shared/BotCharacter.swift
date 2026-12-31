@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// What a bot looks like: a flat silhouette of its job in one colour, drawn in place of its emoji.
+/// What a bot looks like, drawn in place of its emoji: a flat silhouette of its job in one colour, or the icon the user
+/// picked in one of the sets.
 struct BotCharacter: Hashable, Sendable {
     enum Shape: String, CaseIterable, Identifiable, Sendable {
         case fox, cloud, kettlebell, house, page, pot, shirt, nut, leaf, heart, bubble, pebble, flower
@@ -14,6 +15,7 @@ struct BotCharacter: Hashable, Sendable {
 
     let shape: Shape
     let color: UInt32
+    var icon: BotIcon?
 
     init(shape: Shape, color: UInt32? = nil) {
         self.shape = shape
@@ -21,9 +23,10 @@ struct BotCharacter: Hashable, Sendable {
     }
 
     /// The emoji says the job; a bot whose emoji says nothing (« ✨ ») is guessed from its name.
-    init(emoji: String?, color: String?, name: String? = nil) {
+    init(emoji: String?, color: String?, name: String? = nil, icon: String? = nil) {
         let shape = emoji.flatMap(Self.shape(emoji:)) ?? name.flatMap(Self.shape(name:)) ?? Self.spare(for: name ?? emoji ?? "")
         self.init(shape: shape, color: color.flatMap(Self.vivid))
+        self.icon = BotIcon(id: icon)
     }
 
     // MARK: Choosing
@@ -369,6 +372,19 @@ struct BotCharacterView: View {
     var cutsEyes = false
 
     var body: some View {
+        Group {
+            // A tint would flatten an icon into a blot.
+            if let icon = character.icon, !cutsEyes {
+                BotIconView(icon: icon, color: character.color, eyes: eyes)
+            } else {
+                silhouette
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private var silhouette: some View {
         Canvas { context, canvas in
             context.scaleBy(x: canvas.width / 48, y: canvas.height / 48)
             if cutsEyes {
@@ -382,8 +398,6 @@ struct BotCharacterView: View {
                 drawEyes(in: &context)
             }
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
 
     private func drawBody(in context: inout GraphicsContext) {

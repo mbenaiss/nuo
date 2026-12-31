@@ -193,7 +193,7 @@ private struct BotChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name), size: 28)
+                BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name, icon: bot.config?.icon), size: 28)
                 Text(bot.config?.name ?? "Bot")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)

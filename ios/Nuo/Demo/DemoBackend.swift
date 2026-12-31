@@ -485,7 +485,7 @@ actor DemoBackend: NuoAPI {
             guard !daily.isEmpty else { return nil }
             let firstText = daily.compactMap(\.firstTextMedianMs).sorted()
             return BotLatency(
-                botId: bot.id, name: config.name, emoji: config.emoji, color: config.color,
+                botId: bot.id, name: config.name, emoji: config.emoji, icon: config.icon, color: config.color,
                 responses: daily.reduce(0) { $0 + $1.responses },
                 firstTextMedianMs: firstText[firstText.count / 2],
                 firstTextP90Ms: firstText[firstText.count * 9 / 10] * 2,
