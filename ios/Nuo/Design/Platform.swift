@@ -220,8 +220,12 @@ private struct KeyboardDismissingTap: UIGestureRecognizerRepresentable {
     }
 }
 #else
+// A Mac has no keyboard to put away.
+enum Keyboard {
+    static func dismiss() {}
+}
+
 extension View {
-    // A Mac has no keyboard to put away.
     func dismissesKeyboardOnTouch(scroll: ScrollDismissesKeyboardMode = .immediately) -> some View { self }
     func hiddenWhileTyping() -> some View { self }
 }
