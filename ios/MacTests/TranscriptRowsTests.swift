@@ -317,6 +317,31 @@ struct TranscriptRowsTests {
         #expect(expanded.count > 3)
     }
 
+    @Test func onlyTheLastRowOfAGrowingAnswerChanges() {
+        let cache = TranscriptRowCache()
+        var live = answer(itinerary.prefix(57).joined(separator: "\n\n"), id: "a-live")
+        let before = cache.items(for: [live], liveMessageId: "a-live", expanded: [])
+        live.text += " Prévois 40 min de marge à Orly."
+        let after = cache.items(for: [live], liveMessageId: "a-live", expanded: [])
+        #expect(before.count > 3 && before.count == after.count)
+        #expect(zip(before, after).map { $0 == $1 } == before.indices.map { $0 < before.count - 1 })
+
+        // Its rows hold the whole answer once it is done, and a new step reaches them while it is written.
+        let done = cache.items(for: [live], liveMessageId: nil, expanded: [])
+        #expect(zip(after, done).allSatisfy { $0 != $1 })
+        live.steps?.append(ToolStep(toolCallId: "t2", title: "flight_status", kind: "fetch", status: .running))
+        let working = cache.items(for: [live], liveMessageId: "a-live", expanded: [])
+        #expect(zip(after, working).allSatisfy { $0 != $1 })
+    }
+
+    @Test func aFinishedAnswerWithAnotherTextIsAnotherRow() {
+        let cache = TranscriptRowCache()
+        let text = itinerary.prefix(60).joined(separator: "\n\n")
+        let before = cache.items(for: [answer(text)], liveMessageId: nil, expanded: [])
+        let after = cache.items(for: [answer(text + "\n\nBon voyage.")], liveMessageId: nil, expanded: [])
+        #expect(zip(before, after).allSatisfy { $0 != $1 })
+    }
+
     @Test func atTheLargestTextSizeExcerptsShortenSoThatARowStaysUnderAScreen() {
         let large = TranscriptMetrics().scaled(by: 3.1)
         let code = swiftLines.joined(separator: "\n")

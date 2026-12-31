@@ -58,7 +58,7 @@ struct ChatPane: View {
 
     var body: some View {
         lifecycle
-            .onChange(of: store.messages.count) { old, new in
+            .onObservedChange(of: { store.messages.count }) { old, new in
                 // A conversation that loads (or reloads many messages) opens on its end at once, like a new message would.
                 if old == 0 || new - old > 1 {
                     jumpToBottom()
@@ -74,7 +74,7 @@ struct ChatPane: View {
                     animateToBottom()
                 }
             }
-            .onChange(of: store.messages.last?.text.utf8.count) { _, _ in
+            .onObservedChange(of: { store.messages.last?.text.utf8.count }) { _, _ in
                 if follow.following && store.isRunning { position.scrollTo(id: transcriptEnd, anchor: .bottom) }
             }
             // The finished answer lays out once more (cards, the work summary): the end moves after the last delta.
@@ -297,7 +297,7 @@ struct ChatPane: View {
 
     private func transcriptScroll(minHeight: CGFloat) -> some View {
         ScrollView {
-            transcriptContent
+            Observing { transcriptContent }
                 // A short transcript fills the viewport and sits on the composer; shorter content would also make
                 // the toolbar's scroll edge reach down to the first message and draw its rule mid-pane.
                 .frame(minHeight: minHeight, alignment: .bottom)
@@ -329,6 +329,7 @@ struct ChatPane: View {
             }
             ForEach(transcriptItems) { item in
                 MacTranscriptRow(item: item, store: store, answeredBy: answerLabels[item.message.id], replies: replies[item.message.id] ?? [])
+                    .equatable()
                     .padding(.top, item.row.joint.spacing)
             }
             if store.isCompacting && store.liveMessageId == nil {
@@ -363,7 +364,7 @@ struct ChatPane: View {
     private var toolbar: some ToolbarContent {
         // The bot itself, whose eyes say what it is doing; not a button.
         ToolbarItem(placement: .navigation) {
-            BotAvatar(config: store.config, eyes: BotCharacter.Eyes(phase: store.turnPhase), size: 28)
+            Observing { BotAvatar(config: store.config, eyes: BotCharacter.Eyes(phase: store.turnPhase), size: 28) }
                 .accessibilityHidden(true)
         }
         .sharedBackgroundVisibility(.hidden)
@@ -514,11 +515,16 @@ private struct EnclosingScrollAnchor: NSViewRepresentable {
 }
 
 /// One row of the transcript: a slice of a user's bubble, part of an answer, or a notice.
-private struct MacTranscriptRow: View {
+private struct MacTranscriptRow: View, Equatable {
     let item: TranscriptItem
     let store: ConversationStore
     let answeredBy: String?
     let replies: ArraySlice<String>
+
+    /// `store` is the conversation's own: what a row reads of it is observed.
+    nonisolated static func == (lhs: MacTranscriptRow, rhs: MacTranscriptRow) -> Bool {
+        lhs.item == rhs.item && lhs.answeredBy == rhs.answeredBy && lhs.replies == rhs.replies
+    }
 
     var body: some View {
         let message = item.message
@@ -532,8 +538,9 @@ private struct MacTranscriptRow: View {
             }
         case let .assistant(part):
             AssistantMessageView(
-                message: message, isLive: message.id == store.liveMessageId, startedAt: store.turnStartedAt,
-                answeredBy: answeredBy, replies: replies, queued: store.queued.map(\.text), canAnswer: !store.isRunning, part: part)
+                message: message, isLive: item.isLive, startedAt: store.turnStartedAt,
+                answeredBy: answeredBy, replies: replies, queued: store.queued.map(\.text), canAnswer: !store.isRunning, part: part,
+                currentText: { store.text(of: message) })
         case .whole:
             if let notice = message.notice {
                 NoticeChip(payload: notice).padding(.vertical, 6)
@@ -770,10 +777,12 @@ private struct ChatPaneBottomBar: View {
             } else if let command = store.typedCommand {
                 CommandArgsHint(command: command).frame(maxWidth: .infinity, alignment: .leading)
             }
-            TurnStatusArea(
-                botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,
-                toolDetail: store.currentToolDetail, steps: store.stepCount, startedAt: store.turnStartedAt, finished: turnFinishedAt != nil,
-                hidden: paletteVisible || tagQuery != nil)
+            Observing {
+                TurnStatusArea(
+                    botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,
+                    toolDetail: store.currentToolDetail, steps: store.stepCount, startedAt: store.turnStartedAt, finished: turnFinishedAt != nil,
+                    hidden: paletteVisible || tagQuery != nil)
+            }
             MacComposer(store: store, focused: composerFocused, tags: tags)
         }
         // Floats above the bar instead of sitting in it: the bar's height moves the transcript, which flips
@@ -798,8 +807,8 @@ private struct ChatPaneBottomBar: View {
         .animation(.snappy(duration: 0.25), value: paletteVisible)
         .animation(.snappy(duration: 0.25), value: tagQuery != nil)
         .animation(.snappy, value: store.errorMessage)
-        .animation(.snappy(duration: 0.25), value: store.turnPhase != nil)
-        .turnDoneBeat($turnFinishedAt, running: store.turnPhase != nil, failed: store.errorMessage != nil || store.messages.last?.stopReason == .cancelled)
+        .animation(.snappy(duration: 0.25), value: store.hasTurnPhase)
+        .turnDoneBeat($turnFinishedAt, running: store.hasTurnPhase, failed: store.errorMessage != nil || store.messages.last?.stopReason == .cancelled)
         .onChange(of: tagQuery) { _, _ in tags.highlight = 0 }
     }
 

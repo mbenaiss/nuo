@@ -41,9 +41,9 @@ struct TurnStatusArea: View {
 extension View {
     /// Sets `finishedAt` for a moment when a turn ends without an error. It lives on an always-present parent:
     /// the status line itself leaves the hierarchy when no turn runs, and would miss the change.
-    func turnDoneBeat(_ finishedAt: Binding<Date?>, running: Bool, failed: Bool) -> some View {
+    func turnDoneBeat(_ finishedAt: Binding<Date?>, running: Bool, failed: @autoclosure @escaping () -> Bool) -> some View {
         onChange(of: running) { _, running in
-            guard !running, !failed else {
+            guard !running, !failed() else {
                 finishedAt.wrappedValue = nil
                 return
             }

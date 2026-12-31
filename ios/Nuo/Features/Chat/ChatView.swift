@@ -42,6 +42,8 @@ struct ChatView: View {
     }
 
     var body: some View {
+        // Nothing here reads `store.messages`, which change with every piece of an answer: all the sheets, the toolbar and
+        // the environment of the rows would be rebuilt for each. What needs them reads them in an `Observing`.
         messageList
             .pageGround()
             .safeAreaBar(edge: .top, spacing: 0) {
@@ -177,7 +179,7 @@ struct ChatView: View {
             .onChange(of: router.voice == nil) { _, closed in
                 if closed { Task { await store.reload() } }
             }
-            .onChange(of: store.messages.count) { old, new in
+            .onObservedChange(of: { store.messages.count }) { old, new in
                 // A conversation that loads (or reloads many messages) opens on its end, and sending brings the reader back to it.
                 if old == 0 || new - old > 1 || store.messages.last?.role == .user { jumpToBottom() }
             }
@@ -259,41 +261,8 @@ struct ChatView: View {
     }
 
     private var messageList: some View {
-        let answerLabels = store.answerLabels
-        let replies = store.replies
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if store.messages.isEmpty && !store.isLoading {
-                    EmptyChat(store: store).padding(.top, 80)
-                }
-                ForEach(transcriptItems) { item in
-                    TranscriptRowView(
-                        item: item, store: store, answeredBy: answerLabels[item.message.id], replies: replies[item.message.id] ?? [])
-                        .padding(.top, item.row.joint.spacing)
-                }
-                if store.isCompacting && store.liveMessageId == nil {
-                    CompactingChip().padding(.top, TranscriptJoint.message.spacing)
-                } else if store.isRunning && store.liveMessageId == nil {
-                    WorkRow(steps: [], thoughts: nil, durationMs: nil, isLive: true, startedAt: store.turnStartedAt ?? Date())
-                        .padding(.top, TranscriptJoint.message.spacing)
-                        .transition(.opacity)
-                }
-                if store.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-                }
-                // The end of the transcript as a real view: scrolling to the content's edge uses the lazy rows' estimated
-                // heights and could stop past the last message, on an empty area. It ends the content, margin included,
-                // so that a transcript scrolled to it rests on the scroll view's edge, where the bottom bar changing
-                // height keeps it.
-                Color.clear.frame(height: 13).padding(.top, TranscriptJoint.message.spacing).id(transcriptEnd)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .background { EnclosingScrollView { scroll.attach($0) } }
-            .transaction(value: store.messages.count) { [scroll, count = store.messages.count] transaction in
-                transaction.animation = scroll.growth.isSingleArrival(count: count)
-                    ? .spring(response: 0.4, dampingFraction: 0.86) : nil
-            }
+        ScrollView {
+            Observing { messageRows }
         }
         .modifier(TranscriptParts(expansions: $expansions, codeOffsets: codeOffsets, scroll: scroll))
         .scrollPosition($position)
@@ -329,6 +298,44 @@ struct ChatView: View {
         }
     }
 
+    private var messageRows: some View {
+        let answerLabels = store.answerLabels
+        let replies = store.replies
+        return LazyVStack(alignment: .leading, spacing: 0) {
+            if store.messages.isEmpty && !store.isLoading {
+                EmptyChat(store: store).padding(.top, 80)
+            }
+            ForEach(transcriptItems) { item in
+                TranscriptRowView(
+                    item: item, store: store, answeredBy: answerLabels[item.message.id], replies: replies[item.message.id] ?? [])
+                    .equatable()
+                    .padding(.top, item.row.joint.spacing)
+            }
+            if store.isCompacting && store.liveMessageId == nil {
+                CompactingChip().padding(.top, TranscriptJoint.message.spacing)
+            } else if store.isRunning && store.liveMessageId == nil {
+                WorkRow(steps: [], thoughts: nil, durationMs: nil, isLive: true, startedAt: store.turnStartedAt ?? Date())
+                    .padding(.top, TranscriptJoint.message.spacing)
+                    .transition(.opacity)
+            }
+            if store.isLoading {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+            }
+            // The end of the transcript as a real view: scrolling to the content's edge uses the lazy rows' estimated
+            // heights and could stop past the last message, on an empty area. It ends the content, margin included,
+            // so that a transcript scrolled to it rests on the scroll view's edge, where the bottom bar changing
+            // height keeps it.
+            Color.clear.frame(height: 13).padding(.top, TranscriptJoint.message.spacing).id(transcriptEnd)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .background { EnclosingScrollView { scroll.attach($0) } }
+        .transaction(value: store.messages.count) { [scroll, count = store.messages.count] transaction in
+            transaction.animation = scroll.growth.isSingleArrival(count: count)
+                ? .spring(response: 0.4, dampingFraction: 0.86) : nil
+        }
+    }
+
     /// The Coach's tool server: its bot gets the Muscu screen's button.
     private static let fitnessServer = "fitness"
 
@@ -337,7 +344,7 @@ struct ChatView: View {
         ToolbarItem(placement: .principal) {
             ModelMenu(store: store, onSearchModels: { showsModels = true }) {
                 HStack(spacing: 10) {
-                    BotAvatar(config: store.config, eyes: eyes, size: 32)
+                    Observing { BotAvatar(config: store.config, eyes: BotCharacter.Eyes(phase: store.turnPhase), size: 32) }
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 6) {
                             Text(store.config?.name ?? "Bot").font(.headline).foregroundStyle(Color.ink).lineLimit(1)
@@ -365,50 +372,54 @@ struct ChatView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                if store.isSecret || store.canToggleSecret {
-                    Toggle(isOn: Binding(get: { store.isSecret }, set: { _ in store.toggleSecret() })) {
-                        Label("Secret conversation", systemImage: "eye.slash")
-                    }
-                    .disabled(!store.canToggleSecret)
-                    Divider()
-                }
-                Button {
-                    router.openChat(botId: store.bot.id, useDraft: store.useDraft)
-                } label: { Label("New conversation", systemImage: "square.and.pencil") }
-                Button {
-                    router.openChat(botId: store.bot.id, useDraft: store.useDraft, secret: true)
-                } label: { Label("New secret conversation", systemImage: "eye.slash") }
-                Button {
-                    router.path.append(.conversations(botId: store.bot.id))
-                } label: { Label("Conversations", systemImage: "bubble.left.and.bubble.right") }
-                if let conversation = store.conversation {
-                    Button { details = conversation } label: { Label("Details", systemImage: "info.circle") }
-                }
-                Button {
-                    router.editor = EditorTarget(botId: store.bot.id)
-                } label: { Label("Edit bot", systemImage: "slider.horizontal.3") }
-                Button { showsContext = true } label: {
-                    Text("Context")
-                    if let used = store.context?.fraction { Text(used.formatted(.percent.precision(.fractionLength(0)))) }
-                    Image(systemName: "gauge.with.dots.needle.50percent")
-                }
-                .accessibilityHint("Shows context usage")
-                Button(action: openVoice) { Label("Voice mode", systemImage: "waveform") }
-                Button { showsSubagents = true } label: {
-                    Label(store.activeSubagentCount > 0 ? String(localized: "Subagents (\(store.activeSubagentCount) running)") : String(localized: "Subagents"), systemImage: "person.2.wave.2")
-                }
-                Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
-                if session.ownsComputers {
-                    Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
-                    Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
-                    Button { WorkspaceRouter.shared.showCode(nil) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-                }
-            } label: {
-                Image(systemName: "ellipsis").foregroundStyle(Color.ink)
-            }
-            .accessibilityLabel("Options")
+            Observing { optionsMenu }
         }
+    }
+
+    private var optionsMenu: some View {
+        Menu {
+            if store.isSecret || store.canToggleSecret {
+                Toggle(isOn: Binding(get: { store.isSecret }, set: { _ in store.toggleSecret() })) {
+                    Label("Secret conversation", systemImage: "eye.slash")
+                }
+                .disabled(!store.canToggleSecret)
+                Divider()
+            }
+            Button {
+                router.openChat(botId: store.bot.id, useDraft: store.useDraft)
+            } label: { Label("New conversation", systemImage: "square.and.pencil") }
+            Button {
+                router.openChat(botId: store.bot.id, useDraft: store.useDraft, secret: true)
+            } label: { Label("New secret conversation", systemImage: "eye.slash") }
+            Button {
+                router.path.append(.conversations(botId: store.bot.id))
+            } label: { Label("Conversations", systemImage: "bubble.left.and.bubble.right") }
+            if let conversation = store.conversation {
+                Button { details = conversation } label: { Label("Details", systemImage: "info.circle") }
+            }
+            Button {
+                router.editor = EditorTarget(botId: store.bot.id)
+            } label: { Label("Edit bot", systemImage: "slider.horizontal.3") }
+            Button { showsContext = true } label: {
+                Text("Context")
+                if let used = store.context?.fraction { Text(used.formatted(.percent.precision(.fractionLength(0)))) }
+                Image(systemName: "gauge.with.dots.needle.50percent")
+            }
+            .accessibilityHint("Shows context usage")
+            Button(action: openVoice) { Label("Voice mode", systemImage: "waveform") }
+            Button { showsSubagents = true } label: {
+                Label(store.activeSubagentCount > 0 ? String(localized: "Subagents (\(store.activeSubagentCount) running)") : String(localized: "Subagents"), systemImage: "person.2.wave.2")
+            }
+            Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
+            if session.ownsComputers {
+                Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
+                Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
+                Button { WorkspaceRouter.shared.showCode(nil) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+            }
+        } label: {
+            Image(systemName: "ellipsis").foregroundStyle(Color.ink)
+        }
+        .accessibilityLabel("Options")
     }
 
     /// Sends what the share sheet handed over (`ShareHandoff`) like a typed message, once the history is loaded.
@@ -489,8 +500,6 @@ struct ChatView: View {
         guard let used = store.context?.fraction, used >= 0.6 else { return store.brainLabel }
         return "\(store.brainLabel) · \(used.formatted(.percent.precision(.fractionLength(0))))"
     }
-
-    private var eyes: BotCharacter.Eyes { BotCharacter.Eyes(phase: store.turnPhase) }
 
     private func openVoice() {
         guard !openingVoice else { return }
@@ -575,11 +584,16 @@ struct ChatView: View {
 }
 
 /// One row of the transcript: a slice of a user's bubble, part of an answer, or a notice.
-private struct TranscriptRowView: View {
+private struct TranscriptRowView: View, Equatable {
     let item: TranscriptItem
     let store: ConversationStore
     let answeredBy: String?
     let replies: ArraySlice<String>
+
+    /// `store` is the conversation's own: what a row reads of it is observed.
+    nonisolated static func == (lhs: TranscriptRowView, rhs: TranscriptRowView) -> Bool {
+        lhs.item == rhs.item && lhs.answeredBy == rhs.answeredBy && lhs.replies == rhs.replies
+    }
 
     var body: some View {
         let message = item.message
@@ -594,8 +608,9 @@ private struct TranscriptRowView: View {
             .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
         case let .assistant(part):
             AssistantMessageView(
-                message: message, isLive: message.id == store.liveMessageId, startedAt: store.turnStartedAt,
-                answeredBy: answeredBy, replies: replies, queued: store.queued.map(\.text), canAnswer: !store.isRunning, part: part)
+                message: message, isLive: item.isLive, startedAt: store.turnStartedAt,
+                answeredBy: answeredBy, replies: replies, queued: store.queued.map(\.text), canAnswer: !store.isRunning, part: part,
+                currentText: { store.text(of: message) })
         case .whole:
             if let notice = message.notice {
                 NoticeChip(payload: notice).padding(.vertical, 6)
@@ -801,10 +816,12 @@ private struct ChatBottomBar: View {
             if store.config?.toolServers.contains(MuscuCoach.toolServer) == true, !paletteVisible, tagQuery == nil {
                 CoachSessionBar { composerFocused = false }
             }
-            TurnStatusArea(
-                botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,
-                toolDetail: store.currentToolDetail, steps: store.stepCount, startedAt: store.turnStartedAt, finished: turnFinishedAt != nil,
-                hidden: paletteVisible || tagQuery != nil)
+            Observing {
+                TurnStatusArea(
+                    botName: store.config?.name ?? String(localized: "The bot"), phase: store.turnPhase, tool: store.currentTool,
+                    toolDetail: store.currentToolDetail, steps: store.stepCount, startedAt: store.turnStartedAt, finished: turnFinishedAt != nil,
+                    hidden: paletteVisible || tagQuery != nil)
+            }
             Composer(store: store, focused: $composerFocused, onVoice: onVoice, onSearchModels: onSearchModels, tags: tags)
         }
         .padding(.horizontal, Spacing.gutter)
@@ -817,8 +834,8 @@ private struct ChatBottomBar: View {
         .sensoryFeedback(.impact(weight: .light), trigger: paletteVisible) { _, visible in visible }
         .animation(.snappy, value: scroll.showsJump)
         .animation(.snappy, value: store.errorMessage)
-        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: store.turnPhase != nil)
-        .turnDoneBeat($turnFinishedAt, running: store.turnPhase != nil, failed: store.errorMessage != nil || store.messages.last?.stopReason == .cancelled)
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: store.hasTurnPhase)
+        .turnDoneBeat($turnFinishedAt, running: store.hasTurnPhase, failed: store.errorMessage != nil || store.messages.last?.stopReason == .cancelled)
     }
 
     private var paletteVisible: Bool { store.paletteQuery != nil }

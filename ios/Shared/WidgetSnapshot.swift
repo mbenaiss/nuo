@@ -124,7 +124,15 @@ enum WidgetText {
     }
 
     /// Last sentence of a streaming answer, with the previous one when the current fragment is still short.
+    /// Looked for in the end of the text first: reading a long answer whole took several milliseconds each time.
     static func lastSentence(_ text: String, limit: Int = 110) -> String? {
+        let end = text.suffix(max(2_000, limit * 4))
+        guard end.startIndex > text.startIndex, let line = end.firstIndex(where: \.isNewline) else { return sentence(ending: text, limit: limit) }
+        // From a whole line, or the rest of a card's line would read as text.
+        return sentence(ending: String(end[line...]), limit: limit) ?? sentence(ending: text, limit: limit)
+    }
+
+    private static func sentence(ending text: String, limit: Int) -> String? {
         let flat = plain(text)
         guard !flat.isEmpty else { return nil }
         var sentences: [String] = []
