@@ -13,15 +13,18 @@ struct WatchBotEntity: AppEntity {
     let id: String
     let name: String
     let emoji: String
+    /// For its silhouette on a watch face.
+    let color: String?
 
-    init(id: String, name: String, emoji: String) {
+    init(id: String, name: String, emoji: String, color: String? = nil) {
         self.id = id
         self.name = name
         self.emoji = emoji
+        self.color = color
     }
 
     init(_ bot: ComplicationBot) {
-        self.init(id: bot.id, name: bot.name, emoji: bot.emoji)
+        self.init(id: bot.id, name: bot.name, emoji: bot.emoji, color: bot.color)
     }
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(emoji) \(name)") }
@@ -138,16 +141,21 @@ struct BotComplicationView: View {
         case .accessoryInline:
             Text("\(bot?.emoji ?? "🤖") \(name)")
         case .accessoryCorner:
-            Text(bot?.emoji ?? "🤖")
-                .font(.title2)
-                .widgetLabel { Text(name) }
+            shape(size: 28).widgetLabel { Text(name) }
         default:
             ZStack {
                 AccessoryWidgetBackground()
-                Text(bot?.emoji ?? "🤖")
-                    .font(.system(size: 24))
+                shape(size: 32)
             }
             .accessibilityLabel(name)
+        }
+    }
+
+    @ViewBuilder private func shape(size: CGFloat) -> some View {
+        if let bot {
+            ComplicationBotShape(emoji: bot.emoji, color: bot.color, name: bot.name, size: size)
+        } else {
+            ComplicationMascot(size: size)
         }
     }
 }

@@ -44,12 +44,12 @@ struct ConversationView: View {
                     }
                     if let error = model.error {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption2)
+                            .font(.watchDetail)
                             .foregroundStyle(Color.accent)
                     }
                     if let notice = model.notice {
                         Label(notice, systemImage: "lock.iphone")
-                            .font(.caption2)
+                            .font(.watchDetail)
                             .foregroundStyle(.secondary)
                     }
                     if listening, ask.isListening {
@@ -59,7 +59,7 @@ struct ConversationView: View {
                     } else if ask.phase == .sending, listening {
                         HStack(spacing: 8) {
                             ProgressView().frame(width: 18)
-                            Text("Transcribing…").font(.caption2).foregroundStyle(.secondary)
+                            Text("Transcribing…").font(.watchDetail).foregroundStyle(.secondary)
                         }
                         .id("composer")
                     } else if !model.isRunning {
@@ -68,34 +68,19 @@ struct ConversationView: View {
                         }
                         if case let .failed(message) = ask.phase, listening {
                             Label(message, systemImage: "exclamationmark.triangle.fill")
-                                .font(.caption2)
+                                .font(.watchDetail)
                                 .foregroundStyle(Color.accent)
                         }
                         if model.confirmation == nil, !listening, !suggestions.isEmpty {
                             SuggestionPills(suggestions: suggestions) { typed($0.text, remember: false) }
                                 .id("suggestions")
                         }
-                        HStack(spacing: 10) {
-                            Spacer()
-                            if usesNuoVoice {
-                                VoiceButton(size: 50) {
-                                    listening = true
-                                    Task { await ask.listen(botId: model.bot.id, conversationId: model.conversationId) }
-                                }
-                                .accessibilityLabel("Reply to \(model.bot.displayName)")
-                                MicButton(prompt: String(localized: "Write to \(model.bot.displayName)"), size: 34, symbol: "keyboard") { typed($0) }
-                            } else {
-                                // iPhone out of reach, a bot the watch may reach: the watch's own dictation, straight to the gateway.
-                                MicButton(prompt: String(localized: "Reply to \(model.bot.displayName)"), size: 50) { typed($0) }
-                            }
-                            Spacer()
-                        }
-                        .padding(.top, 4)
-                        .id("composer")
+                        Color.clear.frame(height: 1).id("composer")
                     }
                 }
                 .padding(.horizontal, 2)
             }
+            .watchBar { if showsReplyBar { replyBar } }
             .simultaneousGesture(TapGesture().onEnded { speaker.stop() })
             .onChange(of: model.messages.count) { _, _ in scrollToEnd(proxy) }
             .onChange(of: model.live?.text) { _, _ in scrollToEnd(proxy) }
@@ -106,8 +91,8 @@ struct ConversationView: View {
         }
         .navigationTitle {
             HStack(spacing: 4) {
-                WatchBotAvatar(bot: model.bot, size: 22)
-                Text(model.bot.displayName).foregroundStyle(Color.accent)
+                WatchBotAvatar(bot: model.bot, eyes: eyes, size: 22)
+                Text(model.bot.displayName).foregroundStyle(.white)
             }
         }
         .toolbar {
@@ -142,6 +127,34 @@ struct ConversationView: View {
             listening = false
             model.follow(delivery)
         }
+    }
+
+    private var eyes: BotCharacter.Eyes {
+        model.confirmation != nil ? .asking : model.isRunning ? .working : .awake
+    }
+
+    /// Nothing to answer with while the bot works, waits for a yes, or listens.
+    private var showsReplyBar: Bool {
+        guard !model.isRunning, model.confirmation == nil else { return false }
+        return !(listening && (ask.isListening || ask.phase == .sending))
+    }
+
+    /// The reply stays under the thumb however long the answer is.
+    private var replyBar: some View {
+        HStack(spacing: 6) {
+            if usesNuoVoice {
+                VoiceButton(size: 44) {
+                    listening = true
+                    Task { await ask.listen(botId: model.bot.id, conversationId: model.conversationId) }
+                }
+                .accessibilityLabel("Reply to \(model.bot.displayName)")
+                MicButton(prompt: String(localized: "Write to \(model.bot.displayName)"), size: 44, symbol: "keyboard", prominent: false) { typed($0) }
+            } else {
+                // iPhone out of reach, a bot the watch may reach: the watch's own dictation, straight to the gateway.
+                MicButton(prompt: String(localized: "Reply to \(model.bot.displayName)"), size: 44) { typed($0) }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     /// A new conversation: the bot's commands and the last asks. Under a finished answer: the choices it offered, or
@@ -213,7 +226,7 @@ struct SuggestionPills: View {
     }
 }
 
-/// One look for every pill: commands lead with a bolt, last asks with a clock, the bot's own choices in its accent.
+/// One look for every pill: commands lead with a bolt, last asks with a clock.
 struct PillLabel: View {
     let label: String
     let kind: WatchSuggestion.Kind
@@ -223,30 +236,25 @@ struct PillLabel: View {
         HStack(spacing: 4) {
             if let symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(kind == .command ? Color.accent : .secondary)
+                    .font(.watchDetail)
+                    .foregroundStyle(.secondary)
             }
             Text(label)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(kind == .choice ? Color.accent2 : .white)
-                .lineLimit(label.count <= WatchSuggestions.pairable ? 1 : 2)
+                .font(.watchTitle)
+                .foregroundStyle(.white)
+                .lineLimit(WatchSuggestions.lineLimit(label))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.75)
             if needsInput {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.watchDetail)
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 36)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            if kind == .choice {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.accent.opacity(0.55), lineWidth: 1)
-            }
-        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private var symbol: String? {
@@ -256,20 +264,6 @@ struct PillLabel: View {
         case .choice, .reply: nil
         }
     }
-
-    private var background: Color {
-        kind == .choice ? Color.accent.opacity(0.16) : Color.surface2
-    }
-}
-
-/// A light press under the finger, so a tap on a small screen feels taken.
-struct PillPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
 }
 
 struct LiveTurnView: View {
@@ -278,14 +272,10 @@ struct LiveTurnView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if turn.showsPrompt {
-            HStack {
-                Spacer(minLength: 24)
-                Text(turn.prompt)
-                    .font(.footnote)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(Color.userBubble, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
+                HStack {
+                    Spacer(minLength: 24)
+                    Text(turn.prompt).userBubble()
+                }
             }
             if let tool = turn.currentTool {
                 WorkRow(label: tool)
@@ -294,7 +284,7 @@ struct LiveTurnView: View {
                 HStack(spacing: 8) {
                     PulsingDots()
                     Text(turn.steps > 0 ? String(localized: "Working…") : String(localized: "Thinking…"))
-                        .font(.caption2)
+                        .font(.watchDetail)
                         .foregroundStyle(.secondary)
                 }
             } else {

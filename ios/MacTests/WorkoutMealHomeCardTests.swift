@@ -214,7 +214,7 @@ struct WorkoutMealHomeCardTests {
 
     @Test func theWatchShowsCompactCards() {
         let run = #"::workout {"sport":"run","title":"Footing","duration":"45 min","distance":8}"#
-        #expect(MessageContent.blocks(run) == [.card(.compact(.init(kind: "WORKOUT", symbol: "figure.run", tint: .accent, title: "Footing", detail: "45 min · 8 km")))])
+        #expect(MessageContent.blocks(run) == [.card(.compact(.init(kind: "WORKOUT", symbol: "figure.run", tint: .neutral, title: "Footing", detail: "45 min · 8 km")))])
         let alert = #"::home {"alerts":["Fuite sous l'évier"],"energy":7}"#
         #expect(MessageContent.blocks(alert) == [.card(.compact(.init(kind: "HOME", symbol: "exclamationmark.triangle.fill", tint: .bad, title: "Fuite sous l'évier", detail: "7 kWh")))])
     }
