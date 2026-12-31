@@ -38,7 +38,8 @@ struct HomeDock: View {
             }
             bar
         }
-        .padding(.horizontal, 16)
+        // The edges of the tab bar, right under it.
+        .padding(.horizontal, 21)
         .padding(.bottom, Spacing.xs)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: pickerQuery != nil)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: tagQuery != nil)

@@ -34,7 +34,7 @@ struct HomeView: View {
                 }
             }
             .padding(.horizontal, Spacing.gutter)
-            .padding(.bottom, 110)
+            .padding(.bottom, Spacing.xl)
         }
         .scrollIndicators(.hidden)
         .dismissesKeyboardOnTouch()
@@ -182,7 +182,7 @@ struct HomeView: View {
     }
 
     private var shelves: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        let layout = HomeShelfLabel.isRow(at: typeSize) ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
         return layout {
             ThreadsHomeCard()
             ProjectsHomeCard()
@@ -325,8 +325,8 @@ private struct HomeDecisions: View {
 }
 
 struct BotRow: View {
-    static let avatar: CGFloat = 40
-    static let gap: CGFloat = 14
+    static let avatar = HomeRowMetrics.icon
+    static let gap = HomeRowMetrics.gap
     let bot: Bot
     @Environment(SessionStore.self) private var session
 

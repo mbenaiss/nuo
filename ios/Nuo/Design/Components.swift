@@ -146,7 +146,7 @@ struct TextLinkStyle: ButtonStyle {
 }
 
 /// One of the lists the home screen leads to: an icon, a name, how many it holds. They share the width in equal columns, each
-/// centred in its own; at the accessibility text sizes they are rows.
+/// centred in its own; with larger text, where the names would be cut, they are rows aligned on the bots.
 struct HomeShelfLabel: View {
     let title: LocalizedStringKey
     let symbol: String
@@ -156,8 +156,10 @@ struct HomeShelfLabel: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if typeSize.isAccessibilitySize { row } else { column }
+        if Self.isRow(at: typeSize) { row } else { column }
     }
+
+    static func isRow(at size: DynamicTypeSize) -> Bool { size > .large }
 
     private var column: some View {
         VStack(spacing: 6) {
@@ -182,8 +184,10 @@ struct HomeShelfLabel: View {
     }
 
     private var row: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2).frame(width: 24)
+        HStack(spacing: HomeRowMetrics.gap) {
+            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .frame(width: HomeRowMetrics.icon)
             Text(title).font(.callout).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             number.font(.subheadline.monospacedDigit())
