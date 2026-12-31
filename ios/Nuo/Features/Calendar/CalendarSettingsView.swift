@@ -5,7 +5,6 @@ import SwiftUI
 struct CalendarSettingsView: View {
     @State private var store = CalendarStore.shared
     @State private var bridge = CalendarBridge.shared
-    @State private var botAccess = DeviceToolsCenter.shared
 
     private var groups: [(account: String, calendars: [CalendarInfo])] {
         let grouped = Dictionary(grouping: store.calendars) { $0.account ?? String(localized: "On this device") }
@@ -43,13 +42,6 @@ struct CalendarSettingsView: View {
             }
             if bridge.access != .full, !bridge.isDemo {
                 Section { CalendarAccessCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
-            }
-            Section {
-                Toggle("Bot access", isOn: Binding(
-                    get: { _ = botAccess.revision; return botAccess.isEnabled(.calendars) },
-                    set: { botAccess.setEnabled(.calendars, $0) }))
-            } footer: {
-                Text("Your bots read, create, edit and delete your events and calendars, iCloud included, through this device when you ask them to.")
             }
             EventAlertSettingsSections()
             ForEach(groups, id: \.account) { group in

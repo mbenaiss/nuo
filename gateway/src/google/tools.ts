@@ -15,7 +15,7 @@ const when = (what: string) => ({
 export const GOOGLE_TOOLS = [
   {
     name: "google_accounts",
-    description: "Lists the Google accounts the user connected to this profile (Settings › Google Accounts in the Nuo app) and the services authorized for each: Gmail, Drive, Calendar.",
+    description: "Lists the Google accounts the user connected to this profile (Settings › Connectors in the Nuo app) and the services authorized for each: Gmail, Drive, Calendar.",
     inputSchema: { type: "object", properties: {} },
   },
   {

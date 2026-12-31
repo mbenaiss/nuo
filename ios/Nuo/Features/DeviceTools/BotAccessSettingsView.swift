@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Réglages › Accès des bots: which of this device's position, weather, maps, Santé data, workout scheduling and car the
-/// bots may use. Calendars are set in Réglages › Calendrier, next to the access they share with the calendar tab.
+/// Réglages › Accès des bots: which of this device's calendars, position, weather, maps, Santé data, workout scheduling
+/// and car the bots may use. Which calendars Nuo shows and syncs is set in Réglages › Calendrier.
 struct BotAccessSettingsView: View {
     @State private var center = DeviceToolsCenter.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -17,7 +17,7 @@ struct BotAccessSettingsView: View {
                     row(group)
                 }
             } footer: {
-                Text("Your bots ask \(PlatformDevice.name) for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it. Bot access to calendars is set in Settings › Calendar.")
+                Text("Your bots ask \(PlatformDevice.name) for this information when they need it, even when Nuo is closed. The iPhone always answers first; an open Mac takes over only if the iPhone does not answer. Nothing is stored on the gateway: your health data stays on the iPhone and only leaves in the answer to the bot that asks for it.")
             }
             .listRowBackground(Color.card)
 
@@ -53,7 +53,7 @@ struct BotAccessSettingsView: View {
             #if os(iOS)
             if group == .gym { return !MuscuStore.shared.sessions.isEmpty }
             #endif
-            return group != .calendars
+            return true
         }
     }
 
@@ -117,7 +117,14 @@ struct BotAccessSettingsView: View {
             #endif
         case .workouts:
             return center.isAuthorized(.workouts) ? nil : Status(text: String(localized: "Scheduling workouts not authorized yet."), action: String(localized: "Allow"))
-        case .weather, .maps, .calendars:
+        case .calendars:
+            let bridge = CalendarBridge.shared
+            switch bridge.access {
+            case _ where bridge.isDemo, .full: return nil
+            case .denied: return Status(text: String(localized: "Calendar access denied"), action: String(localized: "Open Settings"))
+            case .notDetermined, .writeOnly: return Status(text: String(localized: "Calendars not authorized yet."), action: String(localized: "Allow"))
+            }
+        case .weather, .maps:
             return locator.isAuthorized ? nil : Status(text: String(localized: "“Here” needs your location; other places work without it."), action: String(localized: "Allow"))
         case .location:
             if locator.isDenied { return Status(text: String(localized: "Location denied."), action: String(localized: "Open Settings")) }
@@ -147,6 +154,15 @@ struct BotAccessSettingsView: View {
             #else
             break
             #endif
+        case .calendars:
+            if CalendarBridge.shared.access == .denied {
+                openSystemSettings(macPane: "Privacy_Calendars")
+            } else {
+                Task {
+                    _ = await CalendarBridge.shared.requestAccess()
+                    center.permissionsChanged()
+                }
+            }
         default:
             let locator = DeviceLocator.shared
             if locator.isDenied { openSystemSettings() } else { locator.requestAccess() }
@@ -161,11 +177,11 @@ struct BotAccessSettingsView: View {
         #endif
     }
 
-    private func openSystemSettings() {
+    private func openSystemSettings(macPane: String = "Privacy_LocationServices") {
         #if os(iOS)
         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
         #else
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") { openURL(url) }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(macPane)") { openURL(url) }
         #endif
     }
 }

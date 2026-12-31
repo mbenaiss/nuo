@@ -33,7 +33,7 @@ struct MacSettingsView: View {
 }
 
 private enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, notifications, dictation, security, icons, botAccess, speed, connectors, google, calendars, secrets, gateway, tools, computers
+    case general, notifications, dictation, security, icons, botAccess, speed, connectors, calendars, gateway, tools, computers, secrets
 
     var id: String { rawValue }
 
@@ -48,8 +48,8 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         [
             Group(title: nil, panes: [.general, .notifications, .dictation, .security]),
             Group(title: "Bots", panes: [.icons, .botAccess, .speed]),
-            Group(title: "Accounts and services", panes: [.connectors, .google, .calendars, .secrets]),
-            Group(title: "Gateway and computers", panes: [.gateway, .tools, .computers]),
+            Group(title: "Accounts and services", panes: [.connectors, .calendars]),
+            Group(title: "Gateway and computers", panes: [.gateway, .tools, .computers, .secrets]),
         ]
     }
 
@@ -61,7 +61,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .icons: String(localized: "Bot Icons")
         case .botAccess: String(localized: "Bot Access")
         case .connectors: String(localized: "Connectors")
-        case .google: String(localized: "Google")
         case .secrets: String(localized: "Secrets")
         case .computers: String(localized: "Computers")
         case .security: String(localized: "Security")
@@ -80,7 +79,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .icons: "face.smiling"
         case .botAccess: "hand.raised"
         case .connectors: "point.3.connected.trianglepath.dotted"
-        case .google: "person.crop.circle.badge.checkmark"
         case .secrets: "key"
         case .computers: "laptopcomputer"
         case .security: "lock.shield"
@@ -99,7 +97,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .icons: BotIconSetView()
         case .botAccess: BotAccessSettingsView()
         case .connectors: ConnectorsView()
-        case .google: GoogleAccountsView()
         case .secrets: SecretsView()
         case .computers: ComputersView()
         case .security: Form { SecuritySettingsSection() }.formStyle(.grouped)
