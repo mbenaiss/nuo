@@ -287,6 +287,7 @@ struct CalendarHeader: View {
             if weekPosition != week { withAnimation(.snappy) { weekPosition = week } }
             if !calendar.isDate(day, equalTo: month, toGranularity: .month) { month = day }
         }
+        .onChange(of: store.range.start) { _, _ in weekPosition = AgendaCalendar.startOfWeek(selectedDay) }
     }
 
     private func toggle() {
@@ -307,6 +308,8 @@ struct CalendarHeader: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $weekPosition)
+        // Earlier weeks loaded while the strip moves would leave it that many weeks off: it starts again at its week.
+        .id(store.range.start)
         .scrollIndicators(.hidden)
         .frame(height: stripHeight)
         .padding(.top, Spacing.xxs)
