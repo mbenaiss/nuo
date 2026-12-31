@@ -527,6 +527,14 @@ function profileApi(d: ProfileDeps) {
         }
       },
     ],
+    [
+      "POST",
+      /^\/api\/conversations\/([^/]+)\/warm$/,
+      ({ params }) => {
+        d.runner.warm(conversation(params[0]!).id);
+        return new Response(null, { status: 202 });
+      },
+    ],
     ["GET", /^\/api\/conversations\/([^/]+)\/messages$/, ({ params }) => d.store.messages(conversation(params[0]!).id)],
     [
       "DELETE",

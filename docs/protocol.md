@@ -310,6 +310,7 @@ app keeps what it has decoded, never the answer on disk.
 | `POST /api/conversations/read` | `{ids?}` | `204`, marks these conversations read, or all of them without `ids` |
 | `GET /api/conversations/:id/messages` | | `Message[]` |
 | `DELETE /api/conversations/:id` | | `204`; a secret conversation is erased, its agent's session files included |
+| `POST /api/conversations/:id/warm` | | `202`, starts the agent of this conversation, or resumes its session, before the message comes: the apps call it when the user starts to write. Nothing is sent to the agent, the conversation does not move in the lists. Does nothing for a secret conversation, or when a session is open |
 | `POST /api/conversations/:id/prompt` | `{text, attachments?, agent?, model?, effort?}` | `202 {messageId}` — same as the WebSocket `prompt`, for clients without a socket (share extension, watch); the answer streams to connected sockets and is pushed otherwise |
 | `GET /api/schedules?botId=` | | `ScheduledTask[]` |
 | `POST /api/schedules` | `{botId, title, action?, prompt, schedule, conversation?, conversationId?, notify?, enabled?}` | `ScheduledTask` — `botId` also accepts a bot slug or name; `conversationId` (a conversation of that bot) makes it the task's dedicated conversation; the dedicated conversation of a task with `notify: false`, or one left empty (see Proactive bots), runs in the background and is left out of `GET /api/conversations` (its runs still link to it); `prompt` is not needed when `action.type` is `command` |
