@@ -39,6 +39,10 @@ struct ConnectorsView: View {
                     .padding(.vertical, 4)
                 }
                 .cardRows()
+            } else {
+                Section {} footer: {
+                    Text("The accounts and services outside Nuo that your bots use. What they may use on this device itself, like its location, is in Bot Access.")
+                }
             }
             if let error {
                 Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.bad) }.cardRows()
@@ -50,6 +54,11 @@ struct ConnectorsView: View {
             if !onboarding {
                 Section {
                     NavigationLink { CalendarSettingsView() } label: { CalendarsRow() }
+                    NavigationLink { BotAccessSettingsView() } label: {
+                        ServiceRow(symbol: "hand.raised", title: String(localized: "Bot Access"), summary: String(localized: "What your bots may use here: calendars, location, weather, maps…"))
+                    }
+                } header: {
+                    Text("This device")
                 }
                 .cardRows()
             }
@@ -244,12 +253,12 @@ private struct CalendarsRow: View {
     }
 }
 
-/// Icon, name, what it brings, and whether it is connected.
+/// Icon, name, what it brings, and whether it is connected, for what connects.
 private struct ServiceRow: View {
     let symbol: String
     let title: String
     let summary: String
-    let connected: Bool
+    var connected: Bool?
     var expired = false
 
     var body: some View {
@@ -263,11 +272,11 @@ private struct ServiceRow: View {
                 Text(summary).font(.caption).foregroundStyle(Color.text2).lineLimit(2)
             }
             Spacer(minLength: 0)
-            if connected {
+            if connected == true {
                 Badge(text: String(localized: "Connected"), dot: .good)
             } else if expired {
                 Text("Reconnect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.bad)
-            } else {
+            } else if connected == false {
                 Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
             }
         }

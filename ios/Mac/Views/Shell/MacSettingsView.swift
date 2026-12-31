@@ -33,7 +33,7 @@ struct MacSettingsView: View {
 }
 
 private enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, notifications, dictation, security, icons, botAccess, speed, connectors, gateway, tools, computers, secrets
+    case general, notifications, dictation, security, icons, speed, connectors, botAccess, gateway, tools, computers, secrets
 
     var id: String { rawValue }
 
@@ -47,8 +47,8 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
     static var groups: [Group] {
         [
             Group(title: nil, panes: [.general, .notifications, .dictation, .security]),
-            Group(title: "Bots", panes: [.icons, .botAccess, .speed]),
-            Group(title: "Accounts and services", panes: [.connectors]),
+            Group(title: "Bots", panes: [.icons, .speed]),
+            Group(title: "What your bots use", panes: [.connectors, .botAccess]),
             Group(title: "Gateway and computers", panes: [.gateway, .tools, .computers, .secrets]),
         ]
     }

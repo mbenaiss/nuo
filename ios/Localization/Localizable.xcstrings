@@ -5229,22 +5229,6 @@
         }
       }
     },
-    "Accounts and services" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accounts and services"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comptes et services"
-          }
-        }
-      }
-    },
     "Add to Favorites" : {
       "localizations" : {
         "en" : {
@@ -23527,6 +23511,22 @@
         }
       }
     },
+    "Lets your bots look up, create and edit events through this device. Google accounts have their own access, in Connectors." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets your bots look up, create and edit events through this device. Google accounts have their own access, in Connectors."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à tes bots de chercher, créer et modifier des évènements depuis cet appareil. Les comptes Google ont leur propre accès, dans Connecteurs."
+          }
+        }
+      }
+    },
     "Little storms" : {
       "localizations" : {
         "en" : {
@@ -23703,6 +23703,22 @@
         }
       }
     },
+    "The accounts and services outside Nuo that your bots use. What they may use on this device itself, like its location, is in Bot Access." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The accounts and services outside Nuo that your bots use. What they may use on this device itself, like its location, is in Bot Access."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les comptes et services en dehors de Nuo que tes bots utilisent. Ce qu'ils peuvent utiliser sur cet appareil, comme sa position, est dans Accès des bots."
+          }
+        }
+      }
+    },
     "The calendars of this device, iCloud included: which ones Nuo shows and syncs, their color and alerts." : {
       "localizations" : {
         "en" : {
@@ -23767,6 +23783,70 @@
         }
       }
     },
+    "What they may use on this device: location, health…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What they may use on this device: location, health…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu'ils peuvent utiliser sur cet appareil : position, santé…"
+          }
+        }
+      }
+    },
+    "What your bots may use here: calendars, location, weather, maps…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What your bots may use here: calendars, location, weather, maps…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que tes bots peuvent utiliser ici : calendriers, position, météo, plans…"
+          }
+        }
+      }
+    },
+    "What your bots may use on this device. Each device has its own switches. Your online accounts, like Google, are in Connectors." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What your bots may use on this device. Each device has its own switches. Your online accounts, like Google, are in Connectors."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que tes bots peuvent utiliser sur cet appareil. Chaque appareil a ses propres réglages. Tes comptes en ligne, comme Google, sont dans Connecteurs."
+          }
+        }
+      }
+    },
+    "What your bots use" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What your bots use"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que tes bots utilisent"
+          }
+        }
+      }
+    },
     "Wooden toys" : {
       "localizations" : {
         "en" : {
@@ -23795,6 +23875,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu peux toujours choisir un autre personnage pour un bot dans son éditeur."
+          }
+        }
+      }
+    },
+    "Your accounts and services: Google, calendars, trains…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your accounts and services: Google, calendars, trains…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes comptes et services : Google, calendriers, trains…"
           }
         }
       }
