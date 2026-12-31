@@ -143,6 +143,22 @@ final class NuoSocket: LiveTransport {
         }
     }
 
+    /// Read and decoded away from the main thread, which draws the answer meanwhile. One at a time: the order is kept.
+    @concurrent
+    private nonisolated static func next(on task: URLSessionWebSocketTask) async throws -> ServerEvent? {
+        decode(try await task.receive())
+    }
+
+    private nonisolated static func decode(_ message: URLSessionWebSocketTask.Message) -> ServerEvent? {
+        let data: Data
+        switch message {
+        case let .string(text): data = Data(text.utf8)
+        case let .data(raw): data = raw
+        @unknown default: return nil
+        }
+        return try? NuoJSON.decoder().decode(ServerEvent.self, from: data)
+    }
+
     /// Returns true when the socket opened before it dropped (resets the backoff). Each attempt takes a fresh
     /// access token: the gateway closes the socket when the token it was opened with expires.
     private func connectOnce() async -> Bool {
@@ -199,26 +215,10 @@ final class NuoSocket: LiveTransport {
         }
         defer { pinger.cancel() }
 
-        let decoder = NuoJSON.decoder()
-        var pending = first
+        if let first, let event = Self.decode(first) { eventBus.yield(event) }
         while !Task.isCancelled {
             do {
-                let message: URLSessionWebSocketTask.Message
-                if let next = pending {
-                    message = next
-                    pending = nil
-                } else {
-                    message = try await task.receive()
-                }
-                let data: Data
-                switch message {
-                case let .string(text): data = Data(text.utf8)
-                case let .data(raw): data = raw
-                @unknown default: continue
-                }
-                if let event = try? decoder.decode(ServerEvent.self, from: data) {
-                    eventBus.yield(event)
-                }
+                if let event = try await Self.next(on: task) { eventBus.yield(event) }
             } catch {
                 break
             }

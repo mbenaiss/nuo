@@ -62,6 +62,8 @@ targets:
         NuoPushRelay: "$(NUO_PUSH_RELAY_URL)"
         CFBundleName: Nuo
         UILaunchScreen: {}
+        # Without it, animations stop at 60 images a second on an iPhone that shows 120; only scrolling goes further.
+        CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSMicrophoneUsageDescription: "Nuo listens to your voice so you can talk with your bots."
@@ -433,6 +435,8 @@ targets:
       - path: Nuo/Network/WakeProtocol.swift
       - path: Nuo/Network/CodeProtocol.swift
       - path: Nuo/Network/FilePieces.swift
+      - path: Nuo/Network/HeldReplies.swift
+      - path: Nuo/Features/Calendar/AgendaCalendar.swift
       - path: Nuo/Network/NuoError.swift
       - path: Nuo/Auth/RouteChoices.swift
       - path: Nuo/Features/Browser/BrowserFrame.swift

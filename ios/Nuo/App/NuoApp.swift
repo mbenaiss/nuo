@@ -133,6 +133,9 @@ struct RootView: View {
             DemoDirector.apply(router: router, bots: bots)
             WorkspaceRouter.shared.applyDemo()
             DemoDirector.playIncoming(transport: session.transport)
+            #if DEBUG || NUO_BENCH
+            FrameBench.runIfRequested()
+            #endif
         }
         .onChange(of: router.pendingDeepLink) { _, _ in
             Task { await router.resolveDeepLink(bots: bots.bots, api: session.api) }

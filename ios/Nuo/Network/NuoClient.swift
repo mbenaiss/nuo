@@ -39,6 +39,8 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     /// The bot works without its memory, no list or search shows it, and deleting it erases everything it left.
     func createSecretConversation(botId: String, useDraft: Bool) async throws -> Conversation
     func messages(conversationId: String) async throws -> [Message]
+    /// The user started to write: the gateway starts the bot's agent before the message comes. Older ones answer 404.
+    func warm(conversationId: String) async
     func deleteConversation(id: String) async throws
     func updateConversation(id: String, _ change: ConversationChange) async throws -> Conversation
     func registerDevice(apnsToken: String, environment: String) async throws
@@ -100,6 +102,7 @@ struct NuoClient: NuoAPI {
     /// Supplies access tokens and the route (home or internet address); nil before pairing.
     let auth: AuthSession?
     private let session: URLSession
+    private let held = HeldReplies()
 
     init(baseURL: URL, auth: AuthSession?, session: URLSession = .shared) {
         self.baseURL = baseURL
@@ -212,7 +215,14 @@ struct NuoClient: NuoAPI {
         try await request("GET", "/api/conversations/\(conversationId)/messages")
     }
 
-    func deleteConversation(id: String) async throws { try await send("DELETE", "/api/conversations/\(id)") }
+    func warm(conversationId: String) async { try? await send("POST", "/api/conversations/\(conversationId)/warm") }
+
+    func deleteConversation(id: String) async throws {
+        held.forget(under: "/api/conversations/\(id)")
+        try await send("DELETE", "/api/conversations/\(id)")
+        // A reload may have come back meanwhile.
+        held.forget(under: "/api/conversations/\(id)")
+    }
 
     func registerDevice(apnsToken: String, environment: String) async throws {
         struct Body: Encodable { let apnsToken: String; let environment: String; let pushRelay: String? }
@@ -299,9 +309,15 @@ struct NuoClient: NuoAPI {
     }
 
     func request<Reply: Decodable, Body: Encodable>(_ method: String, _ path: String, body: Body?) async throws -> Reply {
-        let (data, _) = try await perform(makeRequest(method, path, body: body))
+        var request = try makeRequest(method, path, body: body)
+        let known = method == "GET" ? held.reply(path) : nil
+        if let known, known.value is Reply { request.setValue(known.tag, forHTTPHeaderField: "If-None-Match") }
+        let (data, http) = try await perform(request)
+        if http.statusCode == 304, let value = known?.value as? Reply { return value }
         do {
-            return try NuoJSON.decoder().decode(Reply.self, from: data)
+            let reply = try NuoJSON.decoder().decode(Reply.self, from: data)
+            if method == "GET" { held.keep(reply, tag: http.value(forHTTPHeaderField: "ETag"), for: path) }
+            return reply
         } catch {
             throw NuoError.decoding(String(describing: error).prefix(160).description)
         }
@@ -415,7 +431,8 @@ struct NuoClient: NuoAPI {
     private func check(_ result: (Data, HTTPURLResponse)) throws -> (Data, HTTPURLResponse) {
         let (data, http) = result
         switch http.statusCode {
-        case 200..<300:
+        // 304 only answers a request that named the reply it holds (`HeldReplies`).
+        case 200..<300, 304:
             return (data, http)
         case 403:
             // The secrets' refusals say why (home only, Face ID key to set up): the screens need the reason.

@@ -111,10 +111,12 @@ final class ConversationStore {
     var draft = "" {
         didSet {
             if paletteQuery != nil, oldValue != draft { paletteHighlight = 0 }
+            if oldValue.isEmpty, !draft.isEmpty { warm() }
             if detached, let onDetachedChange, oldValue != draft { onDetachedChange(.draft(draft)) }
         }
     }
     var paletteHighlight = 0
+    @ObservationIgnored private var warmedAt: Date?
     /// Commands the app runs itself (`open`, `app`); the chat screen presents them.
     var localCommand: LocalCommand?
     var attachments: [PendingAttachment] = []
@@ -138,6 +140,10 @@ final class ConversationStore {
     /// Only a conversation not created yet can become secret, or stop being one; one of a project never does.
     var canToggleSecret: Bool { conversation == nil && messages.isEmpty && projectId == nil && !isRunning }
 
+    /// What `answerLabels` and `replies` last gave. The transcript asks for them at each piece of a streaming answer,
+    /// and SwiftUI renders a row again when it gets a new copy, even an equal one.
+    @ObservationIgnored private var heldLabels: [String: String] = [:]
+    @ObservationIgnored private var heldReplies: (ids: [String], said: [String], replies: [String: ArraySlice<String>])?
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let bots: BotsStore
     @ObservationIgnored private var listeners: [Task<Void, Never>] = []
@@ -215,13 +221,16 @@ final class ConversationStore {
             }
             previous = (agent, model)
         }
-        return labels
+        if labels != heldLabels { heldLabels = labels }
+        return heldLabels
     }
 
     /// The user's messages after each answer, oldest first, from which its question cards read what was picked.
     var replies: [String: ArraySlice<String>] {
         let shown = messages.withoutTaskPrompts
         let said = shown.filter { $0.role == .user }.map(\.text)
+        let ids = shown.map(\.id)
+        if let heldReplies, heldReplies.ids == ids, heldReplies.said == said { return heldReplies.replies }
         var replies: [String: ArraySlice<String>] = [:]
         var next = 0
         for message in shown {
@@ -231,6 +240,7 @@ final class ConversationStore {
                 replies[message.id] = said[next...]
             }
         }
+        heldReplies = (ids, said, replies)
         return replies
     }
 
@@ -389,6 +399,15 @@ final class ConversationStore {
         if AnswerNotifier.shared.visibleChat === self { AnswerNotifier.shared.visibleChat = nil }
         listeners.forEach { $0.cancel() }
         listeners.removeAll()
+    }
+
+    /// A message on its way: the bot gets ready while it is written or dictated. Asked again after a while only, since
+    /// the gateway keeps what it started.
+    func warm() {
+        guard !isRunning, !isSecret, let id = conversation?.id, warmedAt.map({ Date().timeIntervalSince($0) > 600 }) ?? true else { return }
+        warmedAt = Date()
+        let api = session.api
+        Task { await api.warm(conversationId: id) }
     }
 
     func toggleSecret() {

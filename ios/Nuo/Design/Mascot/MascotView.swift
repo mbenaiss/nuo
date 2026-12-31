@@ -15,12 +15,20 @@ struct MascotView: View {
     var animated = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var stateStart = Date()
+
+    /// States that can stay on screen for hours, slow enough for a third of the frames.
+    private var isCalm: Bool { state == .idle || state == .sleep || state == .done }
+    /// Each frame lays the mascot out again: asleep on a locked Mac, it kept the app awake all day.
+    private var isPaused: Bool { isCalm ? scenePhase != .active : scenePhase == .background }
+    /// The flash of `done` and the blink of `idle` last a tenth of a second and more.
+    private var frameInterval: Double { isCalm ? 1 / 12 : 1 / 30 }
 
     var body: some View {
         Group {
             if animated && !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                TimelineView(.animation(minimumInterval: frameInterval, paused: isPaused)) { context in
                     MascotFrameView(frame: MascotFrame(state: state, time: context.date.timeIntervalSince(stateStart)), size: size)
                 }
             } else {
@@ -262,9 +270,12 @@ private struct MascotSleepZ: View {
     var body: some View {
         Text(verbatim: "z")
             .font(.system(size: max(7, size * 0.13), weight: .semibold, design: .rounded))
-            .foregroundStyle(Color(white: 0.55).opacity(sin(.pi * progress)))
-            .position(x: size * (0.8 + 0.04 * progress), y: size * (0.22 - 0.08 * progress))
+            .foregroundStyle(Color(white: 0.55))
+            // The letter itself never changes: moved and faded, it is not measured again at every frame.
+            .position(x: size * 0.8, y: size * 0.22)
             .frame(width: size, height: size)
+            .offset(x: size * 0.04 * progress, y: -size * 0.08 * progress)
+            .opacity(sin(.pi * progress))
             .allowsHitTesting(false)
     }
 }

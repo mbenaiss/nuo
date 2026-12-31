@@ -148,18 +148,19 @@ enum BotIconFiles {
 /// Decoded pictures: a list draws the same one many times.
 @MainActor
 private enum BotIconCache {
-    private static let images: NSCache<NSURL, CGImage> = {
-        let cache = NSCache<NSURL, CGImage>()
+    private static let images: NSCache<NSString, CGImage> = {
+        let cache = NSCache<NSString, CGImage>()
         cache.countLimit = 96
         return cache
     }()
 
     static func image(_ icon: BotIcon, eyes: BotCharacter.Eyes) -> CGImage? {
-        guard let url = BotIconFiles.url(icon, eyes: eyes) else { return nil }
-        if let kept = images.object(forKey: url as NSURL) { return kept }
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        // The name first: finding the file searches the bundle, for every bot on every render.
+        let name = "\(icon.id)-\(eyes.fileName)" as NSString
+        if let kept = images.object(forKey: name) { return kept }
+        guard let url = BotIconFiles.url(icon, eyes: eyes), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
-        images.setObject(image, forKey: url as NSURL)
+        images.setObject(image, forKey: name)
         return image
     }
 }

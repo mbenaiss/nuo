@@ -10,7 +10,8 @@ struct VoiceOrb: View {
     var tint: OrbPalette = .ember
 
     var body: some View {
-        TimelineView(.animation) { context in
+        // Drawn on the processor: a slow breath does not need the 120 images a second the iPhone would ask for.
+        TimelineView(.animation(minimumInterval: mood == .idle || mood == .muted || mood == .failed ? 1.0 / 30 : 1.0 / 60)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             let level = currentLevel
             Canvas { canvas, size in

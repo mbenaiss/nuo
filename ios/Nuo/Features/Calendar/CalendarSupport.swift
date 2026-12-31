@@ -1,51 +1,5 @@
 import SwiftUI
 
-/// Week starts on Monday whatever the region.
-enum AgendaCalendar {
-    static var current: Calendar {
-        var calendar = Calendar.current
-        calendar.firstWeekday = 2
-        calendar.locale = .current
-        return calendar
-    }
-
-    static func startOfWeek(_ date: Date) -> Date {
-        let calendar = current
-        return calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
-    }
-
-    static func startOfMonth(_ date: Date) -> Date {
-        current.dateInterval(of: .month, for: date)?.start ?? current.startOfDay(for: date)
-    }
-
-    static func days(from start: Date, count: Int) -> [Date] {
-        let calendar = current
-        let first = calendar.startOfDay(for: start)
-        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
-    }
-
-    static func add(_ days: Int, to date: Date) -> Date {
-        current.date(byAdding: .day, value: days, to: date) ?? date
-    }
-
-    /// Six rows of seven days covering the month of `date`, Monday first.
-    static func monthGrid(_ date: Date) -> [Date] {
-        days(from: startOfWeek(startOfMonth(date)), count: 42)
-    }
-
-    /// The span `monthGrid` shows, leading and trailing days included.
-    static func monthGridInterval(_ date: Date) -> DateInterval {
-        let first = startOfWeek(startOfMonth(date))
-        return DateInterval(start: first, end: add(42, to: first))
-    }
-
-    /// Minutes since midnight, for placing an event in a time grid.
-    static func minutes(_ date: Date) -> Double {
-        let parts = current.dateComponents([.hour, .minute], from: date)
-        return Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
-    }
-}
-
 enum AgendaText {
     static func time(_ date: Date) -> String { ScheduleText.time(date) }
 
@@ -169,23 +123,46 @@ extension AgendaItem {
     var conference: URL? { conferenceUrl.flatMap(URL.init(string:)) }
 }
 
-/// Diagonal stripes for busy-only events (“Busy”).
+/// Diagonal stripes for busy-only events (“Busy”). One small picture repeated: drawn line by line in a canvas, they
+/// were most of what made the agenda stutter while it scrolled.
 struct HatchPattern: View {
     var color: Color
-    var spacing: CGFloat = CalendarMetrics.hatchSpacing
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        Canvas { context, size in
-            var path = Path()
-            var x: CGFloat = -size.height
-            while x < size.width {
-                path.move(to: CGPoint(x: x, y: size.height))
-                path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                x += spacing
-            }
-            context.stroke(path, with: .color(color), lineWidth: 1)
+        if let tile = HatchTile.image(scale: displayScale) {
+            Image(decorative: tile, scale: displayScale)
+                .renderingMode(.template)
+                .resizable(resizingMode: .tile)
+                .foregroundStyle(color)
+                .allowsHitTesting(false)
         }
-        .allowsHitTesting(false)
+    }
+}
+
+/// The square that repeats: a stripe from corner to corner, and the ends of its neighbours in the two other corners.
+@MainActor
+private enum HatchTile {
+    private static var images: [CGFloat: CGImage] = [:]
+
+    static func image(scale: CGFloat) -> CGImage? {
+        if let made = images[scale] { return made }
+        let side = CalendarMetrics.hatchSpacing, pixels = Int((side * scale).rounded())
+        guard pixels > 0, let context = CGContext(
+            data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.scaleBy(x: CGFloat(pixels) / side, y: CGFloat(pixels) / side)
+        context.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+        context.setLineWidth(1)
+        for offset in [-side, 0, side] {
+            // Past the edges, so that no stripe ends inside the square.
+            context.move(to: CGPoint(x: offset - 1, y: -1))
+            context.addLine(to: CGPoint(x: offset + side + 1, y: side + 1))
+        }
+        context.strokePath()
+        let image = context.makeImage()
+        images[scale] = image
+        return image
     }
 }
 
