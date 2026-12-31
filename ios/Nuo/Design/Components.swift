@@ -132,6 +132,18 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
+/// Text button in the action colour: the system link style stays blue whatever the tint.
+struct TextLinkStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? Color.accentInk : Color.text3)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
 /// One of the lists the home screen leads to: an icon, a name, how many it holds.
 struct HomeShelfLabel: View {
     let title: LocalizedStringKey

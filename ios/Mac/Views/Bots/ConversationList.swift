@@ -130,7 +130,7 @@ struct ConversationList: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(reason.title).font(.callout.weight(.medium)).foregroundStyle(Color.text2)
             if let message = reason.message { Text(message).font(.caption).foregroundStyle(Color.text3) }
-            if !state.filter.isEmpty, !state.searches { Button("Show All") { state.filter = ThreadFilter() }.buttonStyle(.link).font(.caption) }
+            if !state.filter.isEmpty, !state.searches { Button("Show All") { state.filter = ThreadFilter() }.buttonStyle(TextLinkStyle()).font(.caption) }
         }
         .padding(.vertical, 6)
         .selectionDisabled()
@@ -158,7 +158,7 @@ struct ConversationList: View {
                         navigator.memoryBot = botId
                     }
                 }
-                .buttonStyle(.link)
+                .buttonStyle(TextLinkStyle())
                 .font(.caption.weight(.medium))
                 .padding(.top, 3)
             }

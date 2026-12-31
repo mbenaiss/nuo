@@ -170,7 +170,7 @@ struct MenuBarPanel: View {
                         AppRouter.shared.openNotification(conversationId: conversationId, botId: bot.id)
                         openMain()
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(TextLinkStyle())
                     .font(.caption)
                 }
             }

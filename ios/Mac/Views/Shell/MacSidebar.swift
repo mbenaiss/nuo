@@ -55,7 +55,7 @@ struct MacSidebar: View {
                             .font(.caption.weight(.semibold))
                         Text(error).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         Button("Try again") { Task { await bots.load() } }
-                            .buttonStyle(.link)
+                            .buttonStyle(TextLinkStyle())
                             .font(.caption)
                     }
                     .selectionDisabled()
@@ -126,7 +126,7 @@ struct MacSidebar: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .foregroundStyle(.secondary)
+                    .tint(Color.text2)
                     .help("New reminder project (⌥⌘N) or area (⇧⌥⌘N)")
                     .accessibilityLabel("New reminder project or area")
                 }

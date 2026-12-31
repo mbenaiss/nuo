@@ -934,7 +934,7 @@ struct MeetingStartCard: View {
             }
             .buttonStyle(.plain)
             Button("New Meeting") { recorder.requestStart(event: nil) }
-            .buttonStyle(.link)
+            .buttonStyle(TextLinkStyle())
             .font(.caption)
         }
     }

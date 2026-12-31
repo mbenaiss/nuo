@@ -365,7 +365,7 @@ struct MacQuickEventField: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "plus").foregroundStyle(Color.text2)
-                TextField("New event… (in French) “Dentiste jeudi 14h au 8 rue des Lilas”", text: $text)
+                TextField("New event… (in French) “Dentiste jeudi 14h au 8 rue des Lilas”", text: $text, prompt: Text("New event… (in French) “Dentiste jeudi 14h au 8 rue des Lilas”").foregroundStyle(Color.text3))
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($focused)

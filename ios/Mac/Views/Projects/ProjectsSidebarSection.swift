@@ -19,7 +19,7 @@ struct ProjectsSidebarSection: View {
                         }
                 }
                 if store.projects.isEmpty {
-                    Button("New Project…") { navigator.projectForm = .new }.buttonStyle(.link).selectionDisabled()
+                    Button("New Project…") { navigator.projectForm = .new }.buttonStyle(TextLinkStyle()).selectionDisabled()
                 }
             } header: {
                 HStack {
@@ -71,7 +71,7 @@ struct ProjectListHeader: View {
                 Text(showsArchive ? String(localized: "Archived Conversations") : ThreadsSummary.text(ThreadsStore.shared.conversations(projectId: projectId)))
                     .font(.caption).foregroundStyle(Color.text2)
                 Button { navigator.chat = nil } label: { Text(contents(project)) }
-                    .buttonStyle(.link)
+                    .buttonStyle(TextLinkStyle())
                     .font(.caption.weight(.medium))
                     .disabled(navigator.chat == nil)
                     .padding(.top, 2)
