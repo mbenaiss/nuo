@@ -25,7 +25,6 @@ struct SettingsView: View {
 
             Section {
                 SettingsLink("Bot Icons", icon: "face.smiling") { BotIconSetView() }
-                SettingsLink("Bot Access", icon: "hand.raised") { BotAccessSettingsView() }
                 SettingsLink("Bot Memory", icon: "brain") { BotMemoriesView() }
                 SettingsLink("Bot Speed", icon: "gauge.with.dots.needle.67percent") { BotLatencyView() }
             } header: {
@@ -34,9 +33,10 @@ struct SettingsView: View {
             .listRowBackground(Color.card)
 
             Section {
-                SettingsLink("Connectors", icon: "point.3.connected.trianglepath.dotted") { ConnectorsView() }
+                SettingsLink("Connectors", icon: "point.3.connected.trianglepath.dotted", detail: "Your accounts and services: Google, calendars, trains…") { ConnectorsView() }
+                SettingsLink("Bot Access", icon: "hand.raised", detail: "What they may use on this device: location, health…") { BotAccessSettingsView() }
             } header: {
-                SectionHeader(title: "Accounts and services")
+                SectionHeader(title: "What your bots use")
             }
             .listRowBackground(Color.card)
 
@@ -111,15 +111,20 @@ struct SettingsView: View {
 private struct SettingsLabel: View {
     let title: LocalizedStringKey
     let icon: String
+    let detail: LocalizedStringKey?
 
-    init(_ title: LocalizedStringKey, icon: String) {
+    init(_ title: LocalizedStringKey, icon: String, detail: LocalizedStringKey? = nil) {
         self.title = title
         self.icon = icon
+        self.detail = detail
     }
 
     var body: some View {
         Label {
-            Text(title).foregroundStyle(Color.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(Color.ink)
+                if let detail { Text(detail).font(.footnote).foregroundStyle(Color.text2) }
+            }
         } icon: {
             Image(systemName: icon).foregroundStyle(Color.text2)
         }
@@ -129,12 +134,14 @@ private struct SettingsLabel: View {
 private struct SettingsLink<Destination: View>: View {
     let title: LocalizedStringKey
     let icon: String
+    let detail: LocalizedStringKey?
     let value: String?
     @ViewBuilder let destination: () -> Destination
 
-    init(_ title: LocalizedStringKey, icon: String, value: String? = nil, @ViewBuilder destination: @escaping () -> Destination) {
+    init(_ title: LocalizedStringKey, icon: String, detail: LocalizedStringKey? = nil, value: String? = nil, @ViewBuilder destination: @escaping () -> Destination) {
         self.title = title
         self.icon = icon
+        self.detail = detail
         self.value = value
         self.destination = destination
     }
@@ -142,7 +149,7 @@ private struct SettingsLink<Destination: View>: View {
     var body: some View {
         NavigationLink(destination: destination) {
             HStack {
-                SettingsLabel(title, icon: icon)
+                SettingsLabel(title, icon: icon, detail: detail)
                 Spacer()
                 if let value { Text(value).foregroundStyle(Color.text2).lineLimit(1) }
             }

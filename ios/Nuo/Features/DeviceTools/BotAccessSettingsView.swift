@@ -12,6 +12,10 @@ struct BotAccessSettingsView: View {
 
     var body: some View {
         Form {
+            Section {} footer: {
+                Text("What your bots may use on this device. Each device has its own switches. Your online accounts, like Google, are in Connectors.")
+            }
+
             Section {
                 ForEach(groups) { group in
                     row(group)
