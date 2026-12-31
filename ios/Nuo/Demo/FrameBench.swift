@@ -4,10 +4,11 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// `-demo -demoLongChat -frameBench all` opens every main screen in turn, leaves it alone, then scrolls it down and up
+/// `-demo -demoLongChat -demoScreen bench -frameBench all` opens every main screen in turn, leaves it alone, then scrolls it down and up
 /// at a constant speed, and writes for each: how long the main thread worked to show it, what it costs at rest, every
 /// frame that came late. `-frameBench chat,threads` keeps the screens whose name starts so, `-frameBenchRounds 3`
 /// repeats them. One JSON line per phase goes to stdout and to Documents/frame-bench.jsonl. See docs/performance.md.
+/// `-demoScreen bench` opens nothing: it keeps the notification prompt from covering the screens.
 ///
 /// To measure what users get, build Release with `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) NUO_BENCH'`.
 @MainActor
@@ -140,7 +141,7 @@ enum FrameBench {
             if view.isHidden || view.alpha < 0.01 { continue }
             stack.append(contentsOf: view.subviews)
             guard let scrollView = view as? UIScrollView, !(scrollView is UITextView), scrollView.isScrollEnabled,
-                  scrollView.contentSize.height > scrollView.bounds.height + 20 else { continue }
+                  scrollView.contentSize.height + scrollView.adjustedContentInset.top + scrollView.adjustedContentInset.bottom > scrollView.bounds.height + 20 else { continue }
             let visible = scrollView.convert(scrollView.bounds, to: window).intersection(window.bounds)
             let area = visible.isNull ? 0 : visible.width * visible.height
             if area > (best?.1 ?? 0) { best = (scrollView, area) }
