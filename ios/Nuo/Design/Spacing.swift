@@ -13,6 +13,12 @@ enum Spacing {
     static let gutter = md
 }
 
+/// Rows of the home screen: every icon is centred in the column of the bots' pictures, every name starts on one line.
+enum HomeRowMetrics {
+    static let icon: CGFloat = 40
+    static let gap: CGFloat = 14
+}
+
 enum TextMetrics {
     /// Extra leading of body prose (chat answers, docs).
     static let lineSpacing: CGFloat = 3

@@ -181,7 +181,7 @@ struct HomeView: View {
     }
 
     private var shelves: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 32), GridItem(.flexible())], spacing: 0) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 0) {
             ThreadsHomeCard()
             ProjectsHomeCard()
             IdeasHomeCard()
@@ -323,8 +323,8 @@ private struct HomeDecisions: View {
 }
 
 struct BotRow: View {
-    static let avatar: CGFloat = 40
-    static let gap: CGFloat = 14
+    static let avatar = HomeRowMetrics.icon
+    static let gap = HomeRowMetrics.gap
     let bot: Bot
     @Environment(SessionStore.self) private var session
 

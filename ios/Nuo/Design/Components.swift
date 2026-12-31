@@ -154,10 +154,12 @@ struct HomeShelfLabel: View {
     var urgent = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2).frame(width: 24)
+        HStack(spacing: 0) {
+            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2)
+                .frame(width: HomeRowMetrics.icon)
+                .padding(.trailing, HomeRowMetrics.gap)
             Text(title).font(.callout).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 4)
+            Spacer(minLength: 6)
             if let count, count > 0 {
                 Text(count, format: .number)
                     .font(.subheadline.monospacedDigit())
