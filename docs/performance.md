@@ -56,4 +56,6 @@ Rules that come out of it:
 - A large drawing repeated in the rows of a list (`HatchPattern`) is one picture tiled, not a `Canvas`: drawn line by line
   as each row came on screen, the stripes were most of the calendar's hitches. The small characters of the bots, tried the
   same way, gained nothing measurable.
+- Nothing is added above the reader while a list moves: it lands weeks away. The agenda adds a page of the past once it
+  rests (`AgendaPast`), and scrolls the line on top back to where it stood in the same transaction.
 - Waiting for another process (Live Activities, calendars, files) happens off the main thread.
