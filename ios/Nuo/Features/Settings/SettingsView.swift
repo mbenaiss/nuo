@@ -6,8 +6,7 @@ struct SettingsView: View {
     @Environment(WorkspaceRouter.self) private var workspace
     @State private var showsTools = MachineToolsDemo.opensScreen
     @State private var showsDictation = DictationDemo.opensSettings
-    @State private var showsGoogle = GoogleAccountsDemo.opensScreen
-    @State private var showsConnectors = false
+    @State private var showsConnectors = ConnectorsDemo.opensScreen
     @State private var showsSecrets = SecretsDemo.opensScreen
     @State private var showsIcons = BotIconSetDemo.opensScreen
 
@@ -28,7 +27,6 @@ struct SettingsView: View {
                 SettingsLink("Bot Icons", icon: "face.smiling") { BotIconSetView() }
                 SettingsLink("Bot Access", icon: "hand.raised") { BotAccessSettingsView() }
                 SettingsLink("Bot Memory", icon: "brain") { BotMemoriesView() }
-                SettingsLink("Scheduled Tasks", icon: "clock.arrow.circlepath") { SchedulesView() }
                 SettingsLink("Bot Speed", icon: "gauge.with.dots.needle.67percent") { BotLatencyView() }
             } header: {
                 SectionHeader(title: "Bots")
@@ -37,10 +35,7 @@ struct SettingsView: View {
 
             Section {
                 SettingsLink("Connectors", icon: "point.3.connected.trianglepath.dotted") { ConnectorsView() }
-                SettingsLink("Google Accounts", icon: "person.crop.circle.badge.checkmark") { GoogleAccountsView() }
                 SettingsLink("nav.calendar", icon: "calendar") { CalendarSettingsView() }
-                SettingsButton("Browser", icon: "safari") { WorkspaceRouter.shared.showsBrowser = true }
-                SettingsLink("Secrets", icon: "key") { SecretsView() }
             } header: {
                 SectionHeader(title: "Accounts and services")
             }
@@ -66,9 +61,8 @@ struct SettingsView: View {
                 SettingsLink("Machine Tools", icon: "wrench.and.screwdriver") { MachineToolsView() }
                 if session.ownsComputers {
                     SettingsLink("Computers", icon: "laptopcomputer") { ComputersView() }
-                    SettingsButton("Terminal", icon: "terminal") { WorkspaceRouter.shared.showsTerminal = true }
-                    SettingsButton("Code", icon: "chevron.left.forwardslash.chevron.right") { WorkspaceRouter.shared.showCode(nil) }
                 }
+                SettingsLink("Secrets", icon: "key") { SecretsView() }
             } header: {
                 SectionHeader(title: "Gateway and computers")
             }
@@ -91,7 +85,6 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showsTools) { MachineToolsView() }
         .navigationDestination(isPresented: $showsDictation) { DictationSettingsView() }
-        .navigationDestination(isPresented: $showsGoogle) { GoogleAccountsView() }
         .navigationDestination(isPresented: $showsConnectors) { ConnectorsView() }
         .navigationDestination(isPresented: $showsSecrets) { SecretsView() }
         .navigationDestination(isPresented: $showsIcons) { BotIconSetView() }
@@ -99,7 +92,6 @@ struct SettingsView: View {
             guard let section else { return }
             workspace.settingsSection = nil
             switch section {
-            case .google: showsGoogle = true
             case .connectors: showsConnectors = true
             }
         }
@@ -160,7 +152,7 @@ private struct SettingsLink<Destination: View>: View {
 }
 
 /// Opens over the app rather than inside Settings.
-private struct SettingsButton: View {
+struct SettingsButton: View {
     let title: LocalizedStringKey
     let icon: String
     let action: () -> Void

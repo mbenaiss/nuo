@@ -191,7 +191,7 @@ export class ScanTools {
       }
       case "trip_mail_scan": {
         if (!this.trips) throw new ToolInputError("trips are not available");
-        if (!this.trips.mailScan) return "No Google account with Gmail is connected (Nuo app: Settings › Google Accounts), or the scan is turned off (NUO_TRIPS_MAIL_SCAN=0).";
+        if (!this.trips.mailScan) return "No Google account with Gmail is connected (Nuo app: Settings › Connectors), or the scan is turned off (NUO_TRIPS_MAIL_SCAN=0).";
         const found = await this.trips.scanMail();
         if (!found.length) return "No new flight or train in the recent booking mails. Trips already followed:\n" + (this.trips.list().map(describeTrip).join("\n") || "none");
         return `${found.length} new trip(s) followed:\n${found.map((p) => tripCard(p)).join("\n")}`;

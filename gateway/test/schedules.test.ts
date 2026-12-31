@@ -570,7 +570,7 @@ describe("nuo MCP server", () => {
       const { tools } = await client.listTools();
       expect(tools.map((x) => x.name)).toEqual(["schedule_create", "notify_user", "schedule_list", "schedule_update", "schedule_delete", "memory_read", "memory_add", "memory_write", "memory_topics", "memory_topic_read", "memory_topic_write", "memory_topic_delete", "memory_recent_conversations", ...GOOGLE_TOOLS.map((x) => x.name), ...DEVICE_TOOLS.map((x) => x.name), ...SCAN_TOOLS.map((x) => x.name), ...TRAVEL_TOOLS.map((x) => x.name), ...WALLET_TOOLS.map((x) => x.name), ...WIDGET_TOOLS.map((x) => x.name), ...CAR_TOOLS.map((x) => x.name), ...HEALTH_INSIGHT_TOOLS.map((x) => x.name), ...GOAL_TOOLS.map((x) => x.name), ...IDEA_TOOLS.map((x) => x.name), ...SITUATION_TOOLS.map((x) => x.name)]);
       const google = await call("gmail_search", { query: "is:unread" });
-      expect(google).toEqual({ text: expect.stringContaining("Settings › Google Accounts"), isError: true });
+      expect(google).toEqual({ text: expect.stringContaining("Settings › Connectors"), isError: true });
       expect(tools[0]!.description).toContain("Now:");
       expect(tools[0]!.description).toContain("Europe/Paris");
 

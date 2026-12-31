@@ -14,8 +14,7 @@ struct LocalizationCatalogTests {
         try strings("fr").localizedString(forKey: key, value: "\u{0}", table: nil)
     }
 
-    @Test func googleAccountsScreenReadsInFrench() throws {
-        #expect(try Self.french("Google Accounts") == "Comptes Google")
+    @Test func googleAccountsReadInFrench() throws {
         #expect(try Self.french("Add a Google account") == "Ajouter un compte Google")
         #expect(try Self.french("Access revoked or expired: reconnect this account.") == "Accès révoqué ou expiré : reconnecte ce compte.")
     }
@@ -27,7 +26,7 @@ struct LocalizationCatalogTests {
 
     /// Without en.lproj, iOS picks the only localization left and shows French on an English device.
     @Test func englishIsALocalizationOfItsOwn() throws {
-        #expect(try Self.strings("en").localizedString(forKey: "Google Accounts", value: nil, table: nil) == "Google Accounts")
+        #expect(try Self.strings("en").localizedString(forKey: "Add a Google account", value: nil, table: nil) == "Add a Google account")
         #expect(Bundle(for: BundleToken.self).localizations.contains("en"))
     }
 

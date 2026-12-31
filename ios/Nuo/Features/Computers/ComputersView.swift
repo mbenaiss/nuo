@@ -27,6 +27,15 @@ struct ComputersView: View {
                 Text("Your gateway stays on its server. A small program on your Mac connects to it, so your bots and you can use the Mac's browser, files and terminal from any device.")
             }
             .listRowBackground(Color.card)
+            #if os(iOS)
+            Section {
+                SettingsButton("Terminal", icon: "terminal") { WorkspaceRouter.shared.showsTerminal = true }
+                SettingsButton("Code", icon: "chevron.left.forwardslash.chevron.right") { WorkspaceRouter.shared.showCode(nil) }
+            } footer: {
+                Text("On one of these computers or on the gateway.")
+            }
+            .listRowBackground(Color.card)
+            #endif
         }
         .overlay { if !store.loaded { ProgressView() } }
         #if os(iOS)

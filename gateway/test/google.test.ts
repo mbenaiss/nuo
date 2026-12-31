@@ -293,7 +293,7 @@ describe("connecting a Google account", () => {
     expect(Object.fromEntries(back.location.searchParams)).toEqual({ email: "moi@example.com", services: "gmail", missing: "drive" });
     const drive = await local(t, "drive_search", { query: "budget" });
     expect(drive.status).toBe(403);
-    expect(drive.data.error).toContain("Settings › Google Accounts");
+    expect(drive.data.error).toContain("Settings › Connectors");
   });
 
   test("disconnecting revokes the token at Google and forgets the account", async () => {
