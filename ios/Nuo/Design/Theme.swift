@@ -29,24 +29,64 @@ extension Color {
     }
 }
 
+/// Pure neutral greys: no blue or violet tint, in light or dark. Orange marks what can be done or needs attention.
 extension Color {
-    static let canvas = Color.adaptive(light: 0xF6F4F0, dark: 0x0C0C10)
-    static let card = Color.adaptive(light: 0xFFFFFF, dark: 0x18181D)
-    static let ink = Color.adaptive(light: 0x16161A, dark: 0xF4F2EE)
-    static let text2 = Color.adaptive(light: 0x6E6C72, dark: 0x9C9AA2)
-    static let text3 = Color.adaptive(light: 0xA3A1A8, dark: 0x6A6870)
-    static let line = Color.adaptive(light: 0xE8E5DF, dark: 0x2A2A31)
-    static let chip = Color.adaptive(light: 0xEFECE6, dark: 0x232329)
+    #if os(macOS)
+    static let canvas = Color.adaptive(light: 0xFFFFFF, dark: 0x1B1B1B)
+    static let card = Color.adaptive(light: 0xF4F4F4, dark: 0x262626)
+    static let chip = Color.adaptive(light: 0xE8E8E8, dark: 0x333333)
+    /// A tile inside a card.
+    static let well = Color.adaptive(light: 0xEBEBEB, dark: 0x303030)
+    static let line = Color.adaptive(light: 0xDDDDDD, dark: 0x363636)
+    static let sidebar = Color.adaptive(light: 0xEDEDED, dark: 0x131313)
+    static let page = canvas
+    static let pageCard = card
+    #else
+    static let canvas = Color.adaptive(light: 0xF2F2F2, dark: 0x000000)
+    static let card = Color.adaptive(light: 0xFFFFFF, dark: 0x191919)
+    static let chip = Color.adaptive(light: 0xE8E8E8, dark: 0x2A2A2A)
+    /// A tile inside a card.
+    static let well = Color.adaptive(light: 0xF0F0F0, dark: 0x242424)
+    static let line = Color.adaptive(light: 0xDDDDDD, dark: 0x2C2C2C)
+    /// Ground of a screen that is read rather than browsed (a chat, a gym session), and its cards (`CardFill`).
+    static let page = Color.adaptive(light: 0xFFFFFF, dark: 0x000000)
+    static let pageCard = Color.adaptive(light: 0xF4F4F4, dark: 0x191919)
+    #endif
+    static let ink = Color.adaptive(light: 0x151515, dark: 0xF4F4F4)
+    static let text2 = Color.adaptive(light: 0x5F5F5F, dark: 0xA1A1A1)
+    static let text3 = Color.adaptive(light: 0x767676, dark: 0x8C8C8C)
     static let accent = Color(hex: 0xFF6A2B)
     static let accent2 = Color(hex: 0xFFB36B)
-    static let accentSoft = Color.adaptive(light: 0xFFE5D3, dark: 0x3A2318)
-    static let accentInk = Color.adaptive(light: 0xB2410E, dark: 0xFFA06E)
-    static let good = Color.adaptive(light: 0x1F9D57, dark: 0x34C17A)
-    static let bad = Color(hex: 0xE5484D)
-    /// Solid ink fill (send/mic buttons, user bubble, primary button) and its foreground.
-    static let inkFill = Color.adaptive(light: 0x16161A, dark: 0xF4F2EE)
-    static let onInk = Color.adaptive(light: 0xFFFFFF, dark: 0x16161A)
-    static let userBubble = Color.adaptive(light: 0x16161A, dark: 0x2C2C33)
+    /// Orange text and symbols: readable on every ground, unlike `accent`.
+    static let accentInk = Color.adaptive(light: 0xB8430F, dark: 0xFF7A3C)
+    /// Text on an `accent` fill.
+    static let onAccent = Color.black
+    static let good = Color.adaptive(light: 0x1C7A44, dark: 0x43C27A)
+    static let bad = Color.adaptive(light: 0xD93A40, dark: 0xF0585D)
+    /// Solid ink fill (voice, stop, selected chip) and its foreground.
+    static let inkFill = Color.adaptive(light: 0x151515, dark: 0xF4F4F4)
+    static let onInk = Color.adaptive(light: 0xFFFFFF, dark: 0x000000)
+    /// The user's messages, written in `ink`.
+    static let userBubble = Color.adaptive(light: 0xE8E8E8, dark: 0x2A2A2A)
+}
+
+extension EnvironmentValues {
+    /// The screen's ground is `Color.page`: its cards are grey on white in light mode, instead of white on grey.
+    @Entry var onPage = false
+}
+
+/// Fill of a card, on either ground.
+struct CardFill: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color {
+        environment.onPage ? .pageCard : .card
+    }
+}
+
+extension View {
+    /// The ground of a screen that is read rather than browsed.
+    func pageGround() -> some View {
+        environment(\.onPage, true).background(Color.page)
+    }
 }
 
 struct CardBackground: ViewModifier {
@@ -56,8 +96,7 @@ struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
+            .background(CardFill(), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
 

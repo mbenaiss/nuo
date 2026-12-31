@@ -99,7 +99,7 @@ private struct BotEditorForm: View {
                             if store.saving { ProgressView().controlSize(.mini) }
                             Text(store.hasDraft ? String(localized: "Draft") : String(localized: "Published"))
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(store.hasDraft ? Color.accent : Color.good)
+                                .foregroundStyle(store.hasDraft ? Color.accentInk : Color.good)
                         }
                     }
                     .fixedSize()
@@ -156,7 +156,7 @@ private struct BotEditorForm: View {
                     }
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Change emoji, image and color")
+            .accessibilityLabel("Change character, image and color")
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Name", text: $store.config.name).font(.title2.bold()).foregroundStyle(Color.ink)
                 Text(store.subtitle).font(.footnote).foregroundStyle(Color.text2)
@@ -225,7 +225,7 @@ private struct BotEditorForm: View {
             .buttonStyle(.plain)
             if store.publishedVersion != nil && store.changeCount > 0 {
                 HStack(spacing: 8) {
-                    Badge(text: String(localized: "\(store.changeCount) changes") + " vs v\(store.publishedVersion!)", tint: Color.accentInk, fill: Color.accentSoft)
+                    Badge(text: String(localized: "\(store.changeCount) changes") + " vs v\(store.publishedVersion!)")
                     NavigationLink(value: EditorPage.diff) {
                         Badge(text: String(localized: "View diff"))
                     }
@@ -283,7 +283,7 @@ private struct BotEditorForm: View {
                 if index > 0 { Divider().overlay(Color.line) }
                 HStack(spacing: 12) {
                     Image(systemName: item.rule == .allow ? "checkmark.circle.fill" : "nosign")
-                        .foregroundStyle(item.rule == .allow ? Color.accent : Color.bad)
+                        .foregroundStyle(item.rule == .allow ? Color.accentInk : Color.bad)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(ToolRuleLabel.name(item.key)).font(.body).foregroundStyle(Color.ink)
                         Text(ToolRuleLabel.state(item.rule)).font(.caption).foregroundStyle(Color.text2)
@@ -430,7 +430,7 @@ private struct BotEditorForm: View {
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 4)
-        .background(LinearGradient(colors: [Color.canvas.opacity(0), Color.canvas], startPoint: .top, endPoint: .center))
+        .background(Color.canvas)
     }
 }
 
@@ -445,7 +445,6 @@ struct EditorSection<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.line))
     }
 }
 
@@ -505,7 +504,7 @@ private struct AgentPicker: View {
                                 if !agent.available {
                                     Badge(text: String(localized: "Unavailable"))
                                 } else if !agent.authenticated {
-                                    Badge(text: String(localized: "Sign-in required"), dot: Color(hex: 0xF5A623))
+                                    Badge(text: String(localized: "Sign-in required"), dot: Color.accentInk)
                                 } else {
                                     Badge(text: String(localized: "Ready"), dot: Color.good)
                                 }
@@ -514,7 +513,7 @@ private struct AgentPicker: View {
                         }
                         Spacer()
                         if agent.id == store.config.agent {
-                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                         }
                     }
                     .contentShape(Rectangle())
@@ -653,37 +652,57 @@ private struct AppearancePicker: View {
     @State private var photo: PhotosPickerItem?
     @State private var importing = false
 
-    private let emojis = ["🦊", "✈️", "🏃", "🤖", "🧠", "📚", "🍳", "💼", "🏠", "🎵", "📈", "🛠️", "🌍", "🧘", "💬", "✨", "🐙", "🦉", "🌱", "⚡️"]
-    private let colors = ["#FFE8D9", "#E0EEFF", "#E3F6E8", "#F1E8FF", "#FFF4CC", "#FFE0E6", "#E0F7F7", "#ECEAE4"]
+    private var shape: BotCharacter.Shape { BotCharacter(emoji: store.config.emoji, color: nil, name: store.config.name).shape }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    BotAvatar(emoji: store.config.emoji, color: store.config.color, logo: store.config.logo, size: 84).padding(.top, 8)
+                VStack(spacing: 24) {
+                    BotAvatar(config: store.config, size: 96).padding(.top, 8)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 8)], spacing: 8) {
+                        ForEach(BotCharacter.Shape.allCases) { choice in
+                            Button {
+                                Haptics.selection()
+                                store.config.emoji = choice.emoji
+                            } label: {
+                                BotCharacterView(character: BotCharacter(emoji: choice.emoji, color: store.config.color), size: 42)
+                                    .frame(maxWidth: .infinity, minHeight: 60)
+                                    .background(choice == shape ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityLabel(choice.label)
+                            .accessibilityAddTraits(choice == shape ? .isSelected : [])
+                        }
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
+                        ForEach(BotCharacter.palette, id: \.pastel) { choice in
+                            let selected = choice.pastel == store.config.color.uppercased()
+                            Button {
+                                Haptics.selection()
+                                store.config.color = choice.pastel
+                            } label: {
+                                Circle()
+                                    .fill(Color(hex: choice.vivid))
+                                    .frame(width: 32, height: 32)
+                                    .overlay(Circle().inset(by: -4).strokeBorder(selected ? Color.ink : Color.clear, lineWidth: 2))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Circle())
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityLabel("Color")
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField("Other emoji", text: Binding(get: { "" }, set: { if let first = $0.first { store.config.emoji = String(first) } }))
+                            .multilineTextAlignment(.center)
+                            .padding(12)
+                            .background(Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        Text("Shown where a drawing doesn't fit, like notifications and menus: \(store.config.emoji)")
+                            .font(.footnote).foregroundStyle(Color.text2)
+                    }
                     imageControls
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 10) {
-                        ForEach(colors, id: \.self) { hex in
-                            Circle()
-                                .fill(Color(hexString: hex) ?? .chip)
-                                .frame(width: 34, height: 34)
-                                .overlay(Circle().strokeBorder(hex == store.config.color ? Color.ink : Color.line, lineWidth: hex == store.config.color ? 2 : 1))
-                                .onTapGesture { Haptics.selection(); store.config.color = hex }
-                        }
-                    }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 10) {
-                        ForEach(emojis, id: \.self) { item in
-                            Text(item)
-                                .font(.title)
-                                .frame(width: 54, height: 54)
-                                .background(item == store.config.emoji ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .onTapGesture { Haptics.selection(); store.config.emoji = item }
-                        }
-                    }
-                    TextField("Other emoji", text: Binding(get: { "" }, set: { if let first = $0.first { store.config.emoji = String(first) } }))
-                        .multilineTextAlignment(.center)
-                        .padding(12)
-                        .background(Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .padding(20)
             }
@@ -746,5 +765,25 @@ private struct AppearancePicker: View {
                 Task { await store.chooseLogo(data) }
             }
         #endif
+    }
+}
+
+private extension BotCharacter.Shape {
+    var label: LocalizedStringKey {
+        switch self {
+        case .fox: "Fox"
+        case .cloud: "Cloud"
+        case .kettlebell: "Kettlebell"
+        case .house: "House"
+        case .page: "Page"
+        case .pot: "Pot"
+        case .shirt: "T-shirt"
+        case .nut: "Nut"
+        case .leaf: "Leaf"
+        case .heart: "Heart"
+        case .bubble: "Bubble"
+        case .pebble: "Pebble"
+        case .flower: "Flower"
+        }
     }
 }

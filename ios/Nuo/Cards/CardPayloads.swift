@@ -531,6 +531,9 @@ struct QuestionPayload: Hashable {
     var question: String
     var options: [String]
     var multiple = false
+
+    /// Two short answers fit side by side.
+    var isEitherOr: Bool { !multiple && options.count == 2 && options.allSatisfy { $0.count <= 14 } }
 }
 
 struct TablePayload: Hashable {

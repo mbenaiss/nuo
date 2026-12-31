@@ -293,8 +293,7 @@ struct ProductSheetView: View {
             Image(systemName: item.kind.symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(item.level.color)
-                .frame(width: 38, height: 38)
-                .background(item.level.color.opacity(0.14), in: Circle())
+                .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -415,7 +414,7 @@ struct ProductSheetView: View {
                 macroTile(String(localized: "Calories"), macros.kcal.map { "\(Int($0.rounded()))" }, unit: "kcal", tint: Color.accent)
                 macroTile(String(localized: "Protein"), macros.proteins.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0x3B82F6))
                 macroTile(String(localized: "Carbs"), macros.carbs.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0xF5A524))
-                macroTile(String(localized: "Fat"), macros.fat.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0xA855F7))
+                macroTile(String(localized: "Fat"), macros.fat.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0x8C8C8C))
             }
         }
         .card(padding: 16)
@@ -483,7 +482,7 @@ struct ProductSheetView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
-        .background(Color.canvas, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.well, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func actionBar(_ product: FoodProduct) -> some View {
@@ -552,9 +551,9 @@ struct ProductSheetView: View {
         VStack(spacing: 18) {
             Image(systemName: error == .notFound ? "barcode.viewfinder" : "wifi.exclamationmark")
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.text2)
                 .frame(width: 72, height: 72)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             VStack(spacing: 6) {
                 Text(error == .notFound ? String(localized: "Product not found") : String(localized: "Open Food Facts isn't responding"))
                     .font(.title3.bold()).foregroundStyle(Color.ink)
@@ -598,7 +597,7 @@ private struct FlowChips: View {
                     .foregroundStyle(Color.accentInk)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Color.accentSoft, in: Capsule())
+                    .background(Color.chip, in: Capsule())
             }
         }
     }

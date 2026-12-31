@@ -27,7 +27,7 @@ struct WorktreePicker: View {
                 }
                 if current != nil {
                     Section {
-                        Button("Go Back to the Bot's Own Folder") { Task { await choose(nil) } }.foregroundStyle(Color.accent).buttonStyle(.plain)
+                        Button("Go Back to the Bot's Own Folder") { Task { await choose(nil) } }.foregroundStyle(Color.accentInk).buttonStyle(.plain)
                     }
                     .listRowBackground(Color.card)
                 }
@@ -40,13 +40,13 @@ struct WorktreePicker: View {
                                     HStack {
                                         WorktreeRow(worktree: worktree)
                                         Spacer(minLength: 0)
-                                        if value == current { Image(systemName: "checkmark").foregroundStyle(Color.accent) }
+                                        if value == current { Image(systemName: "checkmark").foregroundStyle(Color.accentInk) }
                                     }
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                             }
-                            Button { creatingIn = project } label: { Label("New Worktree", systemImage: "plus.circle.fill").foregroundStyle(Color.accent) }
+                            Button { creatingIn = project } label: { Label("New Worktree", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk) }
                                 .buttonStyle(.plain)
                         } else {
                             Text("\(project.targetName) is offline").foregroundStyle(Color.text2)
@@ -61,7 +61,7 @@ struct WorktreePicker: View {
             .overlay { if !code.loaded { ProgressView() } }
             .codeBackground()
             .navigationTitle("Work in a Repository")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.tint(Color.ink) } }
         }
         #if os(macOS)
         .frame(width: 520, height: 480)
@@ -116,8 +116,7 @@ struct WorktreeChip: View {
             .foregroundStyle(Color.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Color.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.line))
+            .background(Color.chip, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

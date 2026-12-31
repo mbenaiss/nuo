@@ -18,7 +18,7 @@ struct MuscuRestTimer: View {
                     .font(.headline)
                     .foregroundStyle(Color.ink)
                     .frame(width: 44, height: 44)
-                    .background(Color.card, in: Circle())
+                    .background(CardFill(), in: Circle())
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -33,7 +33,7 @@ struct MuscuRestTimer: View {
         .padding(.horizontal, Spacing.gutter)
         .padding(.vertical, Spacing.sm)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.canvas.ignoresSafeArea())
+        .background(Color.page.ignoresSafeArea())
         .onChange(of: store.rest, initial: true) { _, rest in
             if let rest { shown = rest }
         }
@@ -54,16 +54,16 @@ struct MuscuRestTimer: View {
             VStack(spacing: Spacing.xl) {
                 Text(left > 0 ? rest.title : String(localized: "Rest over"))
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(Color.accentInk)
+                    .foregroundStyle(Color.text2)
                 ZStack {
-                    Circle().stroke(Color.accentSoft, lineWidth: 18)
+                    Circle().stroke(Color.chip, lineWidth: 18)
                     Circle()
                         .trim(from: 0, to: rest.fractionLeft(at: context.date))
-                        .stroke(Color.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round))
+                        .stroke(Color.ink, style: StrokeStyle(lineWidth: 18, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 0.2), value: context.date)
                     Text(left > 0 ? MuscuFormat.clock(left) : String(localized: "Back to it"))
-                        .font(.system(size: left > 0 ? 116 : 44, weight: .heavy, design: .rounded))
+                        .font(.system(size: left > 0 ? 116 : 44, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(Color.ink)
                         .multilineTextAlignment(.center)

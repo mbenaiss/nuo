@@ -100,6 +100,7 @@ struct NewBotSheet: View {
                         .submitLabel(.done)
                         .onSubmit { Task { await create() } }
                 }
+                .listRowBackground(Color.card)
                 Section {
                     sourceRow(nil, title: String(localized: "Start from scratch"), subtitle: String(localized: "Blank instructions"))
                     ForEach(bots.bots) { bot in
@@ -108,8 +109,9 @@ struct NewBotSheet: View {
                 } header: {
                     SectionHeader(title: "Start from…")
                 }
+                .listRowBackground(Color.card)
                 if let error {
-                    Section { Text(error).foregroundStyle(Color.bad) }
+                    Section { Text(error).foregroundStyle(Color.bad) }.listRowBackground(Color.card)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -117,7 +119,7 @@ struct NewBotSheet: View {
             .navigationTitle("New Bot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     if creating {
                         ProgressView()
@@ -141,7 +143,7 @@ struct NewBotSheet: View {
                 if let bot {
                     BotAvatar(config: bot.config, size: 36)
                 } else {
-                    Image(systemName: "sparkles").frame(width: 36, height: 36).background(Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Image(systemName: "plus").foregroundStyle(Color.text2).frame(width: 36, height: 36)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).foregroundStyle(Color.ink)
@@ -149,7 +151,7 @@ struct NewBotSheet: View {
                 }
                 Spacer()
                 if source?.id == bot?.id {
-                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                 }
             }
             .contentShape(Rectangle())

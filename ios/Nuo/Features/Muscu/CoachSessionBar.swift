@@ -67,7 +67,7 @@ struct CoachSessionBar: View {
             } label: {
                 Label("Set done", systemImage: "checkmark").font(.footnote.weight(.semibold))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
             .tint(Color.accent)
         }
         .modifier(BarBackground())
@@ -89,7 +89,7 @@ struct CoachSessionBar: View {
                     } label: {
                         HStack(spacing: Spacing.xs) {
                             Text(verbatim: MuscuFormat.clock(rest.left(at: context.date)))
-                                .font(.system(size: 52, weight: .heavy, design: .rounded))
+                                .font(.system(size: 52, weight: .heavy))
                                 .monospacedDigit()
                                 .foregroundStyle(Color.ink)
                                 .lineLimit(1)
@@ -117,13 +117,13 @@ struct CoachSessionBar: View {
             }
         }
         .tint(Color.accentInk)
-        .modifier(BarBackground(tint: Color.accentSoft))
+        .modifier(BarBackground(tint: Color.chip))
     }
 
     private func openRow(title: String, detail: String) -> some View {
         Button(action: openMuscu) {
             HStack(spacing: Spacing.sm) {
-                Image(systemName: "dumbbell.fill").foregroundStyle(Color.accentInk)
+                Image(systemName: "dumbbell.fill").foregroundStyle(Color.text2)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink)
                     Text(detail).font(.caption).foregroundStyle(Color.text2)
@@ -192,8 +192,7 @@ struct CoachSessionBar: View {
             .lineLimit(1)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Color.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.line))
+            .background(CardFill(), in: Capsule())
             .contentShape(Capsule())
     }
 

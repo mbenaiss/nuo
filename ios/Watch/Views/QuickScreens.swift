@@ -12,7 +12,7 @@ struct HomeCapture: View {
     var body: some View {
         VStack(spacing: 5) {
             if isRecording {
-                VoiceButton(size: 76, symbol: "waveform", colors: [Color(hex: 0xFF5A5F), Color(hex: 0xD62839)], action: action)
+                VoiceButton(size: 76, symbol: "waveform", fill: Color(hex: 0xE5383B), ink: .white, action: action)
                     .accessibilityLabel("Back to the recording")
                 Text(String(localized: "watch.recording.live", defaultValue: "Recording"))
                     .font(.system(size: 13, weight: .semibold))
@@ -188,7 +188,7 @@ struct RecorderScreen: View {
                     .foregroundStyle(state == .recording ? Color.red : Color.orange)
             }
             Text(NoteFormat.clock(elapsed))
-                .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(.system(size: 34, weight: .semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if state == .recording {
@@ -375,8 +375,7 @@ struct ConfirmationCard: View {
             }
         }
         .padding(10)
-        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.orange.opacity(0.5)))
+        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -394,18 +393,18 @@ struct LatencyRow: View {
 struct VoiceButton: View {
     var size: CGFloat = 86
     var symbol = "mic.fill"
-    var colors: [Color] = [.accent2, .accent]
+    var fill: Color = .accent
+    var ink: Color = .black
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .fill(RadialGradient(colors: colors, center: .init(x: 0.35, y: 0.3), startRadius: 2, endRadius: size * 0.7))
-                    .shadow(color: (colors.last ?? .accent).opacity(0.45), radius: 10, y: 4)
+                    .fill(fill)
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.36, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ink)
             }
             .frame(width: size, height: size)
         }

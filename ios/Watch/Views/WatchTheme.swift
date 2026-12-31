@@ -7,10 +7,10 @@ extension Color {
 
     static let accent = Color(hex: 0xFF6A2B)
     static let accent2 = Color(hex: 0xFFB36B)
-    static let surface = Color(hex: 0x1C1C21)
-    static let surface2 = Color(hex: 0x2A2A31)
-    static let userBubble = Color(hex: 0x34343C)
-    static let good = Color(hex: 0x34C17A)
+    static let surface = Color(hex: 0x1C1C1C)
+    static let surface2 = Color(hex: 0x2A2A2A)
+    static let userBubble = Color(hex: 0x333333)
+    static let good = Color(hex: 0x43C27A)
 }
 
 /// Three dots breathing while a bot works.

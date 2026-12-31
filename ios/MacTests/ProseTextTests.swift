@@ -220,4 +220,5 @@ private extension ProseStyle {
 
 extension Color {
     static let chip = Color(white: 0.9)
+    static let accentInk = Color.orange
 }

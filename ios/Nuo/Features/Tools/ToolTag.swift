@@ -56,7 +56,7 @@ enum ToolTag {
             guard let lower = AttributedString.Index(tag.range.lowerBound, within: result),
                   let upper = AttributedString.Index(tag.range.upperBound, within: result) else { continue }
             result[lower..<upper].font = .body.monospaced().weight(.semibold)
-            result[lower..<upper].backgroundColor = .white.opacity(0.16)
+            result[lower..<upper].backgroundColor = .primary.opacity(0.1)
         }
         return result
     }

@@ -91,24 +91,22 @@ struct HomeDock: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .glassSurface(radius: 32)
+        .padding(4)
+        .glassSurface(radius: 26)
         .animation(.snappy(duration: 0.25), value: dictating)
     }
 
     private var fieldRow: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 6) {
             recipient
-            TextField(placeholder, text: $text, axis: .vertical)
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(Color.text3), axis: .vertical)
                 .font(.body)
                 .lineLimit(1...4)
                 .focused($focused)
                 .foregroundStyle(Color.ink)
                 .autocorrectionDisabled(text.hasPrefix("@") || tagQuery != nil)
                 .textInputAutocapitalization(text.hasPrefix("@") || tagQuery != nil ? .never : .sentences)
-                .frame(minHeight: 48)
+                .frame(minHeight: 44)
                 .onKeyPress(.upArrow) { pickerKey({ move(-1) }, tag: { tags.move(-1, text: text) }) }
                 .onKeyPress(.downArrow) { pickerKey({ move(1) }, tag: { tags.move(1, text: text) }) }
                 .onKeyPress(.tab) { pickerKey(pickHighlighted, tag: pickTag) }
@@ -117,7 +115,7 @@ struct HomeDock: View {
             if !dictating {
                 DictationButton(key: dictationKey, text: $text, vocabulary: [targetBot?.config?.name ?? ""], size: 30, compact: true,
                                 finishesOnDisappear: false)
-                    .padding(.bottom, 9)
+                    .padding(.bottom, 7)
                     .transition(.opacity)
                 trailing
             }
@@ -135,32 +133,28 @@ struct HomeDock: View {
                 } label: { Label("Remove", systemImage: "xmark") }
             } label: {
                 HStack(spacing: 6) {
-                    BotGlyph(config: bot.config)
+                    BotAvatar(config: bot.config, size: 24)
                     Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.55)
                 }
-                .foregroundStyle(Color(hex: 0x16161A))
-                .padding(.leading, 10)
+                .foregroundStyle(Color.ink)
+                .padding(.leading, 8)
                 .padding(.trailing, 12)
-                .frame(height: 40)
-                .background(Color(hexString: bot.config?.color ?? "") ?? Color.chip, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.black.opacity(0.08)))
+                .frame(height: 44)
+                .background(Color.chip, in: Capsule())
                 .fixedSize()
             }
-            .padding(.bottom, 4)
             .transition(.scale(scale: 0.7).combined(with: .opacity))
             .accessibilityLabel(String(localized: "Recipient: \(bot.config?.name ?? "bot"). Change or remove"))
         } else {
             Button(action: openPicker) {
                 Text(verbatim: "@")
-                    .font(.system(.body, design: .rounded).weight(.bold))
-                    .foregroundStyle(pickerQuery != nil ? Color.onInk : Color.text2)
-                    .frame(width: 40, height: 40)
-                    .background(pickerQuery != nil ? Color.inkFill : Color.clear, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.text3.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).opacity(pickerQuery != nil ? 0 : 1))
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(Color.accentInk)
+                    .frame(width: 44, height: 44)
+                    .background(pickerQuery != nil ? Color.chip : Color.clear, in: Circle())
             }
             .buttonStyle(PressableStyle())
-            .padding(.bottom, 4)
             .accessibilityLabel("Choose a bot")
         }
     }
@@ -168,7 +162,7 @@ struct HomeDock: View {
     @ViewBuilder
     private var trailing: some View {
         if !messageText.isEmpty && pickerQuery == nil {
-            RoundIconButton(symbol: "arrow.up", size: 48, label: String(localized: "Send")) { send() }
+            RoundIconButton(symbol: "arrow.up", size: 44, fill: .accent, foreground: .onAccent, label: String(localized: "Send")) { send() }
                 .disabled(targetBot == nil)
                 .opacity(targetBot == nil ? 0.35 : 1)
         } else {
@@ -179,7 +173,7 @@ struct HomeDock: View {
                     Circle().fill(Color.inkFill)
                     if startingVoice { ProgressView().tint(Color.onInk) } else { VoiceGlyph(size: 20) }
                 }
-                .frame(width: 48, height: 48)
+                .frame(width: 44, height: 44)
                 .opacity(targetBot == nil ? 0.35 : 1)
             }
             .buttonStyle(PressableStyle())
@@ -307,10 +301,8 @@ private struct BotPalette: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Send to")
-                .font(.caption.weight(.bold))
-                .tracking(0.6)
-                .textCase(.uppercase)
-                .foregroundStyle(Color.text3)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.text2)
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
@@ -319,8 +311,7 @@ private struct BotPalette: View {
                     Image(systemName: "magnifyingglass")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.text2)
-                        .frame(width: 38, height: 38)
-                        .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(query.isEmpty ? String(localized: "No bots") : String(localized: "No bot “\(query)”")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                         Text("Check the name or create a bot from the home screen.").font(.caption).foregroundStyle(Color.text2)
@@ -370,7 +361,7 @@ private struct BotPalette: View {
 
     private func name(_ value: String) -> Text {
         let matched = !query.isEmpty && value.lowercased().hasPrefix(query) ? String(value.prefix(query.count)) : ""
-        let head = Text(matched).foregroundStyle(Color.accent)
+        let head = Text(matched).foregroundStyle(Color.accentInk)
         let tail = Text(String(value.dropFirst(matched.count))).foregroundStyle(Color.ink)
         return Text("\(head)\(tail)").font(.subheadline.weight(.semibold))
     }

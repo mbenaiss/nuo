@@ -108,7 +108,7 @@ struct ModelPageView: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
+                        Button("Close") { dismiss() }.tint(Color.ink)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up") }

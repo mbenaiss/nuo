@@ -105,7 +105,7 @@ struct CoachWorkoutView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Text(Duration.seconds(workout.elapsed(at: context.date)), format: .time(pattern: .hourMinuteSecond))
-                            .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.system(size: 34, weight: .semibold).monospacedDigit())
                             .foregroundStyle(workout.phase == .paused ? Color.secondary : Color.accent2)
                     }
                 }
@@ -183,7 +183,7 @@ struct CoachWorkoutView: View {
                     Text(Duration.seconds(workout.elapsed(at: date)), format: .time(pattern: .minuteSecond))
                 }
             }
-            .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+            .font(.system(size: 40, weight: .bold).monospacedDigit())
             .foregroundStyle(paused ? Color.secondary : (position.remaining ?? 99) <= 3.5 && !position.isOver ? Color.red : Color.accent2)
             if let next = position.next, !position.isOver, next.name != nil || !next.work {
                 Text(next.work ? String(localized: "Then \(next.name ?? plan.name)") : String(localized: "Then rest"))
@@ -258,7 +258,7 @@ struct CoachWorkoutView: View {
     private func metric(symbol: String, tint: Color, value: String, unit: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Image(systemName: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(tint)
-            Text(value).font(.system(size: 22, weight: .semibold, design: .rounded).monospacedDigit())
+            Text(value).font(.system(size: 22, weight: .semibold).monospacedDigit())
             Text(unit).font(.caption2).foregroundStyle(.secondary)
         }
     }

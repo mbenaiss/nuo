@@ -5,18 +5,18 @@ import WidgetKit
 
 /// Nuo palette for extension views (the app's `Theme.swift` is not part of the widget target).
 enum WPalette {
-    static let canvas = adaptive(0xF6F4F0, 0x0C0C10)
-    static let card = adaptive(0xFFFFFF, 0x1B1B21)
-    static let ink = adaptive(0x16161A, 0xF4F2EE)
-    static let text2 = adaptive(0x6E6C72, 0x9C9AA2)
-    static let text3 = adaptive(0xA3A1A8, 0x6A6870)
-    static let line = adaptive(0xE8E5DF, 0x2A2A31)
-    static let chip = adaptive(0xEFECE6, 0x26262C)
-    static let inkFill = adaptive(0x16161A, 0xF4F2EE)
-    static let onInk = adaptive(0xFFFFFF, 0x16161A)
+    static let canvas = adaptive(0xF2F2F2, 0x000000)
+    static let card = adaptive(0xFFFFFF, 0x191919)
+    static let ink = adaptive(0x151515, 0xF4F4F4)
+    static let text2 = adaptive(0x5F5F5F, 0xA1A1A1)
+    static let text3 = adaptive(0x767676, 0x8C8C8C)
+    static let line = adaptive(0xDDDDDD, 0x2C2C2C)
+    static let chip = adaptive(0xE8E8E8, 0x2A2A2A)
+    static let inkFill = adaptive(0x151515, 0xF4F4F4)
+    static let onInk = adaptive(0xFFFFFF, 0x151515)
     static let accent = rgb(0xFF6A2B)
     static let accent2 = rgb(0xFFB36B)
-    static let good = adaptive(0x1F9D57, 0x34C17A)
+    static let good = adaptive(0x1C7A44, 0x43C27A)
     static let bad = rgb(0xE5484D)
 
     static func rgb(_ hex: UInt32) -> Color {
@@ -30,32 +30,17 @@ enum WPalette {
                            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
         })
     }
-
-    /// Bot tile color; pastels are dimmed in dark mode so the tiles do not glow on a dark widget.
-    static func tile(_ hexString: String) -> Color {
-        var text = hexString.trimmingCharacters(in: .whitespaces)
-        if text.hasPrefix("#") { text.removeFirst() }
-        guard text.count == 6, let value = UInt32(text, radix: 16) else { return chip }
-        return Color(uiColor: UIColor { trait in
-            let r = CGFloat((value >> 16) & 0xFF) / 255, g = CGFloat((value >> 8) & 0xFF) / 255, b = CGFloat(value & 0xFF) / 255
-            if trait.userInterfaceStyle == .dark {
-                return UIColor(red: r * 0.32 + 0.06, green: g * 0.32 + 0.06, blue: b * 0.32 + 0.07, alpha: 1)
-            }
-            return UIColor(red: r, green: g, blue: b, alpha: 1)
-        })
-    }
 }
 
 struct WidgetBotTile: View {
     let emoji: String
     let color: String
+    var name: String?
     var size: CGFloat = 40
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
-        Text(emoji.isEmpty ? "✨" : emoji)
-            .font(.system(size: size * 0.52))
-            .frame(width: size, height: size)
-            .background(WPalette.tile(color), in: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
+        BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name), size: size, cutsEyes: renderingMode != .fullColor)
     }
 }
 
@@ -117,10 +102,9 @@ private struct WidgetHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title.uppercased())
-                .font(.caption2.weight(.bold))
-                .tracking(0.7)
-                .foregroundStyle(WPalette.text3)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(WPalette.ink)
             Spacer()
             if let trailing {
                 Text(trailing).font(.caption2.weight(.semibold)).foregroundStyle(WPalette.text3)
@@ -151,7 +135,7 @@ struct WidgetBotsView: View {
                 VStack(spacing: 6) {
                     Link(destination: bot.newLink) {
                         VStack(spacing: 7) {
-                            WidgetBotTile(emoji: bot.emoji, color: bot.color, size: 50)
+                            WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 50)
                             Text(bot.name)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(WPalette.ink)
@@ -186,7 +170,7 @@ struct WidgetBotsView: View {
         ZStack(alignment: .topTrailing) {
             Link(destination: bot.newLink) {
                 VStack(alignment: .leading, spacing: 6) {
-                    WidgetBotTile(emoji: bot.emoji, color: bot.color, size: 38)
+                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 38)
                     Spacer(minLength: 0)
                     Text(bot.name)
                         .font(.subheadline.weight(.semibold))
@@ -259,7 +243,7 @@ struct WidgetRecentsView: View {
 
     private func row(_ item: WidgetConversationItem) -> some View {
         HStack(alignment: large ? .top : .center, spacing: 10) {
-            WidgetBotTile(emoji: item.emoji, color: item.color, size: large ? 40 : 32)
+            WidgetBotTile(emoji: item.emoji, color: item.color, name: item.botName, size: large ? 40 : 32)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(item.botName)
@@ -305,7 +289,7 @@ struct WidgetBotSmallView: View {
         } else if let bot {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    WidgetBotTile(emoji: bot.emoji, color: bot.color, size: 44)
+                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 44)
                     Spacer()
                     Link(destination: bot.voiceLink) { WidgetMicButton(size: 30) }
                 }
@@ -345,7 +329,11 @@ struct WidgetVoiceCircleView: View {
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 1) {
-                Text(bot?.emoji ?? "🎙️").font(.system(size: 22))
+                if let bot {
+                    WidgetBotTile(emoji: bot.emoji, color: bot.color, name: bot.name, size: 24)
+                } else {
+                    Image(systemName: "mic.fill").font(.system(size: 20))
+                }
                 Image(systemName: "waveform").font(.system(size: 10, weight: .bold))
             }
         }

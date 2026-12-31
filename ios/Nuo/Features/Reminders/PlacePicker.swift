@@ -145,9 +145,8 @@ struct PlacePickerSheet: View {
                             HStack(spacing: 12) {
                                 Image(systemName: PlaceStyle.symbol(place.name))
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(Color(hex: 0x0E7C66))
-                                    .frame(width: 32, height: 32)
-                                    .background(Color(hex: 0x14B8A6).opacity(0.13), in: Circle())
+                                    .foregroundStyle(Color.text2)
+                                    .frame(width: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(place.name).foregroundStyle(Color.ink)
                                     if let address = place.address {
@@ -156,7 +155,7 @@ struct PlacePickerSheet: View {
                                 }
                                 Spacer()
                                 if selected?.id == place.id {
-                                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                                 }
                             }
                             .contentShape(Rectangle())
@@ -204,10 +203,10 @@ struct PlacePickerSheet: View {
                 if let selected {
                     let center = CLLocationCoordinate2D(latitude: selected.lat, longitude: selected.lon)
                     MapCircle(center: center, radius: radius)
-                        .foregroundStyle(Color(hex: 0x14B8A6).opacity(0.18))
-                        .stroke(Color(hex: 0x0E7C66), lineWidth: 2)
+                        .foregroundStyle(Color.accent.opacity(0.18))
+                        .stroke(Color.accent, lineWidth: 2)
                     Marker(selected.name.isEmpty ? String(localized: "New place") : selected.name, systemImage: PlaceStyle.symbol(selected.name), coordinate: center)
-                        .tint(Color(hex: 0x0E7C66))
+                        .tint(Color.accent)
                 }
             }
             .mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -345,9 +344,8 @@ struct PlacesView: View {
                         HStack(spacing: 12) {
                             Image(systemName: PlaceStyle.symbol(place.name))
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color(hex: 0x0E7C66))
-                                .frame(width: 34, height: 34)
-                                .background(Color(hex: 0x14B8A6).opacity(0.13), in: Circle())
+                                .foregroundStyle(Color.text2)
+                                .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(place.name).foregroundStyle(Color.ink)
                                 Text([place.address, String(localized: "radius \(Int(place.radiusM)) m")].compactMap { $0 }.joined(separator: " · "))

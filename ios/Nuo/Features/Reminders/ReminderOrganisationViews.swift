@@ -7,7 +7,7 @@ struct ProjectProgressRing: View {
     var tint: Color = ProjectProgressRing.defaultTint
     var finished = false
 
-    static let defaultTint = Color(hex: 0x3B82F6)
+    static let defaultTint = Color.text2
 
     var body: some View {
         ZStack {
@@ -15,7 +15,7 @@ struct ProjectProgressRing: View {
                 Circle().fill(tint)
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.5, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.canvas)
             } else {
                 Circle().strokeBorder(tint, lineWidth: max(1.5, size * 0.09))
                 ProgressPie(progress: min(max(progress, 0), 1))
@@ -181,7 +181,7 @@ struct ReminderDestinationPicker: View {
                     .lineLimit(1)
                 Spacer(minLength: Spacing.xs)
                 if destination == selection {
-                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                 }
             }
             .padding(.leading, CGFloat(level) * Spacing.lg)
@@ -236,7 +236,7 @@ struct ReminderChecklistSection: View {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "plus")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .frame(width: 22)
                 TextField("", text: $newItem, prompt: Text("Add an item"))
                     .labelsHidden()

@@ -51,8 +51,6 @@ struct ParcelSummary: View {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: ParcelStatusStyle.symbol(payload.status))
                     .font(.title3.weight(.semibold)).foregroundStyle(tint)
-                    .frame(width: 48, height: 48)
-                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(payload.label ?? String(localized: "Parcel")).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
                     Text([payload.carrier, payload.number].compactMap { $0 }.joined(separator: " · "))
@@ -60,9 +58,7 @@ struct ParcelSummary: View {
                 }
                 Spacer(minLength: Spacing.xs)
                 Text(payload.statusLabel)
-                    .font(.caption.weight(.bold)).foregroundStyle(tint)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(tint.opacity(0.14), in: Capsule())
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(tint)
             }
             if let last = payload.lastEvent {
                 VStack(alignment: .leading, spacing: 2) {
@@ -138,8 +134,7 @@ struct ParcelSheetView: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             TextField("Label (e.g. Trail running shoes)", text: $label)
                 .padding(12)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.line))
+                .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             Button { Task { await track() } } label: {
                 Label(busy ? String(localized: "Adding…") : String(localized: "Track this parcel"), systemImage: "bell.badge").frame(maxWidth: .infinity)
             }

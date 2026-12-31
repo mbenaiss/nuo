@@ -25,7 +25,7 @@ struct CodeProjectView: View {
                     row(worktree)
                 }
                 Button { creating = true } label: {
-                    Label("New Worktree", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                    Label("New Worktree", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
                 .disabled(list == nil)
@@ -204,7 +204,7 @@ struct NewWorktreeSheet: View {
             .codeBackground()
             .navigationTitle("New Worktree")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { Task { await save() } }.disabled(saving || branch.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -264,7 +264,7 @@ struct PreviewSheet: View {
             .codeBackground()
             .navigationTitle("Preview")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } } }
             }
         }

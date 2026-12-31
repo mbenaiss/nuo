@@ -40,7 +40,7 @@ struct RecordingsView: View {
                                                                                set: { store.noteBotId = $0.isEmpty ? nil : $0 })) {
                     if store.noteBot == nil { Text("None").tag("") }
                     ForEach(store.noteBotCandidates) { bot in
-                        Text("\(bot.config?.emoji ?? "🤖") \(bot.config?.name ?? "Bot")").tag(bot.id)
+                        Text(bot.config?.name ?? "Bot").tag(bot.id)
                     }
                 }
             } footer: {
@@ -73,9 +73,8 @@ struct RecordingRow: View {
         HStack(spacing: 12) {
             Image(systemName: recording.template.symbol)
                 .font(.body.weight(.medium))
-                .foregroundStyle(Color.accentInk)
-                .frame(width: 38, height: 38)
-                .background(Color.accent.opacity(0.14), in: Circle())
+                .foregroundStyle(Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(recording.title)
                     .font(.subheadline.weight(.semibold))
@@ -121,17 +120,14 @@ struct StageChip: View {
         }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(tint)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(tint.opacity(0.12), in: Capsule())
+
     }
 
     private var tint: Color {
         switch recording.stage {
-        case .ready: .good
-        case .failed: .red
-        case .recording: .red
-        default: Color.accentInk
+        case .ready: Color.text2
+        case .failed, .recording: Color.bad
+        default: Color.text2
         }
     }
 }
@@ -229,15 +225,14 @@ struct RecordingDetailView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.accent)
+                .buttonStyle(InkButtonStyle())
                 .padding(.horizontal, Spacing.gutter)
                 .padding(.bottom, 8)
                 .disabled(recording.lines?.isEmpty != false)
             }
             .confirmationDialog("Ask which bot?", isPresented: $asksBot, titleVisibility: .visible) {
                 ForEach(bots.bots) { bot in
-                    Button("\(bot.config?.emoji ?? "🤖") \(bot.config?.name ?? "Bot")") {
+                    Button(bot.config?.name ?? "Bot") {
                         // A bot that can act on the machine or reach every bot: asked first, whoever spoke.
                         if !NoteBotChoice.isEligible(bot) { riskyBot = bot } else { ask(bot, about: recording) }
                     }
@@ -299,7 +294,7 @@ struct RecordingDetailView: View {
             } label: {
                 Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
                     .font(.system(size: 34))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.ink)
             }
             .buttonStyle(.plain)
             VStack(alignment: .leading, spacing: 2) {
@@ -427,7 +422,7 @@ struct RecordingDetailView: View {
         case "1": Color.accentInk
         case "2": Color(hex: 0x2F7DD1)
         case "3": Color(hex: 0x2E9E6B)
-        case "4": Color(hex: 0x9B59B6)
+        case "4": Color(hex: 0x0E9AA7)
         default: Color.text2
         }
     }
@@ -462,8 +457,7 @@ struct MarkerQuoteCard: View {
                 Spacer(minLength: 0)
             }
             .padding(12)
-            .background(Color.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.accent.opacity(0.35)))
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }

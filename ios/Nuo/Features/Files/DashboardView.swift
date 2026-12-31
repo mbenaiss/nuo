@@ -3,8 +3,8 @@ import SwiftUI
 
 enum ChartPalette {
     static let colors: [Color] = [
-        Color.accent, Color(hex: 0x3B82F6), Color(hex: 0x1F9D57), Color(hex: 0xA855F7),
-        Color(hex: 0xF59E0B), Color(hex: 0xEC4899), Color(hex: 0x14B8A6), Color(hex: 0x8B8A91),
+        Color.accent, Color(hex: 0x3B82F6), Color(hex: 0x1F9D57), Color(hex: 0x0E9AA7),
+        Color(hex: 0xF59E0B), Color(hex: 0xC2410C), Color(hex: 0x7A9E2E), Color(hex: 0x8C8C8C),
     ]
 
     static func color(_ index: Int) -> Color { colors[index % colors.count] }
@@ -283,7 +283,7 @@ private struct LineBlock: View {
             Chart(points) { point in
                 if !multi {
                     AreaMark(x: .value("x", point.x), yStart: .value("base", floor), yEnd: .value("y", point.y))
-                        .foregroundStyle(LinearGradient(colors: [Color.accent.opacity(0.25), Color.accent.opacity(0)], startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(Color.accent.opacity(0.15))
                         .interpolationMethod(.monotone)
                 }
                 LineMark(x: .value("x", point.x), y: .value("y", point.y))

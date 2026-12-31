@@ -70,7 +70,7 @@ struct CalendarView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
             .dismissesKeyboardOnTouch()
-            .navigationTitle(AgendaText.monthTitle(selectedDay))
+            .navigationTitle(AgendaText.barMonthTitle(selectedDay))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .safeAreaInset(edge: .bottom) {
@@ -324,10 +324,10 @@ struct CalendarHeader: View {
             VStack(spacing: Spacing.xxs) {
                 Text(AgendaText.weekdayLetter(day))
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(isToday ? Color.accent : Color.text3)
+                    .foregroundStyle(isToday ? Color.accentInk : Color.text3)
                 Text(verbatim: "\(calendar.component(.day, from: day))")
                     .font(.callout.weight(isSelected || isToday ? .bold : .medium).monospacedDigit())
-                    .foregroundStyle(isSelected ? Color.onInk : isToday ? Color.accent : Color.ink)
+                    .foregroundStyle(isSelected ? Color.onInk : isToday ? Color.accentInk : Color.ink)
                     .frame(width: Spacing.xxl + Spacing.xxs, height: Spacing.xxl + Spacing.xxs)
                     .background(isSelected ? Color.inkFill : Color.clear, in: Circle())
                 HStack(spacing: 2) {
@@ -462,9 +462,9 @@ struct EventQuickAddBar: View {
             HStack(spacing: Spacing.sm - 2) {
                 Image(systemName: "plus.circle.fill")
                     .font(.title2)
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .padding(.leading, Spacing.xs - 2)
-                TextField("New event… (in French) “Déj jeudi 13h”", text: $text)
+                TextField("New event… (in French) “Déj jeudi 13h”", text: $text, prompt: Text("New event… (in French) “Déj jeudi 13h”").foregroundStyle(Color.text3))
                     .font(.body)
                     .focused($focused)
                     .submitLabel(.done)
@@ -660,7 +660,7 @@ struct AgendaDaySection: View {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                 Text(AgendaText.dayTitle(day))
                     .font(.title3.bold())
-                    .foregroundStyle(isToday ? Color.accent : Color.ink)
+                    .foregroundStyle(isToday ? Color.accentInk : Color.ink)
                 if let subtitle = AgendaText.daySubtitle(day) {
                     Text(subtitle).font(.subheadline).foregroundStyle(Color.text3)
                 }
@@ -708,7 +708,7 @@ struct NowMarker: View {
         HStack(spacing: Spacing.xs) {
             Text(AgendaText.time(now))
                 .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.onAccent)
                 .padding(.horizontal, Spacing.xs - 2)
                 .padding(.vertical, 2)
                 .background(Color.accent, in: Capsule())

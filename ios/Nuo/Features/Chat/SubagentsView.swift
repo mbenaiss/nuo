@@ -13,27 +13,32 @@ struct SubagentsView: View {
     var body: some View {
         NavigationStack {
             List {
-                if ordered.isEmpty {
-                    Text("No subagents launched in this conversation.")
-                        .font(.footnote)
-                        .foregroundStyle(Color.text2)
-                } else {
-                    ForEach(ordered) { subagent in
-                        NavigationLink {
-                            SubagentDetailView(store: store, id: subagent.id)
-                        } label: {
-                            SubagentRow(subagent: subagent)
+                Group {
+                    if ordered.isEmpty {
+                        Text("No subagents launched in this conversation.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.text2)
+                    } else {
+                        ForEach(ordered) { subagent in
+                            NavigationLink {
+                                SubagentDetailView(store: store, id: subagent.id)
+                            } label: {
+                                SubagentRow(subagent: subagent)
+                            }
                         }
                     }
                 }
+                .listRowBackground(Color.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
             .navigationTitle("Subagents")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button("Close") { dismiss() }.tint(Color.ink)
                 }
             }
         }
@@ -46,7 +51,7 @@ struct SubagentStateIcon: View {
     var body: some View {
         switch state {
         case .running: ProgressView().controlSize(.small)
-        case .waiting: Image(systemName: "hand.raised.fill").foregroundStyle(Color(hex: 0xF59E0B))
+        case .waiting: Image(systemName: "hand.raised.fill").foregroundStyle(Color.accentInk)
         case .completed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.good)
         case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
         case .cancelled: Image(systemName: "stop.circle.fill").foregroundStyle(Color.text2)
@@ -153,7 +158,7 @@ struct SubagentDetailView: View {
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).textCase(.uppercase).font(.caption.weight(.bold)).tracking(0.7).foregroundStyle(Color.text3)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.text2)
             content()
         }
     }

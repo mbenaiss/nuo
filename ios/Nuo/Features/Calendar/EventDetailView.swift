@@ -78,7 +78,7 @@ struct EventDetailView: View {
                 .frame(width: CalendarMetrics.colorBarWidth)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                    if item.isBooking { Text(verbatim: "📅").font(.title3) }
+                    if item.isBooking { Image(systemName: "calendar.badge.clock").font(.body).foregroundStyle(Color.text2) }
                     Text(item.displayTitle)
                         .font(.title2.bold())
                         .foregroundStyle(Color.ink)
@@ -121,9 +121,9 @@ struct EventDetailView: View {
                 Spacer()
                 Image(systemName: "arrow.up.right").font(.footnote.weight(.bold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.onAccent)
             .padding(CardMetrics.padding)
-            .background(Color(hex: 0x1A73E8), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .background(Color.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -318,7 +318,7 @@ struct EventDetailView: View {
             Button {
                 editor = EventEditorTarget(item: item, draft: EventDraft(item))
             } label: { Label("Edit", systemImage: "pencil") }
-                .buttonStyle(InkButtonStyle())
+                .buttonStyle(InkButtonStyle(prominent: false))
             Button {
                 var copy = EventDraft(item)
                 copy.title = item.title ?? ""
@@ -374,7 +374,6 @@ struct DetailCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line))
     }
 }
 

@@ -22,6 +22,7 @@ struct ChatPane: View {
     @State private var showsSubagents = false
     @State private var showsModels = false
     @State private var showsWorktrees = false
+    @State private var details: Conversation?
     @State private var dropTargeted = false
     /// The composer is an AppKit text view, outside the SwiftUI focus system: it reports and takes focus through this.
     @State private var composerFocused = false
@@ -95,6 +96,7 @@ struct ChatPane: View {
             .navigationTitle(store.config?.name ?? String(localized: "Bot"))
             .modifier(ChatTitles(conversationId: store.conversation?.id, subtitle: subtitle))
             .toolbar { toolbar }
+            .modifier(sheets)
             .hostsFullPages { store.draft = PageAsk.draft(store.draft, adding: $0) }
             .environment(\.openSubagents, SubagentsOpener { showsSubagents = true })
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
@@ -347,7 +349,7 @@ struct ChatPane: View {
                 .onDisappear { endLaidOut(at: nil) }
                 .transcriptEndProbe()
         }
-        .frame(maxWidth: 780)
+        .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 28)
         .padding(.top, 16)
@@ -359,48 +361,60 @@ struct ChatPane: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        // The bot itself, whose eyes say what it is doing; not a button.
+        ToolbarItem(placement: .navigation) {
+            BotAvatar(config: store.config, eyes: BotCharacter.Eyes(phase: store.turnPhase), size: 28)
+                .accessibilityHidden(true)
+        }
+        .sharedBackgroundVisibility(.hidden)
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { showsContext.toggle() } label: {
-                ContextGauge(context: store.context, compact: true)
+            if (store.context?.fraction ?? 0) >= 0.6 {
+                Button { showsContext.toggle() } label: { ContextGauge(context: store.context, compact: true) }
+                    .help("Conversation context")
             }
-            .help("Conversation context")
-            .popover(isPresented: $showsContext, arrowEdge: .bottom) {
-                ContextSheet(context: store.context, modelLabel: store.modelLabel, isRunning: store.isRunning) {
-                    showsContext = false
-                    store.compact()
-                }
-                .frame(width: 380, height: 420)
-            }
-            MacModelMenu(store: store) { showsModels = true }
-                .sheet(isPresented: $showsModels) { ChatModelPickerSheet(store: store) }
-            Button { showsSubagents = true } label: { Label("Subagents", systemImage: "person.2.wave.2") }
-                .help("Subagents in this conversation")
-                .sheet(isPresented: $showsSubagents) {
-                    SubagentsView(store: store).frame(minWidth: 520, minHeight: 480)
-                }
-            Button { openWindow(id: MacWindow.browser) } label: { Label("Browser", systemImage: "safari") }
-                .help("The browser where this bot uses your signed-in sites")
-            if session.ownsComputers {
-                if let worktree = store.conversation?.worktree {
-                    Button { WorkspaceRouter.shared.showCode(worktree) } label: { Label("Changes", systemImage: "plus.forwardslash.minus") }
-                        .help("Changes in \(worktree.folder)")
-                }
-                Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
-                    .help("Choose the repository and the worktree this bot works in")
-                    .sheet(isPresented: $showsWorktrees) { WorktreePicker(store: store) }
-            }
-            if let conversation = store.conversation { ChatDetailsButton(conversation: conversation) }
             if let onNewConversation {
                 Button(action: onNewConversation) { Label("New Conversation", systemImage: "square.and.pencil") }
                     .help("New conversation (⌘N)")
             }
-            if !inWindow, let id = store.conversation?.id {
-                Button {
-                    openWindow(id: MacWindow.chat, value: ChatSelection(botId: store.bot.id, conversationId: id, useDraft: store.useDraft))
-                } label: { Label("Open in a Window", systemImage: "macwindow.on.rectangle") }
-                    .help("Open in a new window (⇧⌘O)")
-            }
+            Menu { moreItems } label: { Label("More", systemImage: "ellipsis") }
+                .menuIndicator(.hidden)
+                .help("Model, context, subagents and details")
+                .popover(isPresented: $showsContext, arrowEdge: .bottom) {
+                    ContextSheet(context: store.context, modelLabel: store.modelLabel, isRunning: store.isRunning) {
+                        showsContext = false
+                        store.compact()
+                    }
+                    .frame(width: 380, height: 420)
+                }
         }
+    }
+
+    @ViewBuilder
+    private var moreItems: some View {
+        MacModelMenu(store: store) { showsModels = true }
+        Button { showsContext = true } label: { Label("Conversation context", systemImage: "chart.pie") }
+        Button { showsSubagents = true } label: { Label("Subagents", systemImage: "person.2") }
+        if let conversation = store.conversation {
+            Button { details = conversation } label: { Label("Details", systemImage: "info.circle") }
+        }
+        Divider()
+        Button { openWindow(id: MacWindow.browser) } label: { Label("Browser", systemImage: "safari") }
+        if session.ownsComputers {
+            if let worktree = store.conversation?.worktree {
+                Button { WorkspaceRouter.shared.showCode(worktree) } label: { Label("Changes", systemImage: "plus.forwardslash.minus") }
+            }
+            Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
+        }
+        if !inWindow, let id = store.conversation?.id {
+            Divider()
+            Button {
+                openWindow(id: MacWindow.chat, value: ChatSelection(botId: store.bot.id, conversationId: id, useDraft: store.useDraft))
+            } label: { Label("Open in a Window", systemImage: "macwindow.on.rectangle") }
+        }
+    }
+
+    private var sheets: ChatPaneSheets {
+        ChatPaneSheets(store: store, models: $showsModels, subagents: $showsSubagents, worktrees: $showsWorktrees, details: $details)
     }
 
     private func handle(_ command: LocalCommand) {
@@ -439,6 +453,23 @@ struct ChatPane: View {
                 }
             }
         }
+    }
+}
+
+/// What the « … » menu opens: a menu item cannot hold its own sheet.
+private struct ChatPaneSheets: ViewModifier {
+    let store: ConversationStore
+    @Binding var models: Bool
+    @Binding var subagents: Bool
+    @Binding var worktrees: Bool
+    @Binding var details: Conversation?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $models) { ChatModelPickerSheet(store: store) }
+            .sheet(isPresented: $subagents) { SubagentsView(store: store).frame(minWidth: 520, minHeight: 480) }
+            .sheet(isPresented: $worktrees) { WorktreePicker(store: store) }
+            .sheet(item: $details) { ThreadDetailsView(conversationId: $0.id, opened: $0) }
     }
 }
 
@@ -594,7 +625,7 @@ private struct MacEmptyChat: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            BotAvatar(config: store.config, size: 76)
+            BotAvatar(config: store.config, eyes: .awake, size: 88)
             Text(store.config?.name ?? String(localized: "Bot")).font(.title.bold()).foregroundStyle(Color.ink)
             if let description = store.config?.description, !description.isEmpty {
                 Text(description).font(.body).foregroundStyle(Color.text2).multilineTextAlignment(.center).frame(maxWidth: 420)
@@ -615,7 +646,7 @@ private struct MacEmptyChat: View {
                     .font(.callout)
                     .foregroundStyle(Color.accentInk)
                     .padding(12)
-                    .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
         .frame(maxWidth: .infinity)
@@ -642,7 +673,6 @@ struct MacErrorBanner: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.bad.opacity(0.3)))
     }
 }
 
@@ -654,11 +684,7 @@ struct MacPermissionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "hand.raised.fill")
-                    .font(.title2)
-                    .foregroundStyle(Color.accent)
-                    .frame(width: 46, height: 46)
-                    .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Image(systemName: "hand.raised").font(.title).foregroundStyle(Color.accentInk)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(botName) is asking for permission").font(.callout).foregroundStyle(Color.text2)
                     Text(prompt.title).font(.headline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
@@ -765,7 +791,7 @@ private struct ChatPaneBottomBar: View {
                 .offset(y: -38)
             }
         }
-        .frame(maxWidth: 780)
+        .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 28)
         .padding(.bottom, 14)

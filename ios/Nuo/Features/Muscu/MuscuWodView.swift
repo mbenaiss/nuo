@@ -111,12 +111,12 @@ struct MuscuWodStart: View {
                     }
                     if !wod.note.isEmpty {
                         HStack(alignment: .top, spacing: Spacing.xs) {
-                            Image(systemName: "text.bubble").foregroundStyle(Color.accentInk)
+                            Image(systemName: "text.bubble").foregroundStyle(Color.text2)
                             (Text("Coach's cue. ").bold() + Text(wod.note)).font(.footnote).foregroundStyle(Color.ink)
                         }
                         .padding(CardMetrics.compactPadding)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.sm))
+                        .background(Color.well, in: RoundedRectangle(cornerRadius: Radius.sm))
                     }
                     if let last = wod.last {
                         Label("Last time (\(MuscuWodText.day(last.day))): \(MuscuWodText.score(wod, last))", systemImage: "clock.arrow.circlepath")
@@ -133,7 +133,7 @@ struct MuscuWodStart: View {
                     }
                 }
                 .padding(CardMetrics.padding)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
+                .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.lg))
 
                 let others = store.wods.filter { $0.id != wod.id }
                 if !others.isEmpty {
@@ -158,7 +158,7 @@ struct MuscuWodStart: View {
                             if other.id != others.last?.id { Divider().padding(.leading, CardMetrics.rowInset) }
                         }
                     }
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                    .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                 }
             }
             .padding(Spacing.gutter)
@@ -166,7 +166,7 @@ struct MuscuWodStart: View {
         .safeAreaInset(edge: .bottom) {
             MuscuPrimaryButton(title: String(localized: "Start, 10 s countdown"), symbol: "play.fill") { store.start() }
                 .padding(Spacing.gutter)
-                .background(Color.canvas)
+                .background(Color.page)
         }
     }
 }
@@ -243,7 +243,7 @@ struct MuscuWodRunView: View {
         VStack(spacing: Spacing.md) {
             Spacer()
             Text("Get in place").font(.title3.weight(.semibold)).foregroundStyle(Self.dim)
-            Text("\(Int(left.rounded(.up)))").font(.system(size: 140, weight: .heavy, design: .rounded)).monospacedDigit()
+            Text("\(Int(left.rounded(.up)))").font(.system(size: 140, weight: .heavy)).monospacedDigit()
             Text(MuscuWodText.line(wod.movements[0], reps: wod.kind == .fortime ? wod.reps(of: 0, round: 0) : nil))
                 .font(.title3.weight(.bold)).multilineTextAlignment(.center)
             Spacer()
@@ -327,7 +327,7 @@ struct MuscuWodRunView: View {
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 2) {
                     Text(resting ? String(localized: "REST") : String(localized: "GO"))
-                        .font(.footnote.weight(.heavy)).tracking(1.5).foregroundStyle(resting ? Self.blue : Self.orange)
+                        .font(.footnote.weight(.bold)).foregroundStyle(resting ? Self.blue : Self.orange)
                     bigClock(left, size: 72)
                 }
             }
@@ -382,7 +382,7 @@ struct MuscuWodRunView: View {
         let reps = round < run.roundReps.count ? run.roundReps[round] : 0
         return VStack(spacing: Spacing.md) {
             VStack(spacing: 4) {
-                Text(work ? String(localized: "WORK") : String(localized: "REST")).font(.subheadline.weight(.heavy)).tracking(2)
+                Text(work ? String(localized: "WORK") : String(localized: "REST")).font(.subheadline.weight(.bold))
                 bigClock(left, size: 120)
                 Text(work ? movement.name : String(localized: "Next: \(wod.movement(at: round + 1).name)")).font(.title2.weight(.heavy))
                 Text("Round \(round + 1) of \(wod.tabataRounds)").font(.subheadline.weight(.semibold))
@@ -410,7 +410,7 @@ struct MuscuWodRunView: View {
                     }
                     .accessibilityLabel("One rep less")
                     Spacer()
-                    Text("\(reps)").font(.system(size: 48, weight: .heavy, design: .rounded)).monospacedDigit()
+                    Text("\(reps)").font(.system(size: 48, weight: .heavy)).monospacedDigit()
                     Spacer()
                     Button { store.setRoundReps(reps + 1, round: round) } label: {
                         Text(verbatim: "+1").font(.title2.weight(.heavy)).foregroundStyle(Self.ground).frame(width: 96, height: 56)
@@ -486,7 +486,7 @@ struct MuscuWodRunView: View {
 
     private func bigClock(_ seconds: TimeInterval, size: CGFloat = 104) -> some View {
         Text(MuscuFormat.clock(Int(seconds.rounded(.up))))
-            .font(.system(size: size, weight: .heavy, design: .rounded))
+            .font(.system(size: size, weight: .heavy))
             .monospacedDigit()
             .minimumScaleFactor(0.5)
             .lineLimit(1)
@@ -495,7 +495,7 @@ struct MuscuWodRunView: View {
     private func tile(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(Self.dim)
-            Text(value).font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
+            Text(value).font(.system(size: 30, weight: .heavy)).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(CardMetrics.compactPadding)
@@ -648,7 +648,7 @@ struct MuscuWodRecap: View {
                             .font(.caption).foregroundStyle(Color.text2).multilineTextAlignment(.center)
                     }
                     .padding(Spacing.gutter)
-                    .background(Color.canvas)
+                    .background(Color.page)
                 }
             }
         }
@@ -660,7 +660,7 @@ struct MuscuWodRecap: View {
     private func scoreCard(_ body: MuscuWodResultBody) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text("Your score").font(.caption).foregroundStyle(Color.onInk.opacity(0.7))
-            Text(MuscuWodText.score(wod, body.score)).font(.system(size: 34, weight: .heavy, design: .rounded)).foregroundStyle(Color.onInk)
+            Text(MuscuWodText.score(wod, body.score)).font(.system(size: 34, weight: .heavy)).foregroundStyle(Color.onInk)
             if let last = wod.last, let line = MuscuWodText.comparison(wod, body.score, last: last) {
                 Text(line).font(.footnote).foregroundStyle(Color.onInk.opacity(0.85))
             }
@@ -708,7 +708,7 @@ struct MuscuWodRecap: View {
                 }
             }
             .padding(CardMetrics.padding)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+            .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
         }
     }
 
@@ -749,7 +749,7 @@ struct MuscuWodRecap: View {
             }
         }
         .padding(CardMetrics.padding)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
     }
 
     private func healthCard(_ figures: MuscuHealthFigures) -> some View {
@@ -766,7 +766,7 @@ struct MuscuWodRecap: View {
         }
         .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
     }
 
     @ViewBuilder

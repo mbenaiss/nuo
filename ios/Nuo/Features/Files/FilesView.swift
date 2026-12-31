@@ -179,7 +179,7 @@ struct FilesView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        if index < home.collections.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                        if index < home.collections.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                     }
                 }
                 .groupCard()
@@ -203,7 +203,7 @@ struct FilesView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu { DocsPinButton(path: node.path) }
-                        if index < pinned.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                        if index < pinned.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                     }
                 }
                 .groupCard()
@@ -221,7 +221,7 @@ struct FilesView: View {
                             DocNodeRow(node: node, fileCount: node.kind == .dir ? home.fileCount(in: node.path) : nil)
                         }
                         .buttonStyle(.plain)
-                        if index < top.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                        if index < top.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                     }
                 }
                 .groupCard()
@@ -234,7 +234,7 @@ struct FilesView: View {
                                 DocNodeRow(node: node, fileCount: nil, showsFolder: true)
                             }
                             .buttonStyle(.plain)
-                            if index < recent.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                            if index < recent.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                         }
                     }
                     .groupCard()
@@ -247,13 +247,12 @@ struct FilesView: View {
 
 struct EmojiTile: View {
     let emoji: String
-    var size: CGFloat = 36
+    var size: CGFloat = 32
 
     var body: some View {
         Text(emoji)
-            .font(.system(size: size * 0.52))
+            .font(.system(size: size * 0.66))
             .frame(width: size, height: size)
-            .background(Color.chip, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
     }
 }
 
@@ -264,11 +263,10 @@ struct DocNodeRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: node.kind == .dir ? "folder.fill" : "doc.text")
+            Image(systemName: node.kind == .dir ? "folder" : "doc.text")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(node.kind == .dir ? Color.accent : Color.text2)
-                .frame(width: 36, height: 36)
-                .background(node.kind == .dir ? Color.accentSoft : Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .foregroundStyle(Color.text2)
+                .frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(DocNames.display(node)).font(.body.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
                 if showsFolder, let folder = DocNames.folder(of: node.path) {
@@ -399,7 +397,6 @@ struct DashboardCard: View {
             HStack {
                 EmojiTile(emoji: summary.emoji ?? "📊", size: 34)
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.caption.weight(.bold)).foregroundStyle(Color.text3)
             }
             Text(summary.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
             if let figure, let value = figure.value {
@@ -418,10 +415,10 @@ struct DashboardCard: View {
             if spark.count > 1 {
                 Chart(Array(spark.enumerated()), id: \.offset) { index, point in
                     AreaMark(x: .value("x", index), y: .value("y", point.y ?? 0))
-                        .foregroundStyle(LinearGradient(colors: [Color.accent.opacity(0.28), Color.accent.opacity(0)], startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(Color.text3.opacity(0.18))
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("x", index), y: .value("y", point.y ?? 0))
-                        .foregroundStyle(Color.accent)
+                        .foregroundStyle(Color.ink)
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                         .interpolationMethod(.catmullRom)
                 }
@@ -435,7 +432,6 @@ struct DashboardCard: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line))
         .multilineTextAlignment(.leading)
     }
 }
@@ -459,7 +455,7 @@ struct GlobalSearchResults: View {
                             resultRow(symbol: nil, emoji: place.emoji, title: place.title, subtitle: place.subtitle)
                         }
                         .buttonStyle(.plain)
-                        if index < places.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                        if index < places.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                     }
                 }
             }
@@ -471,7 +467,7 @@ struct GlobalSearchResults: View {
                             resultRow(symbol: nil, emoji: collection?.emoji ?? "🗂️", title: hit.row.title, subtitle: collection?.label ?? hit.collection)
                         }
                         .buttonStyle(.plain)
-                        if index < rows.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                        if index < rows.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                     }
                 }
             }
@@ -483,7 +479,7 @@ struct GlobalSearchResults: View {
                                       subtitle: String(localized: "\(DocNames.display(name: (hit.path as NSString).lastPathComponent)) · line \(hit.line)"))
                         }
                         .buttonStyle(.plain)
-                        if index < docs.count - 1 { Divider().overlay(Color.line).padding(.leading, 62) }
+                        if index < docs.count - 1 { Divider().overlay(Color.line).padding(.leading, 58) }
                     }
                 }
             }
@@ -537,7 +533,7 @@ struct GlobalSearchResults: View {
                 EmojiTile(emoji: emoji)
             } else if let symbol {
                 Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.text2)
-                    .frame(width: 36, height: 36).background(Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .frame(width: 32)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).lineLimit(2)

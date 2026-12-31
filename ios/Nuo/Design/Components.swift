@@ -36,29 +36,26 @@ func shortModelName(_ name: String) -> String {
     return name
 }
 
+/// A bot's character, or its own image when it has one.
 struct BotAvatar: View {
     let emoji: String
     let color: String
+    var name: String?
     var logo: String?
+    var eyes = BotCharacter.Eyes.awake
     var size: CGFloat = 44
 
     var body: some View {
         BotLogoImage(logo: logo, size: size) {
-            Text(emoji.isEmpty ? "✨" : emoji).font(.system(size: size * 0.5))
+            BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name), eyes: eyes, size: size)
         }
         .frame(width: size, height: size)
-        .background(tile, in: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
-    }
-
-    private var tile: Color {
-        let base = Color(hexString: color) ?? Color.chip
-        return base
     }
 }
 
 extension BotAvatar {
-    init(config: BotConfig?, size: CGFloat = 44) {
-        self.init(emoji: config?.emoji ?? "✨", color: config?.color ?? "#EFECE6", logo: config?.logo, size: size)
+    init(config: BotConfig?, eyes: BotCharacter.Eyes = .awake, size: CGFloat = 44) {
+        self.init(emoji: config?.emoji ?? "", color: config?.color ?? "", name: config?.name, logo: config?.logo, eyes: eyes, size: size)
     }
 }
 
@@ -90,10 +87,9 @@ struct SectionHeader: View {
 
     var body: some View {
         title
-            .textCase(.uppercase)
-            .font(.caption.weight(.bold))
-            .tracking(0.7)
-            .foregroundStyle(Color.text3)
+            .textCase(nil)
+            .font(.headline)
+            .foregroundStyle(Color.ink)
     }
 }
 
@@ -105,9 +101,9 @@ struct InkButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .foregroundStyle(prominent ? Color.onInk : destructive ? Color.bad : Color.ink)
-            .background(prominent ? Color.inkFill : Color.chip, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.vertical, 15)
+            .foregroundStyle(prominent ? Color.onAccent : destructive ? Color.bad : Color.ink)
+            .background(prominent ? Color.accent : Color.chip, in: Capsule())
             .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
@@ -133,6 +129,42 @@ struct PressableStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.75), value: configuration.isPressed)
+    }
+}
+
+/// Text button in the action colour: the system link style stays blue whatever the tint.
+struct TextLinkStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? Color.accentInk : Color.text3)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
+/// One of the lists the home screen leads to: an icon, a name, how many it holds.
+struct HomeShelfLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    var count: Int?
+    /// Something in it waits for the user.
+    var urgent = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2).frame(width: 24)
+            Text(title).font(.callout).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            if let count, count > 0 {
+                Text(count, format: .number)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(urgent ? Color.accentInk : Color.text2)
+            }
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

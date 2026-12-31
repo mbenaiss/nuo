@@ -84,7 +84,7 @@ struct IdeaComposerView: View {
                         .font(.system(size: 26, weight: .semibold))
                         .foregroundStyle(Palette.accentInk)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Palette.accentSoft)
+                        .background(Palette.chip)
                 }
             }
             .frame(width: 84, height: 112)

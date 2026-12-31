@@ -43,7 +43,7 @@ struct ChatView: View {
 
     var body: some View {
         messageList
-            .background(Color.canvas)
+            .pageGround()
             .safeAreaInset(edge: .top, spacing: 0) {
                 if store.isSecret { SecretBanner() }
             }
@@ -54,7 +54,7 @@ struct ChatView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .toolbarBackground(Color.canvas, for: .navigationBar)
+            .toolbarBackground(Color.page, for: .navigationBar)
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
             .environment(\.articleOrigin, store.isSecret ? nil : store.conversation.map { .conversation($0.id) })
@@ -330,37 +330,25 @@ struct ChatView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: 8) {
-                Button {
-                    Haptics.tap()
-                    showsContext = true
-                } label: {
-                    ContextAvatar(config: store.config, context: store.context)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Shows context usage")
-                ModelMenu(store: store, onSearchModels: { showsModels = true }) {
+        ToolbarItem(placement: .principal) {
+            ModelMenu(store: store, onSearchModels: { showsModels = true }) {
+                HStack(spacing: 10) {
+                    BotAvatar(config: store.config, eyes: eyes, size: 32)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 6) {
-                            Text(store.config?.name ?? "Bot").font(.headline).foregroundStyle(Color.ink)
-                            if store.useDraft { Badge(text: String(localized: "Draft"), tint: Color.accentInk, fill: Color.accentSoft) }
+                            Text(store.config?.name ?? "Bot").font(.headline).foregroundStyle(Color.ink).lineLimit(1)
+                            if store.useDraft { Badge(text: String(localized: "Draft")) }
                         }
-                        HStack(spacing: 3) {
-                            // The bar also drops the item for a long model name ("OpenRouter / …") instead of truncating it.
-                            Text(headerSubtitle).lineLimit(1).frame(maxWidth: 150, alignment: .leading).fixedSize()
-                            Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
-                        }
-                        .font(.caption)
-                        .foregroundStyle(Color.text2)
+                        // The bar also drops the item for a long model name ("OpenRouter / …") instead of truncating it.
+                        Text(headerSubtitle).font(.caption).foregroundStyle(Color.text2)
+                            .lineLimit(1).frame(maxWidth: 150, alignment: .leading).fixedSize()
                     }
                 }
+                .contentShape(Rectangle())
             }
-            .padding(.trailing, 6)
-            // Past this size the bar drops the whole item, hiding the bot name and the context gauge.
+            // Past this size the bar drops the whole item, hiding the bot name.
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
-        .sharedBackgroundVisibility(.hidden)
         if store.config?.toolServers.contains(Self.fitnessServer) == true {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -372,21 +360,15 @@ struct ChatView: View {
                 .accessibilityLabel("Gym session")
             }
         }
-        if store.isSecret || store.canToggleSecret {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    store.toggleSecret()
-                } label: {
-                    Image(systemName: store.isSecret ? "eye.slash.circle.fill" : "eye.slash").foregroundStyle(Color.ink)
-                }
-                .disabled(!store.canToggleSecret)
-                .accessibilityLabel("Secret conversation")
-                .accessibilityAddTraits(store.isSecret ? .isSelected : [])
-                .accessibilityHint("Start this conversation as a secret one, or as a normal one")
-            }
-        }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                if store.isSecret || store.canToggleSecret {
+                    Toggle(isOn: Binding(get: { store.isSecret }, set: { _ in store.toggleSecret() })) {
+                        Label("Secret conversation", systemImage: "eye.slash")
+                    }
+                    .disabled(!store.canToggleSecret)
+                    Divider()
+                }
                 Button {
                     router.openChat(botId: store.bot.id, useDraft: store.useDraft)
                 } label: { Label("New conversation", systemImage: "square.and.pencil") }
@@ -402,6 +384,12 @@ struct ChatView: View {
                 Button {
                     router.editor = EditorTarget(botId: store.bot.id)
                 } label: { Label("Edit bot", systemImage: "slider.horizontal.3") }
+                Button { showsContext = true } label: {
+                    Text("Context")
+                    if let used = store.context?.fraction { Text(used.formatted(.percent.precision(.fractionLength(0)))) }
+                    Image(systemName: "gauge.with.dots.needle.50percent")
+                }
+                .accessibilityHint("Shows context usage")
                 Button(action: openVoice) { Label("Voice mode", systemImage: "waveform") }
                 Button { showsSubagents = true } label: {
                     Label(store.activeSubagentCount > 0 ? String(localized: "Subagents (\(store.activeSubagentCount) running)") : String(localized: "Subagents"), systemImage: "person.2.wave.2")
@@ -492,11 +480,13 @@ struct ChatView: View {
         }
     }
 
+    /// The model, then how full the context is once that starts to matter.
     private var headerSubtitle: String {
-        let model = store.brainLabel
-        guard store.modelInfo?.efforts?.isEmpty == false else { return model }
-        return "\(model) · \(Effort.label(store.effort))"
+        guard let used = store.context?.fraction, used >= 0.6 else { return store.brainLabel }
+        return "\(store.brainLabel) · \(used.formatted(.percent.precision(.fractionLength(0))))"
     }
+
+    private var eyes: BotCharacter.Eyes { BotCharacter.Eyes(phase: store.turnPhase) }
 
     private func openVoice() {
         guard !openingVoice else { return }
@@ -812,7 +802,7 @@ private struct EmptyChat: View {
                     .foregroundStyle(Color.accentInk)
                     .multilineTextAlignment(.center)
                     .padding(12)
-                    .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.chip, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
         .frame(maxWidth: .infinity)
@@ -834,7 +824,7 @@ private struct ErrorBanner: View {
                 Button("Try again", action: onRetry)
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
             }
             Button(action: onDismiss) {
                 Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Color.text3)
@@ -844,8 +834,7 @@ private struct ErrorBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.bad.opacity(0.3)))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -859,9 +848,9 @@ struct PermissionSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: "hand.raised.fill")
                     .font(.title3)
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.text2)
                     .frame(width: 44, height: 44)
-                    .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.chip, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(botName) asks for permission").font(.subheadline).foregroundStyle(Color.text2)
                     Text(prompt.title).font(.headline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)

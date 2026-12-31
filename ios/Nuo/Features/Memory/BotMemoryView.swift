@@ -329,7 +329,6 @@ private struct RawMemoryEditor: View {
                     .scrollContentBackground(.hidden)
                     .padding(10)
                     .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.line))
                 HStack {
                     Text("One line per fact: “- YYYY-MM-DD fact”.").font(.caption).foregroundStyle(Color.text3)
                     Spacer()

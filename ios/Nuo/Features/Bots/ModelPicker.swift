@@ -73,7 +73,7 @@ struct ModelPickerSheet: View {
                 }
                 Spacer(minLength: 0)
                 if isDefault { Badge(text: String(localized: "Default")) }
-                if selected { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent) }
+                if selected { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk) }
             }
             .contentShape(Rectangle())
         }

@@ -56,7 +56,7 @@ struct IdeasImportSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.tint(Color.ink) }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.zip, .json, .html]) { picked in
                 switch picked {
@@ -73,8 +73,8 @@ struct IdeasImportSheet: View {
     private func step(_ number: Int, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             Text(number, format: .number)
-                .font(.subheadline.weight(.bold)).foregroundStyle(Color.accentInk)
-                .frame(width: 28, height: 28).background(Color.accentSoft, in: Circle())
+                .font(.subheadline.weight(.bold)).foregroundStyle(Color.text2)
+                .frame(width: 28, height: 28).background(Color.chip, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                 Text(text).font(.subheadline).foregroundStyle(Color.text2)

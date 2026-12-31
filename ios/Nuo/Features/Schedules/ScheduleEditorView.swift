@@ -187,19 +187,17 @@ struct ScheduleEditorView: View {
             botId = bot.id
         } label: {
             HStack(spacing: 6) {
-                BotGlyph(config: bot.config)
+                BotAvatar(config: bot.config, size: 24)
                 Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
                 if isSelected {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
                 }
             }
-            .foregroundStyle(Color(hex: 0x16161A))
+            .foregroundStyle(isSelected ? Color.onInk : Color.ink)
             .padding(.leading, 10)
             .padding(.trailing, 12)
             .frame(height: 40)
-            .background(Color(hexString: bot.config?.color ?? "") ?? Color.chip, in: Capsule())
-            .overlay(Capsule().strokeBorder(isSelected ? Color.ink : Color.black.opacity(0.08), lineWidth: isSelected ? 2 : 1))
-            .opacity(botId == nil || isSelected ? 1 : 0.55)
+            .background(isSelected ? Color.inkFill : Color.chip, in: Capsule())
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

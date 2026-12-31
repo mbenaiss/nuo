@@ -38,18 +38,6 @@ enum ReminderSmartList: Hashable {
         }
     }
 
-    var tint: Color {
-        switch self {
-        case .inbox: Color(hex: 0x3B82F6)
-        case .today: Color(hex: 0xF5B400)
-        case .upcoming: Color(hex: 0xE5484D)
-        case .anytime: Color(hex: 0x14B8A6)
-        case .someday: Color(hex: 0xC2A26B)
-        case .logbook: Color.good
-        case .area, .project: Color.text2
-        }
-    }
-
     /// Lists sorted by `position`, where a drag reorders the rows.
     var isReorderable: Bool {
         switch self {
@@ -158,6 +146,10 @@ final class MacNavigator {
     var calendarEntryFocus = 0
     /// Bumped when a day is picked: the list view scrolls to it.
     var calendarJump = 0
+
+    /// The window is wide enough for the sidebar, a list, a conversation and the day beside it.
+    var hasRoomForDay = false
+    nonisolated static let dayPanelWindowWidth: CGFloat = 1240
 
     var showsPalette = false
     var showsQuickEntry = false

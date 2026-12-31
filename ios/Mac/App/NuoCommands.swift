@@ -139,7 +139,7 @@ private struct BotMenuItem: View {
     let navigator: MacNavigator?
 
     var body: some View {
-        let title = "\(bot.config?.emoji ?? "✨") \(bot.config?.name ?? String(localized: "Bot"))"
+        let title = bot.config?.name ?? String(localized: "Bot")
         Button(title) { navigator?.sidebar = .bot(bot.id) }
             .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
             .disabled(navigator == nil)

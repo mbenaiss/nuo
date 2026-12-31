@@ -126,7 +126,6 @@ struct FieldEditorSheet: View {
             }
             .padding(16)
             .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
             if !isValid { Text(column.type == .url ? String(localized: "Invalid address.") : String(localized: "Invalid number.")).font(.footnote).foregroundStyle(Color.bad) }
             Spacer()
         }
@@ -140,7 +139,6 @@ struct FieldEditorSheet: View {
             .scrollContentBackground(.hidden)
             .padding(12)
             .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
             .padding(16)
     }
 
@@ -193,7 +191,7 @@ struct FieldEditorSheet: View {
                             OptionChip(option: option)
                             Spacer()
                             if selection.contains(option.value) {
-                                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                             }
                         }
                         .contentShape(Rectangle())
@@ -236,7 +234,7 @@ struct MoneyKeypad: View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
             Text(display)
-                .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: 46, weight: .bold).monospacedDigit())
                 .foregroundStyle(Color.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -277,11 +275,10 @@ struct MoneyKeypad: View {
             press(key)
         } label: {
             Text(key)
-                .font(.system(size: 26, weight: .medium, design: .rounded))
+                .font(.system(size: 26, weight: .medium))
                 .foregroundStyle(Color.ink)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.line))
         }
         .buttonStyle(PressableStyle())
     }
@@ -318,7 +315,7 @@ struct RefPicker: View {
                     HStack {
                         Text(currentTitle ?? currentId).foregroundStyle(Color.ink)
                         Spacer()
-                        Image(systemName: "checkmark").foregroundStyle(Color.accent)
+                        Image(systemName: "checkmark").foregroundStyle(Color.accentInk)
                     }
                     Button("Remove link", role: .destructive) { onPick(nil) }
                 } header: {
@@ -340,7 +337,7 @@ struct RefPicker: View {
                         HStack {
                             Text(row.title).foregroundStyle(Color.ink)
                             Spacer()
-                            if row.id == currentId { Image(systemName: "checkmark").foregroundStyle(Color.accent) }
+                            if row.id == currentId { Image(systemName: "checkmark").foregroundStyle(Color.accentInk) }
                         }
                         .contentShape(Rectangle())
                     }

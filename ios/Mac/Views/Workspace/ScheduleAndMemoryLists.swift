@@ -43,7 +43,7 @@ struct ScheduleList: View {
                     }
                 } header: {
                     HStack(spacing: 6) {
-                        BotGlyph(config: group.bot?.config, emojiSize: 13, imageSize: 16)
+                        BotAvatar(config: group.bot?.config, size: 16)
                         Text(group.bot?.config?.name ?? String(localized: "Deleted bot"))
                     }
                 }
@@ -114,7 +114,7 @@ private struct MacScheduleRow: View {
                 HStack(spacing: 6) {
                     if task.isCommand { Image(systemName: "terminal").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
                     Text(task.title).font(.body.weight(.medium)).lineLimit(1)
-                    if task.createdBy == "bot" { Badge(text: "bot", tint: Color.accentInk, fill: Color.accentSoft) }
+                    if task.createdBy == "bot" { Badge(text: "bot") }
                 }
                 Text(ScheduleText.describe(task.schedule)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 HStack(spacing: 5) {

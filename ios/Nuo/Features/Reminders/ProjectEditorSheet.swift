@@ -305,7 +305,7 @@ struct EmojiSuggestions: View {
                         Text(choice)
                             .font(.system(size: 20))
                             .frame(width: 36, height: 36)
-                            .background(selection == choice ? Color.accentSoft : Color.chip,
+                            .background(selection == choice ? Color.text3 : Color.chip,
                                         in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                     }
                     .buttonStyle(.plain)

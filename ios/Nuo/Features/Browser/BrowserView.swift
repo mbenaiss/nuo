@@ -121,7 +121,7 @@ private struct BrowserContent: View {
             HStack(spacing: 12) {
                 Button("Done") { model.finish(onClose) }
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .keyboardShortcut(.cancelAction)
                 Spacer(minLength: 0)
                 VStack(spacing: 1) {
@@ -255,7 +255,7 @@ private struct BrowserContent: View {
 
     private var loginBanner: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "person.badge.key.fill").foregroundStyle(Color.accent)
+            Image(systemName: "person.badge.key").foregroundStyle(Color.text2)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Sign-in required on \(model.page.logins.map(\.site).formatted(.list(type: .and)))")
                     .font(.subheadline.weight(.semibold))
@@ -267,11 +267,11 @@ private struct BrowserContent: View {
             Spacer(minLength: 0)
             Button("Sign in") { showsCredentials = true }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.accentInk)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.accentSoft)
+        .background(Color.card)
     }
 
     // MARK: Text input
@@ -373,7 +373,7 @@ private struct BrowserContent: View {
             Image(systemName: symbol)
                 .font(.body.weight(.medium))
                 .frame(width: 30, height: 30)
-                .foregroundStyle(active ? Color.white : enabled ? Color.ink : Color.text3)
+                .foregroundStyle(active ? Color.onAccent : enabled ? Color.ink : Color.text3)
                 .background(active ? Color.accent : .clear, in: Circle())
         }
         .buttonStyle(.plain)

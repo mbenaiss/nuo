@@ -66,7 +66,7 @@ struct InspirationsCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                     .overlay(alignment: .topTrailing) { mark(isChosen) }
                     .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                        .strokeBorder(isChosen ? Color.accent : Color.line, lineWidth: isChosen ? 3 : 1))
+                        .strokeBorder(isChosen ? Color.accent : Color.clear, lineWidth: 3))
                     .contentShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             }
             .buttonStyle(PressableStyle())
@@ -93,7 +93,7 @@ struct InspirationsCard: View {
         Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
             .font(.title3.weight(.semibold))
             .symbolRenderingMode(.palette)
-            .foregroundStyle(Color.white, isChosen ? Color.accent : Color.white)
+            .foregroundStyle(Color.white, isChosen ? Color.accentInk : Color.white)
             .shadow(color: .black.opacity(0.4), radius: 2)
             .padding(Spacing.xs)
             .opacity(reply == nil || isChosen ? 1 : 0)
@@ -121,7 +121,7 @@ struct InspirationsCard: View {
                 .textFieldStyle(.plain)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs + 2)
-                .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                .background(Color.well, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             HStack(spacing: Spacing.xs) {
                 Button { send(others: true) } label: {
                     ChipButtonLabel(title: String(localized: "Other ideas"), symbol: "arrow.triangle.2.circlepath")

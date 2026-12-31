@@ -14,11 +14,11 @@ struct RecipeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            CardHeader(symbol: "frying.pan.fill", tint: .accent, title: payload.name, subtitle: subtitle) {
+            CardHeader(symbol: "frying.pan.fill", title: payload.name, subtitle: subtitle) {
                 if let calories = payload.calories {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(calories.value(maxFraction: 0))
-                            .font(.system(.title2, design: .rounded, weight: .bold).monospacedDigit())
+                            .font(.system(.title2, weight: .bold).monospacedDigit())
                             .foregroundStyle(Color.ink).lineLimit(1)
                         if calories.text == nil, let unit = calories.unit {
                             Text(unit).font(.caption.weight(.medium)).foregroundStyle(Color.text2)
@@ -101,7 +101,7 @@ struct RecipeCard: View {
                 opened = payload.ingredients.isEmpty ? .steps : .ingredients
             } label: {
                 Label(String(localized: "Cook"), systemImage: "play.fill")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.onAccent)
                     .frame(maxWidth: .infinity).padding(.vertical, Spacing.sm)
                     .background(Color.accent, in: Capsule())
             }
@@ -111,7 +111,7 @@ struct RecipeCard: View {
                 Label(String(localized: "Logged"), systemImage: "checkmark")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color.good)
                     .padding(.horizontal, Spacing.md).padding(.vertical, Spacing.sm)
-                    .background(Color.good.opacity(0.14), in: Capsule())
+                    .background(Color.well, in: Capsule())
             } else if sendPrompt != nil {
                 Button {
                     Haptics.tap()

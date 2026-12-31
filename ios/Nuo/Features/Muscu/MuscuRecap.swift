@@ -63,7 +63,7 @@ struct MuscuRecap: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
 
                 let missing = run.exercisesWithoutLoad
                 if !missing.isEmpty {
@@ -76,7 +76,7 @@ struct MuscuRecap: View {
                     }
                     .padding(CardMetrics.padding)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                    .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                 }
 
                 if !dayWorkouts.isEmpty { mergeChoice }
@@ -91,7 +91,7 @@ struct MuscuRecap: View {
             }
             .disabled(store.upload == .sending)
             .padding(Spacing.gutter)
-            .background(Color.canvas)
+            .background(Color.page)
         }
     }
 
@@ -109,7 +109,7 @@ struct MuscuRecap: View {
         }
         .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
     }
 
     private var mergeChoice: some View {
@@ -124,7 +124,7 @@ struct MuscuRecap: View {
         }
         .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
     }
 
     private func choice(selected: Bool, title: String, detail: String?, action: @escaping () -> Void) -> some View {
@@ -230,7 +230,7 @@ struct MuscuRecap: View {
                             .padding(.vertical, CardMetrics.rowVertical)
                         }
                     }
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                    .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                     Label("The loads are remembered for next time either way.", systemImage: "checkmark")
                         .font(.footnote).foregroundStyle(Color.text2)
                 }
@@ -249,7 +249,7 @@ struct MuscuRecap: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .padding(Spacing.gutter)
-                .background(Color.canvas)
+                .background(Color.page)
             }
         }
     }

@@ -20,7 +20,7 @@ struct ComputersView: View {
                     }
                 }
                 Button { adding = true } label: {
-                    Label("Add a Computer", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                    Label("Add a Computer", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
             } footer: {
@@ -232,7 +232,7 @@ private struct AddComputerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .navigationTitle("Add a Computer")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) } }
         }
         #if os(macOS)
         .frame(width: 520, height: 480)

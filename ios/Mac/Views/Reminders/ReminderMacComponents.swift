@@ -351,7 +351,6 @@ struct ReminderListBehavior: ViewModifier {
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.bad.opacity(0.4)))
         .padding(Spacing.md)
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }

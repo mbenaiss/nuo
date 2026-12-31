@@ -47,7 +47,6 @@ struct NewThreadSheet: View {
                     .focused($focused)
                     .padding(12)
                     .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
                 #endif
                 #if os(macOS)
                 HStack(spacing: 14) {
@@ -124,7 +123,7 @@ struct NewThreadSheet: View {
                 if text.isEmpty {
                     Text("What should it do?")
                         .font(.body)
-                        .foregroundStyle(Color(uiColor: .placeholderText))
+                        .foregroundStyle(Color.text3)
                         .allowsHitTesting(false)
                 }
                 ComposerTextView(text: $text, focused: editing && picking == nil, onFocusChange: { editing = $0 }, maxLines: 12,
@@ -146,7 +145,6 @@ struct NewThreadSheet: View {
         }
         .padding(12)
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
         .animation(.snappy(duration: 0.25), value: attachments)
         .animation(.snappy(duration: 0.25), value: clipboard.offered)
         .attachmentSources($attachments, picking: $picking, clipboard: clipboard)
@@ -169,12 +167,11 @@ struct NewThreadSheet: View {
                                 BotAvatar(config: bot.config, size: 24)
                                 Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
                             }
-                            .foregroundStyle(isSelected ? Color.accentInk : Color.ink)
+                            .foregroundStyle(isSelected ? Color.onInk : Color.ink)
                             .padding(.leading, 6)
                             .padding(.trailing, 12)
                             .frame(minHeight: 36)
-                            .background(isSelected ? Color.accentSoft : Color.card, in: Capsule())
-                            .overlay(Capsule().strokeBorder(isSelected ? Color.accent : Color.line))
+                            .background(isSelected ? Color.inkFill : Color.card, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(isSelected ? .isSelected : [])

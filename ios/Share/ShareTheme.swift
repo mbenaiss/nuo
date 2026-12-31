@@ -3,22 +3,21 @@ import UIKit
 
 /// Colors of the main app's design system (Nuo/Design/Theme.swift), which this target does not compile.
 enum Palette {
-    static let canvas = adaptive(light: 0xF6F4F0, dark: 0x0C0C10)
-    static let card = adaptive(light: 0xFFFFFF, dark: 0x18181D)
-    static let ink = adaptive(light: 0x16161A, dark: 0xF4F2EE)
-    static let text2 = adaptive(light: 0x6E6C72, dark: 0x9C9AA2)
-    static let text3 = adaptive(light: 0xA3A1A8, dark: 0x6A6870)
-    static let line = adaptive(light: 0xE8E5DF, dark: 0x2A2A31)
-    static let chip = adaptive(light: 0xEFECE6, dark: 0x232329)
+    static let canvas = adaptive(light: 0xF2F2F2, dark: 0x000000)
+    static let card = adaptive(light: 0xFFFFFF, dark: 0x191919)
+    static let ink = adaptive(light: 0x151515, dark: 0xF4F4F4)
+    static let text2 = adaptive(light: 0x5F5F5F, dark: 0xA1A1A1)
+    static let text3 = adaptive(light: 0x767676, dark: 0x8C8C8C)
+    static let line = adaptive(light: 0xDDDDDD, dark: 0x2C2C2C)
+    static let chip = adaptive(light: 0xE8E8E8, dark: 0x2A2A2A)
     static let accent = rgb(0xFF6A2B)
-    static let accentSoft = adaptive(light: 0xFFE5D3, dark: 0x3A2318)
-    static let accentInk = adaptive(light: 0xB2410E, dark: 0xFFA06E)
-    static let good = adaptive(light: 0x1F9D57, dark: 0x34C17A)
+    static let accentInk = adaptive(light: 0xB8430F, dark: 0xFF7A3C)
+    static let good = adaptive(light: 0x1C7A44, dark: 0x43C27A)
     static let bad = rgb(0xE5484D)
-    static let inkFill = adaptive(light: 0x16161A, dark: 0xF4F2EE)
-    static let onInk = adaptive(light: 0xFFFFFF, dark: 0x16161A)
+    static let inkFill = adaptive(light: 0x151515, dark: 0xF4F4F4)
+    static let onInk = adaptive(light: 0xFFFFFF, dark: 0x000000)
     /// Text on a bot's pastel color, which stays light in dark mode.
-    static let onBot = rgb(0x16161A)
+    static let onBot = rgb(0x151515)
 
     static func rgb(_ hex: UInt32) -> Color {
         Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)

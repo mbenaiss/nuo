@@ -40,7 +40,7 @@ func inlineMarkdown(_ string: String, cacheable: Bool = true) -> AttributedStrin
         result[run.range].backgroundColor = Color.chip
     }
     for run in result.runs where run.link != nil {
-        result[run.range].foregroundColor = Color.accent
+        result[run.range].foregroundColor = Color.accentInk
     }
     if cacheable { InlineMarkdownCache.shared.setObject(AttributedBox(result), forKey: key) }
     return result

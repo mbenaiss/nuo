@@ -92,11 +92,7 @@ struct VoiceModeView: View {
     private var header: some View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
-                if bot.config?.logo != nil {
-                    BotGlyph(config: bot.config, emojiSize: 15, imageSize: 20)
-                } else if let emoji = bot.config?.emoji, !emoji.isEmpty {
-                    Text(emoji).font(.system(size: 15))
-                }
+                BotAvatar(config: bot.config, size: 22)
                 Text(session.botName)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(VoiceTheme.secondaryText)
@@ -176,7 +172,7 @@ struct VoiceModeView: View {
             Button("Open the Settings app") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
             .tint(VoiceTheme.button)
             .padding(.bottom, 16)
         }

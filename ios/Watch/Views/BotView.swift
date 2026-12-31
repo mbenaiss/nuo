@@ -65,7 +65,7 @@ struct BotView: View {
         }
         .navigationTitle {
             HStack(spacing: 4) {
-                Text(bot.emoji)
+                WatchBotAvatar(bot: bot, size: 22)
                 Text(bot.displayName).foregroundStyle(Color.accent)
             }
         }
@@ -173,11 +173,10 @@ struct MicButton: View {
         TextFieldLink(prompt: Text(prompt)) {
             ZStack {
                 Circle()
-                    .fill(RadialGradient(colors: [.accent2, .accent], center: .init(x: 0.35, y: 0.3), startRadius: 2, endRadius: size * 0.7))
-                    .shadow(color: .accent.opacity(0.45), radius: 10, y: 4)
+                    .fill(Color.accent)
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.36, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.black)
             }
             .frame(width: size, height: size)
         } onSubmit: { text in

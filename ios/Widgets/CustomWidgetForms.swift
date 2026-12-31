@@ -62,7 +62,7 @@ struct CustomWidgetRings: View {
                     }
                     ForEach(middle) { part in
                         Text(part.text)
-                            .font(.system(size: hole * textScale, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(size: hole * textScale, weight: .bold).monospacedDigit())
                             .foregroundStyle(parts.count == 1 ? ink : part.color)
                             .lineLimit(1)
                             .minimumScaleFactor(0.4)
@@ -113,7 +113,7 @@ struct CustomWidgetLegend: View {
                 Text(label).font(large ? .caption : .caption2).foregroundStyle(style.secondary)
             }
             Text(value)
-                .font(.system(size: large ? (crowded ? 17 : 22) : 12, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: large ? (crowded ? 17 : 22) : 12, weight: .bold).monospacedDigit())
                 .foregroundStyle(style.ink)
                 .layoutPriority(1)
         }
@@ -192,7 +192,7 @@ struct CustomWidgetLiveRing: View {
                     // Days away, « 97:23:33 » says nothing.
                     let days = range.upperBound.timeIntervalSince(style.now) > 86_400
                     Text(range.upperBound, style: days ? .relative : .timer)
-                        .font(.system(size: side * 0.2, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(size: side * 0.2, weight: .bold).monospacedDigit())
                         .multilineTextAlignment(.center)
                         .lineLimit(days ? 2 : 1)
                         .minimumScaleFactor(0.5)
@@ -295,7 +295,7 @@ struct CustomWidgetDial: View {
                         .widgetAccentable()
                 }
                 Text(CustomWidgetGauge.text(of: block))
-                    .font(.system(size: side * 0.27, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: side * 0.27, weight: .bold).monospacedDigit())
                     .foregroundStyle(style.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
@@ -419,7 +419,7 @@ struct CustomWidgetSplit: View {
                     .widgetAccentable()
                     if let text = block.text {
                         Text(text)
-                            .font(.system(size: side * 0.2, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(size: side * 0.2, weight: .bold).monospacedDigit())
                             .foregroundStyle(style.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.4)
@@ -443,7 +443,7 @@ struct CustomWidgetSplit: View {
                                 Text(part.label ?? "").font(.footnote).foregroundStyle(style.secondary)
                             }
                             Text(part.text)
-                                .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                                .font(.system(size: 14, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(style.ink)
                                 .gridColumnAlignment(.trailing)
                         }
@@ -652,7 +652,7 @@ struct CustomWidgetDots: View {
                 Group {
                     if let symbol = item.symbol { Image(systemName: symbol) } else { Text(item.title.prefix(2)) }
                 }
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(on && !style.flat ? .white : style.ink)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)

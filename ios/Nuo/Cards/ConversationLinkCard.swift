@@ -10,7 +10,7 @@ struct ConversationLinkCard: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: Spacing.sm) {
-                BotAvatar(emoji: bot?.config?.emoji ?? "💬", color: bot?.config?.color ?? "", logo: bot?.config?.logo, size: 40)
+                BotAvatar(config: bot?.config, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(payload.title ?? String(localized: "Conversation")).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
                     Text(bot?.config?.name ?? String(localized: "Open the conversation")).font(.subheadline).foregroundStyle(Color.text2).lineLimit(1)

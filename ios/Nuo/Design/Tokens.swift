@@ -57,7 +57,7 @@ enum CalendarMetrics {
     static let compactHourHeight: CGFloat = 48
     static let timeColumnWidth: CGFloat = 46
     static let colorBarWidth: CGFloat = 4
-    static let eventRadius: CGFloat = 6
+    static let eventRadius: CGFloat = 8
     /// Gap between side-by-side events and around an event in its column.
     static let eventGap: CGFloat = 2
     static let minEventHeight: CGFloat = 20

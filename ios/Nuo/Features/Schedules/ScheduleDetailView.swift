@@ -66,9 +66,9 @@ struct ScheduleDetailView: View {
                     Text(task.title).font(.title2.bold()).foregroundStyle(Color.ink).multilineTextAlignment(.center)
                     Text(ScheduleText.describe(task.schedule)).font(.subheadline).foregroundStyle(Color.text2)
                     HStack(spacing: 6) {
-                        if task.isCommand { Badge(text: String(localized: "Command"), tint: Color.accentInk, fill: Color.accentSoft) }
+                        if task.isCommand { Badge(text: String(localized: "Command")) }
                         Badge(text: bot?.config?.name ?? "Bot")
-                        if task.createdBy == "bot" { Badge(text: String(localized: "created by the bot"), tint: Color.accentInk, fill: Color.accentSoft) }
+                        if task.createdBy == "bot" { Badge(text: String(localized: "created by the bot")) }
                         if !task.enabled { Badge(text: String(localized: "Paused")) }
                     }
                     actions(task, running: running)
@@ -211,7 +211,7 @@ struct ScheduleDetailView: View {
         }
         #if os(macOS)
         HStack(spacing: 8) {
-            run.buttonStyle(.borderedProminent)
+            run.buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
             if let open { open.buttonStyle(.bordered) }
         }
         .controlSize(.large)

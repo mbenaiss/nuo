@@ -38,11 +38,11 @@ struct FoodScoreRing: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
                 Text(score.label)
-                    .font(.system(size: size * 0.34, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: size * 0.34, weight: .bold).monospacedDigit())
                     .foregroundStyle(Color.ink)
                 if showsScale {
                     Text(verbatim: "/20")
-                        .font(.system(size: size * 0.13, weight: .semibold, design: .rounded))
+                        .font(.system(size: size * 0.13, weight: .semibold))
                         .foregroundStyle(Color.text3)
                 }
             }
@@ -80,7 +80,7 @@ struct FoodScoreChip: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.text3)
             }
             .padding(Spacing.sm)
-            .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+            .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -111,12 +111,12 @@ struct FoodScoreDetail: View {
             }
             if let improve = score.improve {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                    Image(systemName: "sparkles").foregroundStyle(Color.accentInk)
+                    Image(systemName: "sparkles").foregroundStyle(Color.text2)
                     Text(inlineMarkdown(improve)).font(.subheadline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Spacing.sm)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .background(Color.well, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             }
             Text(botName.map { String(localized: "Score estimated by \($0) from protein, fiber, sugars, salt, saturated fat and how processed the food is.") }
                  ?? String(localized: "Score estimated from protein, fiber, sugars, salt, saturated fat and how processed the food is."))
@@ -186,7 +186,7 @@ struct FoodScoreSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Done")) { dismiss() }
+                    Button(String(localized: "Done")) { dismiss() }.tint(Color.ink)
                 }
             }
         }

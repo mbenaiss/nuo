@@ -84,6 +84,13 @@ enum AgendaText {
         capitalized(date.formatted(Date.FormatStyle(locale: .current).month(.wide).year()))
     }
 
+    /// Fits between the buttons of the iPhone's bar: the year only when it is not this one.
+    static func barMonthTitle(_ date: Date, now: Date = .now) -> String {
+        let style = Date.FormatStyle(locale: .current)
+        let thisYear = AgendaCalendar.current.isDate(date, equalTo: now, toGranularity: .year)
+        return capitalized(date.formatted(thisYear ? style.month(.wide) : style.month(.abbreviated).year()))
+    }
+
     static func shortDay(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(locale: .current).weekday(.abbreviated).day().month(.abbreviated))
     }
@@ -125,7 +132,7 @@ enum AgendaText {
         switch status {
         case "accepted": (String(localized: "Accepted"), "checkmark.circle.fill", Color.good)
         case "declined": (String(localized: "Declined"), "xmark.circle.fill", Color.bad)
-        case "tentative": (String(localized: "Maybe"), "questionmark.circle.fill", Color(hex: 0xF59E0B))
+        case "tentative": (String(localized: "Maybe"), "questionmark.circle.fill", Color.accentInk)
         default: (String(localized: "Awaiting reply"), "clock", Color.text3)
         }
     }
@@ -137,6 +144,9 @@ extension AgendaItem {
         if kind == .booking || kind == .trip { return Color.accent }
         return color.flatMap(Color.init(hexString:)) ?? Color.text2
     }
+
+    /// The calendar's colour made readable for text on its own tint: darker in light mode, lighter in dark mode.
+    var inkTint: Color { isBusyOnly ? Color.text2 : tint.mix(with: Color.ink, by: 0.45) }
 
     /// Days the item covers, start of day each; an all-day end is exclusive.
     var days: [Date] {
@@ -189,7 +199,7 @@ struct EventFill: View {
                 Color.chip
                 HatchPattern(color: item.tint.opacity(0.35))
             } else {
-                item.tint.opacity(item.isFree || item.status == "tentative" ? 0.1 : 0.18)
+                item.tint.opacity(item.isFree || item.status == "tentative" ? 0.1 : 0.2)
             }
         }
     }

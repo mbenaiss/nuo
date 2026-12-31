@@ -94,10 +94,10 @@ struct BotWakeSection: View {
                         copyButton(created.url.absoluteString, label: String(localized: "Copy URL"))
                     }
                     Text("Copy it now: it won't be shown again. Anyone who has it can wake the bot.")
-                        .font(.caption).foregroundStyle(Color.accent)
+                        .font(.caption).foregroundStyle(Color.accentInk)
                 }
                 .padding(12)
-                .background(Color.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             ForEach(wake.hooks) { hook in
                 HStack {
@@ -119,7 +119,7 @@ struct BotWakeSection: View {
                     naming = true
                 } label: {
                     HStack {
-                        Label("New webhook", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                        Label("New webhook", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                         if creating { ProgressView().controlSize(.small) }
                     }
                 }
@@ -140,7 +140,7 @@ struct BotWakeSection: View {
             Haptics.success()
             copied = text
         } label: {
-            Image(systemName: copied == text ? "checkmark" : "doc.on.doc").foregroundStyle(Color.accent)
+            Image(systemName: copied == text ? "checkmark" : "doc.on.doc").foregroundStyle(Color.accentInk)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

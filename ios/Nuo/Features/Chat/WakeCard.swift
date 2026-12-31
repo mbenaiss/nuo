@@ -75,7 +75,7 @@ struct WakeCard: View {
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Spacing.sm)
-                .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+                .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
             if Self.isLong(hook.body, lines: Self.bodyLines) { toggle }
         }
     }
@@ -86,7 +86,7 @@ struct WakeCard: View {
         HStack(spacing: Spacing.xs) {
             Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.text2)
             Text(title)
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                 .lineLimit(1).truncationMode(.middle)
@@ -100,7 +100,7 @@ struct WakeCard: View {
             .font(.caption2.weight(.bold)).foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, Spacing.xs).padding(.vertical, 3)
-            .background(tint.opacity(0.14), in: Capsule())
+            .background(Color.well, in: Capsule())
     }
 
     private var toggle: some View {

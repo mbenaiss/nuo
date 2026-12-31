@@ -243,7 +243,6 @@ struct CodeCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.chip.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
     }
 
     private var excerpt: TextExcerpt.Lines {
@@ -290,7 +289,6 @@ private struct CodeSliceCard<Header: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.chip.opacity(0.6), in: CardSlice(top: slice.isFirst, bottom: slice.isLast))
-        .overlay(CardSlice(top: slice.isFirst, bottom: slice.isLast, outline: true).strokeBorder(Color.line, lineWidth: 1))
     }
 }
 
@@ -435,9 +433,8 @@ struct DataTable: View {
             ScrollView(.horizontal, showsIndicators: false) { grid(stretch: false) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card)
+        .background(CardFill())
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
     }
 
     private func grid(stretch: Bool) -> some View {
@@ -472,11 +469,10 @@ struct DataTable: View {
 extension CalloutStyle {
     var tint: Color {
         switch self {
-        case .info: Color(hex: 0x3B82F6)
-        case .success: Color(hex: 0x16A34A)
-        case .warning: Color(hex: 0xF97316)
-        case .tip: Color(hex: 0xF59E0B)
-        case .error: Color(hex: 0xE5484D)
+        case .info, .tip: Color.text2
+        case .success: Color.good
+        case .warning: Color.accentInk
+        case .error: Color.bad
         }
     }
 }
@@ -495,8 +491,7 @@ struct CalloutCard: View {
             Spacer(minLength: 0)
         }
         .padding(CardMetrics.padding)
-        .background(payload.style.tint.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(payload.style.tint.opacity(0.22), lineWidth: 1))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     }
 }
 
@@ -545,7 +540,7 @@ struct MetricsCard: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
-                    .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+                    .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
                 }
             }
             if let caption = payload.caption {

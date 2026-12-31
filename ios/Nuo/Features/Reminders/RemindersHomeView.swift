@@ -145,20 +145,17 @@ struct RemindersHomeView: View {
     private func bucketRow(_ bucket: ReminderBucket) -> some View {
         NavigationLink(value: ReminderRoute.list(bucket)) {
             HStack(spacing: Spacing.sm) {
-                Image(systemName: bucket.filledSymbol)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(bucket.tint)
+                Image(systemName: bucket.symbol)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Color.text2)
                     .frame(width: RemindersLayout.iconWidth)
                 Text(bucket.label).foregroundStyle(Color.ink)
                 Spacer(minLength: Spacing.xs)
                 if bucket == .today, store.count(.overdue) > 0 {
-                    Text("\(store.count(.overdue))")
-                        .font(.footnote.weight(.bold))
+                    Text("\(store.count(.overdue)) overdue")
+                        .font(.subheadline)
                         .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, Spacing.xs)
-                        .padding(.vertical, 2)
-                        .background(Color.bad, in: Capsule())
+                        .foregroundStyle(Color.accentInk)
                         .accessibilityLabel("\(store.count(.overdue)) overdue")
                 }
                 let count = store.count(in: bucket)
@@ -200,7 +197,7 @@ struct AreaGlyph: View {
             if let emoji, !emoji.isEmpty {
                 Text(emoji).font(.system(size: 17))
             } else {
-                Image(systemName: "square.stack.3d.up.fill").font(.body).foregroundStyle(Color.text2)
+                Image(systemName: "square.stack.3d.up").font(.body).foregroundStyle(Color.text2)
             }
         }
         .frame(width: RemindersLayout.iconWidth)
@@ -424,11 +421,11 @@ struct PhoneReminderRow: View {
             Button(role: .destructive) { store.delete(reminder) } label: { Label("Delete", systemImage: "trash") }
             if !reminder.isDone {
                 Button { nav.moving = reminder } label: { Label("Move", systemImage: "arrow.right.circle") }
-                    .tint(Color(hex: 0x3B82F6))
+                    .tint(Color.text2)
                 Button { store.snooze(reminder, until: ReminderNotifications.tomorrowMorning()) } label: {
                     Label("Tomorrow", systemImage: "sunrise")
                 }
-                .tint(Color(hex: 0xF59E0B))
+                .tint(Color.accent)
             }
         }
         .contextMenu {

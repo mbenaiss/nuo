@@ -47,7 +47,7 @@ struct WeatherCard: View {
                             Text(day.day).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
                                 .frame(width: dayWidth, alignment: .leading)
                             WeatherIcon(name: day.symbol ?? "cloud.fill").frame(width: iconWidth)
-                            Text(day.rain ?? "").font(.caption.monospacedDigit()).foregroundStyle(Color(hex: 0x3B82F6)).lineLimit(1)
+                            Text(day.rain ?? "").font(.caption.monospacedDigit()).foregroundStyle(Color.text2).lineLimit(1)
                                 .frame(width: rainWidth, alignment: .leading)
                             Text(day.low.map { "\(Int($0.rounded()))°" } ?? "").font(.subheadline.monospacedDigit()).foregroundStyle(Color.text2)
                                 .frame(width: degreeWidth, alignment: .trailing)
@@ -103,7 +103,7 @@ private struct TemperatureBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.chip)
                 Capsule()
-                    .fill(LinearGradient(colors: [Color(hex: 0x7CC4FF), Color.accent2, Color.accent], startPoint: .leading, endPoint: .trailing))
+                    .fill(Color.text2)
                     .frame(width: max(6, end - start))
                     .offset(x: start)
             }
@@ -147,7 +147,7 @@ struct PlaceCard: View {
                     }
                     Spacer(minLength: 0)
                     if let rating = payload.rating {
-                        Label(rating, systemImage: "star.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color(hex: 0xF5A623))
+                        Label(rating, systemImage: "star.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                     }
                 }
                 if let address = payload.address {
@@ -169,9 +169,8 @@ struct PlaceCard: View {
             .padding(CardMetrics.padding)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card)
+        .background(CardFill())
         .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -248,12 +247,12 @@ struct EventCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             VStack(spacing: 0) {
-                Text(dayLabel).font(.caption2.weight(.bold)).tracking(0.5)
+                Text(dayLabel).font(.caption2.weight(.semibold))
                 Text(dateLabel).font(.title2.bold()).lineLimit(1)
             }
-            .foregroundStyle(Color.accent)
+            .foregroundStyle(Color.text2)
             .frame(width: 54, height: 58)
-            .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+            .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(payload.title).font(.headline).foregroundStyle(Color.ink)
                 if let timeText { Label(timeText, systemImage: "clock").font(.subheadline).foregroundStyle(Color.text2) }
@@ -300,9 +299,9 @@ struct ContactCard: View {
         HStack(spacing: Spacing.sm) {
             Text(initials)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.ink)
                 .frame(width: 52, height: 52)
-                .background(LinearGradient(colors: [Color.accent2, Color.accent], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
+                .background(Color.chip, in: Circle())
             VStack(alignment: .leading, spacing: Spacing.xxs / 2) {
                 Text(payload.name).font(.headline).foregroundStyle(Color.ink)
                 if let organization = payload.organization { Text(organization).font(.subheadline).foregroundStyle(Color.text2) }
@@ -311,12 +310,12 @@ struct ContactCard: View {
             Spacer(minLength: 0)
             if let phone = payload.phone, let url = URL(string: "tel:\(phone.filter { !$0.isWhitespace })") {
                 Link(destination: url) {
-                    Image(systemName: "phone.fill").foregroundStyle(Color.accent).frame(width: 40, height: 40).background(Color.accentSoft, in: Circle())
+                    Image(systemName: "phone.fill").foregroundStyle(Color.text2).frame(width: 40, height: 40).background(Color.chip, in: Circle())
                 }
             }
             if let email = payload.email, let url = URL(string: "mailto:\(email)") {
                 Link(destination: url) {
-                    Image(systemName: "envelope.fill").foregroundStyle(Color.accent).frame(width: 40, height: 40).background(Color.accentSoft, in: Circle())
+                    Image(systemName: "envelope.fill").foregroundStyle(Color.text2).frame(width: 40, height: 40).background(Color.chip, in: Circle())
                 }
             }
             FavoriteButton(favorite: ResponseBlock.contact(payload).favorite)
@@ -374,9 +373,8 @@ struct MediaCard: View {
         HStack(spacing: Spacing.sm) {
             Image(systemName: payload.symbol ?? "link")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Color.accent)
-                .frame(width: 42, height: 42)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                .foregroundStyle(Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: Spacing.xxs / 2) {
                 Text(payload.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2)
                 if let subtitle = payload.subtitle { Text(subtitle).font(.caption).foregroundStyle(Color.text2).lineLimit(2) }
@@ -397,8 +395,7 @@ struct NowPlayingCard: View {
                 if let artwork = payload.artwork {
                     RemoteImage(url: artwork)
                 } else {
-                    LinearGradient(colors: [Color.accent2, Color.accent], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .overlay(Image(systemName: "music.note").font(.title2).foregroundStyle(.white))
+                    Color.chip.overlay(Image(systemName: "music.note").font(.title2).foregroundStyle(Color.text2))
                 }
             }
             .frame(width: 56, height: 56)
@@ -410,7 +407,7 @@ struct NowPlayingCard: View {
             Spacer(minLength: 0)
             Image(systemName: payload.isPlaying ? "waveform" : "play.fill")
                 .symbolEffect(.variableColor.iterative, isActive: payload.isPlaying)
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.accentInk)
             FavoriteButton(favorite: ResponseBlock.nowPlaying(payload).favorite)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -453,7 +450,7 @@ struct ChartCard: View {
                         if payload.isLine {
                             if single {
                                 AreaMark(x: .value("x", point.label), yStart: .value("Base", domain.lowerBound), yEnd: .value("y", point.value))
-                                    .foregroundStyle(LinearGradient(colors: [ChartPalette.color(0).opacity(0.22), .clear], startPoint: .top, endPoint: .bottom))
+                                    .foregroundStyle(ChartPalette.color(0).opacity(0.15))
                                     .interpolationMethod(.monotone)
                             }
                             LineMark(x: .value("x", point.label), y: .value("y", point.value), series: .value("Series", "\(index)"))
@@ -462,7 +459,7 @@ struct ChartCard: View {
                                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                         } else if single {
                             BarMark(x: .value("x", point.label), y: .value("y", point.value), width: .ratio(0.55))
-                                .foregroundStyle(LinearGradient(colors: [Color.accent2, Color.accent], startPoint: .top, endPoint: .bottom))
+                                .foregroundStyle(Color.accent)
                                 .cornerRadius(5)
                         } else {
                             BarMark(x: .value("x", point.label), y: .value("y", point.value), width: .ratio(0.8))

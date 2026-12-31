@@ -195,7 +195,7 @@ struct IdeaView: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(idea.title).font(.title2.weight(.bold)).foregroundStyle(Color.ink)
                     if let author = idea.author { Text(verbatim: "@" + author.drop { $0 == "@" }).font(.footnote).foregroundStyle(Color.text2) }
-                    if idea.doneOn != nil { Badge(text: String(localized: "Done"), tint: .good, fill: Color.good.opacity(0.14)) }
+                    if idea.doneOn != nil { Badge(text: String(localized: "Done"), tint: .good, fill: Color.well) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -435,7 +435,7 @@ struct IdeaView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Spacing.xs)
-            if owned != nil { Badge(text: String(localized: "You have it"), tint: .good, fill: Color.good.opacity(0.14)) }
+            if owned != nil { Badge(text: String(localized: "You have it"), tint: .good, fill: Color.well) }
             if asks {
                 Button { find([garment], idea: idea) } label: {
                     Image(systemName: "magnifyingglass")

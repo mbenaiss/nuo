@@ -7,11 +7,11 @@ struct MealCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            CardHeader(symbol: "fork.knife", tint: .good, title: title, subtitle: subtitle) {
+            CardHeader(symbol: "fork.knife", title: title, subtitle: subtitle) {
                 if let calories = payload.calories {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(calories.value(maxFraction: 0))
-                            .font(.system(.title2, design: .rounded, weight: .bold).monospacedDigit())
+                            .font(.system(.title2, weight: .bold).monospacedDigit())
                             .foregroundStyle(Color.ink)
                             .lineLimit(1)
                         if calories.text == nil, let unit = calories.unit {
@@ -67,7 +67,7 @@ struct MealCard: View {
 
     static let proteinColor = Color(hex: 0x3B82F6)
     static let carbsColor = Color(hex: 0xF59E0B)
-    static let fatColor = Color(hex: 0xE0569B)
+    static let fatColor = Color(hex: 0x8C8C8C)
     static let fiberColor = Color(hex: 0x22A06B)
 
     private var macros: [Macro] {

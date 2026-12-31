@@ -124,7 +124,7 @@ private struct OutfitTile: View {
             }
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .strokeBorder(Color.accentInk.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .strokeBorder(Color.text3, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             }
     }
 

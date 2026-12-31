@@ -51,7 +51,7 @@ struct ConnectCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            CardHeader(symbol: symbol, tint: connected == nil ? Color.accent : Color.good, title: title, subtitle: subtitle) {
+            CardHeader(symbol: symbol, tint: connected == nil ? Color.text2 : Color.good, title: title, subtitle: subtitle) {
                 if connected != nil {
                     Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Color.good)
                 }

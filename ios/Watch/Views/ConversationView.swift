@@ -106,7 +106,7 @@ struct ConversationView: View {
         }
         .navigationTitle {
             HStack(spacing: 4) {
-                Text(model.bot.emoji)
+                WatchBotAvatar(bot: model.bot, size: 22)
                 Text(model.bot.displayName).foregroundStyle(Color.accent)
             }
         }

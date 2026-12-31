@@ -45,7 +45,7 @@ struct PairingView: View {
                         .foregroundStyle(Color.ink)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 }
 
                 #if os(macOS)
@@ -77,7 +77,6 @@ struct PairingView: View {
                     }
                     .padding(16)
                     .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
@@ -92,7 +91,6 @@ struct PairingView: View {
                     }
                     .padding(16)
                     .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
@@ -115,7 +113,6 @@ struct PairingView: View {
                     }
                     .padding(16)
                     .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
                     Text("The code from your authenticator app (Nuo), or one of the recovery codes shown by `auth-totp-setup`.")
                         .font(.footnote).foregroundStyle(Color.text2)
                 }
@@ -137,7 +134,7 @@ struct PairingView: View {
                         .foregroundStyle(Color.bad)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.bad.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 if !session.isDemo { noGateway }
@@ -259,7 +256,7 @@ private struct CodeField: View {
                         .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(index == code.count && focused ? Color.accent : Color.line, lineWidth: index == code.count && focused ? 2 : 1)
+                                .strokeBorder(index == code.count && focused ? Color.accent : Color.clear, lineWidth: 2)
                         )
                         .contentTransition(.numericText())
                         .animation(.snappy, value: code)

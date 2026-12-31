@@ -77,7 +77,7 @@ struct CalendarSettingsView: View {
     private var bridgeStatus: some View {
         HStack(spacing: Spacing.sm) {
             Image(systemName: bridge.access == .full || bridge.isDemo ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(bridge.access == .full || bridge.isDemo ? Color.good : Color(hex: 0xF59E0B))
+                .foregroundStyle(bridge.access == .full || bridge.isDemo ? Color.good : Color.accentInk)
             VStack(alignment: .leading, spacing: 2) {
                 Text(bridge.isDemo ? String(localized: "Demo mode") : bridge.access == .full ? String(localized: "Calendar access allowed") : String(localized: "Calendar access required"))
                     .foregroundStyle(Color.ink)

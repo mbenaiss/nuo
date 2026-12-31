@@ -157,7 +157,7 @@ struct BookingTypeEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(original == nil ? String(localized: "Create") : String(localized: "Save"), action: save)
                         .disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty || draft.slug.isEmpty || saving)
@@ -192,7 +192,7 @@ struct BookingTypeEditor: View {
                     Button {
                         let start = range.end.addingTimeInterval(3600)
                         hours[key]?.append(HourRange(start: start, end: start.addingTimeInterval(7200)))
-                    } label: { Image(systemName: "plus.circle.fill").foregroundStyle(Color.accent) }
+                    } label: { Image(systemName: "plus.circle.fill").foregroundStyle(Color.accentInk) }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Add range")
                         .opacity(index == ranges.count - 1 ? 1 : 0)

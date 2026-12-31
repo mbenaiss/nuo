@@ -24,7 +24,7 @@ struct MuscuScreen: View {
             .safeAreaInset(edge: .top) {
                 if offersTabs { tabs }
             }
-            .background(Color.canvas)
+            .background(Color.page)
             .navigationTitle(showsWods ? String(localized: "WOD") : store.session?.name ?? String(localized: "Gym"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -80,7 +80,7 @@ struct MuscuScreen: View {
         .pickerStyle(.segmented)
         .padding(.horizontal, Spacing.gutter)
         .padding(.vertical, Spacing.xs)
-        .background(Color.canvas)
+        .background(Color.page)
     }
 
     @ViewBuilder
@@ -111,6 +111,7 @@ struct MuscuScreen: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) { Image(systemName: "xmark") }
+                .tint(Color.ink)
                 .accessibilityLabel("Close")
         }
         if MuscuCoach.bot(in: bots) != nil {
@@ -132,6 +133,7 @@ struct MuscuScreen: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
+                .tint(Color.ink)
                 .accessibilityLabel("Options")
             }
         }
@@ -180,7 +182,7 @@ private struct MuscuStart: View {
                     }
                     .padding(CardMetrics.padding)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                    .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                 }
                 let others = store.sessions.filter { $0.id != session.id }
                 if !others.isEmpty {
@@ -196,7 +198,7 @@ private struct MuscuStart: View {
                                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.text3)
                             }
                             .padding(CardMetrics.padding)
-                            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                            .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -231,7 +233,7 @@ private struct MuscuStart: View {
                 }
             }
             .padding(Spacing.gutter)
-            .background(Color.canvas)
+            .background(Color.page)
         }
         .fullScreenCover(item: $shown3D) { MuscuExercise3DView(target: $0) }
     }
@@ -276,17 +278,9 @@ private struct MuscuRunView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                HStack {
-                    Label { Text(run.startedAt, style: .timer).monospacedDigit() } icon: { Image(systemName: "stopwatch") }
-                    Spacer()
-                    Text("\(run.setsDone)/\(run.setsTotal(in: session)) sets")
-                }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.text2)
-
+            VStack(alignment: .leading, spacing: Spacing.lg) {
                 if let rest = run.rest {
-                    MuscuRestCard(rest: rest, next: run.stepLabel(in: session), onAdd: { store.addRest(15) }, onSkip: { store.endRest() })
+                    MuscuRestCard(rest: rest, onAdd: { store.addRest(15) }, onSkip: { store.endRest() })
                 }
 
                 if run.allDone(in: session) {
@@ -321,7 +315,7 @@ private struct MuscuRunView: View {
                             .buttonStyle(PressableStyle())
                         }
                     }
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
+                    .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md))
                 }
 
                 let finished = run.realOrder.filter { run.isFinished(block: $0, in: session) && $0 != run.current }
@@ -336,17 +330,31 @@ private struct MuscuRunView: View {
         .safeAreaInset(edge: .bottom) {
             if !run.allDone(in: session) {
                 HStack(spacing: Spacing.sm) {
-                    Button("Skip") { store.skipSet() }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.text2)
-                        .frame(height: 54)
-                        .padding(.horizontal, Spacing.md)
-                        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.md))
-                        .accessibilityHint("Skips this set without saving it")
-                    MuscuPrimaryButton(title: String(localized: "Set done"), symbol: "checkmark") { store.completeSet() }
+                    Button { store.skipSet() } label: {
+                        Text("Skip")
+                            .font(.headline)
+                            .foregroundStyle(Color.ink)
+                            .padding(.horizontal, Spacing.lg)
+                            .frame(minHeight: 54)
+                            .background(Color.chip, in: Capsule())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityHint("Skips this set without saving it")
+                    MuscuPrimaryButton(title: String(localized: "Set done")) { store.completeSet() }
                 }
                 .padding(Spacing.gutter)
-                .background(Color.canvas)
+                .background(Color.page)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(session.name).font(.headline).foregroundStyle(Color.ink)
+                    Text("\(run.setsDone) of \(run.setsTotal(in: session)) sets done · \(Text(run.startedAt, style: .timer))")
+                        .font(.caption.monospacedDigit()).foregroundStyle(Color.text2)
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
             }
         }
         .sheet(item: $sheet) { target in
@@ -398,7 +406,7 @@ private struct MuscuAllDoneCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Kicker(text: String(localized: "Every set is done"), symbol: "checkmark.seal.fill", tint: Color.good)
+            Text("Every set is done").font(.title3.bold()).foregroundStyle(Color.ink)
             Text("Finish to check the session before it is saved.").font(.subheadline).foregroundStyle(Color.text2)
             MuscuPrimaryButton(title: String(localized: "Finish session"), symbol: "flag.checkered", action: onFinish)
             if canAdd {
@@ -410,40 +418,58 @@ private struct MuscuAllDoneCard: View {
         }
         .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.lg))
     }
 }
 
+/// The rest, the largest thing on the screen while it lasts.
 private struct MuscuRestCard: View {
     let rest: MuscuRun.Rest
-    let next: String
     let onAdd: () -> Void
     let onSkip: () -> Void
+    @ScaledMetric(relativeTo: .largeTitle) private var digits: CGFloat = 84
 
     var body: some View {
-        VStack(spacing: Spacing.sm) {
-            Text(rest.kind == .block ? String(localized: "Block change") : String(localized: "Rest")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
-            // A rest that ends while this renders would make an empty range.
-            let now = Date.now
-            let end = max(rest.until, now)
-            let start = min(now, end.addingTimeInterval(-TimeInterval(rest.total)))
-            Text(timerInterval: now...end, countsDown: true)
-                .font(.system(size: 64, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Color.ink)
-            ProgressView(timerInterval: start...end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
-                .tint(Color.accent)
-            Text("Up next: \(next)").font(.footnote).foregroundStyle(Color.text2)
-            HStack(spacing: Spacing.sm) {
-                Button(action: onAdd) { Text(verbatim: "+15 s") }
-                Button("Resume now", action: onSkip)
+        // A rest that ends while this renders would make an empty range.
+        let now = Date.now
+        let end = max(rest.until, now)
+        let start = min(now, end.addingTimeInterval(-TimeInterval(rest.total)))
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(alignment: .bottom, spacing: Spacing.sm) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(rest.kind == .block ? String(localized: "Block change") : String(localized: "Rest"))
+                        .font(.body).foregroundStyle(Color.text2)
+                    Text(timerInterval: now...end, countsDown: true)
+                        .font(.system(size: digits, weight: .semibold))
+                        .monospacedDigit()
+                        .tracking(-2)
+                        .foregroundStyle(Color.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: Spacing.xs) {
+                    Button(action: onAdd) { label(Text(verbatim: "+15 s")) }
+                        .accessibilityLabel("Rest 15 seconds more")
+                    Button(action: onSkip) { label(Text("Resume")) }
+                }
+                .fixedSize()
+                .buttonStyle(PressableStyle())
+                .padding(.bottom, Spacing.sm)
             }
-            .buttonStyle(.bordered)
-            .font(.subheadline.weight(.semibold))
+            ProgressView(timerInterval: start...end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                .tint(Color.ink)
+                .accessibilityHidden(true)
         }
-        .padding(CardMetrics.padding)
-        .frame(maxWidth: .infinity)
-        .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.lg))
+    }
+
+    private func label(_ text: Text) -> some View {
+        text.font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.accentInk)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(Color.chip, in: Capsule())
+            .contentShape(Capsule())
     }
 }
 
@@ -459,65 +485,29 @@ private struct MuscuBlockCard: View {
     var body: some View {
         let block = run.blocks(in: session)[run.current]
         let exercises = run.exercises(of: run.current, in: session)
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    if exercises.count > 1 {
-                        Text("Block \(MuscuFormat.letter(run.current))").font(.title3.weight(.bold)).foregroundStyle(Color.ink)
-                    }
-                    Text(setLine).font(.subheadline).foregroundStyle(Color.text2)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    ForEach(0..<session.sets, id: \.self) { i in
-                        Capsule()
-                            .fill(i < run.done[run.current] ? Color.good : i < run.done[run.current] + run.skipped[run.current] ? Color.text3 : i == run.done[run.current] + run.skipped[run.current] ? Color.accent : Color.line)
-                            .frame(width: 18, height: 6)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(run.done[run.current]) of \(session.sets) sets done")
-            }
-            if let note = block.note {
-                HStack(alignment: .top, spacing: Spacing.xs) {
-                    Image(systemName: "text.bubble").foregroundStyle(Color.accentInk)
-                    (Text("Coach's cue. ").bold() + Text(note))
-                        .font(.footnote).foregroundStyle(Color.ink)
-                }
-                .padding(CardMetrics.compactPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.sm))
-            }
-            let logged = run.loggedSets(of: run.current).filter { $0.open != true }
-            if !logged.isEmpty {
-                Label {
-                    Text(logged.enumerated().map { i, set in
-                        String(localized: "Set \(i + 1): \(Self.summary(set))")
-                    }.joined(separator: " · "))
-                } icon: {
-                    Image(systemName: "checkmark").foregroundStyle(Color.good)
-                }
-                .font(.caption).foregroundStyle(Color.text2)
+        VStack(alignment: .leading, spacing: Spacing.lg) {
+            if exercises.count > 1 {
+                Text("Block \(MuscuFormat.letter(run.current))").font(.title3.bold()).foregroundStyle(Color.ink)
             }
             ForEach(exercises) { exercise in
-                MuscuExerciseRow(store: store, exercise: exercise, noted: run.noted(exercise, of: run.current), onReplace: { onReplace(exercise) }, onShow3D: show3D(exercise))
-                if exercise.index < exercises.count - 1 {
-                    Divider()
-                }
+                MuscuExerciseSets(store: store, session: session, run: run, exercise: exercise, alone: exercises.count == 1,
+                                  onReplace: { onReplace(exercise) }, onShow3D: show3D(exercise))
             }
-            if canAsk {
-                Button(action: onAsk) {
-                    Label("Ask the Coach", systemImage: "bubble.left.and.text.bubble.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.accentInk)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.sm))
+            if block.note != nil || canAsk {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    if let note = block.note {
+                        Text("\(Text(verbatim: "Coach").bold()) \(note)").font(.body).foregroundStyle(Color.ink)
+                    }
+                    if canAsk {
+                        Button("Ask the Coach", action: onAsk)
+                            .font(.body)
+                            .foregroundStyle(Color.accentInk)
+                            .frame(minHeight: 44)
+                    }
                 }
-                .buttonStyle(PressableStyle())
             }
         }
-        .padding(CardMetrics.padding)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// nil when the exercise has no 3D view.
@@ -526,76 +516,33 @@ private struct MuscuBlockCard: View {
         let detail = MuscuFormat.lift(sets: session.sets, reps: exercise.reps, kg: exercise.kg)
         return { onShow3D(MuscuExercise3DTarget(model: model, name: exercise.name, detail: detail)) }
     }
-
-    /// "Set 3 of 3 · 10 reps · 2 reps in reserve".
-    private var setLine: String {
-        var parts = [String(localized: "Set \(min(run.setNumber(run.current), session.sets)) of \(session.sets)")]
-        if let reps = run.exercises(of: run.current, in: session).first?.reps { parts.append(String(localized: "\(reps) reps")) }
-        if let rir = session.rir { parts.append(String(localized: "\(rir) reps in reserve")) }
-        return parts.joined(separator: " · ")
-    }
-
-    /// "36 kg × 10", or "36 kg × 10 + 14 kg × 15" for a superset.
-    static func summary(_ set: MuscuRun.LoggedSet) -> String {
-        set.exercises.map(summary).joined(separator: " + ")
-    }
-
-    static func summary(_ exercise: MuscuFinishedBody.Exercise) -> String {
-        exercise.kg.map { "\(MuscuFormat.kg($0)) kg × \(exercise.reps)" } ?? "× \(exercise.reps)"
-    }
 }
 
-private struct MuscuExerciseRow: View {
+/// An exercise and its sets: done, the one on screen with its load and reps to adjust, then what is left.
+private struct MuscuExerciseSets: View {
     let store: MuscuStore
+    let session: MuscuSession
+    let run: MuscuRun
     let exercise: MuscuRun.LiveExercise
-    /// Already lifted in this set, told to the Coach: « Set done » logs only the others.
-    let noted: MuscuFinishedBody.Exercise?
+    /// The only one of its block; a superset shows smaller ones.
+    let alone: Bool
     let onReplace: () -> Void
     let onShow3D: (() -> Void)?
     @State private var kgText = ""
     @FocusState private var kgFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            HStack(alignment: .top, spacing: Spacing.sm) {
-                MuscuPhoto(path: store.photo(for: exercise.name), model: store.model3D(for: exercise.name), size: 76, onShow3D: onShow3D)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise.swapped ? "⇄ \(exercise.name)" : exercise.name)
-                        .font(.headline).foregroundStyle(Color.ink)
-                    if exercise.swapped {
-                        Text("instead of \(exercise.base.name)").font(.caption).foregroundStyle(Color.text2)
-                    }
-                    Button(action: onReplace) {
-                        Label(exercise.swapped ? String(localized: "Swap") : String(localized: "Machine taken"), systemImage: "arrow.triangle.swap")
-                            .font(.caption.weight(.semibold))
-                            .frame(minHeight: 32)
-                    }
-                    .tint(Color.accentInk)
-                }
-                Spacer(minLength: 0)
-                if let onShow3D { MuscuExercise3DButton(action: onShow3D) }
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            header
+            table
+            HStack(spacing: Spacing.lg) {
+                if let onShow3D { Button("See in 3D", action: onShow3D) }
+                Button(action: onReplace) { Text(exercise.swapped ? LocalizedStringKey("Swap") : LocalizedStringKey("Machine taken")) }
             }
-            if let noted {
-                Label("Noted by the Coach: \(MuscuBlockCard.summary(noted))", systemImage: "checkmark")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.good)
-            } else {
-                HStack(spacing: Spacing.md) {
-                    MuscuStepper(label: String(localized: "reps"), value: "\(exercise.reps)",
-                                 minus: { store.setReps(exercise.reps - 1, key: exercise.key) },
-                                 plus: { store.setReps(exercise.reps + 1, key: exercise.key) })
-                    HStack(spacing: 6) {
-                        TextField(text: $kgText, prompt: Text(verbatim: "0")) { Text("Weight") }
-                            .keyboardType(.decimalPad)
-                            .focused($kgFocused)
-                            .multilineTextAlignment(.center)
-                            .font(.title3.weight(.semibold).monospacedDigit())
-                            .frame(width: 72, height: 40)
-                            .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs))
-                        Text(verbatim: "kg").font(.subheadline).foregroundStyle(Color.text2)
-                    }
-                }
-            }
+            .font(.body)
+            .foregroundStyle(Color.accentInk)
+            .buttonStyle(.plain)
+            .frame(minHeight: 30)
         }
         .onAppear { kgText = exercise.kg.map { MuscuFormat.kg($0) } ?? "" }
         .onChange(of: exercise.kg) { _, kg in
@@ -616,31 +563,155 @@ private struct MuscuExerciseRow: View {
         }
     }
 
+    private var header: some View {
+        HStack(spacing: Spacing.md) {
+            MuscuPhoto(path: store.photo(for: exercise.name), model: store.model3D(for: exercise.name), size: alone ? 84 : 64, onShow3D: onShow3D)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercise.name)
+                    .font(alone ? .title.bold() : .title3.bold())
+                    .foregroundStyle(Color.ink)
+                    .minimumScaleFactor(0.8)
+                if exercise.swapped {
+                    Text("instead of \(exercise.base.name)").font(.subheadline).foregroundStyle(Color.text2)
+                } else if let rir = session.rir {
+                    Text("\(rir) reps in reserve").font(.body).foregroundStyle(Color.text2)
+                }
+            }
+        }
+    }
+
+    private var table: some View {
+        let block = run.current
+        let done = run.loggedSets(of: block).filter { $0.open != true }.map { set in set.exercises.first { $0.base == exercise.base.name } }
+        let skipped = run.skipped[block], number = run.setNumber(block)
+        return VStack(spacing: 0) {
+            ForEach(Array(done.enumerated()), id: \.offset) { position, set in
+                row(position + 1, kg: set?.kg, reps: set?.reps, tint: .text2) {
+                    Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Color.good).accessibilityLabel("Done")
+                }
+            }
+            ForEach(0..<skipped, id: \.self) { position in
+                row(done.count + position + 1, text: String(localized: "muscu.skipped", defaultValue: "Skipped"))
+            }
+            if number <= session.sets {
+                if let noted = run.noted(exercise, of: block) {
+                    row(number, kg: noted.kg, reps: noted.reps, tint: .ink) {
+                        Text("Noted by the Coach").font(.footnote).foregroundStyle(Color.good)
+                    }
+                } else {
+                    current(number)
+                }
+                ForEach(Array((number + 1)..<(max(session.sets, number) + 1)), id: \.self) { next in
+                    row(next, kg: exercise.kg, reps: exercise.reps, tint: .text3) { EmptyView() }
+                }
+            }
+        }
+        .padding(6)
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+    }
+
+    private func row(_ number: Int, kg: Double?, reps: Int?, tint: Color, @ViewBuilder mark: () -> some View) -> some View {
+        HStack(spacing: 0) {
+            Text(number, format: .number).frame(width: Self.numberWidth, alignment: .leading)
+            Text(verbatim: kg.map { "\(MuscuFormat.kg($0)) kg" } ?? "").frame(maxWidth: .infinity, alignment: .leading)
+            Text(reps.map { String(localized: "\($0) reps") } ?? "").frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) { mark() }.frame(minWidth: Self.markWidth, alignment: .trailing)
+        }
+        .font(.body.monospacedDigit())
+        .foregroundStyle(tint)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 40)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Set \(number)")
+        .accessibilityValue(Text(verbatim: [kg.map { "\(MuscuFormat.kg($0)) kg" }, reps.map { String(localized: "\($0) reps") }].compactMap { $0 }.joined(separator: ", ")))
+    }
+
+    private func row(_ number: Int, text: String) -> some View {
+        HStack(spacing: 0) {
+            Text(number, format: .number).frame(width: Self.numberWidth, alignment: .leading)
+            Text(text)
+            Spacer(minLength: 0)
+        }
+        .font(.body.monospacedDigit())
+        .foregroundStyle(Color.text3)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 40)
+        .accessibilityElement(children: .combine)
+    }
+
+    private static let numberWidth: CGFloat = 26
+    /// Kept on the rows without a mark, so the columns line up.
+    private static let markWidth: CGFloat = 20
+    /// The smallest pair of plates of most machines and bars.
+    private static let kgStep = 2.5
+
+    private func current(_ number: Int) -> some View {
+        HStack(spacing: 4) {
+            Text(number, format: .number).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(Color.ink)
+                .frame(width: Self.numberWidth - 4, alignment: .leading)
+            HStack(spacing: 0) {
+                step("minus", label: "Fewer kg") { setKg((exercise.kg ?? 0) - Self.kgStep) }
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    // A text field sized to itself cuts its last digits ("42…" for 42.5): the text sets the width.
+                    Text(verbatim: kgText.isEmpty ? "0" : kgText)
+                        .padding(.leading, 4)
+                        .fixedSize()
+                        .hidden()
+                        .overlay {
+                            TextField(text: $kgText, prompt: Text(verbatim: "0")) { Text("Weight") }
+                                .keyboardType(.decimalPad)
+                                .focused($kgFocused)
+                                .multilineTextAlignment(.trailing)
+                                .foregroundStyle(Color.ink)
+                        }
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                    Text(verbatim: "kg").font(.subheadline).foregroundStyle(Color.text2)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { kgFocused = true }
+                step("plus", label: "More kg") { setKg((exercise.kg ?? 0) + Self.kgStep) }
+            }
+            HStack(spacing: 0) {
+                step("minus", label: "Fewer reps") { store.setReps(exercise.reps - 1, key: exercise.key) }
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(exercise.reps, format: .number)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Color.ink)
+                    Text("reps").font(.subheadline).foregroundStyle(Color.text2)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                step("plus", label: "More reps") { store.setReps(exercise.reps + 1, key: exercise.key) }
+            }
+        }
+        .padding(.leading, 10)
+        .frame(minHeight: 58)
+        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        // Two loads and four buttons on a line: past this size nothing would be left of the numbers.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func step(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.accentInk)
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func setKg(_ kg: Double) { store.setKg(kg > 0 ? kg : nil, key: exercise.key) }
+
     static func parse(_ text: String) -> Double? {
         Double(text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces))
-    }
-}
-
-private struct MuscuStepper: View {
-    let label: String
-    let value: String
-    let minus: () -> Void
-    let plus: () -> Void
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Button(action: minus) { Image(systemName: "minus").frame(width: 40, height: 40) }
-                .accessibilityLabel("Fewer \(label)")
-            VStack(spacing: 0) {
-                Text(value).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(Color.ink)
-                Text(label).font(.caption2).foregroundStyle(Color.text2)
-            }
-            .frame(minWidth: 44)
-            Button(action: plus) { Image(systemName: "plus").frame(width: 40, height: 40) }
-                .accessibilityLabel("More \(label)")
-        }
-        .foregroundStyle(Color.ink)
-        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs))
     }
 }
 
@@ -679,23 +750,25 @@ struct MuscuPhoto: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.xs))
+        .clipShape(RoundedRectangle(cornerRadius: size > 60 ? 20 : Radius.xs, style: .continuous))
     }
 }
 
 struct MuscuPrimaryButton: View {
     let title: String
-    let symbol: String
+    var symbol: String?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .foregroundStyle(Color.onInk)
-                .frame(maxWidth: .infinity)
-                .frame(height: 54)
-                .background(Color.inkFill, in: RoundedRectangle(cornerRadius: Radius.md))
+            HStack(spacing: Spacing.xs) {
+                if let symbol { Image(systemName: symbol) }
+                Text(title)
+            }
+            .font(.headline)
+            .foregroundStyle(Color.onAccent)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(Color.accent, in: Capsule())
         }
         .buttonStyle(PressableStyle())
     }

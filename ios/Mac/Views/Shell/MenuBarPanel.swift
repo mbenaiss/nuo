@@ -114,16 +114,17 @@ struct MenuBarPanel: View {
     private var askSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
+                BotAvatar(config: bot?.config, eyes: running ? .working : .awake, size: 28)
                 Menu {
                     ForEach(bots.bots) { candidate in
-                        Button("\(candidate.config?.emoji ?? "✨") \(candidate.config?.name ?? String(localized: "Bot"))") {
+                        Button(candidate.config?.name ?? String(localized: "Bot")) {
                             botId = candidate.id
                             reset()
                         }
                     }
                 } label: {
-                    // A borderless menu keeps only the first view of a stacked label, which dropped the bot name.
-                    Text(verbatim: "\(bot?.config?.emoji ?? "✨")  \(bot?.config?.name ?? String(localized: "Bot"))").font(.callout.weight(.semibold))
+                    // A borderless menu keeps only the first view of a stacked label: the character stands beside it.
+                    Text(bot?.config?.name ?? String(localized: "Bot")).font(.callout.weight(.semibold))
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
@@ -139,11 +140,13 @@ struct MenuBarPanel: View {
                     .disabled(running)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(focused ? Color.accent.opacity(0.6) : Color.line))
-                Button(action: send) { Image(systemName: "arrow.up.circle.fill").font(.title2) }
+                    .background(Color.chip, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Button(action: send) {
+                    Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.onAccent)
+                        .frame(width: 32, height: 32).background(Color.accent, in: Circle())
+                }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.accent)
+                    .accessibilityLabel("Send")
                     .disabled(running || prompt.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             if !answer.isEmpty || failure != nil || detached {
@@ -167,7 +170,7 @@ struct MenuBarPanel: View {
                         AppRouter.shared.openNotification(conversationId: conversationId, botId: bot.id)
                         openMain()
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(TextLinkStyle())
                     .font(.caption)
                 }
             }
@@ -176,7 +179,7 @@ struct MenuBarPanel: View {
 
     private var remindersSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Today").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Today").font(.headline)
             if today.isEmpty {
                 Text("Nothing for today.").font(.callout).foregroundStyle(.secondary)
             } else {
@@ -278,18 +281,18 @@ private struct MenuBarAgenda: View {
                 .filter { $0.kind != .reminder && (AgendaCalendar.current.isDateInToday($0.start) || $0.start <= context.date) }
                 .prefix(4)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Agenda").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Agenda").font(.headline)
                 if items.isEmpty {
                     Text("Nothing else today.").font(.callout).foregroundStyle(.secondary)
                 }
                 ForEach(Array(items), id: \.uid) { item in
                     HStack(spacing: Spacing.xs) {
-                        RoundedRectangle(cornerRadius: 1.5).fill(item.tint).frame(width: 3, height: Spacing.xl)
+                        CalendarDot(color: item.tint, size: 8)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(item.displayTitle).font(.callout.weight(.medium)).lineLimit(1)
                             Text(item.start <= context.date ? String(localized: "Now · until \(AgendaText.time(item.end))") : AgendaText.range(item))
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(item.start <= context.date ? Color.accent : Color.secondary)
+                                .foregroundStyle(item.start <= context.date ? Color.accentInk : Color.secondary)
                         }
                         Spacer(minLength: 0)
                         if let conference = item.conference {
@@ -309,8 +312,7 @@ private struct MenuBarAgenda: View {
                     .disabled(sending)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.xs)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.xs + 2, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.xs + 2, style: .continuous).strokeBorder(Color.line))
+                    .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs + 2, style: .continuous))
                 if !text.trimmingCharacters(in: .whitespaces).isEmpty {
                     let parsed = self.parsed
                     ParsedEventPreview(parsed: parsed, calendar: parsed.needsGoogle ? nil : store.calendar(id: parsed.calendarId ?? CalendarBridge.shared.defaultCalendarId))

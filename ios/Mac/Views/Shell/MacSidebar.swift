@@ -6,9 +6,9 @@ struct MacSidebar: View {
     @Environment(MacNavigator.self) private var navigator
     @Environment(\.openWindow) private var openWindow
     @State private var reminders = RemindersStore.shared
-    @State private var home = FilesHomeStore.shared
     @State private var agenda = CalendarStore.shared
     @State private var booking = BookingStore.shared
+    @AppStorage(AppIdentity.local(.macSidebarLists)) private var showsLists = true
     @State private var confirmDelete: Bot?
     @State private var deleteFailure: String?
     @State private var deleteProject: ReminderProject?
@@ -17,12 +17,23 @@ struct MacSidebar: View {
     var body: some View {
         @Bindable var navigator = navigator
         List(selection: $navigator.sidebar) {
-            ThreadsSidebarRow().tag(SidebarItem.threads)
-            ProjectsSidebarSection()
+            Section {
+                Button { navigator.showsPalette = true } label: {
+                    Label { Text("Search").foregroundStyle(Color.ink) } icon: { Image(systemName: "magnifyingglass") }
+                }
+                .buttonStyle(.plain)
+                .help("Search (⌘K)")
+                Label("Agenda", systemImage: "calendar")
+                    .badge(todayCount)
+                    .tag(SidebarItem.calendar)
+                SmartListRow(list: .today, title: String(localized: "Reminders"), symbol: "checklist")
+                    .tag(SidebarItem.reminders(.today))
+                ThreadsSidebarRow().tag(SidebarItem.threads)
+            }
 
             Section {
                 ForEach(bots.pinnedFirst) { bot in
-                    BotSidebarRow(bot: bot, running: session.turns.isRunning(bot))
+                    BotSidebarRow(bot: bot, running: session.turns.isRunning(bot), connected: isConnected)
                         .tag(SidebarItem.bot(bot.id))
                         .contextMenu {
                             Button(bots.isPinned(bot) ? String(localized: "Unpin") : String(localized: "Pin")) { bots.setPinned(bot, !bots.isPinned(bot)) }
@@ -44,7 +55,7 @@ struct MacSidebar: View {
                             .font(.caption.weight(.semibold))
                         Text(error).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         Button("Try again") { Task { await bots.load() } }
-                            .buttonStyle(.link)
+                            .buttonStyle(TextLinkStyle())
                             .font(.caption)
                     }
                     .selectionDisabled()
@@ -61,26 +72,12 @@ struct MacSidebar: View {
                 }
             }
 
-            Section("Calendar") {
-                Label("Agenda", systemImage: "calendar")
-                    .badge(todayCount)
-                    .tag(SidebarItem.calendar)
-                Label("Bookings", systemImage: "calendar.badge.clock")
-                    .badge(booking.bookings.count)
-                    .tag(SidebarItem.booking)
-            }
+            ProjectsSidebarSection()
 
-            Section("Meetings") {
-                MeetingSidebarRow()
-                    .tag(SidebarItem.meetings)
-            }
-
-            Section("Files") {
+            Section("Workspace") {
                 Label("Dashboards", systemImage: "chart.bar.xaxis")
-                    .badge(home.dashboards.count)
                     .tag(SidebarItem.dashboards)
                 Label("Collections", systemImage: "tablecells")
-                    .badge(home.collections.count)
                     .tag(SidebarItem.collections)
                 Label("Docs", systemImage: "doc.text")
                     .tag(SidebarItem.docs)
@@ -93,16 +90,18 @@ struct MacSidebar: View {
                     Label("Favorites", systemImage: "heart")
                         .tag(SidebarItem.favorites)
                 }
+                MeetingSidebarRow()
+                    .tag(SidebarItem.meetings)
+                Label("Bookings", systemImage: "calendar.badge.clock")
+                    .badge(booking.bookings.count)
+                    .tag(SidebarItem.booking)
             }
 
-            Section("Reminders") {
-                ForEach(ReminderSmartList.smartLists, id: \.self) { list in
-                    SmartListRow(list: list)
+            Section(isExpanded: $showsLists) {
+                ForEach(ReminderSmartList.smartLists.filter { $0 != .today }, id: \.self) { list in
+                    SmartListRow(list: list, title: list.title, symbol: list.symbol)
                         .tag(SidebarItem.reminders(list))
                 }
-            }
-
-            Section {
                 ForEach(reminders.sortedAreas) { area in
                     AreaSidebarRow(area: area)
                         .tag(SidebarItem.reminders(.area(area.id)))
@@ -116,7 +115,7 @@ struct MacSidebar: View {
                 }
             } header: {
                 HStack {
-                    Text("Reminder Projects")
+                    Text("Reminder Lists")
                     Spacer()
                     Menu {
                         Button("New Reminder Project") { navigator.newProject() }
@@ -127,13 +126,13 @@ struct MacSidebar: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .foregroundStyle(.secondary)
+                    .tint(Color.text2)
                     .help("New reminder project (⌥⌘N) or area (⇧⌥⌘N)")
                     .accessibilityLabel("New reminder project or area")
                 }
             }
 
-            Section("Automation") {
+            Section {
                 Label("Scheduled Tasks", systemImage: "clock.arrow.circlepath")
                     .tag(SidebarItem.schedules)
                 Label("Alerts", systemImage: "bell")
@@ -141,32 +140,25 @@ struct MacSidebar: View {
                     .tag(SidebarItem.alerts)
                 Label("Memory", systemImage: "brain")
                     .tag(SidebarItem.memory)
-                Button {
-                    openWindow(id: MacWindow.browser)
-                } label: {
-                    Label("Browser", systemImage: "safari")
+                windowRow("Browser", symbol: "safari", window: MacWindow.browser)
+                    .help("The gateway's browser, where you sign in to the sites your agents use")
+                if session.ownsComputers {
+                    windowRow("Code", symbol: "chevron.left.forwardslash.chevron.right", window: MacWindow.code)
+                        .help("Your git repositories: worktrees, changes, pull requests")
+                    windowRow("Terminal", symbol: "terminal", window: MacWindow.terminal)
+                        .help("A shell on the gateway's machine or on one of your computers")
+                }
+                SettingsLink {
+                    Label { Text("Settings").foregroundStyle(Color.ink) } icon: { Image(systemName: "gearshape") }
                 }
                 .buttonStyle(.plain)
-                .help("The gateway's browser, where you sign in to the sites your agents use")
-                if session.ownsComputers {
-                    Button {
-                        openWindow(id: MacWindow.code)
-                    } label: {
-                        Label("Code", systemImage: "chevron.left.forwardslash.chevron.right")
-                    }
-                    .buttonStyle(.plain)
-                    .help("Your git repositories: worktrees, changes, pull requests")
-                    Button {
-                        openWindow(id: MacWindow.terminal)
-                    } label: {
-                        Label("Terminal", systemImage: "terminal")
-                    }
-                    .buttonStyle(.plain)
-                    .help("A shell on the gateway's machine or on one of your computers")
-                }
             }
         }
         .listStyle(.sidebar)
+        // Colour is kept for what waits for an answer: the icons stay grey.
+        .listItemTint(.monochrome)
+        .scrollContentBackground(.hidden)
+        .background(Color.sidebar)
         .safeAreaBar(edge: .bottom) { connectionFooter }
         .scrollEdgeEffectStyle(.hard, for: .bottom)
         .onChange(of: navigator.sidebar) { _, item in
@@ -217,6 +209,15 @@ struct MacSidebar: View {
             Text("Its projects and reminders are kept, with no area.")
         }
     }
+
+    private func windowRow(_ title: LocalizedStringKey, symbol: String, window: String) -> some View {
+        Button { openWindow(id: window) } label: {
+            Label { Text(title).foregroundStyle(Color.ink) } icon: { Image(systemName: symbol) }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var isConnected: Bool { session.isDemo || session.connectionState == .connected }
 
     private func projectRow(_ project: ReminderProject) -> some View {
         ProjectSidebarRow(project: project)
@@ -274,10 +275,10 @@ struct MacSidebar: View {
     }
 
     private var connectionColor: Color {
-        if session.isDemo { return Color.accent }
+        if session.isDemo { return Color.text3 }
         switch session.connectionState {
         case .connected: return Color.good
-        case .connecting: return Color(hex: 0xF59E0B)
+        case .connecting: return Color.accent
         default: return Color.bad
         }
     }
@@ -292,26 +293,34 @@ struct MacSidebar: View {
     }
 }
 
+/// One line per bot: its character, its name and what it is at. The last message is in the list beside it.
 private struct BotSidebarRow: View {
     let bot: Bot
     let running: Bool
+    let connected: Bool
+    @Environment(SessionStore.self) private var session
 
     var body: some View {
+        let store = ThreadsStore.shared
         Label {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
-                    Text(bot.config?.name ?? String(localized: "Bot")).lineLimit(1)
-                    if running {
-                        Spacer(minLength: 0)
-                        RunningBadge()
-                    }
-                }
-                if let preview = bot.lastMessagePreview, !preview.isEmpty {
-                    Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
+            HStack(spacing: 6) {
+                Text(bot.config?.name ?? String(localized: "Bot")).lineLimit(1).layoutPriority(1)
+                Spacer(minLength: 0)
+                status(waiting: store.waiting(botId: bot.id).count).font(.caption).lineLimit(1)
             }
         } icon: {
-            BotAvatar(config: bot.config, size: 22)
+            BotAvatar(config: bot.config, eyes: store.eyes(of: bot, turns: session.turns, connected: connected), size: 24)
+        }
+    }
+
+    @ViewBuilder
+    private func status(waiting: Int) -> some View {
+        if waiting > 0 {
+            Text("\(waiting) questions").foregroundStyle(Color.accentInk)
+        } else if running {
+            RunningBadge()
+        } else if let date = bot.lastMessageAt {
+            Text(date.relativeLabel).foregroundStyle(Color.text3)
         }
     }
 }
@@ -319,10 +328,12 @@ private struct BotSidebarRow: View {
 /// Inbox and Today show their counts, Today with the overdue ones in red first (Things' badge).
 private struct SmartListRow: View {
     let list: ReminderSmartList
+    let title: String
+    let symbol: String
     @State private var store = RemindersStore.shared
 
     var body: some View {
-        Label { Text(list.title) } icon: { Image(systemName: list.symbol).foregroundStyle(list.tint) }
+        Label(title, systemImage: symbol)
             .badge(badge)
             .reminderDropTarget { ids in
                 switch list {
@@ -391,7 +402,7 @@ private struct ProjectSidebarRow: View {
                 }
             }
         } icon: {
-            ProjectPie(progress: store.macProgress(project), tint: project.someday ? Color.text3 : Color.accent)
+            ProjectPie(progress: store.macProgress(project), tint: project.someday ? Color.text3 : Color.text2)
         }
         .reminderDropTarget { ids in
             store.macMove(ids, to: .project(project.id, heading: nil))

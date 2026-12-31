@@ -129,7 +129,7 @@ private struct ArticleTile: View {
                 .padding(.horizontal, Spacing.xs)
                 .padding(.vertical, Spacing.xxs)
                 // Shop photos are white in dark mode too, so the badge stays dark.
-                .background(Color(hex: 0x16161A), in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+                .background(Color(hex: 0x151515), in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                 .padding(Spacing.sm)
         }
     }

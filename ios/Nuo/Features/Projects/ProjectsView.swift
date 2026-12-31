@@ -163,20 +163,7 @@ struct ProjectsHomeCard: View {
                 Haptics.tap()
                 router.path.append(.projects)
             } label: {
-                HStack(spacing: 12) {
-                    ProjectTile()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Projects").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                        Text(store.projects.isEmpty ? String(localized: "Conversations, instructions and files on one subject") : store.projects.map(\.name).formatted(.list(type: .and, width: .narrow)))
-                            .font(.subheadline).foregroundStyle(Color.text2).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
-                }
-                .padding(12)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
-                .contentShape(Rectangle())
+                HomeShelfLabel(title: "Projects", symbol: ProjectSymbol.name, count: store.projects.count)
             }
             .buttonStyle(.plain)
         }
@@ -187,9 +174,8 @@ private struct ProjectTile: View {
     var body: some View {
         Image(systemName: ProjectSymbol.name)
             .font(.body.weight(.medium))
-            .foregroundStyle(Color.accentInk)
-            .frame(width: 38, height: 38)
-            .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .foregroundStyle(Color.text2)
+            .frame(width: 28)
     }
 }
 #endif

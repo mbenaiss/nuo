@@ -12,26 +12,31 @@ struct Composer: View {
     @State private var clipboard = ClipboardImages()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             DictationNoticeLabel(key: dictationKey)
             if clipboard.offered {
-                ClipboardImageChip(clipboard: clipboard, onPaste: pasteImages).transition(.opacity.combined(with: .move(edge: .bottom)))
+                ClipboardImageChip(clipboard: clipboard, onPaste: pasteImages)
+                    .padding([.top, .horizontal], 8)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             if store.goalMode {
                 GoalNotice()
+                    .padding([.top, .horizontal], 8)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             if !store.queued.isEmpty {
                 QueuedPromptsView(store: store)
+                    .padding([.top, .horizontal], 8)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             if !store.attachments.isEmpty {
                 PendingAttachmentsRow(attachments: $store.attachments)
+                    .padding([.top, .horizontal], 8)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
 
-            HStack(alignment: .top, spacing: 8) {
-                RecipientChip(config: store.config)
+            HStack(alignment: .bottom, spacing: 2) {
+                if !dictating { moreMenu.transition(.opacity) }
                 ZStack(alignment: .topLeading) {
                     if store.draft.isEmpty {
                         ViewThatFits(in: .horizontal) {
@@ -40,7 +45,7 @@ struct Composer: View {
                             }
                         }
                         .font(.body)
-                        .foregroundStyle(Color(uiColor: .placeholderText))
+                        .foregroundStyle(Color.text3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .allowsHitTesting(false)
                     }
@@ -50,74 +55,27 @@ struct Composer: View {
                         capitalizes: !store.draft.hasPrefix("/") && tagQuery == nil,
                         onKey: composerKey, onPasteImage: pasteImages)
                 }
-                .padding(.top, 4)
+                .padding(.vertical, 11)
+                .padding(.leading, dictating ? 12 : 2)
                 if !dictating {
                     DictationButton(key: dictationKey, text: $store.draft, vocabulary: [store.config?.name ?? ""],
                                     size: 30, compact: true, finishesOnDisappear: false)
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 7)
                         .transition(.opacity)
-                }
-            }
-            .padding(.leading, 2)
-            .padding(.top, 4)
-
-            HStack(spacing: 8) {
-                if dictating {
-                    DictationBar { store.send() }
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                } else {
-                    Menu {
-                        AttachmentMenuItems(picking: $picking)
-                        Divider()
-                        Button { store.localCommand = .barcode } label: {
-                            Label(AppCommandAction.barcode.label, systemImage: AppCommandAction.barcode.symbol)
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.ink)
-                            .frame(width: 34, height: 34)
-                            .background(Color.chip, in: Circle())
-                    }
-                    .accessibilityLabel("Attach or scan")
-
-                    Button { store.togglePalette(); focused = true } label: {
-                        Text("/")
-                            .font(.system(.body, design: .monospaced).weight(.bold))
-                            .foregroundStyle(store.paletteQuery != nil ? Color.onInk : Color.ink)
-                            .frame(width: 34, height: 34)
-                            .background(store.paletteQuery != nil ? Color.inkFill : Color.chip, in: Circle())
-                            .contentTransition(.interpolate)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityLabel("Commands")
-
-                    Button { store.goalMode.toggle(); Haptics.selection() } label: {
-                        Image(systemName: "scope")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(store.goalMode ? Color.onInk : Color.ink)
-                            .frame(width: 34, height: 34)
-                            .background(store.goalMode ? Color.inkFill : Color.chip, in: Circle())
-                            .contentTransition(.interpolate)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityLabel("Goal")
-                    .accessibilityValue(store.goalMode ? String(localized: "Enabled") : String(localized: "Disabled"))
-
-                    ViewThatFits(in: .horizontal) {
-                        modelControls(effort: .full)
-                        modelControls(effort: .icon)
-                        modelControls(effort: .hidden)
-                    }
-                    Spacer(minLength: 0)
                     trailingButton
                 }
             }
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            if dictating {
+                DictationBar { store.send() }
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 2)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 12)
-        .padding(.bottom, 10)
-        .glassSurface(radius: 28, interactive: false)
+        .padding(4)
+        .glassSurface(radius: 26, interactive: false)
         .animation(.snappy(duration: 0.25), value: store.attachments)
         .animation(.snappy(duration: 0.25), value: store.queued)
         .animation(.snappy(duration: 0.25), value: clipboard.offered)
@@ -143,34 +101,31 @@ struct Composer: View {
 
     private var dictating: Bool { DictationController.shared.isActive(dictationKey) }
 
-    private enum EffortChip { case full, icon, hidden }
-
-    /// Narrow phones drop the effort label, then the effort chip: the model menu still holds the effort picker.
-    private func modelControls(effort chip: EffortChip) -> some View {
-        HStack(spacing: 8) {
+    /// Everything that is not writing: what to join, commands, goal, model.
+    private var moreMenu: some View {
+        Menu {
+            AttachmentMenuItems(picking: $picking)
+            Divider()
+            Button { store.localCommand = .barcode } label: {
+                Label(AppCommandAction.barcode.label, systemImage: AppCommandAction.barcode.symbol)
+            }
+            Button { store.togglePalette(); focused = true } label: { Label("Commands", systemImage: "command") }
+            Toggle(isOn: Binding(get: { store.goalMode }, set: { store.goalMode = $0; Haptics.selection() })) {
+                Label("Goal", systemImage: "scope")
+            }
+            Divider()
             ModelMenu(store: store, onSearchModels: onSearchModels) {
-                PillLabel(symbol: "asterisk", text: shortModelName(store.modelLabel))
+                Label(shortModelName(store.modelLabel), systemImage: "cpu")
             }
-            if chip != .hidden, let efforts = store.modelInfo?.efforts, !efforts.isEmpty {
-                Menu {
-                    Picker("Effort", selection: Binding(get: { store.effort ?? "" }, set: { store.selectEffort($0) })) {
-                        ForEach(efforts, id: \.self) { Text(Effort.label($0)).tag($0) }
-                    }
-                } label: {
-                    if chip == .full {
-                        PillLabel(symbol: "circle.lefthalf.filled", text: Effort.label(store.effort))
-                    } else {
-                        Image(systemName: "circle.lefthalf.filled")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Color.ink)
-                            .frame(width: 34, height: 34)
-                            .background(Color.chip, in: Circle())
-                    }
-                }
-                .accessibilityLabel("Effort: \(Effort.label(store.effort))")
-            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.title3)
+                .foregroundStyle(Color.ink)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
-        .fixedSize(horizontal: chip != .hidden, vertical: false)
+        .menuOrder(.fixed)
+        .accessibilityLabel("Attach, commands and model")
     }
 
     private func composerKey(_ key: ComposerKey) -> Bool {
@@ -199,54 +154,16 @@ struct Composer: View {
     @ViewBuilder
     private var trailingButton: some View {
         if store.canSend {
-            RoundIconButton(symbol: "arrow.up", size: 40, label: store.isRunning ? String(localized: "Queue message") : String(localized: "Send")) { store.send() }
+            RoundIconButton(symbol: "arrow.up", size: 44, fill: .accent, foreground: .onAccent, label: store.isRunning ? String(localized: "Queue message") : String(localized: "Send")) { store.send() }
         } else if store.isRunning {
-            RoundIconButton(symbol: "stop.fill", size: 40, label: String(localized: "Stop")) { store.stopTapped() }
+            RoundIconButton(symbol: "stop.fill", size: 44, label: String(localized: "Stop")) { store.stopTapped() }
         } else {
             Button(action: onVoice) {
-                VoiceGlyph(size: 17).frame(width: 40, height: 40).background(Color.inkFill, in: Circle())
+                VoiceGlyph(size: 19).frame(width: 44, height: 44).background(Color.inkFill, in: Circle())
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Voice mode")
         }
-    }
-}
-
-/// Compact "à Coach" tag at the start of the composer: the recipient is always explicit.
-struct RecipientChip: View {
-    let config: BotConfig?
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Text("to").foregroundStyle(Color.text3)
-            BotAvatar(emoji: config?.emoji ?? "✨", color: config?.color ?? "", logo: config?.logo, size: 20)
-            Text(config?.name ?? "Bot").foregroundStyle(Color.ink).lineLimit(1)
-        }
-        .font(.footnote.weight(.semibold))
-        .padding(.leading, 9)
-        .padding(.trailing, 10)
-        .padding(.vertical, 4)
-        .background(Color.chip, in: Capsule())
-        .fixedSize()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Recipient: \(config?.name ?? "bot")")
-    }
-}
-
-struct PillLabel: View {
-    let symbol: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: symbol).font(.caption.weight(.bold))
-            Text(text).lineLimit(1)
-        }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(Color.ink)
-        .padding(.horizontal, 11)
-        .frame(height: 34)
-        .background(Color.chip, in: Capsule())
     }
 }
 

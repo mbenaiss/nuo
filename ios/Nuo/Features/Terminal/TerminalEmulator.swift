@@ -41,8 +41,8 @@ final class TerminalEmulator: @preconcurrency TerminalViewDelegate {
 
     /// The 16 ANSI colours: the emulator's own blue cannot be read on a dark background.
     private static let palette: [Color] = [
-        0x2A2A31, 0xF0616D, 0x46C988, 0xE8B85A, 0x6AA6FF, 0xC792EA, 0x56C8D8, 0xD6D4CF,
-        0x77757D, 0xFF8A93, 0x73E0A9, 0xFFD27F, 0x94C0FF, 0xDDB3F7, 0x84E1EC, 0xFFFFFF,
+        0x2A2A2A, 0xF0616D, 0x46C988, 0xE8B85A, 0x6AA6FF, 0xC792EA, 0x56C8D8, 0xD4D4D4,
+        0x777777, 0xFF8A93, 0x73E0A9, 0xFFD27F, 0x94C0FF, 0xDDB3F7, 0x84E1EC, 0xFFFFFF,
     ].map { (hex: Int) in
         Color(red: UInt16(hex >> 16 & 0xFF) * 257, green: UInt16(hex >> 8 & 0xFF) * 257, blue: UInt16(hex & 0xFF) * 257)
     }

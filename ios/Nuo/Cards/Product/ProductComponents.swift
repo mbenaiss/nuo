@@ -46,12 +46,12 @@ struct ScoreRing: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
                 Text("\(score)")
-                    .font(.system(size: size * 0.34, weight: .bold, design: .rounded))
+                    .font(.system(size: size * 0.34, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color.ink)
                 if showsScale {
                     Text("/100")
-                        .font(.system(size: size * 0.13, weight: .semibold, design: .rounded))
+                        .font(.system(size: size * 0.13, weight: .semibold))
                         .foregroundStyle(Color.text3)
                 }
             }
@@ -125,7 +125,7 @@ struct NutriScoreStrip: View {
             ForEach(["a", "b", "c", "d", "e"], id: \.self) { letter in
                 let active = letter == grade
                 Text(letter.uppercased())
-                    .font(.system(size: active ? cell * 0.78 : cell * 0.56, weight: .heavy, design: .rounded))
+                    .font(.system(size: active ? cell * 0.78 : cell * 0.56, weight: .heavy))
                     .foregroundStyle(.white.opacity(active ? 1 : 0.75))
                     .frame(width: active ? cell * 1.35 : cell, height: active ? cell * 1.5 : cell)
                     .background(ScoreColors.nutriScore(letter).opacity(active ? 1 : 0.55), in: RoundedRectangle(cornerRadius: active ? cell * 0.38 : 0, style: .continuous))
@@ -150,7 +150,7 @@ struct ScoreLetterBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: size * 0.55, weight: .heavy, design: .rounded))
+            .font(.system(size: size * 0.55, weight: .heavy))
             .foregroundStyle(.white)
             .frame(minWidth: size, minHeight: size)
             .background(color, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
@@ -218,7 +218,7 @@ struct ProductPhoto: View {
             } else {
                 Image(systemName: "takeoutbag.and.cup.and.straw.fill")
                     .font(.system(size: size * 0.36))
-                    .foregroundStyle(Color(hex: 0xA3A1A8))
+                    .foregroundStyle(Color(hex: 0xA3A3A3))
             }
         }
         .frame(width: size, height: size)

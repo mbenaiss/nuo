@@ -21,11 +21,11 @@ struct NuoBotActivity: Widget {
                     WidgetIslandExpandedBottom(attributes: context.attributes, state: context.state)
                 }
             } compactLeading: {
-                WidgetIslandEmoji(emoji: context.attributes.botEmoji)
+                WidgetIslandBot(attributes: context.attributes)
             } compactTrailing: {
                 WidgetIslandCompactTrailing(state: context.state)
             } minimal: {
-                WidgetIslandEmoji(emoji: context.attributes.botEmoji, size: 15)
+                WidgetIslandBot(attributes: context.attributes, size: 20)
             }
             .widgetURL(context.attributes.conversationLink)
             .keylineTint(context.state.phaseColor)

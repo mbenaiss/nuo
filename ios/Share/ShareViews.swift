@@ -177,9 +177,8 @@ private struct SectionLabel: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption.weight(.semibold))
-            .tracking(1.2)
+        Text(text)
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(Palette.text2)
     }
 }
@@ -191,31 +190,25 @@ private struct BotChip: View {
     let selected: Bool
     let action: () -> Void
 
-    private var color: Color { Palette.hex(bot.config?.color) ?? Palette.chip }
-
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Text(bot.config?.emoji ?? "✨")
-                    .font(.system(size: 17))
-                    .frame(width: 30, height: 30)
-                    .background(selected ? Color.white.opacity(0.55) : color, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name), size: 28)
                 Text(bot.config?.name ?? "Bot")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                    .foregroundStyle(selected ? Palette.onBot : Palette.ink)
+                    .foregroundStyle(selected ? Palette.onInk : Palette.ink)
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Palette.onBot.opacity(0.7))
+                        .foregroundStyle(Palette.onInk)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .padding(.leading, 5)
+            .padding(.leading, 8)
             .padding(.trailing, 14)
             .frame(height: 40)
-            .background(selected ? color : Palette.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? Color.black.opacity(0.1) : Palette.line, lineWidth: 1))
+            .background(selected ? Palette.inkFill : Palette.card, in: Capsule())
             .animation(.snappy(duration: 0.2), value: selected)
         }
         .buttonStyle(.plain)
@@ -404,9 +397,9 @@ private struct NotPairedView: View {
             Spacer()
             Image(systemName: "link.badge.plus")
                 .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(Palette.accentInk)
+                .foregroundStyle(Palette.text2)
                 .frame(width: 88, height: 88)
-                .background(Palette.accentSoft, in: Circle())
+                .background(Palette.chip, in: Circle())
             VStack(spacing: 8) {
                 Text("Open Nuo to sign in")
                     .font(.title3.weight(.bold))

@@ -6,7 +6,7 @@ struct WorkoutCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            CardHeader(symbol: payload.sportSymbol, tint: .accent, title: title, subtitle: subtitle) {
+            CardHeader(symbol: payload.sportSymbol, title: title, subtitle: subtitle) {
                 if let badge {
                     HStack(spacing: Spacing.xxs) {
                         if payload.live { Circle().fill(Color.accent).frame(width: 6, height: 6) }
@@ -15,7 +15,7 @@ struct WorkoutCard: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Color.accentInk)
                     .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Color.accentSoft, in: Capsule())
+                    .background(Color.chip, in: Capsule())
                 }
                 FavoriteButton(favorite: ResponseBlock.workout(payload).favorite)
             }
@@ -233,7 +233,7 @@ private struct WorkoutExercises: View {
                                         .font(.caption.weight(.medium).monospacedDigit())
                                         .foregroundStyle(Color.ink)
                                         .padding(.horizontal, Spacing.xs).padding(.vertical, 3)
-                                        .background(Color.canvas, in: Capsule())
+                                        .background(Color.well, in: Capsule())
                                 }
                             }
                         }

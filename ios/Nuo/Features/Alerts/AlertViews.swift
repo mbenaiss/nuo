@@ -23,9 +23,8 @@ struct AlertRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: alert.destination.symbol)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentInk)
-                .frame(width: 32, height: 32)
-                .background(Color.accentSoft, in: Circle())
+                .foregroundStyle(Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(alert.title)
@@ -44,7 +43,7 @@ struct AlertRow: View {
                         .lineLimit(4)
                 }
                 if let bot = alert.botId.flatMap(bots.bot(id:)) {
-                    Text(verbatim: "\(bot.config?.emoji ?? "✨") \(bot.config?.name ?? "Bot")")
+                    Text(verbatim: bot.config?.name ?? "Bot")
                         .font(.caption)
                         .foregroundStyle(Color.text3)
                 }
@@ -83,7 +82,7 @@ struct AlertDetailView: View {
                     alert.opensInConversation ? String(localized: "Open in a Conversation") : String(localized: "Open"),
                     systemImage: "arrow.up.forward", action: open
                 )
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
                 .padding(.top, 6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,7 +135,7 @@ struct AlertsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Close") { dismiss() }
+                Button("Close") { dismiss() }.tint(Color.ink)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu("Actions", systemImage: "ellipsis.circle") {
@@ -147,6 +146,7 @@ struct AlertsView: View {
                     Button("Delete All", systemImage: "trash.slash", role: .destructive) { confirmDeleteAll = true }
                         .disabled(store.items.isEmpty)
                 }
+                .tint(Color.ink)
             }
         }
         .confirmationDialog("Delete all alerts?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {

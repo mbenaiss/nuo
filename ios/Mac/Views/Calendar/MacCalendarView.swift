@@ -210,7 +210,7 @@ struct MacCalendarView: View {
             .padding(Spacing.md)
         }
         .scrollIndicators(.hidden)
-        .background(Color.card.opacity(0.5))
+        .background(Color.page)
     }
 
     private func create(_ start: Date, _ end: Date) {
@@ -256,7 +256,7 @@ private struct MacCalendarSidebar: View {
             .padding(Spacing.md)
         }
         .scrollIndicators(.hidden)
-        .background(Color.card.opacity(0.5))
+        .background(Color.page)
     }
 
     private var highlighted: [Date] {
@@ -293,11 +293,11 @@ private struct MacCalendarSidebar: View {
 
     private func upcomingRow(_ item: AgendaItem, now: Date) -> some View {
         HStack(alignment: .top, spacing: Spacing.xs) {
-            RoundedRectangle(cornerRadius: 1.5).fill(item.tint).frame(width: 3)
+            CalendarDot(color: item.tint, size: 8).padding(.top, 5)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.displayTitle).font(.callout.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
                 Text(item.start <= now && item.kind != .reminder ? String(localized: "Now · until \(AgendaText.time(item.end))") : AgendaText.range(item))
-                    .font(.caption.monospacedDigit()).foregroundStyle(item.start <= now ? Color.accent : Color.text2)
+                    .font(.caption.monospacedDigit()).foregroundStyle(item.start <= now ? Color.accentInk : Color.text2)
             }
             Spacer(minLength: 0)
             if let conference = item.conference {
@@ -364,8 +364,8 @@ struct MacQuickEventField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.sm) {
-                Image(systemName: "calendar.badge.plus").foregroundStyle(Color.accent)
-                TextField("New event… (in French) “Dentiste jeudi 14h au 8 rue des Lilas”", text: $text)
+                Image(systemName: "plus").foregroundStyle(Color.text2)
+                TextField("New event… (in French) “Dentiste jeudi 14h au 8 rue des Lilas”", text: $text, prompt: Text("New event… (in French) “Dentiste jeudi 14h au 8 rue des Lilas”").foregroundStyle(Color.text3))
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($focused)
@@ -383,8 +383,7 @@ struct MacQuickEventField: View {
             }
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(focused ? Color.accent.opacity(0.6) : Color.line))
+            .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             if !trimmed.isEmpty {
                 let parsed = self.parsed
                 ParsedEventPreview(parsed: parsed, calendar: parsed.needsGoogle ? nil : store.calendar(id: parsed.calendarId ?? CalendarBridge.shared.defaultCalendarId))

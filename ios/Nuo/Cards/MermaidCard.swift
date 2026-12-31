@@ -96,8 +96,7 @@ struct MermaidCard: View {
                 .accessibilityHint("Opens the diagram full size")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
+        .background(CardFill(), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .sheet(isPresented: $expanded) { MermaidPageView(diagram: diagram) }
     }
 }
@@ -110,14 +109,14 @@ struct MermaidPageView: View {
     var body: some View {
         NavigationStack {
             HTMLWebView(source: .html(MermaidPage.html(diagram, zoomable: true)))
-                .background(Color.card)
+                .background(CardFill())
                 .navigationTitle("Diagram")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
+                        Button("Close") { dismiss() }.tint(Color.ink)
                     }
                 }
         }
@@ -141,8 +140,8 @@ enum MermaidPage {
         :root{color-scheme:light dark}
         html,body{margin:0;background:transparent}
         \(layout)
-        .pele{--pele-bg:#FFFFFF;--pele-fg:#16161A;--pele-muted:#6E6C72;--pele-line:#6E6C72;--pele-surface:#F6F4F0;--pele-surface-alt:#EFECE6;--pele-border:#D9D5CE;--pele-accent:#FF6A2B;--pele-font:-apple-system,sans-serif;--pele-radius:8px}
-        @media (prefers-color-scheme:dark){.pele{--pele-bg:#18181D;--pele-fg:#F4F2EE;--pele-muted:#9C9AA2;--pele-line:#9C9AA2;--pele-surface:#232329;--pele-surface-alt:#2C2C33;--pele-border:#3A3A42}}
+        .pele{--pele-bg:#FFFFFF;--pele-fg:#151515;--pele-muted:#5F5F5F;--pele-line:#5F5F5F;--pele-surface:#F4F4F4;--pele-surface-alt:#E8E8E8;--pele-border:#D4D4D4;--pele-accent:#FF6A2B;--pele-font:-apple-system,sans-serif;--pele-radius:8px}
+        @media (prefers-color-scheme:dark){.pele{--pele-bg:#191919;--pele-fg:#F4F4F4;--pele-muted:#A1A1A1;--pele-line:#A1A1A1;--pele-surface:#242424;--pele-surface-alt:#2C2C2C;--pele-border:#3A3A3A}}
         </style></head><body>\(diagram.svg)</body></html>
         """
     }

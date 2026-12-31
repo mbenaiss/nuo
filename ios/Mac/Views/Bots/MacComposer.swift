@@ -27,26 +27,10 @@ struct MacComposer: View {
                     }
                 }
             }
-            HStack(alignment: .bottom, spacing: 10) {
+            HStack(alignment: .bottom, spacing: 8) {
                 if !dictating {
-                    Button { importing = true } label: {
-                        Image(systemName: "plus").font(.body.weight(.semibold)).frame(width: 28, height: 28)
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Attach an image or a file")
-
+                    moreMenu
                     FolderMenu(store: store)
-
-                    Button { store.goalMode.toggle() } label: {
-                        Image(systemName: "scope").font(.body.weight(.semibold))
-                            .foregroundStyle(store.goalMode ? Color.onInk : Color.primary)
-                            .frame(width: 28, height: 28)
-                            .background(store.goalMode ? Color.inkFill : Color.clear, in: Circle())
-                    }
-                    .buttonStyle(.borderless)
-                    .help(store.goalMode ? String(localized: "Goal on: each message is seen through to the end, until you turn it off") : String(localized: "Goal: the bot sees it through without asking at each step"))
-                    .accessibilityLabel("Goal")
-                    .accessibilityValue(store.goalMode ? String(localized: "Enabled") : String(localized: "Disabled"))
                 }
 
                 ComposerTextView(
@@ -59,7 +43,7 @@ struct MacComposer: View {
                     isFocused: focused, onKey: key, onPaste: pasteAttachments)
 
                 if !dictating {
-                    DictationButton(key: dictationKey, text: $store.draft, vocabulary: [store.config?.name ?? ""], size: 28, compact: true,
+                    DictationButton(key: dictationKey, text: $store.draft, vocabulary: [store.config?.name ?? ""], size: 32, compact: true,
                                     finishesOnDisappear: false)
                 }
 
@@ -67,16 +51,17 @@ struct MacComposer: View {
                     EmptyView()
                 } else if store.isRunning, !store.canSend {
                     Button { store.stopTapped() } label: {
-                        Image(systemName: "stop.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.onInk)
-                            .frame(width: 28, height: 28).background(Color.inkFill, in: Circle())
+                        Image(systemName: "stop.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.onInk)
+                            .frame(width: 32, height: 32).background(Color.inkFill, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .help("Stop (Esc)")
                 } else {
                     Button { submit() } label: {
-                        Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.onInk)
-                            .frame(width: 28, height: 28)
-                            .background(store.canSend ? Color.accent : Color.text3.opacity(0.5), in: Circle())
+                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(store.canSend ? Color.onAccent : Color.text3)
+                            .frame(width: 32, height: 32)
+                            .background(store.canSend ? Color.accent : Color.clear, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!store.canSend)
@@ -88,11 +73,9 @@ struct MacComposer: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(focused.wrappedValue ? Color.accent.opacity(0.5) : Color.line))
-        .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+        .padding(8)
+        .background(Color.chip, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .modifier(RestoresFolder(store: store))
         .animation(.snappy(duration: 0.2), value: store.attachments)
         .animation(.snappy(duration: 0.2), value: store.queued)
         .animation(.snappy(duration: 0.2), value: store.goalMode)
@@ -119,6 +102,25 @@ struct MacComposer: View {
             guard case let .success(urls) = result else { return }
             Task { await MacAttachmentIntake.add(urls, to: store) }
         }
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Button { importing = true } label: { Label("Attach an image or a file", systemImage: "paperclip") }
+            Menu { FolderMenuItems(store: store) } label: { Label("Folder on this Mac", systemImage: "folder") }
+            Divider()
+            Toggle(isOn: $store.goalMode) { Label("Goal", systemImage: "scope") }
+                .help(store.goalMode ? String(localized: "Goal on: each message is seen through to the end, until you turn it off") : String(localized: "Goal: the bot sees it through without asking at each step"))
+        } label: {
+            Image(systemName: "plus").font(.title3).foregroundStyle(Color.ink).frame(width: 32, height: 32)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(width: 32, height: 32)
+        .help("Attach a file, choose a folder or set a goal")
+        .accessibilityLabel("Attach a file, choose a folder or set a goal")
     }
 
     private var tagQuery: String? { store.paletteQuery == nil ? ToolTag.query(in: store.draft) : nil }
@@ -244,16 +246,16 @@ private struct MacPendingThumb: View {
             Group {
                 if let name = attachment.fileName {
                     VStack(spacing: 3) {
-                        Image(systemName: "doc.text").font(.title3).foregroundStyle(Color.accentColor)
+                        Image(systemName: "doc.text").font(.title3).foregroundStyle(Color.text2)
                         Text(name).font(.caption2).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.center)
                     }
                     .padding(4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.chip)
+                    .background(Color.card)
                 } else if let image {
                     Image(platformImage: image).resizable().scaledToFill()
                 } else {
-                    Color.chip
+                    Color.card
                 }
             }
             .frame(width: 56, height: 56)

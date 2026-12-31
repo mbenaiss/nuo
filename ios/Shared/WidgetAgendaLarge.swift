@@ -102,10 +102,9 @@ private struct WidgetAgendaSectionTitle: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.bold))
-            .tracking(0.5)
-            .foregroundStyle(WPalette.text3)
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(WPalette.text2)
     }
 }
 

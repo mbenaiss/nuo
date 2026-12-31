@@ -161,9 +161,9 @@ enum ParcelStatusStyle {
     static func color(_ status: String) -> Color {
         switch status {
         case "delivered": Color.good
-        case "out_for_delivery": Color(hex: 0xA855F7)
-        case "available_for_pickup": Color(hex: 0xF97316)
-        case "in_transit", "info_received": Color(hex: 0x3B82F6)
+        case "out_for_delivery": Color.ink
+        case "available_for_pickup": Color.accentInk
+        case "in_transit", "info_received": Color.text2
         case "exception": Color.bad
         default: Color.text2
         }

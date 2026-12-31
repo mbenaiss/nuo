@@ -520,7 +520,6 @@ struct MarkdownView: View {
                     .frame(maxWidth: width.map { CGFloat($0) } ?? .infinity)
                     .frame(height: Self.imageHeight)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
                 if !alt.isEmpty { Text(alt).font(.caption).foregroundStyle(Color.text2) }
             }
         case let .toggle(summary, blocks):

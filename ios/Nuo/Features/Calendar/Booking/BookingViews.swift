@@ -143,9 +143,8 @@ struct BookingTypeRow: View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             Image(systemName: type.kind == .proposal ? "calendar.badge.clock" : "link")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(type.active ? Color.accent : Color.text3)
-                .frame(width: Spacing.xxl + Spacing.xxs, height: Spacing.xxl + Spacing.xxs)
-                .background(type.active ? Color.accentSoft : Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+                .foregroundStyle(type.active ? Color.text2 : Color.text3)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.xs) {
                     Text(type.title).font(.body.weight(.semibold)).foregroundStyle(type.active ? Color.ink : Color.text3).lineLimit(1)
@@ -192,7 +191,7 @@ struct BookingRow: View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             VStack(spacing: 0) {
                 Text(booking.start.formatted(Date.FormatStyle(locale: .current).weekday(.abbreviated)).uppercased())
-                    .font(.caption2.weight(.bold)).foregroundStyle(Color.accent)
+                    .font(.caption2.weight(.bold)).foregroundStyle(Color.accentInk)
                 Text(verbatim: "\(AgendaCalendar.current.component(.day, from: booking.start))")
                     .font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(Color.ink)
             }

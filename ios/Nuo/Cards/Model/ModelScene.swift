@@ -22,7 +22,7 @@ final class ModelScene {
     init(_ model: PartModel, dark: Bool) {
         self.model = model
         self.dark = dark
-        scene.background.contents = Self.color(dark ? 0x141418 : 0xF1EEE9)
+        scene.background.contents = Self.color(dark ? 0x141414 : 0xEFEFEF)
         // SceneKit is Y-up: a quarter turn makes the part's Z axis point up.
         content.eulerAngles = Self.vector(-Float.pi / 2, 0, 0)
         scene.rootNode.addChildNode(content)
@@ -127,7 +127,7 @@ final class ModelScene {
         let half = Double(cells) * step / 2
 
         let plane = SCNPlane(width: half * 2, height: half * 2)
-        plane.materials = [Self.flat(dark ? 0x1D1D23 : 0xFBFAF7, lighting: .lambert)]
+        plane.materials = [Self.flat(dark ? 0x1D1D1D : 0xFAFAFA, lighting: .lambert)]
         let planeNode = SCNNode(geometry: plane)
         planeNode.position = Self.vector(0, 0, -max(length * 0.0005, 0.01))
 
@@ -155,7 +155,7 @@ final class ModelScene {
         let geometry = SCNGeometry(
             sources: [SCNGeometrySource(vertices: points)],
             elements: [SCNGeometryElement(indices: (0..<UInt32(points.count)).map { $0 }, primitiveType: .line)])
-        let material = Self.flat(dark ? 0x4A4A55 : 0xC9C4BA)
+        let material = Self.flat(dark ? 0x4A4A4A : 0xC4C4C4)
         material.transparency = alpha
         geometry.materials = [material]
         return SCNNode(geometry: geometry)
@@ -220,7 +220,7 @@ final class ModelScene {
         // Behind the figures, so that the line under them does not strike them through.
         let pill = SCNPlane(width: CGFloat(Float(high.x - low.x) * scale + textHeight * 0.8), height: CGFloat(textHeight * 1.7))
         pill.cornerRadius = CGFloat(textHeight * 0.85)
-        let pillMaterial = Self.flat(dark ? 0x141418 : 0xF1EEE9)
+        let pillMaterial = Self.flat(dark ? 0x141414 : 0xEFEFEF)
         pillMaterial.readsFromDepthBuffer = false
         pill.materials = [pillMaterial]
         let pillNode = SCNNode(geometry: pill)

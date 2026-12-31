@@ -58,9 +58,8 @@ struct ArtifactCard: View {
         HStack(spacing: Spacing.sm) {
             Image(systemName: payload.symbol)
                 .font(.title3)
-                .foregroundStyle(Color.accent)
-                .frame(width: 40, height: 40)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .foregroundStyle(Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(payload.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2)
                 Text(failure ?? payload.error ?? (payload.url == nil ? String(localized: "Preparing the file…") : detail))
@@ -75,14 +74,14 @@ struct ArtifactCard: View {
             } else if let file {
                 #if os(macOS)
                 Button { Task { await save(file) } } label: {
-                    Image(systemName: "square.and.arrow.down").font(.body).foregroundStyle(Color.accent)
+                    Image(systemName: "square.and.arrow.down").font(.body).foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
                 .help("Save…")
                 .accessibilityLabel("Save “\(payload.title)”")
                 #endif
                 ShareLink(item: file) {
-                    Image(systemName: "square.and.arrow.up").font(.body).foregroundStyle(Color.accent)
+                    Image(systemName: "square.and.arrow.up").font(.body).foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Share or save “\(payload.title)”")
@@ -265,7 +264,7 @@ struct ArtifactPageView: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
+                        Button("Close") { dismiss() }.tint(Color.ink)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up") }

@@ -39,7 +39,7 @@ final class LocalFileLinks {
             let name = fileLink ? run.link!.path : String(text[run.range].characters)
             guard let url = resolve(name, preferred: preferred) else { continue }
             out[run.range].link = url
-            out[run.range].foregroundColor = Color.accent
+            out[run.range].foregroundColor = Color.accentInk
             out[run.range].underlineStyle = .single
         }
         return out
