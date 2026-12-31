@@ -4,7 +4,7 @@ import UIKit
 #endif
 
 /// Réglages › Accès des bots: which of this device's calendars, position, weather, maps, Santé data, workout scheduling
-/// and car the bots may use. Which calendars Nuo shows and syncs is set in Réglages › Calendrier.
+/// and car the bots may use. Which calendars Nuo shows and syncs is set in Réglages › Connecteurs.
 struct BotAccessSettingsView: View {
     @State private var center = DeviceToolsCenter.shared
     @Environment(\.scenePhase) private var scenePhase
