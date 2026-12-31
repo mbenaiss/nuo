@@ -153,7 +153,7 @@ enum BookingText {
     static func status(_ status: String) -> (label: String, color: Color) {
         switch status {
         case "confirmed": (String(localized: "Confirmed"), Color.good)
-        case "pending": (String(localized: "In progress"), Color(hex: 0xF59E0B))
+        case "pending": (String(localized: "In progress"), Color.accentInk)
         case "cancelled": (String(localized: "Canceled"), Color.text3)
         case "rescheduled": (String(localized: "Rescheduled"), Color.text3)
         case "failed": (String(localized: "Failed"), Color.bad)

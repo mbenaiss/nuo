@@ -235,7 +235,7 @@ private struct MeetingIssueBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.sm) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(hex: 0xE58A00))
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.accentInk)
             Text(issue.message).font(.callout).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if let url = issue.settingsURL {
@@ -244,7 +244,7 @@ private struct MeetingIssueBanner: View {
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.sm)
-        .background(Color(hex: 0xE58A00, opacity: 0.12))
+        .background(Color.chip)
     }
 }
 
@@ -264,10 +264,8 @@ private struct MeetingIdleView: View {
         VStack(spacing: Spacing.lg) {
             Spacer(minLength: Spacing.xl)
             Image(systemName: "waveform")
-                .font(.system(size: 28, weight: .semibold))
+                .font(.system(size: 40))
                 .foregroundStyle(Color.text2)
-                .frame(width: 64, height: 64)
-                .background(Color.chip, in: Circle())
             VStack(spacing: Spacing.xs) {
                 Text("Transcribe a Meeting").font(.title2.weight(.semibold))
                 Text(paired

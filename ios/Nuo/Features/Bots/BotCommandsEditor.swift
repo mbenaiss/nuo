@@ -93,9 +93,8 @@ struct CommandRow: View {
         HStack(spacing: 12) {
             Image(systemName: command.symbol)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.ink)
-                .frame(width: 34, height: 34)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .foregroundStyle(Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text("/\(command.name)").font(.subheadline.monospaced().weight(.semibold)).foregroundStyle(Color.ink).fixedSize()

@@ -143,9 +143,8 @@ struct BookingTypeRow: View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             Image(systemName: type.kind == .proposal ? "calendar.badge.clock" : "link")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(type.active ? Color.accentInk : Color.text3)
-                .frame(width: Spacing.xxl + Spacing.xxs, height: Spacing.xxl + Spacing.xxs)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+                .foregroundStyle(type.active ? Color.text2 : Color.text3)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.xs) {
                     Text(type.title).font(.body.weight(.semibold)).foregroundStyle(type.active ? Color.ink : Color.text3).lineLimit(1)

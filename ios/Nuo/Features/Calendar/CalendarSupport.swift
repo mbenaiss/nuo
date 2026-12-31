@@ -125,7 +125,7 @@ enum AgendaText {
         switch status {
         case "accepted": (String(localized: "Accepted"), "checkmark.circle.fill", Color.good)
         case "declined": (String(localized: "Declined"), "xmark.circle.fill", Color.bad)
-        case "tentative": (String(localized: "Maybe"), "questionmark.circle.fill", Color(hex: 0xF59E0B))
+        case "tentative": (String(localized: "Maybe"), "questionmark.circle.fill", Color.accentInk)
         default: (String(localized: "Awaiting reply"), "clock", Color.text3)
         }
     }

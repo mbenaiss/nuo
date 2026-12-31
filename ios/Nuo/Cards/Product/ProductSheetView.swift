@@ -414,7 +414,7 @@ struct ProductSheetView: View {
                 macroTile(String(localized: "Calories"), macros.kcal.map { "\(Int($0.rounded()))" }, unit: "kcal", tint: Color.accent)
                 macroTile(String(localized: "Protein"), macros.proteins.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0x3B82F6))
                 macroTile(String(localized: "Carbs"), macros.carbs.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0xF5A524))
-                macroTile(String(localized: "Fat"), macros.fat.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0xA855F7))
+                macroTile(String(localized: "Fat"), macros.fat.map { NutrientFormat.grams($0) }, unit: "g", tint: Color(hex: 0x8C8C8C))
             }
         }
         .card(padding: 16)

@@ -137,7 +137,7 @@ private struct GatewaySettings: View {
                     ForEach(agents) { agent in
                         LabeledContent(agent.displayName) {
                             Text(!agent.available ? String(localized: "Unavailable") : agent.authenticated ? String(localized: "Ready") : String(localized: "Sign-in required"))
-                                .foregroundStyle(!agent.available ? Color.text3 : agent.authenticated ? Color.good : Color(hex: 0xE58A00))
+                                .foregroundStyle(!agent.available ? Color.text3 : agent.authenticated ? Color.good : Color.accentInk)
                         }
                     }
                 }
@@ -163,7 +163,7 @@ private struct GatewaySettings: View {
     private var statusColor: Color {
         switch session.connectionState {
         case .connected: .good
-        case .connecting: Color(hex: 0xF5A623)
+        case .connecting: Color.accentInk
         case .waiting, .idle: .bad
         }
     }

@@ -47,6 +47,8 @@ struct BotCharacter: Hashable, Sendable {
             (.nut, "🛠 🔧 ⚙ 🔩 💻 🖥 🧑‍💻 👨‍💻 👩‍💻 🐛 🔨 🧰 🧪 🖨"),
             (.leaf, "🌱 🌿 🍃 🪴 🌳 🌲 🌵 🍀 🌾 ♻"),
             (.heart, "❤ 🩺 💊 🏥 🧡 💙 💚 🩹 🫀 👶 👪"),
+            (.bubble, "💬 🗨 💭"),
+            (.pebble, "🪨 🥔"),
             (.flower, "🌸 🌺 🌻 🌼 🌷 💐 🎨 🎵 🎶 🎬 🎮 🎁 🎉"),
         ]
         var result: [String: Shape] = [:]
@@ -134,7 +136,7 @@ extension BotCharacter.Shape {
         case .leaf: "🌱"
         case .heart: "❤️"
         case .bubble: "💬"
-        case .pebble: "✨"
+        case .pebble: "🪨"
         case .flower: "🌸"
         }
     }

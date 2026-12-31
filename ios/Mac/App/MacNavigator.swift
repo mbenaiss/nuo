@@ -38,18 +38,6 @@ enum ReminderSmartList: Hashable {
         }
     }
 
-    var tint: Color {
-        switch self {
-        case .inbox: Color(hex: 0x3B82F6)
-        case .today: Color(hex: 0xF5B400)
-        case .upcoming: Color(hex: 0xE5484D)
-        case .anytime: Color(hex: 0x14B8A6)
-        case .someday: Color(hex: 0xC2A26B)
-        case .logbook: Color.good
-        case .area, .project: Color.text2
-        }
-    }
-
     /// Lists sorted by `position`, where a drag reorders the rows.
     var isReorderable: Bool {
         switch self {

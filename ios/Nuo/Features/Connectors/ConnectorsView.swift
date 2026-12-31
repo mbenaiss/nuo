@@ -180,8 +180,7 @@ private struct ConnectorRow: View {
             Image(systemName: connector.symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.text2)
-                .frame(width: 34, height: 34)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(connector.title).foregroundStyle(Color.ink)
                 Text(connector.summary).font(.caption).foregroundStyle(Color.text2).lineLimit(2)

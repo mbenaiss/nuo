@@ -43,6 +43,7 @@ rebuilt bundle with it: CI fails if the bundle does not match the sources.
 - **Secrets.** Never commit a secret, a real address or personal data. Settings go in the gateway's env file
   ([deploy/nuo.env.example](deploy/nuo.env.example)), Apple signing in `ios/Local.xcconfig`, and anything
   personal in your [private overlay](docs/private-overlay.md).
+- **Look.** Screens follow [docs/look.md](docs/look.md): neutral greys, orange only for actions, rows rather than tiles.
 - **Docs.** Update the page under `docs/` that describes the behavior you change.
 
 ## Commits and pull requests

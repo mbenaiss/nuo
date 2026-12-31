@@ -19,6 +19,13 @@ struct QuestionCardTests {
         #expect(blocks == [.questions([QuestionPayload(question: "Tu pars quand ?", options: ["Vendredi soir", "Samedi matin"])])])
     }
 
+    @Test func onlyTwoShortAnswersFitSideBySide() {
+        #expect(QuestionPayload(question: "Tu pars quand ?", options: ["Vendredi soir", "Samedi matin"]).isEitherOr)
+        #expect(!pairing.isEitherOr)
+        #expect(!rooms.isEitherOr)
+        #expect(!QuestionPayload(question: "Lesquels ?", options: ["Oui", "Non"], multiple: true).isEitherOr)
+    }
+
     @Test func consecutiveQuestionsMakeOneCard() {
         let text = """
         Deux questions avant de lancer le ménage :

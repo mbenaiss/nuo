@@ -175,8 +175,7 @@ private struct ProjectTile: View {
         Image(systemName: ProjectSymbol.name)
             .font(.body.weight(.medium))
             .foregroundStyle(Color.text2)
-            .frame(width: 38, height: 38)
-            .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .frame(width: 28)
     }
 }
 #endif

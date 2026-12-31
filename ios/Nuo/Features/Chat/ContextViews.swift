@@ -34,7 +34,7 @@ enum ContextLevel {
     var color: Color {
         switch self {
         case .unknown, .low: Color.text2
-        case .medium: Color(hex: 0xF29A1F)
+        case .medium: Color.accentInk
         case .high: Color.bad
         }
     }

@@ -59,8 +59,7 @@ struct ArtifactCard: View {
             Image(systemName: payload.symbol)
                 .font(.title3)
                 .foregroundStyle(Color.text2)
-                .frame(width: 40, height: 40)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(payload.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2)
                 Text(failure ?? payload.error ?? (payload.url == nil ? String(localized: "Preparing the file…") : detail))

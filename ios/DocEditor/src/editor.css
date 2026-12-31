@@ -47,6 +47,8 @@
   --text-red: #df5452; --bg-red: #522e2a;
   color-scheme: dark;
 }
+/* A Mac window is dark grey, not black. */
+:root[data-theme="dark"][data-platform="mac"] { --canvas: #1b1b1b; --card: #262626; }
 :root[data-platform="ios"] { --font-size: 17px; }
 
 * { box-sizing: border-box; }

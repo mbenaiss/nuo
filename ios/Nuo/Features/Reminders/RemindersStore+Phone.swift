@@ -113,27 +113,5 @@ extension ReminderBucket {
         case .inbox, .anytime, .someday: .overdue
         }
     }
-
-    var tint: Color {
-        switch self {
-        case .inbox: Color(hex: 0x3B82F6)
-        case .today: Color(hex: 0xF5B400)
-        case .upcoming: Color.bad
-        case .anytime: Color(hex: 0x14B8A6)
-        case .someday: Color(hex: 0xB59A6A)
-        case .logbook: Color.good
-        }
-    }
-
-    var filledSymbol: String {
-        switch self {
-        case .inbox: "tray.fill"
-        case .today: "star.fill"
-        case .upcoming: "calendar"
-        case .anytime: "square.stack.3d.up.fill"
-        case .someday: "archivebox.fill"
-        case .logbook: "checkmark.circle.fill"
-        }
-    }
 }
 #endif

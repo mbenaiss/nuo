@@ -46,7 +46,7 @@ struct SubagentStateIcon: View {
     var body: some View {
         switch state {
         case .running: ProgressView().controlSize(.small)
-        case .waiting: Image(systemName: "hand.raised.fill").foregroundStyle(Color(hex: 0xF59E0B))
+        case .waiting: Image(systemName: "hand.raised.fill").foregroundStyle(Color.accentInk)
         case .completed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.good)
         case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
         case .cancelled: Image(systemName: "stop.circle.fill").foregroundStyle(Color.text2)

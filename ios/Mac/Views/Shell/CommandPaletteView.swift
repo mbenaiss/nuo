@@ -88,7 +88,7 @@ struct CommandPaletteView: View {
         }
         for reminder in reminders.reminders where !reminder.isDone && matches(reminder.title) {
             result.append(Item(id: "rem.\(reminder.id)", section: String(localized: "Reminders"), title: reminder.title,
-                               subtitle: reminder.effectiveDate.map(ReminderDateText.full), icon: .symbol("checklist", Color(hex: 0x3B82F6))) {
+                               subtitle: reminder.effectiveDate.map(ReminderDateText.full), icon: .symbol("checklist", Color.text2)) {
                 navigator.focusReminder(reminder.id)
             })
         }
@@ -105,10 +105,10 @@ struct CommandPaletteView: View {
 
     private func actions(_ matches: (String) -> Bool) -> [Item] {
         let all: [Item] = [
-            Item(id: "act.reminder", section: String(localized: "Actions"), title: String(localized: "New reminder"), icon: .symbol("plus.circle", Color.accent)) {
+            Item(id: "act.reminder", section: String(localized: "Actions"), title: String(localized: "New reminder"), icon: .symbol("plus.circle", Color.text2)) {
                 navigator.showsQuickEntry = true
             },
-            Item(id: "act.today", section: String(localized: "Actions"), title: String(localized: "Today's reminders"), icon: .symbol("star.fill", Color(hex: 0xF5B400))) {
+            Item(id: "act.today", section: String(localized: "Actions"), title: String(localized: "Today's reminders"), icon: .symbol("star", Color.text2)) {
                 navigator.sidebar = .reminders(.today)
             },
             Item(id: "act.schedules", section: String(localized: "Actions"), title: String(localized: "Scheduled tasks"), icon: .symbol("clock.arrow.circlepath", Color.text2)) {

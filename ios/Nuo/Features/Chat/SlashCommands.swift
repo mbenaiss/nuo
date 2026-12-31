@@ -157,8 +157,7 @@ struct CommandPalette: View {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.text2)
-                .frame(width: 38, height: 38)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                 Text(text).font(.caption).foregroundStyle(Color.text2).fixedSize(horizontal: false, vertical: true)
@@ -179,9 +178,8 @@ private struct CommandPaletteRow: View {
         HStack(spacing: 12) {
             Image(systemName: command.symbol)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(highlighted ? Color.accentInk : Color.ink)
-                .frame(width: 36, height: 36)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .foregroundStyle(highlighted ? Color.ink : Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     nameText.font(.body.weight(.semibold)).fixedSize()

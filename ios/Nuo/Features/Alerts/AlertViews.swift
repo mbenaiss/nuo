@@ -24,8 +24,7 @@ struct AlertRow: View {
             Image(systemName: alert.destination.symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.text2)
-                .frame(width: 32, height: 32)
-                .background(Color.chip, in: Circle())
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(alert.title)

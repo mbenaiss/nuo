@@ -1453,46 +1453,6 @@
         }
       }
     },
-    "%lld bots ready" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld bot ready"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld bots ready"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld bot prêt"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld bots prêts"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld bpm" : {
       "localizations" : {
         "fr" : {
@@ -2471,46 +2431,6 @@
         }
       }
     },
-    "%lld ideas" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld idea"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ideas"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld idée"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld idées"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld items" : {
       "localizations" : {
         "en" : {
@@ -2841,18 +2761,18 @@
         }
       }
     },
-    "%lld of %lld sets done" : {
+    "%lld of %lld sets done · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld of %lld sets done"
+            "value" : "%lld of %lld sets done · %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld séries faites sur %lld"
+            "value" : "%lld séries faites sur %lld · %@"
           }
         }
       }
@@ -2993,7 +2913,7 @@
         }
       }
     },
-    "%lld questions for you" : {
+    "%lld questions" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -3001,13 +2921,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld question for you"
+                  "value" : "%lld question"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld questions for you"
+                  "value" : "%lld questions"
                 }
               }
             }
@@ -3019,13 +2939,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld question pour toi"
+                  "value" : "%lld question"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld questions pour toi"
+                  "value" : "%lld questions"
                 }
               }
             }
@@ -5515,6 +5435,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demande à tes idées…"
+          }
+        }
+      }
+    },
+    "Attach a file, choose a folder or set a goal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach a file, choose a folder or set a goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joindre un fichier, choisir un dossier ou fixer un objectif"
+          }
+        }
+      }
+    },
+    "Attach, commands and model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach, commands and model"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joindre, commandes et modèle"
           }
         }
       }
@@ -9397,22 +9349,6 @@
         }
       }
     },
-    "Attach or scan" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attach or scan"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Joindre ou scanner"
-          }
-        }
-      }
-    },
     "Attachments too large: %lld MB once encoded, the limit is %lld MB per message. Remove a file." : {
       "localizations" : {
         "en" : {
@@ -9569,22 +9505,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique"
-          }
-        }
-      }
-    },
-    "Automation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automation"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisation"
           }
         }
       }
@@ -11061,6 +10981,22 @@
         }
       }
     },
+    "Bubble" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bubble"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulle"
+          }
+        }
+      }
+    },
     "Buffer after: %lld min" : {
       "localizations" : {
         "en" : {
@@ -11253,6 +11189,22 @@
         }
       }
     },
+    "Change character, image and color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change character, image and color"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le personnage, l'image et la couleur"
+          }
+        }
+      }
+    },
     "Chat about this video" : {
       "localizations" : {
         "en" : {
@@ -11361,6 +11313,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vêtements"
+          }
+        }
+      }
+    },
+    "Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuage"
           }
         }
       }
@@ -12175,22 +12143,6 @@
         }
       }
     },
-    "Change emoji, image and color" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change emoji, image and color"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changer l'emoji, l'image et la couleur"
-          }
-        }
-      }
-    },
     "Changed elsewhere while you were writing: open it to choose the version to keep." : {
       "localizations" : {
         "en" : {
@@ -12779,22 +12731,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis le bot qui rédige les comptes rendus dans Enregistrements."
-          }
-        }
-      }
-    },
-    "Choose the repository and the worktree this bot works in" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose the repository and the worktree this bot works in"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis le dépôt et le worktree où travaille ce bot"
           }
         }
       }
@@ -14447,22 +14383,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversations"
-          }
-        }
-      }
-    },
-    "Conversations, instructions and files on one subject" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conversations, instructions and files on one subject"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conversations, instructions et fichiers sur un même sujet"
           }
         }
       }
@@ -17215,22 +17135,6 @@
         }
       }
     },
-    "Details of this conversation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details of this conversation"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Détails de cette conversation"
-          }
-        }
-      }
-    },
     "Details sent" : {
       "localizations" : {
         "en" : {
@@ -18595,22 +18499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ressenti"
-          }
-        }
-      }
-    },
-    "Effort: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effort: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effort : %@"
           }
         }
       }
@@ -20097,18 +19985,34 @@
         }
       }
     },
-    "Fewer %@" : {
+    "Fewer kg" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fewer %@"
+            "value" : "Fewer kg"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moins de %@"
+            "value" : "Moins de kg"
+          }
+        }
+      }
+    },
+    "Fewer reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fewer reps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins de répétitions"
           }
         }
       }
@@ -20923,6 +20827,22 @@
         }
       }
     },
+    "Flower" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flower"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fleur"
+          }
+        }
+      }
+    },
     "Folder" : {
       "localizations" : {
         "en" : {
@@ -21365,6 +21285,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quatre fois par jour, la passerelle croise ton agenda, tes voyages, colis, papiers, objectifs et ta voiture, et le bot n'écrit que si quelque chose de nouveau se télescope : une réunion pendant un vol, un paiement ou un colis prévu pendant ton absence, un objectif qu'un voyage ne laisse pas tenir, un défaut de la voiture avant un trajet."
+          }
+        }
+      }
+    },
+    "Fox" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renard"
           }
         }
       }
@@ -22717,6 +22653,38 @@
         }
       }
     },
+    "Heart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cœur"
+          }
+        }
+      }
+    },
+    "Hide the day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la journée"
+          }
+        }
+      }
+    },
     "HOME" : {
       "localizations" : {
         "en" : {
@@ -23367,6 +23335,38 @@
         }
       }
     },
+    "home.answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre"
+          }
+        }
+      }
+    },
+    "home.look" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir"
+          }
+        }
+      }
+    },
     "Hours (Paris time)" : {
       "localizations" : {
         "en" : {
@@ -23379,6 +23379,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Horaires (heure de Paris)"
+          }
+        }
+      }
+    },
+    "House" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maison"
           }
         }
       }
@@ -26275,6 +26291,22 @@
         }
       }
     },
+    "Leaf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuille"
+          }
+        }
+      }
+    },
     "Learn to draw widgets" : {
       "localizations" : {
         "en" : {
@@ -27923,6 +27955,54 @@
         }
       }
     },
+    "Model, context, subagents and details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model, context, subagents and details"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle, contexte, sous-agents et détails"
+          }
+        }
+      }
+    },
+    "More kg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More kg"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de kg"
+          }
+        }
+      }
+    },
+    "More reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More reps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de répétitions"
+          }
+        }
+      }
+    },
     "Mountain climbers" : {
       "localizations" : {
         "en" : {
@@ -27951,6 +28031,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout déplacer dans %@ ?"
+          }
+        }
+      }
+    },
+    "muscu.skipped" : {
+      "comment" : "A set of the gym session that was skipped",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passée"
           }
         }
       }
@@ -29379,22 +29476,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus"
-          }
-        }
-      }
-    },
-    "More %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus de %@"
           }
         }
       }
@@ -33681,18 +33762,18 @@
         }
       }
     },
-    "Noted by the Coach: %@" : {
+    "Noted by the Coach" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noted by the Coach: %@"
+            "value" : "Noted by the Coach"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noté par le Coach : %@"
+            "value" : "Noté par le Coach"
           }
         }
       }
@@ -34681,6 +34762,22 @@
         }
       }
     },
+    "Nut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nut"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrou"
+          }
+        }
+      }
+    },
     "Nutri-Score %@" : {
       "localizations" : {
         "en" : {
@@ -34789,22 +34886,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "D'accord."
-          }
-        }
-      }
-    },
-    "ON CALENDAR" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ON CALENDAR"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AU CALENDRIER"
           }
         }
       }
@@ -35231,6 +35312,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À l'heure"
+          }
+        }
+      }
+    },
+    "On your calendar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your calendar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À ton agenda"
           }
         }
       }
@@ -35887,6 +35984,22 @@
         }
       }
     },
+    "Open the calendar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the calendar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l'agenda"
+          }
+        }
+      }
+    },
     "Open WHOOP" : {
       "localizations" : {
         "en" : {
@@ -36091,22 +36204,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir dans une fenêtre"
-          }
-        }
-      }
-    },
-    "Open in a new window (⇧⌘O)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open in a new window (⇧⌘O)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir dans une nouvelle fenêtre (⇧⌘O)"
           }
         }
       }
@@ -36899,6 +36996,22 @@
         }
       }
     },
+    "Page" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page"
+          }
+        }
+      }
+    },
     "PARCEL" : {
       "localizations" : {
         "en" : {
@@ -36959,6 +37072,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EN PAUSE"
+          }
+        }
+      }
+    },
+    "Pebble" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pebble"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Galet"
           }
         }
       }
@@ -38343,6 +38472,22 @@
         }
       }
     },
+    "Pot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pot"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casserole"
+          }
+        }
+      }
+    },
     "Potassium nitrate" : {
       "localizations" : {
         "en" : {
@@ -39703,6 +39848,22 @@
         }
       }
     },
+    "Reminder Lists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder Lists"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listes de rappels"
+          }
+        }
+      }
+    },
     "Remove from Favorites" : {
       "localizations" : {
         "en" : {
@@ -39735,6 +39896,38 @@
         }
       }
     },
+    "Rest 15 seconds more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest 15 seconds more"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 secondes de repos en plus"
+          }
+        }
+      }
+    },
+    "Search (⌘K)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search (⌘K)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher (⌘K)"
+          }
+        }
+      }
+    },
     "Search your favorites" : {
       "localizations" : {
         "en" : {
@@ -39747,6 +39940,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chercher dans tes favoris"
+          }
+        }
+      }
+    },
+    "Show the day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la journée"
+          }
+        }
+      }
+    },
+    "Shown where a drawing doesn't fit, like notifications and menus: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown where a drawing doesn't fit, like notifications and menus: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché là où un dessin ne tient pas, comme les notifications et les menus : %@"
+          }
+        }
+      }
+    },
+    "T-shirt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T-shirt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T-shirt"
           }
         }
       }
@@ -40983,22 +41224,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Site de recettes"
-          }
-        }
-      }
-    },
-    "Recipient: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recipient: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Destinataire : %@"
           }
         }
       }
@@ -43053,22 +43278,6 @@
         }
       }
     },
-    "Resume now" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume now"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre maintenant"
-          }
-        }
-      }
-    },
     "Resync iPhone" : {
       "localizations" : {
         "en" : {
@@ -43905,22 +44114,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spaghettis"
-          }
-        }
-      }
-    },
-    "Start this conversation as a secret one, or as a normal one" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start this conversation as a secret one, or as a normal one"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commencer cette conversation en secret, ou normalement"
           }
         }
       }
@@ -46151,38 +46344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Série %lld"
-          }
-        }
-      }
-    },
-    "Set %lld of %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set %lld of %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série %1$lld sur %2$lld"
-          }
-        }
-      }
-    },
-    "Set %lld: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set %lld: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série %1$lld : %2$@"
           }
         }
       }
@@ -48593,22 +48754,6 @@
         }
       }
     },
-    "Subagents in this conversation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subagents in this conversation"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sous-agents de cette conversation"
-          }
-        }
-      }
-    },
     "Subject" : {
       "localizations" : {
         "en" : {
@@ -49393,22 +49538,6 @@
         }
       }
     },
-    "The Reels you save, sorted" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Reels you save, sorted"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes Reels enregistrés, rangés"
-          }
-        }
-      }
-    },
     "The subject %@ goes away, its ideas stay." : {
       "localizations" : {
         "en" : {
@@ -49617,18 +49746,18 @@
         }
       }
     },
-    "TODAY · %lld" : {
+    "Today · %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TODAY · %lld"
+            "value" : "Today · %lld"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AUJOURD'HUI · %lld"
+            "value" : "Aujourd'hui · %lld"
           }
         }
       }
@@ -50939,22 +51068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les bots pourront lire, chercher et écrire des fichiers dans ce dossier."
-          }
-        }
-      }
-    },
-    "The browser where this bot uses your signed-in sites" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The browser where this bot uses your signed-in sites"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le navigateur où ce bot utilise tes sites connectés"
           }
         }
       }
@@ -58981,6 +59094,22 @@
         }
       }
     },
+    "Workspace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace"
+          }
+        }
+      }
+    },
     "Worktrees" : {
       "localizations" : {
         "en" : {
@@ -64513,22 +64642,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "passerelle hors ligne"
-          }
-        }
-      }
-    },
-    "gateway online" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gateway online"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "passerelle en ligne"
           }
         }
       }

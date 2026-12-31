@@ -422,7 +422,7 @@ struct RecordingDetailView: View {
         case "1": Color.accentInk
         case "2": Color(hex: 0x2F7DD1)
         case "3": Color(hex: 0x2E9E6B)
-        case "4": Color(hex: 0x9B59B6)
+        case "4": Color(hex: 0x0E9AA7)
         default: Color.text2
         }
     }

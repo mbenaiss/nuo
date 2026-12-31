@@ -504,7 +504,7 @@ private struct AgentPicker: View {
                                 if !agent.available {
                                     Badge(text: String(localized: "Unavailable"))
                                 } else if !agent.authenticated {
-                                    Badge(text: String(localized: "Sign-in required"), dot: Color(hex: 0xF5A623))
+                                    Badge(text: String(localized: "Sign-in required"), dot: Color.accentInk)
                                 } else {
                                     Badge(text: String(localized: "Ready"), dot: Color.good)
                                 }

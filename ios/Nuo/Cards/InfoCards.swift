@@ -47,7 +47,7 @@ struct WeatherCard: View {
                             Text(day.day).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
                                 .frame(width: dayWidth, alignment: .leading)
                             WeatherIcon(name: day.symbol ?? "cloud.fill").frame(width: iconWidth)
-                            Text(day.rain ?? "").font(.caption.monospacedDigit()).foregroundStyle(Color(hex: 0x3B82F6)).lineLimit(1)
+                            Text(day.rain ?? "").font(.caption.monospacedDigit()).foregroundStyle(Color.text2).lineLimit(1)
                                 .frame(width: rainWidth, alignment: .leading)
                             Text(day.low.map { "\(Int($0.rounded()))°" } ?? "").font(.subheadline.monospacedDigit()).foregroundStyle(Color.text2)
                                 .frame(width: degreeWidth, alignment: .trailing)
@@ -103,7 +103,7 @@ private struct TemperatureBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.chip)
                 Capsule()
-                    .fill(LinearGradient(colors: [Color(hex: 0x7CC4FF), Color.accent2, Color.accent], startPoint: .leading, endPoint: .trailing))
+                    .fill(Color.text2)
                     .frame(width: max(6, end - start))
                     .offset(x: start)
             }
@@ -147,7 +147,7 @@ struct PlaceCard: View {
                     }
                     Spacer(minLength: 0)
                     if let rating = payload.rating {
-                        Label(rating, systemImage: "star.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color(hex: 0xF5A623))
+                        Label(rating, systemImage: "star.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                     }
                 }
                 if let address = payload.address {
@@ -374,8 +374,7 @@ struct MediaCard: View {
             Image(systemName: payload.symbol ?? "link")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.text2)
-                .frame(width: 42, height: 42)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: Spacing.xxs / 2) {
                 Text(payload.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2)
                 if let subtitle = payload.subtitle { Text(subtitle).font(.caption).foregroundStyle(Color.text2).lineLimit(2) }
@@ -451,7 +450,7 @@ struct ChartCard: View {
                         if payload.isLine {
                             if single {
                                 AreaMark(x: .value("x", point.label), yStart: .value("Base", domain.lowerBound), yEnd: .value("y", point.value))
-                                    .foregroundStyle(LinearGradient(colors: [ChartPalette.color(0).opacity(0.22), .clear], startPoint: .top, endPoint: .bottom))
+                                    .foregroundStyle(ChartPalette.color(0).opacity(0.15))
                                     .interpolationMethod(.monotone)
                             }
                             LineMark(x: .value("x", point.label), y: .value("y", point.value), series: .value("Series", "\(index)"))

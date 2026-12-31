@@ -86,7 +86,7 @@ struct FlightCard: View {
 
     private var statusTint: Color {
         let kind = (payload.statusKind ?? payload.status ?? "").lowercased()
-        if ["delayed", "retard", "late"].contains(where: kind.contains) { return Color(hex: 0xE58A00) }
+        if ["delayed", "retard", "late"].contains(where: kind.contains) { return Color.accentInk }
         if ["cancel", "annul"].contains(where: kind.contains) { return .bad }
         if ["on_time", "ontime", "heure", "landed", "atterri", "boarding", "embarq", "scheduled"].contains(where: kind.contains) { return .good }
         return .ink

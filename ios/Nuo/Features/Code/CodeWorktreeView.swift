@@ -451,7 +451,7 @@ private extension PullRequest.State {
         switch self {
         case .open: .good
         case .draft: .text2
-        case .merged: .purple
+        case .merged: Color.text2
         case .closed: .bad
         }
     }

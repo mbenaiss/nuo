@@ -311,8 +311,7 @@ private struct BotPalette: View {
                     Image(systemName: "magnifyingglass")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.text2)
-                        .frame(width: 38, height: 38)
-                        .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(query.isEmpty ? String(localized: "No bots") : String(localized: "No bot “\(query)”")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                         Text("Check the name or create a bot from the home screen.").font(.caption).foregroundStyle(Color.text2)

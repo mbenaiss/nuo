@@ -62,8 +62,7 @@ struct ToolTagPaletteView: View {
                     Image(systemName: loaded ? "magnifyingglass" : "wrench.and.screwdriver")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.text2)
-                        .frame(width: 38, height: 38)
-                        .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(loaded ? String(localized: "No tool #\(query)") : String(localized: "Loading tools…")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                         Text("The full list is in Settings › Machine Tools.").font(.caption).foregroundStyle(Color.text2)

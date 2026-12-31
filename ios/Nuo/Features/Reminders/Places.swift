@@ -247,7 +247,7 @@ struct LocationDeniedBanner: View {
     var body: some View {
         Button(action: LocationAccess.openSettings) {
             HStack(spacing: 10) {
-                Image(systemName: "location.slash.fill").foregroundStyle(Color(hex: 0xE58A00))
+                Image(systemName: "location.slash.fill").foregroundStyle(Color.accentInk)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Place reminders inactive").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                     Text("Allow location access “While Using the App” in Settings so they can fire.")

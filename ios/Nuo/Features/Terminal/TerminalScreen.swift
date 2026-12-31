@@ -200,7 +200,7 @@ struct TerminalScreen: View {
                     .id(terminal.id)
                     .padding(.horizontal, 6)
                     .padding(.top, 6)
-                    .background(Color(hex: 0x17171A))
+                    .background(Color(hex: 0x171717))
                 if case let .ended(message) = terminal.phase {
                     Text(message)
                         .font(.callout)

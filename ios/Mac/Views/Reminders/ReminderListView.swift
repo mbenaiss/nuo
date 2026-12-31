@@ -77,7 +77,7 @@ struct ReminderListView: View {
         HStack(spacing: 12) {
             Image(systemName: list.symbol)
                 .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(list.tint)
+                .foregroundStyle(Color.text2)
             Text(list.title).font(.system(size: 30, weight: .bold)).foregroundStyle(Color.ink)
             Spacer()
             if list == .today {

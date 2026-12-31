@@ -385,7 +385,7 @@ struct SaveStatusLabel: View {
         switch status {
         case .saved: Color.good
         case .edited, .saving: Color.text3
-        case .conflict, .failed, .refused: Color(hex: 0xE58A00)
+        case .conflict, .failed, .refused: Color.accentInk
         }
     }
 

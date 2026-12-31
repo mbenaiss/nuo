@@ -11,7 +11,6 @@ enum Palette {
     static let line = adaptive(light: 0xDDDDDD, dark: 0x2C2C2C)
     static let chip = adaptive(light: 0xE8E8E8, dark: 0x2A2A2A)
     static let accent = rgb(0xFF6A2B)
-    static let accentSoft = adaptive(light: 0xFBE3D5, dark: 0x3A2415)
     static let accentInk = adaptive(light: 0xB8430F, dark: 0xFF7A3C)
     static let good = adaptive(light: 0x1C7A44, dark: 0x43C27A)
     static let bad = rgb(0xE5484D)

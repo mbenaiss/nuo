@@ -81,8 +81,8 @@ enum ReminderStyle {
     static func priorityColor(_ priority: Int) -> Color {
         switch priority {
         case 3: Color.bad
-        case 2: Color(hex: 0xF59E0B)
-        case 1: Color(hex: 0x3B82F6)
+        case 2: Color.accent
+        case 1: Color.text2
         default: Color.text3
         }
     }

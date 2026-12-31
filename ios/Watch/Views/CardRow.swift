@@ -15,7 +15,7 @@ struct CardRow: View {
         case let .weather(weather): WeatherRow(weather: weather)
         case let .questions(questions): QuestionRow(questions: questions)
         case let .event(title, when, location):
-            CompactRow(kind: String(localized: "On your calendar"), symbol: "calendar", tint: Color(hex: 0x5AA9FF), title: title,
+            CompactRow(kind: String(localized: "On your calendar"), symbol: "calendar", tint: .secondary, title: title,
                        detail: [when, location].compactMap { $0 }.joined(separator: " · "))
         case let .compact(compact):
             CompactRow(kind: compact.kind, symbol: compact.symbol, tint: compact.tint.color, title: compact.title, detail: compact.detail ?? "")
@@ -194,9 +194,9 @@ private struct CalloutRow: View {
         switch callout.style {
         case .success: .good
         case .warning: .orange
-        case .tip: .yellow
+        case .tip: .secondary
         case .error: .red
-        case .info: .blue
+        case .info: .secondary
         }
     }
 }

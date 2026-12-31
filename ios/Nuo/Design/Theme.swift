@@ -57,7 +57,6 @@ extension Color {
     static let text3 = Color.adaptive(light: 0x767676, dark: 0x8C8C8C)
     static let accent = Color(hex: 0xFF6A2B)
     static let accent2 = Color(hex: 0xFFB36B)
-    static let accentSoft = Color.adaptive(light: 0xFBE3D5, dark: 0x3A2415)
     /// Orange text and symbols: readable on every ground, unlike `accent`.
     static let accentInk = Color.adaptive(light: 0xB8430F, dark: 0xFF7A3C)
     /// Text on an `accent` fill.

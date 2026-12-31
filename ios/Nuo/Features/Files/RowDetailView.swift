@@ -375,9 +375,8 @@ struct HistoryLine: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: change.source == "app" ? "iphone" : change.source == "import" ? "square.and.arrow.down" : "sparkles")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(change.source == "app" ? Color.text2 : Color.accentInk)
-                .frame(width: 28, height: 28)
-                .background(Color.chip, in: Circle())
+                .foregroundStyle(Color.text2)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(change.source == "app" ? String(localized: "You") : change.source == "import" ? String(localized: "Import") : String(localized: "Bot"))

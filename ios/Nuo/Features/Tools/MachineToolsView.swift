@@ -71,8 +71,7 @@ struct MachineToolsView: View {
             Image(systemName: "number")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Color.text2)
-                .frame(width: 34, height: 34)
-                .background(Color.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .frame(width: 28)
             Text("Type **#** in a message to show a tool to the bot, for example **#gog what meetings do I have tomorrow?**")
                 .font(.footnote)
                 .foregroundStyle(Color.text2)
@@ -96,9 +95,8 @@ struct MachineToolGlyph: View {
                 Text(emoji).font(.system(size: size * 0.46))
             }
         }
-        .foregroundStyle(highlighted ? Color.accentInk : Color.ink)
+        .foregroundStyle(highlighted ? Color.ink : Color.text2)
         .frame(width: size, height: size)
-        .background(Color.chip, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
     }
 }
 

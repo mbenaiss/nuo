@@ -67,7 +67,7 @@ struct MealCard: View {
 
     static let proteinColor = Color(hex: 0x3B82F6)
     static let carbsColor = Color(hex: 0xF59E0B)
-    static let fatColor = Color(hex: 0xE0569B)
+    static let fatColor = Color(hex: 0x8C8C8C)
     static let fiberColor = Color(hex: 0x22A06B)
 
     private var macros: [Macro] {

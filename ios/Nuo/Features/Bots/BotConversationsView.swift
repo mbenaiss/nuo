@@ -141,7 +141,7 @@ struct NewBotSheet: View {
                 if let bot {
                     BotAvatar(config: bot.config, size: 36)
                 } else {
-                    Image(systemName: "sparkles").frame(width: 36, height: 36).background(Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Image(systemName: "plus").foregroundStyle(Color.text2).frame(width: 36, height: 36)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).foregroundStyle(Color.ink)
