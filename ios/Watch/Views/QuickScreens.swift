@@ -170,6 +170,21 @@ struct RecorderScreen: View {
     @State private var blink = false
 
     var body: some View {
+        // Never scrolls: what doesn't fit on a small watch goes, the gesture's hint first, then the level.
+        ViewThatFits(in: .vertical) {
+            panel(showsLevel: true, showsHint: true)
+            panel(showsLevel: true, showsHint: false)
+            panel(showsLevel: false, showsHint: false)
+        }
+        .overlay {
+            MarkerFlash(pulse: markerPulse)
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.8).repeatForever()) { blink = true }
+        }
+    }
+
+    private func panel(showsLevel: Bool, showsHint: Bool) -> some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
                 Circle()
@@ -184,24 +199,26 @@ struct RecorderScreen: View {
                 .font(.system(size: 40, weight: .semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            if state == .recording {
-                LevelMeter(level: level, bars: 15)
-            } else {
+            if state == .interrupted {
                 Text("A call or Siri took the microphone.")
                     .font(.watchDetail)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+            } else if showsLevel {
+                LevelMeter(level: level, bars: 15)
             }
             HStack(spacing: 6) {
                 if state == .recording {
                     Button(action: onMark) {
                         Label(markers == 0 ? String(localized: "Marker") : String(localized: "Marker · \(markers)"), systemImage: "bookmark.fill")
+                            .lineLimit(1)
                     }
                     .buttonStyle(WatchButtonStyle(prominent: true))
                     .handGestureShortcut(.primaryAction)
                 } else {
                     Button(action: onResume) {
                         Label("Resume", systemImage: "record.circle")
+                            .lineLimit(1)
                     }
                     .buttonStyle(WatchButtonStyle(prominent: true))
                     .handGestureShortcut(.primaryAction)
@@ -210,7 +227,7 @@ struct RecorderScreen: View {
                     Image(systemName: "stop.fill")
                 }
                 .buttonStyle(WatchButtonStyle())
-                .frame(width: 56)
+                .frame(width: 50)
                 .accessibilityLabel("Stop recording")
             }
             if let warning {
@@ -218,20 +235,15 @@ struct RecorderScreen: View {
                     .font(.watchDetail)
                     .foregroundStyle(Color.accent)
                     .multilineTextAlignment(.center)
-            } else {
+            } else if showsHint {
+                // Clear of the screen's rounded corners.
                 Text(state == .recording ? String(localized: "Double pinch to mark a moment") : String(localized: "Double pinch to resume"))
                     .font(.watchDetail)
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 14)
             }
-        }
-        .overlay {
-            MarkerFlash(pulse: markerPulse)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.8).repeatForever()) { blink = true }
         }
     }
 }
@@ -271,11 +283,13 @@ struct RecorderFinishedScreen: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(Color.good)
-            Text("Saved")
-                .font(.watchTitle)
+            // On one line, so OK stays whole on a small watch.
+            Label {
+                Text("Saved")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.good)
+            }
+            .font(.system(size: 22, weight: .semibold))
             HStack(spacing: 10) {
                 Label(NoteFormat.clock(duration), systemImage: "timer")
                 Label("\(markers)", systemImage: "bookmark.fill")
