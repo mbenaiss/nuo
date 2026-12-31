@@ -42,8 +42,6 @@ struct SecuritySettingsSection: View {
                     Image(systemName: "checkmark.shield").foregroundStyle(Color.ink)
                 }
             }
-        } header: {
-            SectionHeader(title: "Security")
         } footer: {
             Text("\(biometry) is also required to revoke a device, change financial data or command tasks, and delete a document.")
         }

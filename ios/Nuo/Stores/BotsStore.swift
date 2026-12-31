@@ -98,6 +98,15 @@ final class BotsStore {
         }
     }
 
+    func apply(_ set: BotIconSet, replacingImages: Bool) async throws {
+        let cast = set.cast(for: bots)
+        let icons = Dictionary(uniqueKeysWithValues: bots.map { ($0.id, cast[$0.id]?.id) })
+        bots = try await api.setBotIcons(icons, replacingImages: replacingImages)
+        #if os(iOS)
+        WatchSync.shared.pushBots(bots)
+        #endif
+    }
+
     func create(name: String, from source: Bot?) async throws -> Bot {
         let bot = try await api.createBot(name: name, fromBotId: source?.id)
         upsert(bot)

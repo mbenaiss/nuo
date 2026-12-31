@@ -254,6 +254,8 @@ export const en = {
   "bots.toolRuleRemoved": "Tool rule: {tool} removed",
   "bots.logoSet": "Image logo set",
   "bots.logoRemoved": "Image logo removed",
+  "bots.iconSet": "Icon changed",
+  "bots.iconRemoved": "Icon removed",
   "bots.commandsAdded": "Commands added",
   "agents.onServer": "on the server",
   "agents.onServerProfile": "on the server, with the profile's account (HOME {home})",

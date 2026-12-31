@@ -412,6 +412,10 @@ function profileApi(d: ProfileDeps) {
       },
     ],
     ["GET", /^\/api\/bots\/([^/]+)$/, ({ params }) => withTurns(d.bots.get(params[0]!))],
+    ["PUT", /^\/api\/bots\/icons$/, async ({ req }) => {
+      const bots = d.bots.setIcons(await body(req)), active = d.runner.activeTurnsByBot();
+      return bots.map((b) => withTurns(b, active));
+    }],
     ["PUT", /^\/api\/bots\/([^/]+)\/draft$/, async ({ req, params }) => d.bots.saveDraft(params[0]!, await body(req))],
     ["DELETE", /^\/api\/bots\/([^/]+)\/draft$/, ({ params }) => d.bots.discardDraft(params[0]!)],
     [
