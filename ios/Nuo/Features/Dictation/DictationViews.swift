@@ -270,7 +270,7 @@ struct DictationWave: View {
             let count = max(8, Int((geometry.size.width + gap) / (dot + gap)))
             Group {
                 if finishing {
-                    TimelineView(.animation) { context in
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
                         let time = context.date.timeIntervalSinceReferenceDate
                         HStack(spacing: gap) {
                             ForEach(0..<count, id: \.self) { index in

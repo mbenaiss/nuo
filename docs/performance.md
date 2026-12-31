@@ -18,3 +18,35 @@ answer. The stream sends 600 pieces of text to three connected apps and checks t
 
 What the user waits for is mostly the agent: `GET /api/metrics/latency` ([protocol.md](protocol.md)) has the real
 times from the message to the first sign and to the first words.
+
+## iPhone app
+
+The demo opens every main screen in turn, leaves it alone for three seconds, then scrolls it down and up at a constant
+speed, and reports each frame:
+
+```sh
+# Release, as users get it, with the bench compiled in
+xcodebuild -scheme Nuo -configuration Release SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) NUO_BENCH' …
+xcrun simctl launch --console-pty <device> <bundle id> -demo -demoLongChat -demoScreen bench -frameBench all
+# only some screens, several times
+… -frameBench calendar,threads -frameBenchRounds 3
+```
+
+One JSON line per screen and phase goes to the output and to `Documents/frame-bench.jsonl`
+(`ios/Nuo/Demo/FrameBench.swift`):
+
+- `late`, `hitchMsPerS`: frames that missed their turn, and how late they were for each second. Under 5 ms a second is
+  good, over 10 is felt.
+- `workP95Ms`: what the main thread did for a frame, for all but the worst 5 %. An iPhone that shows 120 images a second
+  leaves it 8.3 ms.
+- `longestBlockMs`: how long a tap could have waited. On `open`, the time the screen took to appear.
+- `cpuPercent` on `rest`: what the screen costs while nobody touches it. It should be close to nothing.
+
+Rules that come out of it:
+
+- A view that follows the scroll (a selected day, a title) and the list that scrolls are two views, and the list is
+  compared (`Equatable`) before it is drawn again.
+- Nothing moves on a screen at rest: an endless animation is slow (`minimumInterval`), stops when the app is not in
+  front, and moves by opacity, offset or scale, which do not lay out the screen again.
+- A list or a dictionary handed to rows is kept until it changes: SwiftUI takes an equal copy for a new value.
+- Waiting for another process (Live Activities, calendars, files) happens off the main thread.
