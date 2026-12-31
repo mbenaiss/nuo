@@ -77,6 +77,7 @@ struct CalendarView: View {
                 EventQuickAddBar { parsed in
                     editor = EventEditorTarget(item: nil, draft: EventDraft(parsed, calendarId: bridge.defaultCalendarId))
                 }
+                .equatable()
             }
             .navigationDestination(for: CalendarRoute.self) { route in
                 switch route {
@@ -297,11 +298,9 @@ struct CalendarHeader: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(weeks, id: \.self) { week in
-                    HStack(spacing: 0) {
-                        ForEach(AgendaCalendar.days(from: week, count: 7), id: \.self) { day in dayCell(day) }
-                    }
-                    .padding(.horizontal, Spacing.xs)
-                    .containerRelativeFrame(.horizontal)
+                    StripWeek(week: week, selectedDay: selection(in: week), today: calendar.startOfDay(for: Date()), onPick: onPick)
+                        .equatable()
+                        .containerRelativeFrame(.horizontal)
                 }
             }
             .scrollTargetLayout()
@@ -313,11 +312,50 @@ struct CalendarHeader: View {
         .padding(.top, Spacing.xxs)
     }
 
-    private func dayCell(_ day: Date) -> some View {
-        let isToday = calendar.isDateInToday(day)
-        let isSelected = calendar.isDate(day, inSameDayAs: selectedDay)
-        let colors = store.dotColors(on: day)
-        return Button {
+    /// The selected day when that week holds it.
+    private func selection(in week: Date) -> Date? {
+        AgendaCalendar.startOfWeek(selectedDay) == week ? calendar.startOfDay(for: selectedDay) : nil
+    }
+}
+
+/// Seven days of the strip. The list under it selects another day each time it scrolls past one: only the week that
+/// gains or loses the selection is drawn again.
+private struct StripWeek: View, Equatable {
+    let week: Date
+    let selectedDay: Date?
+    let today: Date
+    let onPick: (Date) -> Void
+
+    @State private var store = CalendarStore.shared
+
+    nonisolated static func == (lhs: StripWeek, rhs: StripWeek) -> Bool {
+        lhs.week == rhs.week && lhs.selectedDay == rhs.selectedDay && lhs.today == rhs.today
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AgendaCalendar.days(from: week, count: 7), id: \.self) { day in
+                StripDay(day: day, isToday: day == today, isSelected: day == selectedDay, colors: store.dotColors(on: day), onPick: onPick)
+                    .equatable()
+            }
+        }
+        .padding(.horizontal, Spacing.xs)
+    }
+}
+
+private struct StripDay: View, Equatable {
+    let day: Date
+    let isToday: Bool
+    let isSelected: Bool
+    let colors: [Color]
+    let onPick: (Date) -> Void
+
+    nonisolated static func == (lhs: StripDay, rhs: StripDay) -> Bool {
+        lhs.day == rhs.day && lhs.isToday == rhs.isToday && lhs.isSelected == rhs.isSelected && lhs.colors == rhs.colors
+    }
+
+    var body: some View {
+        Button {
             Haptics.selection()
             onPick(day)
         } label: {
@@ -325,7 +363,7 @@ struct CalendarHeader: View {
                 Text(AgendaText.weekdayLetter(day))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(isToday ? Color.accentInk : Color.text3)
-                Text(verbatim: "\(calendar.component(.day, from: day))")
+                Text(verbatim: "\(AgendaCalendar.current.component(.day, from: day))")
                     .font(.callout.weight(isSelected || isToday ? .bold : .medium).monospacedDigit())
                     .foregroundStyle(isSelected ? Color.onInk : isToday ? Color.accentInk : Color.ink)
                     .frame(width: Spacing.xxl + Spacing.xxs, height: Spacing.xxl + Spacing.xxs)
@@ -431,7 +469,8 @@ struct MonthAgendaView: View {
 }
 
 /// Bottom field: « Dentiste jeudi 14h au 8 rue des Lilas » and return; chips show what was understood.
-struct EventQuickAddBar: View {
+struct EventQuickAddBar: View, Equatable {
+    /// Always the same action: scrolling the list, which renders the page again, leaves the field alone.
     let onDetails: (ParsedEvent) -> Void
     @State private var store = CalendarStore.shared
     @State private var text = ""
@@ -439,6 +478,8 @@ struct EventQuickAddBar: View {
     @State private var sending = false
     @State private var failure: String?
     @FocusState private var focused: Bool
+
+    nonisolated static func == (lhs: EventQuickAddBar, rhs: EventQuickAddBar) -> Bool { true }
 
     private var parsed: ParsedEvent { EventParser.parse(text, calendars: store.calendars) }
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -551,8 +592,82 @@ struct AgendaListView: View {
         let all = store.agendaDays(including: [Date(), selectedDay])
         let start = floor ?? Self.floor(below: min(selectedDay, Date()))
         let firstShown = all.firstIndex { $0 >= start } ?? all.count
-        let days = Array(all[firstShown...])
-        let hasEarlier = firstShown > 0
+        AgendaDays(days: Array(all[firstShown...]), hasEarlier: firstShown > 0, bottomInset: bottomInset, showsAccessCard: showsAccessCard,
+                   position: $position, onDismissAccess: onDismissAccess, onEdge: reached, onSelect: onSelect)
+            .equatable()
+        .onAppear {
+            if floor == nil { floor = Self.floor(below: min(selectedDay, Date())) }
+            scroll(to: selectedDay, animated: false)
+        }
+        // Lazy rows above the target only get their real height once laid out: aim again when the data lands.
+        .onChange(of: store.loaded) { _, _ in scroll(to: selectedDay, animated: false) }
+        .task {
+            try? await Task.sleep(for: .milliseconds(300))
+            scroll(to: selectedDay, animated: false)
+            try? await Task.sleep(for: .milliseconds(500))
+            settled = true
+        }
+        .onChange(of: jump) { _, _ in jumpTo(selectedDay) }
+        .onChange(of: position.viewID(type: Date.self)) { _, day in
+            guard let day, !programmatic else { return }
+            if !AgendaCalendar.current.isDate(day, inSameDayAs: selectedDay) { selectedDay = day }
+        }
+    }
+
+    /// The first or the last day shown came on screen.
+    private func reached(_ day: Date, hasEarlier: Bool) {
+        guard hasEarlier else {
+            Task { await store.extend(toward: day) }
+            return
+        }
+        if settled, !programmatic, let floor { self.floor = AgendaCalendar.add(-Self.pastPage, to: floor) }
+    }
+
+    /// A nearby day scrolls there; a far one becomes the top of the list (a week above it), so the jump never
+    /// sizes the weeks in between.
+    private func jumpTo(_ day: Date) {
+        if let floor, day >= floor, day < AgendaCalendar.add(Self.pastDays + Self.pastPage, to: floor) {
+            return scroll(to: day, animated: true)
+        }
+        floor = Self.floor(below: day)
+        scroll(to: day, animated: false)
+    }
+
+    private func scroll(to day: Date, animated: Bool) {
+        let target = AgendaCalendar.current.startOfDay(for: day)
+        programmatic = true
+        if animated {
+            withAnimation(.snappy) { position.scrollTo(id: target, anchor: .topLeading) }
+        } else {
+            position.scrollTo(id: target, anchor: .topLeading)
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            programmatic = false
+        }
+    }
+}
+
+/// The list itself. Scrolling past a day changes the selected day, hence the strip and the title around it, not what
+/// is listed: without the comparison every day on screen was laid out again each time.
+private struct AgendaDays: View, Equatable {
+    let days: [Date]
+    let hasEarlier: Bool
+    let bottomInset: CGFloat
+    let showsAccessCard: Bool
+    let position: Binding<ScrollPosition>
+    let onDismissAccess: () -> Void
+    let onEdge: (_ day: Date, _ hasEarlier: Bool) -> Void
+    let onSelect: (AgendaItem) -> Void
+
+    @State private var store = CalendarStore.shared
+
+    nonisolated static func == (lhs: AgendaDays, rhs: AgendaDays) -> Bool {
+        lhs.days == rhs.days && lhs.hasEarlier == rhs.hasEarlier && lhs.bottomInset == rhs.bottomInset
+            && lhs.showsAccessCard == rhs.showsAccessCard
+    }
+
+    var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.lg) {
@@ -580,10 +695,10 @@ struct AgendaListView: View {
                             .padding(.horizontal, Spacing.gutter)
                             .id(day)
                             .onAppear {
-                                if day == days.first, hasEarlier {
-                                    if settled, !programmatic { floor = AgendaCalendar.add(-Self.pastPage, to: start) }
-                                } else if day == days.first || day == days.last {
-                                    Task { await store.extend(toward: day) }
+                                if day == days.first {
+                                    onEdge(day, hasEarlier)
+                                } else if day == days.last {
+                                    onEdge(day, false)
                                 }
                             }
                     }
@@ -592,56 +707,14 @@ struct AgendaListView: View {
                 .padding(.top, Spacing.sm)
                 .padding(.bottom, Spacing.xxl + bottomInset)
             }
-            .scrollPosition($position, anchor: .topLeading)
+            .scrollPosition(position, anchor: .topLeading)
             .scrollIndicators(.hidden)
             .refreshable {
                 await store.load()
                 await CalendarBridge.shared.sync()
             }
         }
-        .onAppear {
-            if floor == nil { floor = Self.floor(below: min(selectedDay, Date())) }
-            scroll(to: selectedDay, animated: false)
-        }
-        // Lazy rows above the target only get their real height once laid out: aim again when the data lands.
-        .onChange(of: store.loaded) { _, _ in scroll(to: selectedDay, animated: false) }
-        .task {
-            try? await Task.sleep(for: .milliseconds(300))
-            scroll(to: selectedDay, animated: false)
-            try? await Task.sleep(for: .milliseconds(500))
-            settled = true
-        }
-        .onChange(of: jump) { _, _ in jumpTo(selectedDay) }
-        .onChange(of: position.viewID(type: Date.self)) { _, day in
-            guard let day, !programmatic else { return }
-            if !AgendaCalendar.current.isDate(day, inSameDayAs: selectedDay) { selectedDay = day }
-        }
     }
-
-    /// A nearby day scrolls there; a far one becomes the top of the list (a week above it), so the jump never
-    /// sizes the weeks in between.
-    private func jumpTo(_ day: Date) {
-        if let floor, day >= floor, day < AgendaCalendar.add(Self.pastDays + Self.pastPage, to: floor) {
-            return scroll(to: day, animated: true)
-        }
-        floor = Self.floor(below: day)
-        scroll(to: day, animated: false)
-    }
-
-    private func scroll(to day: Date, animated: Bool) {
-        let target = AgendaCalendar.current.startOfDay(for: day)
-        programmatic = true
-        if animated {
-            withAnimation(.snappy) { position.scrollTo(id: target, anchor: .topLeading) }
-        } else {
-            position.scrollTo(id: target, anchor: .topLeading)
-        }
-        Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            programmatic = false
-        }
-    }
-
 }
 
 /// One day of the agenda: its title, then a card of its items with the « Maintenant » marker today.

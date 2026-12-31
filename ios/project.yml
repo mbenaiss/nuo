@@ -431,6 +431,7 @@ targets:
       - path: Nuo/Network/CodeProtocol.swift
       - path: Nuo/Network/FilePieces.swift
       - path: Nuo/Network/HeldReplies.swift
+      - path: Nuo/Features/Calendar/AgendaCalendar.swift
       - path: Nuo/Network/NuoError.swift
       - path: Nuo/Auth/RouteChoices.swift
       - path: Nuo/Features/Browser/BrowserFrame.swift

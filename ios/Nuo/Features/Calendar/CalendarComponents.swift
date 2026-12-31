@@ -7,7 +7,6 @@ struct AgendaRow: View {
     var now = Date()
     var onToggleReminder: (() -> Void)?
 
-    @Environment(\.openURL) private var openURL
     /// Grows with Dynamic Type so « 12:30 » never wraps.
     @ScaledMetric(relativeTo: .subheadline) private var timeWidth = CalendarMetrics.timeLabelWidth
 

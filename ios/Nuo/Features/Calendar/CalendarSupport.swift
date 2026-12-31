@@ -1,51 +1,5 @@
 import SwiftUI
 
-/// Week starts on Monday whatever the region.
-enum AgendaCalendar {
-    static var current: Calendar {
-        var calendar = Calendar.current
-        calendar.firstWeekday = 2
-        calendar.locale = .current
-        return calendar
-    }
-
-    static func startOfWeek(_ date: Date) -> Date {
-        let calendar = current
-        return calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
-    }
-
-    static func startOfMonth(_ date: Date) -> Date {
-        current.dateInterval(of: .month, for: date)?.start ?? current.startOfDay(for: date)
-    }
-
-    static func days(from start: Date, count: Int) -> [Date] {
-        let calendar = current
-        let first = calendar.startOfDay(for: start)
-        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
-    }
-
-    static func add(_ days: Int, to date: Date) -> Date {
-        current.date(byAdding: .day, value: days, to: date) ?? date
-    }
-
-    /// Six rows of seven days covering the month of `date`, Monday first.
-    static func monthGrid(_ date: Date) -> [Date] {
-        days(from: startOfWeek(startOfMonth(date)), count: 42)
-    }
-
-    /// The span `monthGrid` shows, leading and trailing days included.
-    static func monthGridInterval(_ date: Date) -> DateInterval {
-        let first = startOfWeek(startOfMonth(date))
-        return DateInterval(start: first, end: add(42, to: first))
-    }
-
-    /// Minutes since midnight, for placing an event in a time grid.
-    static func minutes(_ date: Date) -> Double {
-        let parts = current.dateComponents([.hour, .minute], from: date)
-        return Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
-    }
-}
-
 enum AgendaText {
     static func time(_ date: Date) -> String { ScheduleText.time(date) }
 

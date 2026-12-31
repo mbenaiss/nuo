@@ -28,13 +28,13 @@ final class CalendarStore {
     var hiddenCalendars: Set<String> {
         didSet {
             UserDefaults.standard.set(Array(hiddenCalendars), forKey: Keys.hidden)
-            dayCache = [:]
+            forgetDays()
         }
     }
     var showsReminders: Bool {
         didSet {
             UserDefaults.standard.set(showsReminders, forKey: Keys.reminders)
-            dayCache = [:]
+            forgetDays()
         }
     }
 
@@ -45,6 +45,8 @@ final class CalendarStore {
     /// Visible items and dot colours per day, and `items` by start: grids, strips and the « À venir » list ask for
     /// them on every render (a month is 42 filter-and-sorts and a hex colour parse per item). Reset on every change.
     @ObservationIgnored private var dayCache: [Date: (items: [AgendaItem], dots: [Color]?)] = [:]
+    /// The days that hold something visible, in order: the list asks for them each time it scrolls past a day.
+    @ObservationIgnored private var busyDays: [Date]?
     @ObservationIgnored private var itemsByStart: [AgendaItem]?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
@@ -207,13 +209,24 @@ final class CalendarStore {
         byDay = index
         byUid = Dictionary(items.indices.map { (items[$0].uid, $0) }, uniquingKeysWith: { first, _ in first })
         byId = Dictionary(items.indices.map { (items[$0].id, $0) }, uniquingKeysWith: { first, _ in first })
-        dayCache = [:]
+        forgetDays()
         itemsByStart = nil
         revision += 1
         EventNotifications.scheduleRefresh()
     }
 
+    private func forgetDays() {
+        dayCache = [:]
+        busyDays = nil
+    }
+
     // MARK: Reading
+
+    /// Read by everything that answers from the caches below, which are not observed, so that the caller renders again
+    /// when an item or a filter changes.
+    private func observeDays() {
+        _ = (revision, showsReminders, hiddenCalendars)
+    }
 
     func calendar(id: String?) -> CalendarInfo? {
         guard let id else { return nil }
@@ -230,8 +243,7 @@ final class CalendarStore {
 
     /// Visible items of a day: all-day first, then by start.
     func items(on day: Date) -> [AgendaItem] {
-        // Read like `isVisible` does, so the caller keeps observing the filters.
-        _ = (showsReminders, hiddenCalendars)
+        observeDays()
         let key = AgendaCalendar.current.startOfDay(for: day)
         if let cached = dayCache[key] { return cached.items }
         let items = (byDay[key] ?? []).filter(isVisible).sorted { lhs, rhs in
@@ -244,7 +256,8 @@ final class CalendarStore {
     }
 
     func hasItems(on day: Date) -> Bool {
-        (byDay[AgendaCalendar.current.startOfDay(for: day)] ?? []).contains(where: isVisible)
+        observeDays()
+        return (byDay[AgendaCalendar.current.startOfDay(for: day)] ?? []).contains(where: isVisible)
     }
 
     /// Up to three colors for the dots under a day (day strip, mini month).
@@ -264,10 +277,10 @@ final class CalendarStore {
 
     /// Days of the agenda list: every day holding something, plus today and the day asked for.
     func agendaDays(including extra: [Date]) -> [Date] {
-        let calendar = AgendaCalendar.current
-        let extras = Set(extra.map { calendar.startOfDay(for: $0) })
-        let days = Set(byDay.compactMap { day, items in items.contains(where: isVisible) && range.contains(day) ? day : nil })
-        return days.union(extras).sorted()
+        observeDays()
+        let busy = busyDays ?? byDay.filter { $0.value.contains(where: isVisible) }.keys.sorted()
+        busyDays = busy
+        return AgendaCalendar.listed(busy, in: range, including: extra)
     }
 
     /// Timed events still to come (or in progress) and today's open reminders, soonest first.
