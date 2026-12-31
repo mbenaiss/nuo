@@ -150,7 +150,7 @@ private struct MascotLayers {
             spark.anchorPoint = CGPoint(x: MascotGeometry.spark.x, y: Self.isYUp ? 1 - MascotGeometry.spark.y : MascotGeometry.spark.y)
             spark.position = point(MascotGeometry.spark.x, MascotGeometry.spark.y)
             stage.addSublayer(spark)
-            animate(spark, "opacity", every: 0.8) { $0.spark }
+            animate(spark, "opacity", every: 0.8) { CGFloat($0.spark) }
             animate(spark, "transform.scale", every: 0.8) { 0.8 + 0.2 * $0.spark }
         }
         if state == .sleep {
