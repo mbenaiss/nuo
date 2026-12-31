@@ -482,8 +482,12 @@ struct ChartCard: View {
             .chartXScale(domain: payload.labels, range: .plotDimension(padding: payload.isLine ? 14 : 0))
             .chartYScale(domain: domain)
             .chartXAxis {
-                AxisMarks(values: ChartAxis.labels(payload.labels, limit: axisLabels)) { _ in
-                    AxisValueLabel().font(.caption2).foregroundStyle(Color.text2)
+                // Given only some of the texts, the axis draws them all anyway: each mark decides.
+                let kept = ChartAxis.labels(payload.labels, limit: axisLabels)
+                AxisMarks(values: payload.labels) { value in
+                    if let label = value.as(String.self), kept.contains(label) {
+                        AxisValueLabel { Text(label).font(.caption2).fixedSize() }.foregroundStyle(Color.text2)
+                    }
                 }
             }
             .chartYAxis {
