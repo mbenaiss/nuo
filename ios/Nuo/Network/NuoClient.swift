@@ -20,6 +20,8 @@ protocol NuoAPI: NuoDataAPI, NuoCalendarAPI {
     func uploadBotLogo(_ image: Data) async throws -> String
     func discardDraft(botId: String) async throws -> Bot
     func publish(botId: String, note: String?) async throws -> Bot
+    /// Every bot's icon in one go, nil for none, on the published bots and their drafts alike. Returns all the bots.
+    func setBotIcons(_ icons: [String: String?], replacingImages: Bool) async throws -> [Bot]
     func setPermissions(botId: String, policy: PermissionPolicy) async throws -> Bot
     /// Forgets what the user decided for a tool (`BotConfig.toolRules`), on the published bot and its draft alike.
     func removeToolRule(botId: String, key: String) async throws -> Bot
@@ -145,6 +147,11 @@ struct NuoClient: NuoAPI {
     func publish(botId: String, note: String?) async throws -> Bot {
         struct Body: Encodable { let note: String? }
         return try await request("POST", "/api/bots/\(botId)/publish", body: Body(note: note))
+    }
+
+    func setBotIcons(_ icons: [String: String?], replacingImages: Bool) async throws -> [Bot] {
+        struct Body: Encodable { let icons: [String: String?]; let replaceImages: Bool }
+        return try await request("PUT", "/api/bots/icons", body: Body(icons: icons, replaceImages: replacingImages))
     }
 
     func setPermissions(botId: String, policy: PermissionPolicy) async throws -> Bot {

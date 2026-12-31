@@ -466,6 +466,7 @@ targets:
       - path: Nuo/Features/Search/ConversationSearchText.swift
       - path: Nuo/Features/Bots/ModelSearch.swift
       - path: Nuo/Features/Bots/BotLogoProcessor.swift
+      - path: Nuo/Features/Bots/BotIconSet.swift
       - path: Nuo/Stores/BotPins.swift
       - path: Nuo/Stores/QueuedPrompt.swift
       - path: Nuo/Stores/PendingAttachment.swift

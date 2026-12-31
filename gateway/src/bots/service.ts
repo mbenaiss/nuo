@@ -414,6 +414,42 @@ export class BotService {
     return this.get(id);
   }
 
+  /**
+   * The icon of several bots at once, in place on each published version (a new version, so that it can be rolled back) and
+   * draft, like the logo. A bot's own image would hide the icon: `replaceImages` takes it off, else the bot keeps showing it.
+   * Everything is checked first: one wrong entry changes no bot.
+   */
+  setIcons(input: unknown): Bot[] {
+    const { icons, replaceImages } = (input && typeof input === "object" ? input : {}) as { icons?: unknown; replaceImages?: unknown };
+    if (!icons || typeof icons !== "object" || Array.isArray(icons)) throw new HttpError(400, "icons must be an object: bot id to icon, or null for none");
+    if (replaceImages !== undefined && typeof replaceImages !== "boolean") throw new HttpError(400, "replaceImages must be a boolean");
+    const changes = Object.entries(icons).map(([id, icon]) => {
+      if (icon !== null && (typeof icon !== "string" || !ICON_RE.test(icon))) throw new HttpError(400, `icons.${id.slice(0, 80)} must be <set>-<character>, in lowercase letters, or null`);
+      return { bot: this.get(id), icon: icon as string | null };
+    });
+    const published: string[] = [];
+    this.store.db.transaction(() => {
+      for (const { bot, icon } of changes) {
+        const apply = (config: BotConfig): BotConfig | undefined => {
+          const { icon: oldIcon, logo, ...rest } = config;
+          const keptLogo = replaceImages ? undefined : logo;
+          if ((oldIcon ?? null) === icon && keptLogo === logo) return undefined;
+          return { ...rest, ...(keptLogo ? { logo: keptLogo } : {}), ...(icon ? { icon } : {}) };
+        };
+        const next = bot.published && apply(bot.published.config);
+        const draft = bot.draft && apply(bot.draft);
+        if (next) {
+          this.store.publish(bot.id, next, t(icon ? "bots.iconSet" : "bots.iconRemoved", {}, this.store.uiLanguage()), false);
+          published.push(bot.id);
+        }
+        if (draft) this.store.setDraft(bot.id, draft);
+      }
+    })();
+    for (const id of published) this.onPublished?.(id);
+    this.pruneLogos(...changes.map(({ bot }) => bot.draft?.logo));
+    return this.store.bots();
+  }
+
   /** An image the draft dropped is deleted once no version or draft of any bot names it (a published one stays for rollbacks). */
   private pruneLogos(...ids: (string | undefined)[]) {
     const candidates = new Set(ids.filter((id): id is string => !!id));

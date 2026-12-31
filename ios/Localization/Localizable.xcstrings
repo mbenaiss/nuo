@@ -5229,6 +5229,22 @@
         }
       }
     },
+    "Accounts and services" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts and services"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes et services"
+          }
+        }
+      }
+    },
     "Add to Favorites" : {
       "localizations" : {
         "en" : {
@@ -5387,6 +5403,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Applied to All Bots" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applied to All Bots"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliqué à tous les bots"
+          }
+        }
+      }
+    },
+    "Apply to All Bots" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to All Bots"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer à tous les bots"
           }
         }
       }
@@ -10533,6 +10581,22 @@
         }
       }
     },
+    "Bot Icons" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot Icons"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icônes des bots"
+          }
+        }
+      }
+    },
     "Bot Memory" : {
       "localizations" : {
         "en" : {
@@ -10801,6 +10865,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les bots en accès complet lancent seuls des commandes sur cet ordinateur, avec ton compte. Ceux qui demandent te montrent d'abord chaque commande ; ceux en lecture seule ne peuvent rien lancer."
+          }
+        }
+      }
+    },
+    "Bots with their own image take the set too." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots with their own image take the set too."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bots qui ont leur propre image prennent aussi la série."
           }
         }
       }
@@ -11313,22 +11393,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLI non installée"
-          }
-        }
-      }
-    },
-    "CLIs, MCP servers and skills installed on the machine, to mention with # in a message." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CLIs, MCP servers and skills installed on the machine, to mention with # in a message."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CLI, serveurs MCP et skills installés sur la machine, à citer avec # dans un message."
           }
         }
       }
@@ -21513,6 +21577,22 @@
         }
       }
     },
+    "Gateway and computers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gateway and computers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passerelle et ordinateurs"
+          }
+        }
+      }
+    },
     "Give it to a bot instead" : {
       "localizations" : {
         "en" : {
@@ -23463,6 +23543,22 @@
         }
       }
     },
+    "Icon changed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon changed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icône changée"
+          }
+        }
+      }
+    },
     "Icon: %@" : {
       "localizations" : {
         "en" : {
@@ -23575,6 +23671,38 @@
         }
       }
     },
+    "Replace custom images" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace custom images"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer les images personnelles"
+          }
+        }
+      }
+    },
+    "Sets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séries"
+          }
+        }
+      }
+    },
     "Silhouettes" : {
       "localizations" : {
         "en" : {
@@ -23635,6 +23763,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La troupe à ressort"
+          }
+        }
+      }
+    },
+    "You can still pick another character for one bot in its editor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can still pick another character for one bot in its editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux toujours choisir un autre personnage pour un bot dans son éditeur."
           }
         }
       }
@@ -27071,22 +27215,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QR code du lien"
-          }
-        }
-      }
-    },
-    "Link your Mac so your bots can use its browser, files and commands, and open a terminal on it or on the gateway." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link your Mac so your bots can use its browser, files and commands, and open a terminal on it or on the gateway."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relie ton Mac pour que tes bots utilisent son navigateur, ses fichiers et ses commandes, et ouvre un terminal sur lui ou sur la passerelle."
           }
         }
       }
@@ -39592,22 +39720,6 @@
         }
       }
     },
-    "Prompts sent to your bots and commands run on the gateway, at set times." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompts sent to your bots and commands run on the gateway, at set times."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompts envoyés à tes bots et commandes lancées sur la passerelle, à heure fixe."
-          }
-        }
-      }
-    },
     "Proposal" : {
       "localizations" : {
         "en" : {
@@ -49602,22 +49714,6 @@
         }
       }
     },
-    "Synced calendars, bot access, event alerts and “Leave now”." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synced calendars, bot access, event alerts and “Leave now”."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calendriers synchronisés, accès des bots, alertes d'évènements et « Partir maintenant »."
-          }
-        }
-      }
-    },
     "System" : {
       "localizations" : {
         "en" : {
@@ -51944,22 +52040,6 @@
         }
       }
     },
-    "The gateway host's .env files (~/.secrets): show, copy, add, edit and delete, with Face ID every time." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The gateway host's .env files (~/.secrets): show, copy, add, edit and delete, with Face ID every time."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fichiers .env de l'hôte de la passerelle (~/.secrets) : afficher, copier, ajouter, modifier et supprimer, avec Face ID à chaque fois."
-          }
-        }
-      }
-    },
     "The gateway is running v0.1.0." : {
       "localizations" : {
         "en" : {
@@ -52132,22 +52212,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le navigateur de la passerelle, où tu te connectes aux sites que tes agents utilisent"
-          }
-        }
-      }
-    },
-    "The gateway's browser: sign in to the sites (LinkedIn…) your agents use. You type your passwords yourself." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The gateway's browser: sign in to the sites (LinkedIn…) your agents use. You type your passwords yourself."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le navigateur de la passerelle : connecte-toi aux sites (LinkedIn…) que tes agents utilisent. Tu tapes toi-même tes mots de passe."
           }
         }
       }
@@ -52372,22 +52436,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le type de réunion oriente le compte rendu"
-          }
-        }
-      }
-    },
-    "The message mic button transcribes your voice on the iPhone, without sending anything." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The message mic button transcribes your voice on the iPhone, without sending anything."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bouton micro du message transcrit ta voix sur l'iPhone, sans rien envoyer."
           }
         }
       }
@@ -53998,22 +54046,6 @@
         }
       }
     },
-    "This iPhone's location, weather, Maps, Health and workouts, for your bots." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This iPhone's location, weather, Maps, Health and workouts, for your bots."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Position, météo, Plans, Santé et séances de cet iPhone, pour tes bots."
-          }
-        }
-      }
-    },
     "This iPhone's token will be deleted. You'll need a new pairing code." : {
       "localizations" : {
         "en" : {
@@ -54420,22 +54452,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heure"
-          }
-        }
-      }
-    },
-    "Time to first word and answer length for each bot, day by day." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time to first word and answer length for each bot, day by day."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le temps avant le premier mot et la durée des réponses de chaque bot, jour après jour."
           }
         }
       }
@@ -58804,22 +58820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qu'est-ce que tu proposes pour l'étape de %@ ?"
-          }
-        }
-      }
-    },
-    "What each bot remembers about you, to review and correct." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What each bot remembers about you, to review and correct."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que chaque bot a retenu de toi, à relire et corriger."
           }
         }
       }
@@ -68404,22 +68404,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La passerelle n'a pas encore d'adresse publique de réservation : saisis l'URI de redirection que tu indiques sur le client."
-          }
-        }
-      }
-    },
-    "Gmail, Calendar and Drive, dictation, flights, trains and parcels: the services your bots use, connected from here." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gmail, Calendar and Drive, dictation, flights, trains and parcels: the services your bots use, connected from here."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gmail, Agenda et Drive, dictée, vols, trains et colis : les services qu'utilisent tes bots, connectés d'ici."
           }
         }
       }

@@ -8,8 +8,14 @@ struct MacSettingsView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(SettingsPane.allCases, selection: $pane) { pane in
-                Label(pane.title, systemImage: pane.icon).tag(pane)
+            List(selection: $pane) {
+                ForEach(SettingsPane.groups) { group in
+                    Section {
+                        ForEach(group.panes) { Label($0.title, systemImage: $0.icon).tag($0) }
+                    } header: {
+                        if let title = group.title { Text(title) }
+                    }
+                }
             }
             .navigationSplitViewColumnWidth(200)
             .toolbar(removing: .sidebarToggle)
@@ -27,15 +33,32 @@ struct MacSettingsView: View {
 }
 
 private enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, gateway, calendars, botAccess, connectors, google, secrets, computers, security, notifications, dictation, tools, speed
+    case general, notifications, dictation, security, icons, botAccess, speed, connectors, google, calendars, secrets, gateway, tools, computers
 
     var id: String { rawValue }
+
+    struct Group: Identifiable {
+        let title: LocalizedStringKey?
+        let panes: [SettingsPane]
+        var id: SettingsPane { panes[0] }
+    }
+
+    /// The same groups as on the iPhone, with what belongs to this Mac first, like System Settings.
+    static var groups: [Group] {
+        [
+            Group(title: nil, panes: [.general, .notifications, .dictation, .security]),
+            Group(title: "Bots", panes: [.icons, .botAccess, .speed]),
+            Group(title: "Accounts and services", panes: [.connectors, .google, .calendars, .secrets]),
+            Group(title: "Gateway and computers", panes: [.gateway, .tools, .computers]),
+        ]
+    }
 
     var title: String {
         switch self {
         case .general: String(localized: "General")
         case .gateway: String(localized: "Gateway")
         case .calendars: String(localized: "Calendars")
+        case .icons: String(localized: "Bot Icons")
         case .botAccess: String(localized: "Bot Access")
         case .connectors: String(localized: "Connectors")
         case .google: String(localized: "Google")
@@ -54,6 +77,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .gateway: "server.rack"
         case .calendars: "calendar"
+        case .icons: "face.smiling"
         case .botAccess: "hand.raised"
         case .connectors: "point.3.connected.trianglepath.dotted"
         case .google: "person.crop.circle.badge.checkmark"
@@ -72,6 +96,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: GeneralSettings()
         case .gateway: GatewaySettings()
         case .calendars: CalendarSettingsView()
+        case .icons: BotIconSetView()
         case .botAccess: BotAccessSettingsView()
         case .connectors: ConnectorsView()
         case .google: GoogleAccountsView()
