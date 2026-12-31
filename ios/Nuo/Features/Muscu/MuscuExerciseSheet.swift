@@ -22,50 +22,55 @@ struct MuscuExerciseSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if case let .replace(_, _, _, alts) = mode, !alts.isEmpty {
-                    Section("Planned by the Coach") {
-                        ForEach(alts, id: \.self) { alt in
-                            row(name: alt, photo: store.photo(for: alt), detail: lastLoad(alt)) { pick(alt, photo: nil) }
-                        }
-                    }
-                }
-                Section {
-                    ForEach(results) { exercise in
-                        row(name: exercise.name, photo: exercise.photo, detail: exercise.load?.kg.map { String(localized: "\(MuscuFormat.kg($0)) kg last time") }) {
-                            pick(exercise.name, photo: exercise.photo)
-                        }
-                    }
-                    let typed = MuscuRun.cleanName(query)
-                    if !typed.isEmpty, !results.contains(where: { $0.name.caseInsensitiveCompare(typed) == .orderedSame }) {
-                        Button { pick(typed, photo: nil) } label: {
-                            Label(String(localized: "Use « \(typed) »"), systemImage: "plus.circle")
-                        }
-                    }
-                } header: {
-                    if store.has(.search) { Text("Catalog") } else { Text("Another exercise") }
-                } footer: {
-                    if searching { ProgressView().frame(maxWidth: .infinity) }
-                }
-                if MuscuCoach.bot(in: bots) != nil {
-                    Section {
-                        Button(action: askCoach) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Label("Nothing fits? Ask the Coach", systemImage: "bubble.left.and.text.bubble.right")
-                                    .font(.subheadline.weight(.semibold))
-                                Text("Tell it what you have at hand.").font(.caption).foregroundStyle(Color.text2)
+                Group {
+                    if case let .replace(_, _, _, alts) = mode, !alts.isEmpty {
+                        Section("Planned by the Coach") {
+                            ForEach(alts, id: \.self) { alt in
+                                row(name: alt, photo: store.photo(for: alt), detail: lastLoad(alt)) { pick(alt, photo: nil) }
                             }
                         }
-                        .tint(Color.accentInk)
+                    }
+                    Section {
+                        ForEach(results) { exercise in
+                            row(name: exercise.name, photo: exercise.photo, detail: exercise.load?.kg.map { String(localized: "\(MuscuFormat.kg($0)) kg last time") }) {
+                                pick(exercise.name, photo: exercise.photo)
+                            }
+                        }
+                        let typed = MuscuRun.cleanName(query)
+                        if !typed.isEmpty, !results.contains(where: { $0.name.caseInsensitiveCompare(typed) == .orderedSame }) {
+                            Button { pick(typed, photo: nil) } label: {
+                                Label(String(localized: "Use « \(typed) »"), systemImage: "plus.circle")
+                            }
+                        }
+                    } header: {
+                        if store.has(.search) { Text("Catalog") } else { Text("Another exercise") }
+                    } footer: {
+                        if searching { ProgressView().frame(maxWidth: .infinity) }
+                    }
+                    if MuscuCoach.bot(in: bots) != nil {
+                        Section {
+                            Button(action: askCoach) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Label("Nothing fits? Ask the Coach", systemImage: "bubble.left.and.text.bubble.right")
+                                        .font(.subheadline.weight(.semibold))
+                                    Text("Tell it what you have at hand.").font(.caption).foregroundStyle(Color.text2)
+                                }
+                            }
+                            .tint(Color.accentInk)
+                        }
                     }
                 }
+                .listRowBackground(Color.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: store.has(.search) ? Text("Search the catalog") : Text("Exercise name"))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { dismiss() }.tint(Color.ink)
                 }
             }
             .task(id: query) {

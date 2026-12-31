@@ -116,7 +116,7 @@ struct MermaidPageView: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
+                        Button("Close") { dismiss() }.tint(Color.ink)
                     }
                 }
         }

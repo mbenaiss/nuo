@@ -232,7 +232,7 @@ private struct AddComputerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .navigationTitle("Add a Computer")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) } }
         }
         #if os(macOS)
         .frame(width: 520, height: 480)

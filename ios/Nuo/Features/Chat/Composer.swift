@@ -45,7 +45,7 @@ struct Composer: View {
                             }
                         }
                         .font(.body)
-                        .foregroundStyle(Color(uiColor: .placeholderText))
+                        .foregroundStyle(Color.text3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .allowsHitTesting(false)
                     }

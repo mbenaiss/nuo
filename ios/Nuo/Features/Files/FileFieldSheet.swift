@@ -19,38 +19,43 @@ struct FileFieldSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    if files.isEmpty {
-                        Text("No files").foregroundStyle(Color.text3)
-                    }
-                    ForEach(files, id: \.self) { file in
-                        line(file)
-                    }
-                }
-                // Nested file dialogs never show: the save and import dialogs sit on sibling sections.
-                .fileMover(isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), file: saving) { result in
-                    if case let .failure(failure) = result { error = failure.localizedDescription }
-                }
-                Section {
-                    Button {
-                        error = nil
-                        importing = true
-                    } label: {
-                        HStack {
-                            Label("Add a file", systemImage: "plus")
-                            Spacer()
-                            if adding { ProgressView().controlSize(.small) }
+                Group {
+                    Section {
+                        if files.isEmpty {
+                            Text("No files").foregroundStyle(Color.text3)
+                        }
+                        ForEach(files, id: \.self) { file in
+                            line(file)
                         }
                     }
-                    .disabled(adding)
-                } footer: {
-                    if let error { Text(error).foregroundStyle(.red) }
+                    // Nested file dialogs never show: the save and import dialogs sit on sibling sections.
+                    .fileMover(isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), file: saving) { result in
+                        if case let .failure(failure) = result { error = failure.localizedDescription }
+                    }
+                    Section {
+                        Button {
+                            error = nil
+                            importing = true
+                        } label: {
+                            HStack {
+                                Label("Add a file", systemImage: "plus")
+                                Spacer()
+                                if adding { ProgressView().controlSize(.small) }
+                            }
+                        }
+                        .disabled(adding)
+                    } footer: {
+                        if let error { Text(error).foregroundStyle(.red) }
+                    }
+                    .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+                        guard case let .success(urls) = result else { return }
+                        Task { await add(urls) }
+                    }
                 }
-                .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-                    guard case let .success(urls) = result else { return }
-                    Task { await add(urls) }
-                }
+                .listRowBackground(Color.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
             .navigationTitle(column.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

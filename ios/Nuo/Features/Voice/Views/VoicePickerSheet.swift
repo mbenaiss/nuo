@@ -11,36 +11,41 @@ struct VoicePickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if !options.contains(where: { $0.quality >= .enhanced }) {
-                    Section {
-                        Text("For a more natural voice, download an “Enhanced” or “Premium” voice in Settings › Accessibility › Spoken Content › Voices.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                Group {
+                    if !options.contains(where: { $0.quality >= .enhanced }) {
+                        Section {
+                            Text("For a more natural voice, download an “Enhanced” or “Premium” voice in Settings › Accessibility › Spoken Content › Voices.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                }
-                Section {
-                    ForEach(options) { option in
-                        Button {
-                            onPreview(option)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(option.name).foregroundStyle(.primary)
-                                    Text("\(option.quality.label) · \(regionName(option.language))")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if option.id == currentVoiceId {
-                                    Image(systemName: "checkmark").foregroundStyle(.orange)
+                    Section {
+                        ForEach(options) { option in
+                            Button {
+                                onPreview(option)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(option.name).foregroundStyle(.primary)
+                                        Text("\(option.quality.label) · \(regionName(option.language))")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if option.id == currentVoiceId {
+                                        Image(systemName: "checkmark").foregroundStyle(.orange)
+                                    }
                                 }
                             }
                         }
+                    } footer: {
+                        Text("Tap a voice to hear it and choose it.")
                     }
-                } footer: {
-                    Text("Tap a voice to hear it and choose it.")
                 }
+                .listRowBackground(Color.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
             .navigationTitle("Voice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

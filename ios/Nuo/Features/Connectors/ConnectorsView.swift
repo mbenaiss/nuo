@@ -315,7 +315,7 @@ struct ConnectorKeysSheet: View {
             #endif
             .navigationTitle(connector.title)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()

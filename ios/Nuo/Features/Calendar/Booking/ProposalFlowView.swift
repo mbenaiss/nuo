@@ -82,7 +82,7 @@ struct ProposalFlowView: View {
             .padding(.horizontal, Spacing.gutter)
             .padding(.bottom, Spacing.xs)
         }
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) } }
         .onChange(of: duration) { _, _ in selected = selected.filter { start in freeSlotsByDay.contains { $0.slots.contains(start) } } }
     }
 

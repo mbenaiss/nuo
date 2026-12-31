@@ -99,7 +99,7 @@ struct HomeDock: View {
     private var fieldRow: some View {
         HStack(alignment: .bottom, spacing: 6) {
             recipient
-            TextField(placeholder, text: $text, axis: .vertical)
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(Color.text3), axis: .vertical)
                 .font(.body)
                 .lineLimit(1...4)
                 .focused($focused)

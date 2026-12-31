@@ -186,7 +186,7 @@ struct FoodScoreSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Done")) { dismiss() }
+                    Button(String(localized: "Done")) { dismiss() }.tint(Color.ink)
                 }
             }
         }

@@ -109,7 +109,7 @@ struct EventEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isNew ? String(localized: "Add") : String(localized: "Save")) {
                         if target.item?.isRecurring == true { askSpan = true } else { save(.thisEvent) }

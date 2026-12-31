@@ -232,7 +232,7 @@ private struct ProjectRepositoriesSheet: View {
             .codeBackground()
             .navigationTitle("Git Repositories")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } }.disabled(saving || !code.loaded || code.error != nil) }
             }
         }

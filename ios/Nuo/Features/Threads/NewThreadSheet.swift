@@ -123,7 +123,7 @@ struct NewThreadSheet: View {
                 if text.isEmpty {
                     Text("What should it do?")
                         .font(.body)
-                        .foregroundStyle(Color(uiColor: .placeholderText))
+                        .foregroundStyle(Color.text3)
                         .allowsHitTesting(false)
                 }
                 ComposerTextView(text: $text, focused: editing && picking == nil, onFocusChange: { editing = $0 }, maxLines: 12,

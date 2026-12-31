@@ -193,7 +193,7 @@ private struct GoogleServicesSheet: View {
             #endif
             .navigationTitle(request.account == nil ? String(localized: "Add an Account") : String(localized: "Reconnect"))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Continue") { onContinue(GoogleService.allCases.filter { selected.contains($0) }) }
                         .disabled(selected.isEmpty)

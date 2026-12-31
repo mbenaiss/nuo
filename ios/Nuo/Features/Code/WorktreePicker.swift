@@ -61,7 +61,7 @@ struct WorktreePicker: View {
             .overlay { if !code.loaded { ProgressView() } }
             .codeBackground()
             .navigationTitle("Work in a Repository")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.tint(Color.ink) } }
         }
         #if os(macOS)
         .frame(width: 520, height: 480)
@@ -116,7 +116,7 @@ struct WorktreeChip: View {
             .foregroundStyle(Color.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Color.card, in: Capsule())
+            .background(Color.chip, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

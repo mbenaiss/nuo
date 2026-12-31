@@ -469,7 +469,7 @@ private struct SecretEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         onSave(.init(source: isNew ? targetSource : draft.source, key: isNew ? trimmedKey : draft.key ?? "", value: value, isNew: isNew, newFile: isNew && creatingFile))

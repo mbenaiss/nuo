@@ -23,77 +23,80 @@ struct ThreadDetailsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    if conversation.keepsThreads {
-                        TextField("Title", text: $title.text, prompt: Text("Title"), axis: .vertical)
-                            .labelsHidden()
-                            .font(.title3.weight(.semibold))
-                            .focused($editsTitle)
-                            #if os(macOS)
-                            .disabled(!takesFocus)
-                            #endif
-                            .onSubmit(rename)
-                            .onChange(of: editsTitle) { _, editing in if !editing { rename() } }
-                            // On the iPhone, Return goes to a new line in a field that grows.
-                            .onChange(of: title.text) { _, new in if new.contains("\n") { editsTitle = false } }
-                    } else {
-                        Text(conversation.title).font(.title3.weight(.semibold)).textSelection(.enabled)
-                    }
-                    row("Status") { ThreadStatusLabel(status: status) }
-                    if let turn = session.turns.badge(for: conversation) {
-                        row("Running for") { Text(turn.startedAt, style: .timer).monospacedDigit() }
-                    }
-                    if case let .failed(reason?) = status { Text(reason).font(.callout).foregroundStyle(Color.text2).textSelection(.enabled) }
-                    if let waiting = conversation.waiting, waiting > 0 { row("Messages waiting") { Text(waiting, format: .number) } }
-                }
-                Section("Where It Works") {
-                    row("Bot") {
-                        HStack(spacing: 6) {
-                            BotAvatar(config: bot?.config, size: 22)
-                            Text(bot?.config?.name ?? String(localized: "Bot"))
+                Group {
+                    Section {
+                        if conversation.keepsThreads {
+                            TextField("Title", text: $title.text, prompt: Text("Title"), axis: .vertical)
+                                .labelsHidden()
+                                .font(.title3.weight(.semibold))
+                                .focused($editsTitle)
+                                #if os(macOS)
+                                .disabled(!takesFocus)
+                                #endif
+                                .onSubmit(rename)
+                                .onChange(of: editsTitle) { _, editing in if !editing { rename() } }
+                                // On the iPhone, Return goes to a new line in a field that grows.
+                                .onChange(of: title.text) { _, new in if new.contains("\n") { editsTitle = false } }
+                        } else {
+                            Text(conversation.title).font(.title3.weight(.semibold)).textSelection(.enabled)
                         }
+                        row("Status") { ThreadStatusLabel(status: status) }
+                        if let turn = session.turns.badge(for: conversation) {
+                            row("Running for") { Text(turn.startedAt, style: .timer).monospacedDigit() }
+                        }
+                        if case let .failed(reason?) = status { Text(reason).font(.callout).foregroundStyle(Color.text2).textSelection(.enabled) }
+                        if let waiting = conversation.waiting, waiting > 0 { row("Messages waiting") { Text(waiting, format: .number) } }
                     }
-                    if ProjectsStore.shared.supported, conversation.keepsThreads {
-                        row("Project") {
-                            Menu {
-                                ProjectChoices(selection: Binding { conversation.projectId } set: { id in
-                                    Task { await ThreadsStore.shared.move(conversation, to: id) }
-                                })
-                            } label: {
-                                Text(ProjectsStore.shared.project(conversation.projectId)?.name ?? String(localized: "No project"))
+                    Section("Where It Works") {
+                        row("Bot") {
+                            HStack(spacing: 6) {
+                                BotAvatar(config: bot?.config, size: 22)
+                                Text(bot?.config?.name ?? String(localized: "Bot"))
                             }
-                            .fixedSize()
                         }
-                    }
-                    if let folder {
-                        row(folder.kind.title) { Text(folder.name) }
-                        Text(folder.path).font(.footnote.monospaced()).foregroundStyle(Color.text2).textSelection(.enabled)
-                    } else {
-                        row("Folder") { Text("The bot's own folder") }
-                    }
-                }
-                Section("How It Answers") {
-                    row("Agent") { Text(agentName) }
-                    row("Model") { Text(modelName) }
-                    if let effort = conversation.effort ?? (conversation.agent == nil ? config?.effort : nil) { row("Effort") { Text(Effort.label(effort)) } }
-                    row("Context") {
-                        HStack(spacing: 8) {
-                            if let context = conversation.context, let max = context.maxTokens {
-                                Text(verbatim: "\(TokenFormat.short(context.usedTokens)) / \(TokenFormat.short(max))").monospacedDigit().fixedSize()
+                        if ProjectsStore.shared.supported, conversation.keepsThreads {
+                            row("Project") {
+                                Menu {
+                                    ProjectChoices(selection: Binding { conversation.projectId } set: { id in
+                                        Task { await ThreadsStore.shared.move(conversation, to: id) }
+                                    })
+                                } label: {
+                                    Text(ProjectsStore.shared.project(conversation.projectId)?.name ?? String(localized: "No project"))
+                                }
+                                .fixedSize()
                             }
-                            ContextGauge(context: conversation.context, compact: true)
+                        }
+                        if let folder {
+                            row(folder.kind.title) { Text(folder.name) }
+                            Text(folder.path).font(.footnote.monospaced()).foregroundStyle(Color.text2).textSelection(.enabled)
+                        } else {
+                            row("Folder") { Text("The bot's own folder") }
                         }
                     }
-                }
-                Section("History") {
-                    row("Created") { Text(conversation.createdAt, format: .dateTime.day().month().year().hour().minute()) }
-                    row("Last activity") { Text(conversation.updatedAt, format: .dateTime.day().month().year().hour().minute()) }
-                    if let stats {
-                        row("Messages") { Text(stats.messages, format: .number) }
-                        row("Work time") { Text(durationLabel(stats.workedMs)) }
+                    Section("How It Answers") {
+                        row("Agent") { Text(agentName) }
+                        row("Model") { Text(modelName) }
+                        if let effort = conversation.effort ?? (conversation.agent == nil ? config?.effort : nil) { row("Effort") { Text(Effort.label(effort)) } }
+                        row("Context") {
+                            HStack(spacing: 8) {
+                                if let context = conversation.context, let max = context.maxTokens {
+                                    Text(verbatim: "\(TokenFormat.short(context.usedTokens)) / \(TokenFormat.short(max))").monospacedDigit().fixedSize()
+                                }
+                                ContextGauge(context: conversation.context, compact: true)
+                            }
+                        }
                     }
-                    if let archivedAt = conversation.archivedAt { row("thread.archived") { Text(archivedAt, format: .dateTime.day().month().year()) } }
+                    Section("History") {
+                        row("Created") { Text(conversation.createdAt, format: .dateTime.day().month().year().hour().minute()) }
+                        row("Last activity") { Text(conversation.updatedAt, format: .dateTime.day().month().year().hour().minute()) }
+                        if let stats {
+                            row("Messages") { Text(stats.messages, format: .number) }
+                            row("Work time") { Text(durationLabel(stats.workedMs)) }
+                        }
+                        if let archivedAt = conversation.archivedAt { row("thread.archived") { Text(archivedAt, format: .dateTime.day().month().year()) } }
+                    }
                 }
+                .listRowBackground(Color.card)
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)

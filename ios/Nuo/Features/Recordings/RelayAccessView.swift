@@ -19,27 +19,32 @@ struct RelayAccessView: View {
 
     var body: some View {
         List {
-            Section {
-                LabeledContent("Status") {
-                    if let status {
-                        Text(stateLabel(status)).foregroundStyle(status.registered && keyMatches ? Color.good : Color.text2)
-                    } else {
-                        ProgressView()
+            Group {
+                Section {
+                    LabeledContent("Status") {
+                        if let status {
+                            Text(stateLabel(status)).foregroundStyle(status.registered && keyMatches ? Color.good : Color.text2)
+                        } else {
+                            ProgressView()
+                        }
                     }
-                }
-                Button(status?.registered == true ? String(localized: "Recreate key") : String(localized: "Enable")) { confirmsEnable = true }
-                    .disabled(working)
-                if status?.registered == true {
-                    Button("Revoke", role: .destructive) { confirmsRevoke = true }
+                    Button(status?.registered == true ? String(localized: "Recreate key") : String(localized: "Enable")) { confirmsEnable = true }
                         .disabled(working)
+                    if status?.registered == true {
+                        Button("Revoke", role: .destructive) { confirmsRevoke = true }
+                            .disabled(working)
+                    }
+                    if let error {
+                        Text(error).font(.footnote).foregroundStyle(.red)
+                    }
+                } footer: {
+                    Text(RelayAccessCopy.footer)
                 }
-                if let error {
-                    Text(error).font(.footnote).foregroundStyle(.red)
-                }
-            } footer: {
-                Text(RelayAccessCopy.footer)
             }
+            .listRowBackground(Color.card)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.canvas)
         .navigationTitle("Relay Access")
         .task { await refresh() }
         .confirmationDialog("Enable relay access?", isPresented: $confirmsEnable, titleVisibility: .visible) {

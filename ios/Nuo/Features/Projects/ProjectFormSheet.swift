@@ -57,7 +57,7 @@ struct ProjectFormSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(project == nil ? String(localized: "Create") : String(localized: "Save")) { Task { await save() } }.disabled(!canSave)
                 }

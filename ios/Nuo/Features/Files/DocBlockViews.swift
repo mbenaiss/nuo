@@ -229,7 +229,7 @@ struct PDFPreview: UIViewRepresentable {
         view.delegate = context.coordinator
         view.autoScales = true
         view.displayMode = .singlePageContinuous
-        view.backgroundColor = .secondarySystemBackground
+        view.backgroundColor = UIColor(Color.card)
         view.document = document
         return view
     }

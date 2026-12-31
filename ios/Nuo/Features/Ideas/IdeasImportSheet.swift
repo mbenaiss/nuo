@@ -56,7 +56,7 @@ struct IdeasImportSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.tint(Color.ink) }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.zip, .json, .html]) { picked in
                 switch picked {

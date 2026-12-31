@@ -157,7 +157,7 @@ struct BookingTypeEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(original == nil ? String(localized: "Create") : String(localized: "Save"), action: save)
                         .disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty || draft.slug.isEmpty || saving)

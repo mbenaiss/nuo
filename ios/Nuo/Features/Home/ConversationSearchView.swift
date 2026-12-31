@@ -29,7 +29,7 @@ struct ConversationSearchView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Topic, word, name…")
         .searchFocused($focused)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.tint(Color.ink) }
         }
         .onAppear { focused = true }
         .task(id: trimmed) { await search(trimmed) }

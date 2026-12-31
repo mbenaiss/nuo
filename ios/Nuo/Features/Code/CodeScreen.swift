@@ -15,7 +15,7 @@ struct CodeScreen: View {
         NavigationStack(path: $path) {
             CodeProjectsView()
                 #if os(iOS)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done", action: onClose) } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done", action: onClose).tint(Color.ink) } }
                 #endif
                 .navigationDestination(for: CodeRoute.self) { route in
                     switch route {
@@ -125,7 +125,7 @@ private struct AddProjectSheet: View {
             .codeBackground()
             .navigationTitle("Add a Repository")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { Task { await save() } }.disabled(saving || path.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

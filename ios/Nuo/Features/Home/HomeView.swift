@@ -116,6 +116,7 @@ struct HomeView: View {
                     Haptics.tap()
                     showsSearch = true
                 }
+                .tint(Color.ink)
             }
             Button {
                 Haptics.tap()
@@ -143,6 +144,7 @@ struct HomeView: View {
             } label: {
                 Image(systemName: "ellipsis")
             }
+            .tint(Color.ink)
             .accessibilityLabel("More")
         }
     }

@@ -13,27 +13,32 @@ struct SubagentsView: View {
     var body: some View {
         NavigationStack {
             List {
-                if ordered.isEmpty {
-                    Text("No subagents launched in this conversation.")
-                        .font(.footnote)
-                        .foregroundStyle(Color.text2)
-                } else {
-                    ForEach(ordered) { subagent in
-                        NavigationLink {
-                            SubagentDetailView(store: store, id: subagent.id)
-                        } label: {
-                            SubagentRow(subagent: subagent)
+                Group {
+                    if ordered.isEmpty {
+                        Text("No subagents launched in this conversation.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.text2)
+                    } else {
+                        ForEach(ordered) { subagent in
+                            NavigationLink {
+                                SubagentDetailView(store: store, id: subagent.id)
+                            } label: {
+                                SubagentRow(subagent: subagent)
+                            }
                         }
                     }
                 }
+                .listRowBackground(Color.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
             .navigationTitle("Subagents")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button("Close") { dismiss() }.tint(Color.ink)
                 }
             }
         }

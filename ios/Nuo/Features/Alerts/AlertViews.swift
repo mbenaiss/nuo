@@ -135,7 +135,7 @@ struct AlertsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Close") { dismiss() }
+                Button("Close") { dismiss() }.tint(Color.ink)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu("Actions", systemImage: "ellipsis.circle") {
@@ -146,6 +146,7 @@ struct AlertsView: View {
                     Button("Delete All", systemImage: "trash.slash", role: .destructive) { confirmDeleteAll = true }
                         .disabled(store.items.isEmpty)
                 }
+                .tint(Color.ink)
             }
         }
         .confirmationDialog("Delete all alerts?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {

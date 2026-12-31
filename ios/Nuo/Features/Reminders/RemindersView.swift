@@ -293,7 +293,7 @@ struct QuickAddBar: View {
                     .font(.system(size: 22))
                     .foregroundStyle(Color.accentInk)
                     .padding(.leading, 6)
-                TextField("New reminder… (in French) “demain 9h”", text: $text)
+                TextField("New reminder… (in French) “demain 9h”", text: $text, prompt: Text("New reminder… (in French) “demain 9h”").foregroundStyle(Color.text3))
                     .font(.body)
                     .focused($focused)
                     .submitLabel(.done)

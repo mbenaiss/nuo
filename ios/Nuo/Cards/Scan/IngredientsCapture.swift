@@ -15,26 +15,31 @@ struct IngredientsReviewSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Product") {
-                    TextField("Product name (optional)", text: $name)
+                Group {
+                    Section("Product") {
+                        TextField("Product name (optional)", text: $name)
+                    }
+                    Section {
+                        TextEditor(text: $text).frame(minHeight: 180).font(.callout)
+                    } header: {
+                        Text("Ingredients read from the photo")
+                    } footer: {
+                        Text("Fix any misread word if needed. The list is kept: the next scan of this code will use it.")
+                    }
+                    if let failure {
+                        Text(failure).font(.footnote).foregroundStyle(Color.bad)
+                    }
                 }
-                Section {
-                    TextEditor(text: $text).frame(minHeight: 180).font(.callout)
-                } header: {
-                    Text("Ingredients read from the photo")
-                } footer: {
-                    Text("Fix any misread word if needed. The list is kept: the next scan of this code will use it.")
-                }
-                if let failure {
-                    Text(failure).font(.footnote).foregroundStyle(Color.bad)
-                }
+                .listRowBackground(Color.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
             .navigationTitle("Ingredient List")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     if sending { ProgressView() } else {
                         Button("Analyze", action: analyse).disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

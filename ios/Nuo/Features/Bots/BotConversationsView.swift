@@ -100,6 +100,7 @@ struct NewBotSheet: View {
                         .submitLabel(.done)
                         .onSubmit { Task { await create() } }
                 }
+                .listRowBackground(Color.card)
                 Section {
                     sourceRow(nil, title: String(localized: "Start from scratch"), subtitle: String(localized: "Blank instructions"))
                     ForEach(bots.bots) { bot in
@@ -108,8 +109,9 @@ struct NewBotSheet: View {
                 } header: {
                     SectionHeader(title: "Start from…")
                 }
+                .listRowBackground(Color.card)
                 if let error {
-                    Section { Text(error).foregroundStyle(Color.bad) }
+                    Section { Text(error).foregroundStyle(Color.bad) }.listRowBackground(Color.card)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -117,7 +119,7 @@ struct NewBotSheet: View {
             .navigationTitle("New Bot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     if creating {
                         ProgressView()
