@@ -418,8 +418,13 @@ struct NowPlayingCard: View {
 struct ChartCard: View {
     let payload: ChartPayload
     private static let chartHeight: CGFloat = 170
-    /// A phone fits a week of short day names under a chart, but only five dates before they overlap.
-    private var axisLabels: Int { payload.labels.contains { $0.count > 3 } ? 5 : 7 }
+    /// A phone fits a week of short day names under a chart, but only five dates before they overlap. The accessibility
+    /// text sizes leave room for two or three.
+    private var axisLabels: Int {
+        let short = !payload.labels.contains { $0.count > 3 }
+        return typeSize.isAccessibilitySize ? (short ? 3 : 2) : (short ? 7 : 5)
+    }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var single: Bool { payload.series.count == 1 }
     private var unitSuffix: String { payload.unit.map { " \($0)" } ?? "" }

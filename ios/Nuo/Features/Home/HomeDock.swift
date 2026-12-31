@@ -14,6 +14,7 @@ struct HomeDock: View {
     @State private var tags = ToolTagPalette()
     @State private var dictationKey = "home-\(UUID().uuidString)"
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Height of a line of the field, which grows with the text size while the buttons beside it do not.
     @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = 22
 
@@ -142,7 +143,10 @@ struct HomeDock: View {
             } label: {
                 HStack(spacing: 6) {
                     BotAvatar(config: bot.config, size: 24)
-                    Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    // At the accessibility text sizes the name would leave no room to write: the picture says who.
+                    if !typeSize.isAccessibilitySize {
+                        Text(bot.config?.name ?? "Bot").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    }
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.55)
                 }
                 .foregroundStyle(Color.ink)
