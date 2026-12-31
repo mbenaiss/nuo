@@ -39,3 +39,50 @@ struct AgendaCalendarTests {
         #expect(Set(lines.map(\.id)).count == lines.count)
     }
 }
+
+/// Nested to run in turn with the test that changes the time zone.
+extension AgendaCalendarTests {
+    struct Past {
+        private let today = AgendaCalendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_798_758_000))
+
+        private func day(_ offset: Int) -> Date { AgendaCalendar.add(offset, to: today) }
+
+        @Test func opensAWeekBackButNeverBeforeWhatIsLoaded() {
+            #expect(AgendaPast.floor(below: day(0).addingTimeInterval(50_400), loadedFrom: day(-30)) == day(-7))
+            #expect(AgendaPast.floor(below: day(-27), loadedFrom: day(-30)) == day(-30))
+            // A jump past what is loaded: the days that come with it go below its own.
+            #expect(AgendaPast.floor(below: day(-60), loadedFrom: day(-30)) == day(-60))
+        }
+
+        @Test func growsUntilAllThatIsLoadedIsShown() {
+            #expect(AgendaPast.next(day(-7), loadedFrom: day(-30)) == day(-28))
+            #expect(AgendaPast.next(day(-28), loadedFrom: day(-30)) == day(-30))
+            #expect(AgendaPast.next(day(-30), loadedFrom: day(-30)) == nil)
+            #expect(AgendaPast.next(day(-60), loadedFrom: day(-30)) == nil)
+            #expect(AgendaPast.next(day(-30), loadedFrom: day(-120)) == day(-51))
+        }
+
+        @Test func runsShortWithinTwoWeeksOfTheTop() {
+            #expect(AgendaPast.runsShort(top: day(-15), floor: day(-28)))
+            #expect(!AgendaPast.runsShort(top: day(-14), floor: day(-28)))
+        }
+
+        @Test func scrollsToADayShownOrComingSoon() {
+            #expect(AgendaPast.isNear(day(1), top: day(0), floor: day(-28)))
+            #expect(AgendaPast.isNear(day(-28), top: day(90), floor: day(-28)))
+            #expect(!AgendaPast.isNear(day(-29), top: day(0), floor: day(-28)))
+            #expect(!AgendaPast.isNear(day(28), top: day(0), floor: day(-28)))
+        }
+
+        /// Scrolling to an anchor lines up the same fraction of the line and of the view.
+        @Test func anchorBringsALineBackWhereItStood() throws {
+            for top in [-31.0, 0, 8] as [CGFloat] {
+                let anchor = try #require(AgendaPast.anchor(top: top, height: 64, viewHeight: 700))
+                #expect(abs(700 * anchor.y - 64 * anchor.y - top) < 0.001)
+            }
+            #expect(AgendaPast.anchor(top: -20, height: 700, viewHeight: 700) == nil)
+            #expect(AgendaPast.anchor(top: 3_700, height: 32, viewHeight: 680) == nil)
+            #expect(AgendaPast.anchor(top: -32, height: 32, viewHeight: 680) == nil)
+        }
+    }
+}

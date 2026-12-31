@@ -578,28 +578,31 @@ struct AgendaListView: View {
 
     @State private var store = CalendarStore.shared
     @State private var position = ScrollPosition(idType: AgendaLine.ID.self)
-    @State private var programmatic = false
+    /// Runs while the list is sent to a day.
+    @State private var landing: Task<Void, Never>?
     /// First day rendered. Scrolling to a day makes the lazy stack size every line above it, so the past
-    /// is revealed a page at a time when its top is reached instead of all at once.
+    /// is revealed a page at a time instead of all at once. Only a list at rest gets a page: added while it moves,
+    /// the lines above throw it weeks away.
     @State private var floor: Date?
     @State private var settled = false
+    @State private var isIdle = true
+    /// The line on top while a page of the past is about to go above it: where it stands is read just before.
+    @State private var held: AgendaLine.ID?
 
-    private static let pastDays = 7
-    private static let pastPage = 21
-
-    private static func floor(below day: Date) -> Date {
-        AgendaCalendar.add(-pastDays, to: AgendaCalendar.current.startOfDay(for: day))
+    private func floor(below day: Date) -> Date {
+        AgendaPast.floor(below: day, loadedFrom: store.range.start)
     }
 
     var body: some View {
         let all = store.agendaDays(including: [Date(), selectedDay])
-        let start = floor ?? Self.floor(below: min(selectedDay, Date()))
+        let start = floor ?? floor(below: min(selectedDay, Date()))
         let firstShown = all.firstIndex { $0 >= start } ?? all.count
-        AgendaDays(days: Array(all[firstShown...]), hasEarlier: firstShown > 0, bottomInset: bottomInset, showsAccessCard: showsAccessCard,
-                   position: $position, onDismissAccess: onDismissAccess, onEdge: reached, onSelect: onSelect)
+        AgendaDays(days: Array(all[firstShown...]), held: held, bottomInset: bottomInset, showsAccessCard: showsAccessCard,
+                   position: $position, onDismissAccess: onDismissAccess, onIdle: { isIdle = $0; revealPast() }, onHeld: reveal,
+                   onLastDay: { day in Task { await store.extend(toward: day) } }, onSelect: onSelect)
             .equatable()
             .onAppear {
-                if floor == nil { floor = Self.floor(below: min(selectedDay, Date())) }
+                if floor == nil { floor = floor(below: min(selectedDay, Date())) }
                 scroll(to: selectedDay, animated: false)
             }
             // Lazy rows above the target only get their real height once laid out: aim again when the data lands.
@@ -609,44 +612,63 @@ struct AgendaListView: View {
                 scroll(to: selectedDay, animated: false)
                 try? await Task.sleep(for: .milliseconds(500))
                 settled = true
+                revealPast()
             }
+            .onChange(of: store.range.start) { _, _ in revealPast() }
             .onChange(of: jump) { _, _ in jumpTo(selectedDay) }
             .onChange(of: position.viewID(type: AgendaLine.ID.self)?.day) { _, day in
-                guard let day, !programmatic else { return }
+                guard let day, landing == nil else { return }
                 if !AgendaCalendar.current.isDate(day, inSameDayAs: selectedDay) { selectedDay = day }
             }
     }
 
-    /// The first or the last day shown came on screen.
-    private func reached(_ day: Date, hasEarlier: Bool) {
-        guard hasEarlier else {
-            Task { await store.extend(toward: day) }
-            return
+    /// Gets the next page of the past ready once the list rests near its top.
+    private func revealPast() {
+        guard settled, store.loaded, isIdle, landing == nil, held == nil, let floor, let top = position.viewID(type: AgendaLine.ID.self),
+              AgendaPast.runsShort(top: top.day, floor: floor) else { return }
+        if AgendaPast.next(floor, loadedFrom: store.range.start) != nil {
+            held = top
+        } else {
+            Task { await store.extend(toward: floor) }
         }
-        if settled, !programmatic, let floor { self.floor = AgendaCalendar.add(-Self.pastPage, to: floor) }
+    }
+
+    /// Adds the page above the line on top, which stays where it stands.
+    private func reveal(above line: AgendaLine.ID, at anchor: UnitPoint?) {
+        guard held == line else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            held = nil
+            guard let anchor, isIdle, landing == nil, let floor, let next = AgendaPast.next(floor, loadedFrom: store.range.start) else { return }
+            self.floor = next
+            position.scrollTo(id: line, anchor: anchor)
+        }
     }
 
     /// A nearby day scrolls there; a far one becomes the top of the list (a week above it), so the jump never
     /// sizes the weeks in between.
     private func jumpTo(_ day: Date) {
-        if let floor, day >= floor, day < AgendaCalendar.add(Self.pastDays + Self.pastPage, to: floor) {
+        if let floor, AgendaPast.isNear(day, top: position.viewID(type: AgendaLine.ID.self)?.day ?? floor, floor: floor) {
             return scroll(to: day, animated: true)
         }
-        floor = Self.floor(below: day)
+        floor = floor(below: day)
         scroll(to: day, animated: false)
     }
 
     private func scroll(to day: Date, animated: Bool) {
         let target = AgendaLine.ID.title(AgendaCalendar.current.startOfDay(for: day))
-        programmatic = true
         if animated {
             withAnimation(.snappy) { position.scrollTo(id: target, anchor: .topLeading) }
         } else {
             position.scrollTo(id: target, anchor: .topLeading)
         }
-        Task {
+        landing?.cancel()
+        landing = Task {
             try? await Task.sleep(for: .milliseconds(450))
-            programmatic = false
+            guard !Task.isCancelled else { return }
+            landing = nil
+            revealPast()
         }
     }
 }
@@ -655,18 +677,21 @@ struct AgendaListView: View {
 /// is listed: without the comparison every day on screen was laid out again each time.
 private struct AgendaDays: View, Equatable {
     let days: [Date]
-    let hasEarlier: Bool
+    let held: AgendaLine.ID?
     let bottomInset: CGFloat
     let showsAccessCard: Bool
     let position: Binding<ScrollPosition>
     let onDismissAccess: () -> Void
-    let onEdge: (_ day: Date, _ hasEarlier: Bool) -> Void
+    let onIdle: (Bool) -> Void
+    /// Where the held line stands, as the anchor that brings it back there. Nil when it cannot be held.
+    let onHeld: (AgendaLine.ID, UnitPoint?) -> Void
+    let onLastDay: (Date) -> Void
     let onSelect: (AgendaItem) -> Void
 
     @State private var store = CalendarStore.shared
 
     nonisolated static func == (lhs: AgendaDays, rhs: AgendaDays) -> Bool {
-        lhs.days == rhs.days && lhs.hasEarlier == rhs.hasEarlier && lhs.bottomInset == rhs.bottomInset
+        lhs.days == rhs.days && lhs.held == rhs.held && lhs.bottomInset == rhs.bottomInset
             && lhs.showsAccessCard == rhs.showsAccessCard
     }
 
@@ -700,10 +725,16 @@ private struct AgendaDays: View, Equatable {
                         AgendaLineView(line: line, now: context.date, onSelect: onSelect)
                             .padding(.horizontal, Spacing.gutter)
                             .padding(.bottom, line.closesDay && line.id != lines.last?.id ? Spacing.lg : 0)
+                            .background {
+                                if line.id == held {
+                                    Color.clear.onGeometryChange(for: UnitPoint?.self) { AgendaPast.anchor(of: $0) } action: { anchor in
+                                        onHeld(line.id, anchor)
+                                    }
+                                }
+                            }
                             .id(line.id)
                             .onAppear {
-                                if line.id == lines.first?.id { onEdge(line.day, hasEarlier) }
-                                if line.id == lines.last?.id { onEdge(line.day, false) }
+                                if line.id == lines.last?.id { onLastDay(line.day) }
                             }
                     }
                 }
@@ -712,6 +743,7 @@ private struct AgendaDays: View, Equatable {
                 .padding(.bottom, Spacing.xxl + bottomInset)
             }
             .scrollPosition(position, anchor: .topLeading)
+            .onScrollPhaseChange { _, phase in onIdle(phase == .idle) }
             .scrollIndicators(.hidden)
             .refreshable {
                 await store.load()

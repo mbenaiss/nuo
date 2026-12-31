@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Synchronization
 
 /// Week starts on Monday whatever the region.
@@ -110,5 +111,49 @@ struct AgendaLine: Identifiable, Hashable, Sendable {
             guard !items.isEmpty else { return [title, AgendaLine(id: ID(day: day, part: ""), content: .nothing)] }
             return [title] + items.enumerated().map { index, uid in AgendaLine(id: ID(day: day, part: uid), content: .item(index, of: items.count)) }
         }
+    }
+}
+
+/// How far back the agenda list goes. Its past grows by pages, always before the reader gets to its top.
+enum AgendaPast {
+    /// Shown above the day the list opens on.
+    static let days = 7
+    static let page = 21
+    /// Less than this above the line on top, and the next page is due.
+    static let reserve = 14
+
+    /// First day to show for a list that opens on `day`. Never before what is loaded: the days a later load brings
+    /// there would come in above the reader.
+    static func floor(below day: Date, loadedFrom: Date) -> Date {
+        let day = AgendaCalendar.current.startOfDay(for: day)
+        return max(AgendaCalendar.add(-days, to: day), min(loadedFrom, day))
+    }
+
+    static func runsShort(top: Date, floor: Date) -> Bool {
+        top < AgendaCalendar.add(reserve, to: floor)
+    }
+
+    /// First day to show with one more page. Nil when all that is loaded is shown already.
+    static func next(_ floor: Date, loadedFrom: Date) -> Date? {
+        let next = max(AgendaCalendar.add(-page, to: floor), loadedFrom)
+        return next < floor ? next : nil
+    }
+
+    /// Whether the list can scroll from the line on top to `day`: it is shown, and few lines are left to size on the way.
+    static func isNear(_ day: Date, top: Date, floor: Date) -> Bool {
+        day >= floor && day < AgendaCalendar.add(days + page, to: top)
+    }
+
+    /// The anchor that scrolls a line of `height` back to `top`, from the top of a view of `viewHeight`: negative
+    /// when the line starts above it. Nil when no anchor can, the line being as tall as the view, and when the line is out
+    /// of sight: a list still on its way to a line gives it as the one on top already.
+    static func anchor(top: CGFloat, height: CGFloat, viewHeight: CGFloat) -> UnitPoint? {
+        let room = viewHeight - height
+        return room > 0 && top > -height && top < viewHeight ? UnitPoint(x: 0, y: top / room) : nil
+    }
+
+    static func anchor(of line: GeometryProxy) -> UnitPoint? {
+        guard let view = line.bounds(of: .scrollView) else { return nil }
+        return anchor(top: -view.minY, height: line.size.height, viewHeight: view.height)
     }
 }
