@@ -168,7 +168,7 @@ struct ContextSheet: View {
             .padding(.bottom, Spacing.md)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
+        .floatingBar {
             Button(action: onCompact) {
                 Label("Compact the conversation", systemImage: "arrow.down.right.and.arrow.up.left")
             }
@@ -177,7 +177,6 @@ struct ContextSheet: View {
             .opacity(isRunning ? 0.5 : 1)
             .padding(.horizontal, Spacing.xl)
             .padding(.bottom, Spacing.xs)
-            .background(Color.canvas)
         }
         .background(Color.canvas)
     }

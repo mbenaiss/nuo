@@ -525,7 +525,7 @@ struct ReminderBucketView: View {
         .navigationTitle(bucket.label)
         .refreshable { await store.load() }
         .animation(.snappy(duration: 0.3), value: groups.map(\.id))
-        .safeAreaInset(edge: .bottom) {
+        .floatingBar {
             if bucket != .logbook {
                 QuickAddBar(someday: bucket == .someday) { draft in
                     await store.create(draft) != nil

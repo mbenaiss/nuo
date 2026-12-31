@@ -334,7 +334,9 @@ struct QuickAddBar: View {
     }
 
     private func submit() {
-        guard !trimmed.isEmpty, !sending else { return }
+        // The return key on an empty field only puts the keyboard away.
+        guard !trimmed.isEmpty else { return Keyboard.dismiss() }
+        guard !sending else { return }
         let result = parsed
         sending = true
         Task {

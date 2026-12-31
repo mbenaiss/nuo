@@ -117,7 +117,7 @@ struct CoachSessionBar: View {
             }
         }
         .tint(Color.accentInk)
-        .modifier(BarBackground(tint: Color.chip))
+        .modifier(BarBackground())
     }
 
     private func openRow(title: String, detail: String) -> some View {
@@ -192,8 +192,7 @@ struct CoachSessionBar: View {
             .lineLimit(1)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(CardFill(), in: Capsule())
-            .contentShape(Capsule())
+            .chipSurface()
     }
 
     private func openTimer() {
@@ -208,13 +207,10 @@ struct CoachSessionBar: View {
 }
 
 private struct BarBackground: ViewModifier {
-    var tint: Color = .card
-
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(tint, in: RoundedRectangle(cornerRadius: Radius.lg))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.line))
+            .glassSurface(radius: Radius.lg, interactive: false)
     }
 }

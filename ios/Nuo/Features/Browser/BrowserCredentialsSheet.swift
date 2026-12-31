@@ -73,6 +73,7 @@ struct BrowserCredentialsSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("Sign In")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

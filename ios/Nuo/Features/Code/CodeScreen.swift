@@ -123,6 +123,7 @@ private struct AddProjectSheet: View {
                 }
             }
             .codeBackground()
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("Add a Repository")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }

@@ -39,7 +39,7 @@ struct HomeDock: View {
             bar
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 6)
+        .padding(.bottom, Spacing.xs)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: pickerQuery != nil)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: tagQuery != nil)
         .sensoryFeedback(.impact(weight: .light), trigger: tagQuery != nil) { _, open in open }
@@ -355,7 +355,7 @@ private struct BotPalette: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlighted ? Color.card.opacity(0.85) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(highlighted ? Color.ink.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
     }
 

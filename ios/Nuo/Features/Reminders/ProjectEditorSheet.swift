@@ -82,6 +82,7 @@ struct ProjectEditorSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(original == nil ? String(localized: "New Project") : String(localized: "Project"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -178,6 +179,7 @@ struct AreaEditorSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(target.area == nil ? String(localized: "New Area") : String(localized: "Area"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

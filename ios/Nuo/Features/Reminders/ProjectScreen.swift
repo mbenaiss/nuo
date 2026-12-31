@@ -101,8 +101,7 @@ struct ProjectScreen: View {
         .listSectionSpacing(Spacing.md)
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
-        // Only a scroll here: a tap can be giving the focus to the notes, or to the field from a heading's +.
-        .scrollDismissesKeyboard(.immediately)
+        .dismissesKeyboardOnTouch()
         .navigationTitle(ReminderFiling.titled(project.emoji, project.title))
         .refreshable { await store.loadProject(project.id) }
         .toolbar {
@@ -119,7 +118,7 @@ struct ProjectScreen: View {
                 .accessibilityLabel("Project actions")
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .floatingBar {
             if project.isOpen {
                 let heading = quickHeading.flatMap { id in store.headings(ofProject: project.id).first { $0.id == id } }
                 QuickAddBar(destination: .project(project.id, heading: heading?.id),
@@ -311,7 +310,7 @@ struct AreaScreen: View {
                     .accessibilityLabel("Area actions")
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .floatingBar {
             QuickAddBar(destination: .area(area.id)) { draft in
                 await store.create(draft) != nil
             } onDetails: { parsed in

@@ -129,7 +129,7 @@ struct ToolTagPaletteView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlighted ? Color.card.opacity(0.85) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(highlighted ? Color.ink.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityLabel(locked ? String(localized: "#\(tool.id), only for \(machineToolBotNames(shellBots))") : "#\(tool.id)")
     }

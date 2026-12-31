@@ -194,7 +194,7 @@ struct CommandEditorSheet: View {
                 .padding(.bottom, 30)
                 .animation(.snappy(duration: 0.25), value: kind)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .background(Color.canvas)
             .navigationTitle(original == nil ? String(localized: "New command") : String(localized: "Command"))
             .navigationBarTitleDisplayMode(.inline)
@@ -246,7 +246,7 @@ struct CommandEditorSheet: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .glassEffect(.regular.tint(Color.card.opacity(0.55)), in: .rect(cornerRadius: 20))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.top, 8)
         .accessibilityLabel("Preview in the chat")
     }

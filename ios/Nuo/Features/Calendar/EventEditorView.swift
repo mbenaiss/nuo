@@ -104,6 +104,7 @@ struct EventEditorView: View {
                     Section { Text(failure).font(.footnote).foregroundStyle(Color.bad) }
                 }
             }
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(isNew ? String(localized: "New Event") : String(localized: "Edit"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

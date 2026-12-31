@@ -27,6 +27,7 @@ struct FieldEditorSheet: View {
                 }
             }
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(column.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

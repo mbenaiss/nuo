@@ -48,7 +48,7 @@ struct HomeView: View {
         .navigationTitle(greeting)
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbar }
-        .safeAreaInset(edge: .bottom) { HomeDock() }
+        .floatingBar { HomeDock() }
         .navigationDestination(isPresented: $showsSchedules) { SchedulesView() }
         .navigationDestination(isPresented: $showsRecordings) { RecordingsView() }
         .sheet(isPresented: $showsAlerts) {

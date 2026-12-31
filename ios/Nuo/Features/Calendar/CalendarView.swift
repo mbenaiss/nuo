@@ -73,7 +73,7 @@ struct CalendarView: View {
             .navigationTitle(AgendaText.barMonthTitle(selectedDay))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .safeAreaInset(edge: .bottom) {
+            .floatingBar {
                 EventQuickAddBar { parsed in
                     editor = EventEditorTarget(item: nil, draft: EventDraft(parsed, calendarId: bridge.defaultCalendarId))
                 }

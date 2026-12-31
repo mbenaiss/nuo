@@ -64,6 +64,7 @@ struct NewThreadSheet: View {
             .padding(Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("New Conversation")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

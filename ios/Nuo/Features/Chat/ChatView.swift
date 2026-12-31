@@ -44,17 +44,17 @@ struct ChatView: View {
     var body: some View {
         messageList
             .pageGround()
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .safeAreaBar(edge: .top, spacing: 0) {
                 if store.isSecret { SecretBanner() }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .floatingBar(spacing: 0) {
                 ChatBottomBar(
                     store: store, tags: tags, composerFocused: $composerFocused, scroll: scroll,
                     onScrollToBottom: jumpToBottom, onVoice: openVoice, onSearchModels: { showsModels = true })
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .toolbarBackground(Color.page, for: .navigationBar)
             .environment(\.sendCardPrompt, CardPromptSender(send: { store.send(prompt: $0) }, answer: { store.sendOrQueue($0) }))
             .environment(\.cardBotName, store.config?.name)
             .environment(\.articleOrigin, store.isSecret ? nil : store.conversation.map { .conversation($0.id) })
@@ -298,7 +298,7 @@ struct ChatView: View {
         .modifier(TranscriptParts(expansions: $expansions, codeOffsets: codeOffsets, scroll: scroll))
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom)
-        .scrollDismissesKeyboard(.interactively)
+        .dismissesKeyboardOnTouch(scroll: .interactively)
         .scrollTargetBehavior(TranscriptRestBehavior(scroll: scroll))
         .onScrollGeometryChange(for: TranscriptEdge.self) { TranscriptEdge($0) } action: { _, edge in
             scroll.edge = edge
@@ -769,7 +769,7 @@ private struct ChatBottomBar: View {
             Composer(store: store, focused: $composerFocused, onVoice: onVoice, onSearchModels: onSearchModels, tags: tags)
         }
         .padding(.horizontal, Spacing.gutter)
-        .padding(.bottom, 6)
+        .padding(.bottom, Spacing.xs)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: paletteVisible)
         .animation(.spring(response: 0.36, dampingFraction: 0.82), value: tagQuery != nil)
         .sensoryFeedback(.impact(weight: .light), trigger: tagQuery != nil) { _, visible in visible }
@@ -834,7 +834,7 @@ private struct ErrorBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(CardFill(), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .glassSurface(radius: 18, interactive: false)
     }
 }
 

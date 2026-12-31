@@ -206,7 +206,7 @@ private struct CommandPaletteRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlighted ? Color.card.opacity(0.85) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(highlighted ? Color.ink.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
     }
 
@@ -236,7 +236,7 @@ struct CommandArgsHint: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .glassEffect(.regular.tint(Color.card.opacity(0.55)), in: .capsule)
+        .glassEffect(.regular, in: .capsule)
     }
 }
 
