@@ -60,6 +60,8 @@ private struct WindowVisibilityReader: NSViewRepresentable {
 
     final class Reader: NSView {
         var onChange: (Bool) -> Void
+        /// Followed from the notifications: when the display goes to sleep, `CGDisplayIsAsleep` still says no.
+        private var isDisplayAsleep = false
 
         init(onChange: @escaping (Bool) -> Void) {
             self.onChange = onChange
@@ -78,17 +80,27 @@ private struct WindowVisibilityReader: NSViewRepresentable {
             super.viewDidMoveToWindow()
             guard let window else { return }
             NotificationCenter.default.addObserver(self, selector: #selector(report), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            isDisplayAsleep = CGDisplayIsAsleep(CGMainDisplayID()) != 0
             let workspace = NSWorkspace.shared.notificationCenter
-            for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification] {
-                workspace.addObserver(self, selector: #selector(report), name: name, object: nil)
-            }
+            workspace.addObserver(self, selector: #selector(displaySlept), name: NSWorkspace.screensDidSleepNotification, object: nil)
+            workspace.addObserver(self, selector: #selector(displayWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
             // Not while SwiftUI is still placing the view. A window that opens is not visible yet: it says so just after.
             DispatchQueue.main.async { [weak self] in self?.report() }
         }
 
+        @objc private func displaySlept() {
+            isDisplayAsleep = true
+            report()
+        }
+
+        @objc private func displayWoke() {
+            isDisplayAsleep = false
+            report()
+        }
+
         @objc private func report() {
             guard let window else { return }
-            onChange(window.occlusionState.contains(.visible) && CGDisplayIsAsleep(CGMainDisplayID()) == 0)
+            onChange(window.occlusionState.contains(.visible) && !isDisplayAsleep)
         }
     }
 }
