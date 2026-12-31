@@ -168,7 +168,7 @@ struct HomeShortcutLabel: View {
         .padding(.horizontal, Spacing.xs)
         .padding(.vertical, Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: 54)
-        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .background(Color.raised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         .contentShape(Rectangle())
     }
 }

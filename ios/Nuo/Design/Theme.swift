@@ -35,6 +35,7 @@ extension Color {
     static let canvas = Color.adaptive(light: 0xFFFFFF, dark: 0x1B1B1B)
     static let card = Color.adaptive(light: 0xF4F4F4, dark: 0x262626)
     static let chip = Color.adaptive(light: 0xE8E8E8, dark: 0x333333)
+    static let raised = chip
     /// A tile inside a card.
     static let well = Color.adaptive(light: 0xEBEBEB, dark: 0x303030)
     static let line = Color.adaptive(light: 0xDDDDDD, dark: 0x363636)
@@ -45,6 +46,8 @@ extension Color {
     static let canvas = Color.adaptive(light: 0xF2F2F2, dark: 0x000000)
     static let card = Color.adaptive(light: 0xFFFFFF, dark: 0x191919)
     static let chip = Color.adaptive(light: 0xE8E8E8, dark: 0x2A2A2A)
+    /// A card that is a button on the canvas: it stands out more than `card` in the dark.
+    static let raised = Color.adaptive(light: 0xFFFFFF, dark: 0x2A2A2A)
     /// A tile inside a card.
     static let well = Color.adaptive(light: 0xF0F0F0, dark: 0x242424)
     static let line = Color.adaptive(light: 0xDDDDDD, dark: 0x2C2C2C)
