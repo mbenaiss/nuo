@@ -55,6 +55,7 @@ import { folderNote } from "../device/folder";
 import { hasFileCard, publishArtifacts, type ArtifactOptions } from "./artifacts";
 import { LiveCards } from "./live-cards";
 import type { IdeaBrief } from "../ideas/chats";
+import { DeltaGate } from "./delta-gate";
 import type { Hub } from "./hub";
 import { MCP_IDLE_MS, McpPool, type ToolContent } from "./mcp";
 import { AgentEnv } from "./agent-env";
@@ -410,7 +411,10 @@ export class Runner {
   /** Conversations whose running turn is a goal turn. */
   private goals = new Set<string>();
   private liveActivities = new Map<string, LiveActivity[]>();
+  /** Sessions being started before their message (`warm`). */
+  private warming = new Map<string, Promise<unknown>>();
   private turnStates = new Map<string, TurnState>();
+  private deltas = new DeltaGate((e) => this.publish(e));
   private nuo?: NuoEndpoint;
   private agentEnv: AgentEnv;
   private idleCompactTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -867,6 +871,7 @@ export class Runner {
   async closeConversation(conversationId: string) {
     this.stopIdleCompaction(conversationId);
     await this.cancel(conversationId);
+    await this.warming.get(conversationId);
     const live = this.lives.get(conversationId);
     this.lives.delete(conversationId);
     await live?.session.close().catch(() => {});
@@ -986,7 +991,7 @@ export class Runner {
     }
     if (relayCut.length) this.store.setMeta(INTERRUPTED_RELAY_KEY, JSON.stringify(relayCut));
     const settled = Promise.allSettled([...this.queues.values()]);
-    await Promise.all([...this.lives.keys()].map((id) => this.closeConversation(id)));
+    await Promise.all([...new Set([...this.lives.keys(), ...this.warming.keys()])].map((id) => this.closeConversation(id)));
     await Promise.race([settled, Bun.sleep(SHUTDOWN_SETTLE_MS)]);
     await this.mcp.closeAll();
   }
@@ -1042,6 +1047,10 @@ export class Runner {
   }
 
   private emit(e: ServerEvent) {
+    this.deltas.push(e);
+  }
+
+  private publish(e: ServerEvent) {
     if (e.type === "message.end" && this.scheduled.has(e.conversationId)) e = { ...e, scheduled: true };
     this.track(e);
     this.hub.broadcast(e);
@@ -1993,8 +2002,31 @@ export class Runner {
     return spec && !config.toolServers.includes(spec.name) ? [spec] : [];
   }
 
-  /** A command's model override applies to this turn only: the next turn's call switches the model back. */
+  /**
+   * The user started to write: the agent is started, or its session resumed, meanwhile, which a message sent to a
+   * conversation left for half an hour otherwise waits for. Nothing is sent to it. An open session is kept open.
+   */
+  warm(conversationId: string) {
+    const live = this.lives.get(conversationId);
+    if (live && !live.relay) live.lastUsed = Date.now();
+    if (this.stopping || live || this.warming.has(conversationId) || this.active.has(conversationId) || this.queues.has(conversationId)) return;
+    const conv = this.store.conversation(conversationId);
+    const config = conv && !conv.secret ? this.configFor(conv) : undefined;
+    if (!conv || !config) return;
+    const start = this.openSession(conv, conv.botId, config)
+      // The turn starts it again, and tells the user what fails.
+      .catch((e) => console.warn(`[runner] ${conversationId} not started ahead: ${(e as Error)?.message ?? e}`))
+      .finally(() => this.warming.delete(conversationId));
+    this.warming.set(conversationId, start);
+  }
+
   private async ensureSession(conv: StoredConversation, botId: string, config: BotConfig, override?: ModelOverride): Promise<Live> {
+    await this.warming.get(conv.id);
+    return this.openSession(conv, botId, config, override);
+  }
+
+  /** A command's model override applies to this turn only: the next turn's call switches the model back. */
+  private async openSession(conv: StoredConversation, botId: string, config: BotConfig, override?: ModelOverride): Promise<Live> {
     const agent = conv.agent ?? config.agent;
     const relay = this.relayTurns.get(conv.id);
     // Only Claude's tools can be narrowed to the whitelist: another agent never runs a relay turn.
@@ -2063,7 +2095,10 @@ export class Runner {
       session = await runtime.start({ ...opts, resumeId: undefined });
     }
     const native = relay ? relayNativeKey(agent) : agent;
-    if (!relay) this.store.updateConversation(conv.id, { agentId: agent, agentSessionId: session.agentSessionId });
+    // Only when it changes: this counts as activity, and a session started ahead is none.
+    if (!relay && (conv.agentId !== agent || conv.agentSessionId !== session.agentSessionId)) {
+      this.store.updateConversation(conv.id, { agentId: agent, agentSessionId: session.agentSessionId });
+    }
     if (session.agentSessionId && conv.agentSessions?.[native]?.sessionId !== session.agentSessionId) {
       this.store.setNativeSession(conv.id, native, { sessionId: session.agentSessionId });
     }
@@ -2102,6 +2137,11 @@ export class Runner {
   private handoffFor(conversationId: string, agent: AgentId, sessionId: string, previousAgent: string | undefined, beforeMessageId?: string): string {
     const conv = this.store.conversation(conversationId);
     if (!conv) return "";
+    const fallback = previousAgent ?? agent;
+    // Relay turns are Claude's too, but in a session of their own this one never saw (the request the unlock replays).
+    const relayTurns = !!conv.agentSessions?.[relayNativeKey(agent)];
+    // One agent all along is the usual case, and a long conversation takes a while to read back.
+    if (!relayTurns && !this.store.answeredByAnother(conversationId, agent, fallback)) return "";
     const messages = this.store.messages(conversationId);
     const end = beforeMessageId ? messages.findIndex((m) => m.id === beforeMessageId) : -1;
     const history = end >= 0 ? messages.slice(0, end) : messages;
@@ -2109,9 +2149,6 @@ export class Runner {
     const syncedTo = native && native.sessionId === sessionId ? native.syncedTo : undefined;
     const from = syncedTo ? history.findIndex((m) => m.id === syncedTo) + 1 : 0;
     const unseen = history.slice(from);
-    const fallback = previousAgent ?? agent;
-    // Relay turns are Claude's too, but in a session of their own this one never saw (the request the unlock replays).
-    const relayTurns = !!conv.agentSessions?.[relayNativeKey(agent)];
     if (!relayTurns && !unseen.some((m) => m.role === "assistant" && !isNotice(m) && (m.agent ?? fallback) !== agent)) return "";
     return handoffTranscript(unseen, from > 0);
   }

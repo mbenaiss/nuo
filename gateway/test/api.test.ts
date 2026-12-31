@@ -288,4 +288,25 @@ describe("responses", () => {
     expect((await get("/api/data/collections", "gzip;q=0")).headers.get("content-encoding")).toBeNull();
     expect((await get("/api/reminders/lists", "gzip")).headers.get("content-encoding")).toBeNull();
   });
+
+  test("an app that already holds a large answer gets a 304, until it changes", async () => {
+    t = await startTestApp();
+    const get = (tag?: string) => fetch(`${t.base}/api/bots`, { headers: { authorization: `Bearer ${t.token}`, ...(tag ? { "if-none-match": tag } : {}) } });
+    const { store } = t.app;
+    const publish = (name: string) => store.publish(store.createBot(undefined, name), botConfig({ name, instructions: "Tu réserves les voyages. ".repeat(60) }) as never, undefined, true);
+    publish("Voyages");
+    const first = await get();
+    const tag = first.headers.get("etag")!;
+    expect(first.status).toBe(200);
+    expect(tag).toStartWith('W/"');
+    const again = await get(tag);
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe("");
+    expect(again.headers.get("cache-control")).toBe("no-store");
+    expect((await get('W/"autre"')).status).toBe(200);
+    publish("Budget");
+    const changed = await get(tag);
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("etag")).not.toBe(tag);
+  });
 });

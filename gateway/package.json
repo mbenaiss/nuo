@@ -8,6 +8,7 @@
     "pair": "bun run src/pair.ts",
     "sync-seed": "bun run scripts/sync-seed.ts",
     "test": "bun test",
+    "bench": "bun run bench/gateway.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/parts/page/client",
     "lint": "bun run typecheck"
   },

@@ -269,7 +269,9 @@ refreshed token. Extension tokens: only `watch` may open a socket.
 ## REST
 
 JSON answers of 1 KB or more are sent `Content-Encoding: gzip` to clients that accept it (`Accept-Encoding`, which
-URLSession and fetch send and decode by themselves).
+URLSession and fetch send and decode by themselves). A `GET` answer of that size carries an `ETag`: sent back in
+`If-None-Match`, an answer that has not changed is a `304` without a body. Answers stay `Cache-Control: no-store`: an
+app keeps what it has decoded, never the answer on disk.
 
 | Method & path | Body | Response |
 |---|---|---|
@@ -308,6 +310,7 @@ URLSession and fetch send and decode by themselves).
 | `POST /api/conversations/read` | `{ids?}` | `204`, marks these conversations read, or all of them without `ids` |
 | `GET /api/conversations/:id/messages` | | `Message[]` |
 | `DELETE /api/conversations/:id` | | `204`; a secret conversation is erased, its agent's session files included |
+| `POST /api/conversations/:id/warm` | | `202`, starts the agent of this conversation, or resumes its session, before the message comes: the apps call it when the user starts to write. Nothing is sent to the agent, the conversation does not move in the lists. Does nothing for a secret conversation, or when a session is open |
 | `POST /api/conversations/:id/prompt` | `{text, attachments?, agent?, model?, effort?}` | `202 {messageId}` — same as the WebSocket `prompt`, for clients without a socket (share extension, watch); the answer streams to connected sockets and is pushed otherwise |
 | `GET /api/schedules?botId=` | | `ScheduledTask[]` |
 | `POST /api/schedules` | `{botId, title, action?, prompt, schedule, conversation?, conversationId?, notify?, enabled?}` | `ScheduledTask` — `botId` also accepts a bot slug or name; `conversationId` (a conversation of that bot) makes it the task's dedicated conversation; the dedicated conversation of a task with `notify: false`, or one left empty (see Proactive bots), runs in the background and is left out of `GET /api/conversations` (its runs still link to it); `prompt` is not needed when `action.type` is `command` |
@@ -749,7 +752,9 @@ Server → client (every event carries `conversationId` except `notification` an
 ```
 
 `message.delta` text is appended. A message is final at `message.end`; `GET …/messages` returns the
-same content persisted.
+same content persisted. The first piece of an answer (or of the thoughts) goes out at once, the ones that follow are
+joined over 50 ms (`gateway/src/runner/delta-gate.ts`): up to twenty events a second whatever the agent's pace. Any
+other event of the conversation sends what is held first, so the order is the agent's.
 
 ### Running turns
 
