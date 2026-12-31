@@ -75,20 +75,13 @@ struct BotIconDrawing: Decodable, Sendable {
         return (try? JSONDecoder().decode([String: BotIconDrawing].self, from: data)) ?? [:]
     }()
 
-    func draw(_ eyes: BotCharacter.Eyes, tint: UInt32, in context: CGContext) {
+    func draw(_ eyes: BotCharacter.Eyes, tint: UInt32, in context: inout GraphicsContext) {
         for piece in body + (faces[eyes.fileName] ?? []) {
             let path = Self.path(piece.d)
-            if let fill = piece.fill {
-                context.setFillColor(Self.color(fill, tint: tint))
-                context.fill(path)
-            }
+            if let fill = piece.fill { context.fill(path, with: .color(Self.color(fill, tint: tint))) }
             if let stroke = piece.stroke {
-                context.setStrokeColor(Self.color(stroke, tint: tint))
-                context.setLineWidth(piece.width ?? 1)
-                context.setLineCap(piece.roundCap == true ? .round : .butt)
-                context.setLineJoin(piece.roundJoin == true ? .round : .miter)
-                context.addPath(path.cgPath)
-                context.strokePath()
+                let style = StrokeStyle(lineWidth: piece.width ?? 1, lineCap: piece.roundCap == true ? .round : .butt, lineJoin: piece.roundJoin == true ? .round : .miter)
+                context.stroke(path, with: .color(Self.color(stroke, tint: tint)), style: style)
             }
         }
     }
@@ -118,13 +111,21 @@ struct BotIconDrawing: Decodable, Sendable {
     }
 
     /// `tint` is the bot's colour, `soft` and `light` paler ones for the two halves of a pair; anything else is `#RRGGBB`.
-    private static func color(_ role: String, tint: UInt32) -> CGColor {
+    private static func color(_ role: String, tint: UInt32) -> Color {
         switch role {
-        case "tint": .rgb(tint)
-        case "soft": .rgb(tint, white: 0.1)
-        case "light": .rgb(tint, white: 0.28)
-        default: .rgb(UInt32(role.dropFirst(), radix: 16) ?? 0)
+        case "tint": rgb(tint, white: 0)
+        case "soft": rgb(tint, white: 0.1)
+        case "light": rgb(tint, white: 0.28)
+        default: rgb(UInt32(role.dropFirst(), radix: 16) ?? 0, white: 0)
         }
+    }
+
+    private static func rgb(_ hex: UInt32, white: Double) -> Color {
+        func channel(_ shift: UInt32) -> Double {
+            let value = Double(hex >> shift & 0xFF) / 255
+            return value + (1 - value) * white
+        }
+        return Color(.sRGB, red: channel(16), green: channel(8), blue: channel(0))
     }
 }
 
@@ -146,7 +147,7 @@ enum BotIconFiles {
 
 /// Decoded pictures: a list draws the same one many times.
 @MainActor
-enum BotIconCache {
+private enum BotIconCache {
     private static let images: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
         cache.countLimit = 96
@@ -161,5 +162,24 @@ enum BotIconCache {
               let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
         images.setObject(image, forKey: name)
         return image
+    }
+}
+
+struct BotIconView: View {
+    let icon: BotIcon
+    let color: UInt32
+    var eyes = BotCharacter.Eyes.awake
+
+    var body: some View {
+        if icon.series.isPicture {
+            if let image = BotIconCache.image(icon, eyes: eyes) {
+                Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFit()
+            }
+        } else {
+            Canvas { context, canvas in
+                context.scaleBy(x: canvas.width / 48, y: canvas.height / 48)
+                BotIconDrawing.all[icon.id]?.draw(eyes, tint: color, in: &context)
+            }
+        }
     }
 }

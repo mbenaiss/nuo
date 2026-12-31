@@ -145,7 +145,7 @@ extension BotCharacter.Shape {
     }
 
     /// Between the eyes, on the 48-point square the silhouettes are drawn on.
-    var face: CGPoint {
+    fileprivate var face: CGPoint {
         switch self {
         case .fox: CGPoint(x: 24, y: 27)
         case .cloud: CGPoint(x: 25, y: 27)
@@ -370,115 +370,72 @@ struct BotCharacterView: View {
     var size: CGFloat = 40
     /// Tinted widgets and complications keep only the shapes: the eyes are cut out of the silhouette there.
     var cutsEyes = false
-    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         Group {
-            if let image {
-                Image(decorative: image, scale: displayScale).resizable().interpolation(.high).scaledToFit()
+            // A tint would flatten an icon into a blot.
+            if let icon = character.icon, !cutsEyes {
+                BotIconView(icon: icon, color: character.color, eyes: eyes)
+            } else {
+                silhouette
             }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    private var image: CGImage? {
-        // A tint would flatten an icon into a blot.
-        let icon = cutsEyes ? nil : character.icon
-        if let icon, icon.series.isPicture { return BotIconCache.image(icon, eyes: eyes) }
-        return BotDrawings.image(character, icon: icon, eyes: eyes, cutsEyes: cutsEyes, side: Int((size * displayScale).rounded(.up)))
-    }
-}
-
-/// The characters drawn once per size, then shown as pictures: in a canvas, each row of a list drew its own again when
-/// it came on screen.
-@MainActor
-enum BotDrawings {
-    private struct Key: Hashable {
-        let character: BotCharacter
-        let eyes: BotCharacter.Eyes
-        let cutsEyes: Bool
-        let side: Int
-    }
-
-    private static var images: [Key: CGImage] = [:]
-
-    static func image(_ character: BotCharacter, icon: BotIcon?, eyes: BotCharacter.Eyes, cutsEyes: Bool, side: Int) -> CGImage? {
-        let key = Key(character: character, eyes: eyes, cutsEyes: cutsEyes, side: side)
-        if let kept = images[key] { return kept }
-        guard side > 0, let space = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(
-            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        // The drawings are on a 48-point square whose origin is at the top.
-        context.translateBy(x: 0, y: CGFloat(side))
-        context.scaleBy(x: CGFloat(side) / 48, y: -CGFloat(side) / 48)
-        if let icon {
-            BotIconDrawing.all[icon.id]?.draw(eyes, tint: character.color, in: context)
-        } else {
-            drawBody(character, in: context)
-            if cutsEyes { context.setBlendMode(.clear) }
-            draw(eyes, on: character.shape.face, in: context)
-        }
-        let image = context.makeImage()
-        // A handful of bots at a few sizes: only the page of the icon sets goes far beyond.
-        if images.count >= 200 { images = [:] }
-        images[key] = image
-        return image
-    }
-
-    private static func drawBody(_ character: BotCharacter, in context: CGContext) {
-        context.setFillColor(.rgb(character.color))
-        for path in character.shape.silhouette { context.fill(path) }
-        if character.shape == .page {
-            context.setFillColor(.rgb(0xFFD98A))
-            context.fill(BotCharacter.Shape.fold)
+    private var silhouette: some View {
+        Canvas { context, canvas in
+            context.scaleBy(x: canvas.width / 48, y: canvas.height / 48)
+            if cutsEyes {
+                context.drawLayer { layer in
+                    drawBody(in: &layer)
+                    layer.blendMode = .destinationOut
+                    drawEyes(in: &layer)
+                }
+            } else {
+                drawBody(in: &context)
+                drawEyes(in: &context)
+            }
         }
     }
 
-    private static func draw(_ eyes: BotCharacter.Eyes, on face: CGPoint, in context: CGContext) {
-        context.translateBy(x: face.x, y: face.y)
-        context.setFillColor(.rgb(0xFFFFFF))
-        context.setStrokeColor(.rgb(0xFFFFFF))
+    private func drawBody(in context: inout GraphicsContext) {
+        let color = Self.color(character.color)
+        for path in character.shape.silhouette { context.fill(path, with: .color(color)) }
+        if character.shape == .page { context.fill(BotCharacter.Shape.fold, with: .color(Self.color(0xFFD98A))) }
+    }
+
+    private func drawEyes(in context: inout GraphicsContext) {
+        var face = context
+        face.translateBy(x: character.shape.face.x, y: character.shape.face.y)
+        let white = GraphicsContext.Shading.color(.white)
         func pill(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
-            context.fill(Path(roundedRect: CGRect(x: x - width / 2, y: y, width: width, height: height), cornerRadius: min(width, height) / 2))
+            face.fill(Path(roundedRect: CGRect(x: x - width / 2, y: y, width: width, height: height), cornerRadius: min(width, height) / 2), with: white)
         }
         switch eyes {
         case .awake:
-            context.rotate(by: -8 * .pi / 180)
+            face.rotate(by: .degrees(-8))
             for x in [-5.0, 5] { pill(x, -5, 3.8, 10) }
         case .working:
-            context.rotate(by: 14 * .pi / 180)
+            face.rotate(by: .degrees(14))
             for x in [-1.0, 8] { pill(x, -7.5, 3.8, 8.5) }
         case .asleep:
             for x in [-6.0, 6] { pill(x, 0, 7.2, 2.8) }
         case .asking:
             for x in [-6.0, 6] { pill(x, -5.1, 8.2, 8.2) }
         case .done:
-            context.setLineWidth(2.9)
-            context.setLineCap(.round)
             for x in [-6.0, 6] {
-                context.move(to: CGPoint(x: x - 3.6, y: 1.5))
-                context.addQuadCurve(to: CGPoint(x: x + 3.6, y: 1.5), control: CGPoint(x: x, y: -5))
-                context.strokePath()
+                let smile = Path { p in
+                    p.move(to: CGPoint(x: x - 3.6, y: 1.5))
+                    p.addQuadCurve(to: CGPoint(x: x + 3.6, y: 1.5), control: CGPoint(x: x, y: -5))
+                }
+                face.stroke(smile, with: white, style: StrokeStyle(lineWidth: 2.9, lineCap: .round))
             }
         }
     }
-}
 
-extension CGColor {
-    /// `white`: how far towards white, from 0 to 1.
-    static func rgb(_ hex: UInt32, white: CGFloat = 0) -> CGColor {
-        func channel(_ shift: UInt32) -> CGFloat {
-            let value = CGFloat(hex >> shift & 0xFF) / 255
-            return value + (1 - value) * white
-        }
-        return CGColor(srgbRed: channel(16), green: channel(8), blue: channel(0), alpha: 1)
-    }
-}
-
-extension CGContext {
-    func fill(_ path: Path) {
-        addPath(path.cgPath)
-        fillPath()
+    private static func color(_ hex: UInt32) -> Color {
+        Color(.sRGB, red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }

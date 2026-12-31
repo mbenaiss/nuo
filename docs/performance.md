@@ -49,6 +49,7 @@ Rules that come out of it:
 - Nothing moves on a screen at rest: an endless animation is slow (`minimumInterval`), stops when the app is not in
   front, and moves by opacity, offset or scale, which do not lay out the screen again.
 - A list or a dictionary handed to rows is kept until it changes: SwiftUI takes an equal copy for a new value.
-- No `Canvas` in the rows of a list: it is drawn again each time a row comes on screen. A drawing that repeats is made once
-  as a picture (`HatchPattern`, `BotDrawings`).
+- A large drawing repeated in the rows of a list (`HatchPattern`) is one picture tiled, not a `Canvas`: drawn line by line
+  as each row came on screen, the stripes were most of the calendar's hitches. The small characters of the bots, tried the
+  same way, gained nothing measurable.
 - Waiting for another process (Live Activities, calendars, files) happens off the main thread.
