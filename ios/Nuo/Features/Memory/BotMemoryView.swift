@@ -121,6 +121,7 @@ struct BotMemoryView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.canvas)
+        .dismissesKeyboardOnTouch(scroll: .interactively)
         .navigationTitle("Memory")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Search facts")

@@ -139,20 +139,95 @@ enum Haptics {
 }
 
 #if os(iOS)
-enum Keyboard {
+@MainActor @Observable
+final class Keyboard {
+    static let shared = Keyboard()
+
+    /// On screen, or on its way.
+    private(set) var isShown = false
+
+    private init() {
+        let center = NotificationCenter.default
+        for (name, shown) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { Keyboard.shared.isShown = shown }
+            }
+        }
+    }
+
     /// Resigns whichever field holds the focus, also one left behind by a screen that is gone.
-    @MainActor static func dismiss() {
+    static func dismiss() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    /// The view that holds the focus.
+    static var focused: UIView? {
+        FocusFinder.found = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.reportFocus), to: nil, from: nil, for: nil)
+        return FocusFinder.found
     }
 }
 
+@MainActor private enum FocusFinder {
+    static weak var found: UIView?
+}
+
+private extension UIResponder {
+    @objc func reportFocus() { FocusFinder.found = self as? UIView }
+}
+
 extension View {
-    /// A scroll or a tap puts the keyboard away; the tap still reaches what it touched. Goes on the content, before
-    /// the `safeAreaInset` that holds the field: a tap in the field must keep the keyboard.
-    func dismissesKeyboardOnTouch() -> some View {
-        scrollDismissesKeyboard(.immediately)
-            .simultaneousGesture(TapGesture().onEnded { Keyboard.dismiss() })
+    /// A scroll or a tap puts the keyboard away; the tap still reaches what it touched, and a tap in a field only
+    /// moves the focus. Goes on the content, before the `floatingBar` that holds a field.
+    func dismissesKeyboardOnTouch(scroll: ScrollDismissesKeyboardMode = .immediately) -> some View {
+        scrollDismissesKeyboard(scroll).gesture(KeyboardDismissingTap())
     }
+
+    /// Steps aside while something is typed: over the keyboard, a bar of buttons hides the field being filled.
+    func hiddenWhileTyping() -> some View { modifier(HiddenWhileTyping()) }
+}
+
+private struct HiddenWhileTyping: ViewModifier {
+    private let keyboard = Keyboard.shared
+
+    func body(content: Content) -> some View {
+        if !keyboard.isShown { content.transition(.opacity) }
+    }
+}
+
+private struct KeyboardDismissingTap: UIGestureRecognizerRepresentable {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let recognizer = UITapGestureRecognizer()
+        recognizer.cancelsTouchesInView = false
+        recognizer.delaysTouchesEnded = false
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        guard recognizer.state == .ended, let field = Keyboard.focused,
+              !field.bounds.insetBy(dx: -8, dy: -8).contains(recognizer.location(in: field)) else { return }
+        // The same tap may be giving the focus to another field: by the next turn that one holds it, and keeps it.
+        DispatchQueue.main.async {
+            if field.isFirstResponder { field.resignFirstResponder() }
+        }
+    }
+}
+#else
+// A Mac has no keyboard to put away.
+enum Keyboard {
+    static func dismiss() {}
+}
+
+extension View {
+    func dismissesKeyboardOnTouch(scroll: ScrollDismissesKeyboardMode = .immediately) -> some View { self }
+    func hiddenWhileTyping() -> some View { self }
 }
 #endif
 

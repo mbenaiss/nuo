@@ -73,7 +73,7 @@ struct CalendarView: View {
             .navigationTitle(AgendaText.barMonthTitle(selectedDay))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .safeAreaInset(edge: .bottom) {
+            .floatingBar {
                 EventQuickAddBar { parsed in
                     editor = EventEditorTarget(item: nil, draft: EventDraft(parsed, calendarId: bridge.defaultCalendarId))
                 }
@@ -493,7 +493,7 @@ struct EventQuickAddBar: View {
         }
         .padding(.horizontal, Spacing.xs)
         .padding(.vertical, Spacing.xs - 2)
-        .glassSurface(radius: Radius.xl)
+        .glassSurface(radius: Radius.xl, dense: true)
         .padding(.horizontal, Spacing.gutter)
         .padding(.bottom, Spacing.xs)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: trimmed.isEmpty)

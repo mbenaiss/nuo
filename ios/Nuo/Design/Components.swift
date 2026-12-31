@@ -103,7 +103,7 @@ struct InkButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(prominent ? Color.onAccent : destructive ? Color.bad : Color.ink)
-            .background(prominent ? Color.accent : Color.chip, in: Capsule())
+            .actionSurface(prominent: prominent)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)

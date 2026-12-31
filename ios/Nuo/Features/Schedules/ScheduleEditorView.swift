@@ -85,7 +85,7 @@ struct ScheduleEditorView: View {
                 .animation(.snappy(duration: 0.25), value: showsAdvanced)
                 .animation(.snappy(duration: 0.25), value: kind)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .background(Color.canvas)
             .navigationTitle(original == nil ? String(localized: "New Task") : String(localized: "Task"))
             .navigationBarTitleDisplayMode(.inline)
@@ -149,7 +149,7 @@ struct ScheduleEditorView: View {
             }
         }
         .padding(14)
-        .glassEffect(.regular.tint(Color.card.opacity(0.55)), in: .rect(cornerRadius: 20))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.top, 8)
     }
 

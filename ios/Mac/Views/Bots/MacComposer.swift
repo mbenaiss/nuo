@@ -74,7 +74,7 @@ struct MacComposer: View {
             }
         }
         .padding(8)
-        .background(Color.chip, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .glassSurface(radius: 24, interactive: false)
         .modifier(RestoresFolder(store: store))
         .animation(.snappy(duration: 0.2), value: store.attachments)
         .animation(.snappy(duration: 0.2), value: store.queued)

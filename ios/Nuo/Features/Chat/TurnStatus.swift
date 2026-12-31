@@ -116,7 +116,7 @@ private extension View {
         padding(.leading, Spacing.xs)
             .padding(.trailing, 14)
             .padding(.vertical, (36 - MascotMetrics.turnStatus) / 2)
-            .background(CardFill(), in: Capsule())
+            .glassEffect(.regular, in: .capsule)
     }
 }
 

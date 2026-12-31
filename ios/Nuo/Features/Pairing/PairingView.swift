@@ -143,7 +143,7 @@ struct PairingView: View {
             .padding(.bottom, 24)
             .animation(.smooth, value: error)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .dismissesKeyboardOnTouch(scroll: .interactively)
         .background(Color.canvas)
         .onAppear {
             // The build's own gateway never shows in the demo: its screenshots get published.

@@ -541,7 +541,7 @@ private struct BrowserCanvas: View {
                 Button("1×") { model.setZoom(1) }
                     .font(.caption.weight(.bold))
                     .padding(8)
-                    .background(.thinMaterial, in: Circle())
+                    .glassEffect(.regular.interactive(), in: .circle)
                     .padding(10)
             }
         }

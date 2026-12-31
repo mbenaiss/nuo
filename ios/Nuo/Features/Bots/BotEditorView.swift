@@ -71,7 +71,7 @@ private struct BotEditorForm: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 110)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .task {
                 guard let focus = DemoDirector.editorFocus else { return }
                 try? await Task.sleep(for: .milliseconds(400))
@@ -83,7 +83,7 @@ private struct BotEditorForm: View {
             }
             }
             .background(Color.canvas)
-            .safeAreaInset(edge: .bottom) { footer }
+            .floatingBar { footer }
             .navigationTitle("Edit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -421,16 +421,15 @@ private struct BotEditorForm: View {
             Button {
                 showsPublish = true
             } label: {
-                if store.publishing { ProgressView().tint(Color.onInk) } else { Text("Publish v\(store.nextVersion)") }
+                if store.publishing { ProgressView().tint(Color.onAccent) } else { Text("Publish v\(store.nextVersion)") }
             }
             .buttonStyle(InkButtonStyle())
             .disabled(!store.hasDraft || store.publishing)
             .opacity(store.hasDraft ? 1 : 0.45)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
-        .background(Color.canvas)
+        .padding(.vertical, Spacing.xs)
+        .hiddenWhileTyping()
     }
 }
 

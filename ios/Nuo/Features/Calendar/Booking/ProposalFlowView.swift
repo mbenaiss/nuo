@@ -72,7 +72,8 @@ struct ProposalFlowView: View {
                 Section { Text(failure).font(.footnote).foregroundStyle(Color.bad) }
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .dismissesKeyboardOnTouch(scroll: .interactively)
+        .floatingBar {
             Button(action: create) {
                 Text(selected.isEmpty ? String(localized: "Choose slots") : String(localized: "Create link · \(selected.count) slots"))
             }
@@ -81,6 +82,7 @@ struct ProposalFlowView: View {
             .opacity(selected.isEmpty ? 0.45 : 1)
             .padding(.horizontal, Spacing.gutter)
             .padding(.bottom, Spacing.xs)
+            .hiddenWhileTyping()
         }
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) } }
         .onChange(of: duration) { _, _ in selected = selected.filter { start in freeSlotsByDay.contains { $0.slots.contains(start) } } }

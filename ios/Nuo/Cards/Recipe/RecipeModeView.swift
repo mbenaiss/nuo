@@ -58,10 +58,10 @@ struct RecipeModeView: View {
                 .padding(.horizontal, Spacing.md)
                 .padding(.bottom, Spacing.xxl * 3)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .dismissesKeyboardOnTouch()
         }
         .background(Color.canvas)
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .floatingBar { bottomBar }
         .onAppear { keepAwake(true) }
         .onDisappear {
             keepAwake(false)
@@ -268,8 +268,9 @@ struct RecipeModeView: View {
             switch page {
             case .ingredients:
                 Text("\(checked.count) of \(recipe.ingredients.count) ready")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.text2)
-                    .frame(maxWidth: .infinity)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .glassEffect(.regular, in: .capsule)
                 if !recipe.steps.isEmpty {
                     barButton(String(localized: "Start"), symbol: "chevron.right", prominent: true) { go(.steps) }
                 } else if canLog {
@@ -297,17 +298,13 @@ struct RecipeModeView: View {
                         dismiss()
                     }
                     Button(String(localized: "Not this time")) { dismiss() }
-                        .font(.body.weight(.semibold)).foregroundStyle(Color.text2).buttonStyle(.plain)
-                        .padding(.vertical, Spacing.xs)
+                        .buttonStyle(InkButtonStyle(prominent: false))
                 }
             }
         }
         .padding(.horizontal, Spacing.md)
         .padding(.top, Spacing.sm)
         .padding(.bottom, Spacing.xs)
-        .background {
-            Rectangle().fill(.bar).ignoresSafeArea(edges: .bottom)
-        }
     }
 
     private func barButton(_ title: String, symbol: String?, prominent: Bool, action: @escaping () -> Void) -> some View {
@@ -323,7 +320,7 @@ struct RecipeModeView: View {
             .font(.headline)
             .foregroundStyle(prominent ? Color.onAccent : Color.ink)
             .frame(maxWidth: .infinity).frame(height: 52)
-            .background(prominent ? Color.accent : Color.chip, in: Capsule())
+            .actionSurface(prominent: prominent)
         }
         .buttonStyle(.plain)
     }

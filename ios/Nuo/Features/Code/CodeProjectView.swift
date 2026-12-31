@@ -202,6 +202,7 @@ struct NewWorktreeSheet: View {
             .disabled(saving)
             .overlay { if saving { ProgressView() } }
             .codeBackground()
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("New Worktree")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }
@@ -262,6 +263,7 @@ struct PreviewSheet: View {
                 }
             }
             .codeBackground()
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle("Preview")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(Color.ink) }

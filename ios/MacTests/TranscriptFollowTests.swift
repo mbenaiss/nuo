@@ -40,6 +40,15 @@ struct TranscriptFollowTests {
         #expect(scrollsToEnd)
     }
 
+    @Test func keyboardRisingForTheSubjectOfAnEmailDraftLeavesTheDraftWhereItIs() {
+        var follow = follow(after: edge(offset: 1248, content: 1976, container: 612, bottom: 146))
+        let movedTo = follow.readerFillsField(at: edge(offset: 1248, content: 1976, container: 612, bottom: 146))
+        #expect(movedTo == 1246)
+        let scrollsToEnd = follow.settled(on: edge(offset: 1246, content: 1976, container: 311, bottom: 447))
+        #expect(!scrollsToEnd)
+        #expect(!follow.following)
+    }
+
     @Test func cardLaidOutAfterTheLastDeltaIsBroughtAboveTheComposer() {
         var follow = TranscriptFollow()
         let flightCardUnderTheKeyboard = edge(offset: 1189.7, content: 1817, container: 311, bottom: 447)

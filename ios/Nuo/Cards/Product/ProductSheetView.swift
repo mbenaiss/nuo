@@ -123,7 +123,7 @@ struct ProductSheetView: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(product) }
+        .floatingBar { actionBar(product) }
         .task {
             guard let section = DemoDirector.productSection else { return }
             try? await Task.sleep(for: .milliseconds(900))
@@ -497,7 +497,7 @@ struct ProductSheetView: View {
                     Image(systemName: "plus.circle.fill")
                     Text(saveLabel)
                     if let kcal = macros.kcal {
-                        Text("· \(Int(kcal.rounded())) kcal").foregroundStyle(Color.onInk.opacity(0.6))
+                        Text("· \(Int(kcal.rounded())) kcal").foregroundStyle(Color.onAccent.opacity(0.65))
                     }
                 }
             }
@@ -508,20 +508,12 @@ struct ProductSheetView: View {
                     onAsk()
                 } label: {
                     Label(askLabel, systemImage: "bubble.left.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.text2)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(InkButtonStyle(prominent: false))
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
-        .background(Color.canvas.ignoresSafeArea())
-        .overlay(alignment: .top) { Divider().overlay(Color.line) }
+        .padding(.vertical, Spacing.xs)
     }
 
     // MARK: - States

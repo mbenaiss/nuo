@@ -189,6 +189,10 @@ extension TranscriptFollow {
         return restsOnEnd ? offsetY : nil
     }
 
+    /// The keyboard rises for a field of a card in the transcript: the reader fills it where it is, and the end they no
+    /// longer follow would carry it out of view. The offset to move to first, or nil.
+    mutating func readerFillsField(at edge: TranscriptEdge?) -> CGFloat? { readerExpandedBlock(at: edge) }
+
     /// Where a layout pass rests while a block the reader expanded grows: where they were reading, or the end if the
     /// content no longer reaches that far.
     private func heldMaxY(on target: TranscriptTarget) -> CGFloat? {

@@ -141,6 +141,7 @@ struct ReminderDetailSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(original == nil ? String(localized: "New Reminder") : String(localized: "Reminder"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

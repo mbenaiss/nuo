@@ -43,11 +43,13 @@ struct ComposerTextView: UIViewRepresentable {
             view.autocapitalizationType = capitalization
             if view.isFirstResponder { view.reloadInputViews() }
         }
+        // By the next turn the wanted focus may have changed again: only the latest counts.
+        let coordinator = context.coordinator
         if focused, !view.isFirstResponder, view.window != nil {
             // Leaving the chat can run this just before the view goes: it must not take the keyboard to the next screen.
-            DispatchQueue.main.async { if view.window != nil { view.becomeFirstResponder() } }
+            DispatchQueue.main.async { if coordinator.parent.focused, view.window != nil { view.becomeFirstResponder() } }
         } else if !focused, view.isFirstResponder {
-            DispatchQueue.main.async { view.resignFirstResponder() }
+            DispatchQueue.main.async { if !coordinator.parent.focused { view.resignFirstResponder() } }
         }
     }
 

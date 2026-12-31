@@ -52,6 +52,7 @@ struct ProjectFormSheet: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background(Color.canvas)
+            .dismissesKeyboardOnTouch(scroll: .interactively)
             .navigationTitle(project == nil ? String(localized: "New Project") : String(localized: "Edit Project"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
