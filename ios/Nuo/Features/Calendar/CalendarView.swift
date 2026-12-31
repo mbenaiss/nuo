@@ -481,7 +481,8 @@ struct EventQuickAddBar: View, Equatable {
 
     nonisolated static func == (lhs: EventQuickAddBar, rhs: EventQuickAddBar) -> Bool { true }
 
-    private var parsed: ParsedEvent { EventParser.parse(text, calendars: store.calendars) }
+    /// Nil for an empty field, which has nothing to read: the parser runs a few dozen patterns.
+    private var parsed: ParsedEvent? { trimmed.isEmpty ? nil : EventParser.parse(text, calendars: store.calendars) }
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func calendar(for parsed: ParsedEvent) -> CalendarInfo? {
         guard !parsed.needsGoogle else { return nil }
@@ -491,7 +492,7 @@ struct EventQuickAddBar: View, Equatable {
     var body: some View {
         let parsed = self.parsed
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            if !trimmed.isEmpty {
+            if let parsed {
                 ParsedEventPreview(parsed: parsed, calendar: calendar(for: parsed))
                     .padding(.top, Spacing.xs - 2)
                     .padding(.horizontal, Spacing.xxs)
@@ -514,7 +515,7 @@ struct EventQuickAddBar: View, Equatable {
                 if trimmed.isEmpty || DictationController.shared.isActive(dictationKey) {
                     DictationButton(key: dictationKey, text: $text, size: 36, compact: true)
                 }
-                if !trimmed.isEmpty {
+                if let parsed {
                     Button {
                         Haptics.tap()
                         onDetails(parsed)
@@ -544,9 +545,8 @@ struct EventQuickAddBar: View, Equatable {
 
     private func submit() {
         // The return key on an empty field only puts the keyboard away.
-        guard !trimmed.isEmpty else { return Keyboard.dismiss() }
+        guard let result = parsed else { return Keyboard.dismiss() }
         guard !sending else { return }
-        let result = parsed
         sending = true
         failure = nil
         Task {
