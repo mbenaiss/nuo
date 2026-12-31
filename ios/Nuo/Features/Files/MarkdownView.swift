@@ -353,7 +353,7 @@ enum InlineMarkdown {
             if run.nuoUnderline == true { value[run.range].underlineStyle = .single }
         }
         for run in value.runs where run.link != nil {
-            value[run.range].foregroundColor = Color.accentInkInk
+            value[run.range].foregroundColor = Color.accentInk
             value[run.range].underlineStyle = .single
         }
         value = InlineCode.unbreakable(value)

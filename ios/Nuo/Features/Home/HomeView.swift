@@ -320,30 +320,6 @@ private struct HomeDecisions: View {
     }
 }
 
-/// One of the lists the home screen leads to: an icon, a name, how many it holds.
-struct HomeShelfLabel: View {
-    let title: LocalizedStringKey
-    let symbol: String
-    var count: Int?
-    /// Something in it waits for the user.
-    var urgent = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2).frame(width: 24)
-            Text(title).font(.callout).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 4)
-            if let count, count > 0 {
-                Text(count, format: .number)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(urgent ? Color.accentInk : Color.text2)
-            }
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-}
-
 struct BotRow: View {
     static let avatar: CGFloat = 40
     static let gap: CGFloat = 14
