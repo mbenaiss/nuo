@@ -33,7 +33,7 @@ struct MacSettingsView: View {
 }
 
 private enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, notifications, dictation, security, icons, botAccess, speed, connectors, calendars, gateway, tools, computers, secrets
+    case general, notifications, dictation, security, icons, botAccess, speed, connectors, gateway, tools, computers, secrets
 
     var id: String { rawValue }
 
@@ -48,7 +48,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         [
             Group(title: nil, panes: [.general, .notifications, .dictation, .security]),
             Group(title: "Bots", panes: [.icons, .botAccess, .speed]),
-            Group(title: "Accounts and services", panes: [.connectors, .calendars]),
+            Group(title: "Accounts and services", panes: [.connectors]),
             Group(title: "Gateway and computers", panes: [.gateway, .tools, .computers, .secrets]),
         ]
     }
@@ -57,7 +57,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: String(localized: "General")
         case .gateway: String(localized: "Gateway")
-        case .calendars: String(localized: "Calendars")
         case .icons: String(localized: "Bot Icons")
         case .botAccess: String(localized: "Bot Access")
         case .connectors: String(localized: "Connectors")
@@ -75,7 +74,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .gateway: "server.rack"
-        case .calendars: "calendar"
         case .icons: "face.smiling"
         case .botAccess: "hand.raised"
         case .connectors: "point.3.connected.trianglepath.dotted"
@@ -93,7 +91,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: GeneralSettings()
         case .gateway: GatewaySettings()
-        case .calendars: CalendarSettingsView()
         case .icons: BotIconSetView()
         case .botAccess: BotAccessSettingsView()
         case .connectors: ConnectorsView()

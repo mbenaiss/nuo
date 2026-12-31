@@ -145,24 +145,52 @@ struct TextLinkStyle: ButtonStyle {
     }
 }
 
-/// One of the lists the home screen leads to: an icon, a name, how many it holds.
+/// One of the lists the home screen leads to: an icon, a name, how many it holds. They share the width in equal columns, each
+/// centred in its own; with larger text, where the names would be cut, they are rows aligned on the bots.
 struct HomeShelfLabel: View {
     let title: LocalizedStringKey
     let symbol: String
     var count: Int?
     /// Something in it waits for the user.
     var urgent = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2).frame(width: 24)
+        if Self.isRow(at: typeSize) { row } else { column }
+    }
+
+    static func isRow(at size: DynamicTypeSize) -> Bool { size > .large }
+
+    private var column: some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(Color.text2)
+                .frame(height: 26)
+                // Beside the icon without moving it: the icon stays over the middle of the name.
+                .overlay(alignment: .topTrailing) {
+                    number.font(.footnote.weight(.semibold).monospacedDigit()).fixedSize()
+                        .alignmentGuide(.trailing) { $0[.leading] - 4 }
+                }
+            Text(title).font(.footnote).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 60)
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var number: some View {
+        if let count, count > 0 {
+            Text(count, format: .number).foregroundStyle(urgent ? Color.accentInk : Color.text2)
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: HomeRowMetrics.gap) {
+            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .frame(width: HomeRowMetrics.icon)
             Text(title).font(.callout).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
-            if let count, count > 0 {
-                Text(count, format: .number)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(urgent ? Color.accentInk : Color.text2)
-            }
+            number.font(.subheadline.monospacedDigit())
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())

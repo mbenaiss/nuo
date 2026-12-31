@@ -254,7 +254,8 @@ struct MainView: View {
                 FilesView()
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Minimized, the bar leaves one round button at the left, off centre under the composer.
+        .tabBarMinimizeBehavior(.never)
         // A chat opened from a notification, a widget or the dock lives in the Bots tab.
         .onChange(of: router.path) { _, path in
             if !path.isEmpty { workspace.tab = .bots }

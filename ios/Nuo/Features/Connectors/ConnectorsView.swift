@@ -2,8 +2,9 @@ import AuthenticationServices
 import SwiftUI
 
 /// Réglages › Connecteurs, and the step after pairing: every outside service the bots use, connected from here.
-/// Google accounts sign in with one tap and are managed on their rows; the other services take a key pasted once, or an address then a sign-in. Nothing
-/// is set on the gateway machine itself, beyond installing it.
+/// Google accounts sign in with one tap and are managed on their rows; this device's calendars have their own page; the
+/// other services take a key pasted once, or an address then a sign-in. Nothing is set on the gateway machine itself,
+/// beyond installing it.
 struct ConnectorsView: View {
     /// Shown right after pairing: a welcome header, and a Done button that closes the sheet.
     var onboarding = false
@@ -46,6 +47,12 @@ struct ConnectorsView: View {
                 Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Color.ink) }.cardRows()
             }
             googleSection
+            if !onboarding {
+                Section {
+                    NavigationLink { CalendarSettingsView() } label: { CalendarsRow() }
+                }
+                .cardRows()
+            }
             if !services.isEmpty {
                 Section {
                     ForEach(services) { connector in
@@ -217,24 +224,48 @@ enum ConnectorsDemo {
     }
 }
 
-/// Icon, name, what it brings, and whether it is connected.
 private struct ConnectorRow: View {
     let connector: Connector
 
     var body: some View {
+        ServiceRow(symbol: connector.symbol, title: connector.title, summary: connector.summary,
+                   connected: connector.connected, expired: connector.signIn?.isExpired == true)
+    }
+}
+
+/// The calendars this device shares with the gateway: connected once iOS or macOS lets Nuo read them.
+private struct CalendarsRow: View {
+    @State private var bridge = CalendarBridge.shared
+
+    var body: some View {
+        ServiceRow(symbol: "calendar", title: String(localized: "Calendars"),
+                   summary: String(localized: "The calendars of this device, iCloud included: which ones Nuo shows and syncs, their color and alerts."),
+                   connected: bridge.access == .full || bridge.isDemo)
+    }
+}
+
+/// Icon, name, what it brings, and whether it is connected.
+private struct ServiceRow: View {
+    let symbol: String
+    let title: String
+    let summary: String
+    let connected: Bool
+    var expired = false
+
+    var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: connector.symbol)
+            Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.text2)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
-                Text(connector.title).foregroundStyle(Color.ink)
-                Text(connector.summary).font(.caption).foregroundStyle(Color.text2).lineLimit(2)
+                Text(title).foregroundStyle(Color.ink)
+                Text(summary).font(.caption).foregroundStyle(Color.text2).lineLimit(2)
             }
             Spacer(minLength: 0)
-            if connector.connected {
+            if connected {
                 Badge(text: String(localized: "Connected"), dot: .good)
-            } else if connector.signIn?.isExpired == true {
+            } else if expired {
                 Text("Reconnect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.bad)
             } else {
                 Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)

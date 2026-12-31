@@ -14,6 +14,9 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 ## Layout
 
 - Lists and grouped rows rather than tiles. Row icons are grey, without a tile behind them.
+- The lists under the bots of the home share the width in equal columns, icon over name, each centred (`HomeShelfLabel`); with
+  larger text they are rows aligned on the bots. The tab bar stays whole while scrolling: minimized, it leaves one button at
+  the left, off centre under the composer, which has the same edges.
 - San Francisco in the system text styles, so the text follows the size chosen in Settings. The large sizes are for the one
   thing that matters on the screen (the rest timer, a score).
 - What can be tapped is at least 44 points.
@@ -54,5 +57,5 @@ the one of its job, and two bots share a character only once the seven are taken
 ## Settings
 
 The same groups on iPhone and Mac: this device, the bots, accounts and services, the gateway and computers. A setting
-has one place: the Google accounts are with the other connectors, the terminal and the code with the computers. The
-iPhone's first page only leads to other pages, apart from the first name and the theme.
+has one place: the Google accounts and the calendars are with the other connectors, the terminal and the code with the
+computers. The iPhone's first page only leads to other pages, apart from the first name and the theme.

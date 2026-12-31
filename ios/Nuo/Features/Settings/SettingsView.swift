@@ -35,7 +35,6 @@ struct SettingsView: View {
 
             Section {
                 SettingsLink("Connectors", icon: "point.3.connected.trianglepath.dotted") { ConnectorsView() }
-                SettingsLink("nav.calendar", icon: "calendar") { CalendarSettingsView() }
             } header: {
                 SectionHeader(title: "Accounts and services")
             }

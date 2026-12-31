@@ -23703,6 +23703,22 @@
         }
       }
     },
+    "The calendars of this device, iCloud included: which ones Nuo shows and syncs, their color and alerts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calendars of this device, iCloud included: which ones Nuo shows and syncs, their color and alerts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les calendriers de cet appareil, iCloud compris : ceux que Nuo affiche et synchronise, leur couleur et leurs alertes."
+          }
+        }
+      }
+    },
     "The gateway's browser: sign in to the sites (LinkedIn…) your agents use. You type your passwords yourself." : {
       "localizations" : {
         "en" : {
