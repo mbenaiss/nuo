@@ -264,7 +264,7 @@ struct AssistantMessageView: View {
 
     @ViewBuilder
     private var answerMenu: some View {
-        Button(action: copyAnswer) label: { Label("Copy", systemImage: "doc.on.doc") }
+        Button(action: copyAnswer, label: { Label("Copy", systemImage: "doc.on.doc") })
         if let linker, !isLive {
             ForEach(files, id: \.self) { file in
                 Button { linker.reveal(file) } label: { Label("Show “\(file.lastPathComponent)” in Finder", systemImage: "folder") }
