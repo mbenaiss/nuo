@@ -14,6 +14,9 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 ## Layout
 
 - Lists and grouped rows rather than tiles. Row icons are grey, without a tile behind them.
+- The lists under the bots of the home share the width in equal columns, icon over name, each centred (`HomeShelfLabel`); with
+  larger text they are rows aligned on the bots. The tab bar stays whole while scrolling: minimized, it leaves one button at
+  the left, off centre under the composer, which has the same edges.
 - San Francisco in the system text styles, so the text follows the size chosen in Settings. The large sizes are for the one
   thing that matters on the screen (the rest timer, a score).
 - What can be tapped is at least 44 points.
