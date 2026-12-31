@@ -140,9 +140,9 @@ struct ThreadsHomeCard: View {
             Haptics.tap()
             router.path.append(.threads)
         } label: {
-            HomeShelfLabel(title: "Conversations", symbol: "bubble.left.and.bubble.right", count: attention, urgent: true)
+            HomeShortcutLabel(title: "Conversations", symbol: "bubble.left.and.bubble.right", count: attention, urgent: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityHint(ThreadsSummary.text())
     }
 }

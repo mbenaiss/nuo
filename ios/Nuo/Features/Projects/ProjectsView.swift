@@ -163,9 +163,9 @@ struct ProjectsHomeCard: View {
                 Haptics.tap()
                 router.path.append(.projects)
             } label: {
-                HomeShelfLabel(title: "Projects", symbol: ProjectSymbol.name, count: store.projects.count)
+                HomeShortcutLabel(title: "Projects", symbol: ProjectSymbol.name, count: store.projects.count)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
         }
     }
 }

@@ -249,9 +249,9 @@ struct FavoritesHomeCard: View {
     var body: some View {
         if store.available, !store.list.isEmpty {
             NavigationLink(value: Route.favorites) {
-                HomeShelfLabel(title: "Favorites", symbol: "heart", count: store.list.count)
+                HomeShortcutLabel(title: "Favorites", symbol: "heart", count: store.list.count)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
         }
     }
 }
