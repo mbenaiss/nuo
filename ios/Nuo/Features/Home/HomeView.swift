@@ -24,13 +24,13 @@ struct HomeView: View {
                 } else if let error = bots.loadError, bots.bots.isEmpty {
                     errorState(error)
                 } else {
+                    shortcuts
                     if bots.bots.isEmpty {
                         WorkspaceEmptyState(symbol: "sparkles", title: String(localized: "No bots yet"),
                                             message: String(localized: "Create your first bot to get started."), mascot: .idle)
                     }
                     HomeDecisions()
                     lists
-                    if !bots.bots.isEmpty { shelves }
                 }
             }
             .padding(.horizontal, Spacing.gutter)
@@ -159,37 +159,42 @@ struct HomeView: View {
                 rows(listed.pinned)
             }
         }
-        VStack(alignment: .leading, spacing: 6) {
-            if !listed.others.isEmpty { HomeTitle(listed.pinned.isEmpty ? "Bots" : "Other bots") }
-            rows(listed.others)
-            Button {
-                Haptics.tap()
-                router.showsNewBot = true
-            } label: {
-                HStack(spacing: BotRow.gap) {
-                    Image(systemName: "plus")
-                        .font(.title3)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                        .frame(width: BotRow.avatar)
-                    Text("New bot").font(.body)
-                    Spacer()
-                }
-                .foregroundStyle(Color.text2)
-                .frame(minHeight: 52)
-                .contentShape(Rectangle())
+        if !listed.others.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HomeTitle(listed.pinned.isEmpty ? "Bots" : "Other bots")
+                rows(listed.others)
             }
-            .buttonStyle(.plain)
         }
     }
 
-    private var shelves: some View {
-        let layout = HomeShelfLabel.isRow(at: typeSize) ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        return layout {
-            ThreadsHomeCard()
-            ProjectsHomeCard()
-            IdeasHomeCard()
-            FavoritesHomeCard()
+    /// First on the screen, two by two; an odd one out leaves the whole width to the new bot.
+    private var shortcuts: some View {
+        let lists = bots.bots.isEmpty ? 0 : 1 + [ProjectsStore.shared.supported, IdeasStore.shared.available,
+                                                 FavoritesStore.shared.available && !FavoritesStore.shared.list.isEmpty].filter { $0 }.count
+        let single = typeSize > .xLarge
+        let paired = !single && !lists.isMultiple(of: 2)
+        return VStack(spacing: Spacing.xs) {
+            if !paired { newBot }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: single ? 1 : 2), spacing: Spacing.xs) {
+                if paired { newBot }
+                if lists > 0 {
+                    ThreadsHomeCard()
+                    ProjectsHomeCard()
+                    IdeasHomeCard()
+                    FavoritesHomeCard()
+                }
+            }
         }
+    }
+
+    private var newBot: some View {
+        Button {
+            Haptics.tap()
+            router.showsNewBot = true
+        } label: {
+            HomeShortcutLabel(title: "New bot", symbol: "plus", creates: true)
+        }
+        .buttonStyle(PressableStyle())
     }
 
     private func rows(_ list: [Bot]) -> some View {
@@ -203,7 +208,9 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu { menu(bot) }
-                Divider().overlay(Color.line).padding(.leading, BotRow.avatar + BotRow.gap)
+                if bot.id != list.last?.id {
+                    Divider().overlay(Color.line).padding(.leading, BotRow.avatar + BotRow.gap)
+                }
             }
         }
     }
@@ -261,7 +268,7 @@ private struct HomeTitle: View {
     }
 }
 
-/// What goes no further without the user, first on the screen: open it, answer, done.
+/// What goes no further without the user, before the bots: open it, answer, done.
 private struct HomeDecisions: View {
     @Environment(AppRouter.self) private var router
     @Environment(BotsStore.self) private var bots
@@ -326,8 +333,8 @@ private struct HomeDecisions: View {
 }
 
 struct BotRow: View {
-    static let avatar = HomeRowMetrics.icon
-    static let gap = HomeRowMetrics.gap
+    static let avatar: CGFloat = 40
+    static let gap: CGFloat = 14
     let bot: Bot
     @Environment(SessionStore.self) private var session
 

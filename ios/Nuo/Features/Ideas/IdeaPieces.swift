@@ -228,9 +228,9 @@ struct IdeasHomeCard: View {
         if store.available {
             let asking = store.list?.asking.count ?? 0
             NavigationLink(value: Route.ideas) {
-                HomeShelfLabel(title: "Ideas", symbol: "lightbulb", count: asking > 0 ? asking : store.list?.filed.count, urgent: asking > 0)
+                HomeShortcutLabel(title: "Ideas", symbol: "lightbulb", count: asking > 0 ? asking : store.list?.filed.count, urgent: asking > 0)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
             .task(id: store.session(active: scenePhase != .background)) { if scenePhase != .background { await store.follow() } }
         }
     }
