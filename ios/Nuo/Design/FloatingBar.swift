@@ -18,9 +18,10 @@ extension View {
     }
 
     /// Glass of a control that floats: the composer, a palette, a chip over the transcript. Interactive glass takes the
-    /// touches over its whole area, including those meant for a menu drawn on top of it.
-    func glassSurface(radius: CGFloat, interactive: Bool = true) -> some View {
-        glassEffect(.regular.interactive(interactive), in: .rect(cornerRadius: radius))
+    /// touches over its whole area, including those meant for a menu drawn on top of it. `dense` is for a field over a
+    /// list of text: its placeholder has to stand out from the rows passing under it.
+    func glassSurface(radius: CGFloat, interactive: Bool = true, dense: Bool = false) -> some View {
+        glassEffect(.regular.tint(dense ? Color.card.opacity(0.6) : nil).interactive(interactive), in: .rect(cornerRadius: radius))
     }
 
     /// Ground of a wide button: glass in a floating bar, where only the main action takes the orange.

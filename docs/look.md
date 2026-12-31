@@ -23,7 +23,7 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 - Liquid Glass only on what floats: the composer, palettes, chips and buttons over a transcript, the actions at the bottom of
   a screen. Never inside a card or a list. `floatingBar` (`ios/Nuo/Design/FloatingBar.swift`) places such a bar: it has no
   ground of its own, the content fades under it, and the shared button styles turn to glass there. The glass is not tinted,
-  except the orange of the one main action.
+  except the orange of the one main action and a light neutral tint on a quick add field, which lies over rows of text.
 - A tap or a scroll outside a field puts the keyboard away: `dismissesKeyboardOnTouch` on the content, before the
   `floatingBar`. A bar of buttons that is no use while typing takes `hiddenWhileTyping`.
 

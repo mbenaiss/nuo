@@ -322,7 +322,7 @@ struct QuickAddBar: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .glassSurface(radius: 28)
+        .glassSurface(radius: 28, dense: true)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: parsed.hasExtras && !trimmed.isEmpty)
