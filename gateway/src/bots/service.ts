@@ -22,6 +22,7 @@ export class HttpError extends Error {
 }
 
 const POLICIES: PermissionPolicy[] = ["ask", "auto", "readonly"];
+const ICON_RE = /^[a-z]{1,20}-[a-z]{1,20}$/;
 
 export class BotService {
   readonly memory: MemoryStore;
@@ -226,6 +227,9 @@ export class BotService {
     const logo = typeof c.logo === "string" ? c.logo : "";
     if (c.logo != null && typeof c.logo !== "string") errors.push("logo must be a string");
     else if (logo && !this.logos?.has(logo)) errors.push("logo must be an image uploaded for this profile (POST /api/bot-logos)");
+    const icon = typeof c.icon === "string" ? c.icon : "";
+    if (c.icon != null && typeof c.icon !== "string") errors.push("icon must be a string");
+    else if (icon && !ICON_RE.test(icon)) errors.push("icon must be <set>-<character>, in lowercase letters");
     const commands = validateCommands(c.commands, tools, this.catalog, errors);
     const toolRules = validateToolRules(c.toolRules, errors);
     if (c.noTools === true) {
@@ -241,6 +245,7 @@ export class BotService {
       name,
       emoji: c.emoji || "🤖",
       ...(logo ? { logo } : {}),
+      ...(icon ? { icon } : {}),
       color: c.color || "#E0EEFF",
       description: c.description ?? "",
       agent: c.agent!,
@@ -296,12 +301,13 @@ export class BotService {
 
   /**
    * An app that does not know `noTools` sends a draft without it: only `setNoTools` changes it. Tool rules too: an
-   * editor opened before a rule was added or removed must not undo it. An app that predates `logo` leaves it out:
-   * the image stays, and only `logo: ""` (or null) takes it off.
+   * editor opened before a rule was added or removed must not undo it. An app that predates `logo` or `icon`
+   * leaves it out: it stays, and only "" (or null) takes it off.
    */
   saveDraft(id: string, config: unknown): Bot {
     const bot = this.get(id);
-    const known = config && typeof config === "object" && "logo" in config ? {} : { logo: (bot.draft ?? bot.published?.config)?.logo };
+    const current = bot.draft ?? bot.published?.config;
+    const known = { logo: current?.logo, icon: current?.icon };
     const kept = config && typeof config === "object" ? { ...known, ...config, noTools: hasNoTools(bot), toolRules: currentToolRules(bot) } : config;
     this.store.setDraft(id, this.validate(kept));
     this.pruneLogos(bot.draft?.logo);

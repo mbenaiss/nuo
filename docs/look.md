@@ -32,3 +32,8 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 A bot is a flat silhouette of its job in one colour (`ios/Shared/BotCharacter.swift`), chosen by its emoji, or by its name
 when the emoji says nothing. Its eyes say what it is doing: asleep (gateway out of reach), awake, working, asking you
 something, done. Notifications and menus, where a drawing doesn't fit, keep the emoji. A bot with its own picture keeps it.
+
+The bot editor also offers eleven sets of seven icons (`ios/Shared/BotIcon.swift`), each acting the same five states. Any
+bot can take any icon. Five sets are drawn in the bot's colour from `ios/Shared/BotIcons/BotIcons.json`; the six others are
+pictures that keep their own colours, `<set>-<character>-<state>.heic` in the same folder. The no gradient rule doesn't
+apply to them. Tinted widgets show the silhouette instead.

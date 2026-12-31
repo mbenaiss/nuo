@@ -118,7 +118,7 @@ struct NuoClient: NuoAPI {
     }
 
     func saveDraft(botId: String, config: BotConfig) async throws -> Bot {
-        try await request("PUT", "/api/bots/\(botId)/draft", body: ExplicitLogo(config: config))
+        try await request("PUT", "/api/bots/\(botId)/draft", body: ExplicitLook(config: config))
     }
 
     func uploadBotLogo(_ image: Data) async throws -> String {

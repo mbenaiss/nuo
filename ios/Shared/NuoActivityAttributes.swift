@@ -25,6 +25,7 @@ struct NuoActivityAttributes: ActivityAttributes {
     var botName: String
     var botEmoji: String
     var botColor: String
+    var botIcon: String?
     var conversationId: String
 }
 #endif

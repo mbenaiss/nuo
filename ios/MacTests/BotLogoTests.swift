@@ -88,13 +88,14 @@ struct BotLogoTests {
     }
 
     @Test func aDraftWithoutAnImageSaysSoWithANull() throws {
-        let sent = try #require(String(data: JSONEncoder().encode(ExplicitLogo(config: try config())), encoding: .utf8))
+        let sent = try #require(String(data: JSONEncoder().encode(ExplicitLook(config: try config())), encoding: .utf8))
         #expect(sent.contains(#""logo":null"#))
+        #expect(sent.contains(#""icon":null"#))
         #expect(sent.contains(#""emoji":"✈️""#))
     }
 
     @Test func aDraftWithAnImageSendsItOnce() throws {
-        let sent = try #require(String(data: JSONEncoder().encode(ExplicitLogo(config: try config(#","logo":"logo-6f1e2d3c-4b5a-4968-8776-655443322110.png""#))), encoding: .utf8))
+        let sent = try #require(String(data: JSONEncoder().encode(ExplicitLook(config: try config(#","logo":"logo-6f1e2d3c-4b5a-4968-8776-655443322110.png""#))), encoding: .utf8))
         #expect(sent.components(separatedBy: #""logo""#).count == 2)
         #expect(sent.contains("logo-6f1e2d3c-4b5a-4968-8776-655443322110.png"))
     }

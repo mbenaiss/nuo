@@ -281,7 +281,7 @@ URLSession and fetch send and decode by themselves).
 | `GET /api/bots` | | `Bot[]`, each with `activeTurns` (conversations with a running turn) and `activeConversationId` (the one started last, when any) |
 | `POST /api/bots` | `{name, fromBotId?}` | `Bot` (new bot with a draft, cloned from `fromBotId` when given; the clone gets its own copy of the image) |
 | `GET /api/bots/:id` | | `Bot` (with `activeTurns` / `activeConversationId`) |
-| `PUT /api/bots/:id/draft` | `BotConfig` | `Bot` (`noTools` and `toolRules` in the body are ignored: the draft keeps the bot's; a body without `logo` keeps the draft's image, `logo: ""` or `null` removes it) |
+| `PUT /api/bots/:id/draft` | `BotConfig` | `Bot` (`noTools` and `toolRules` in the body are ignored: the draft keeps the bot's; a body without `logo` or `icon` keeps the draft's, `""` or `null` removes it) |
 | `DELETE /api/bots/:id/draft` | | `Bot` (draft discarded) |
 | `POST /api/bots/:id/publish` | `{note?}` | `Bot` (draft becomes the new published version) |
 | `GET /api/bots/:id/versions` | | `BotVersion[]` newest first |
@@ -1434,6 +1434,13 @@ own image, so a rollback brings it back; the files stay as long as the bot does,
 image another bot still uses). On the gateway host, `bun run src/cli.ts bot-image <slug|name|id> <file>` (or `--remove`)
 does what the app does, through the running gateway, for a bot that is asked in chat to change its image.
 `BotLatency` carries `logo` too, for the latency screen.
+
+## Bot icon
+
+`BotConfig.icon` is optional: the icon the user picked in the sets that come with the apps, as `<set>-<character>`
+(`plush-coach`). The gateway checks its form only (lowercase letters around one hyphen, else `400`), so a new set needs no
+new gateway. The app, the widgets, the watch and the share sheet draw it instead of the emoji, unless the bot has a `logo`,
+and draw the emoji's silhouette for an icon they don't know. `BotLatency` carries `icon` too.
 
 ## Bot slug and memory
 

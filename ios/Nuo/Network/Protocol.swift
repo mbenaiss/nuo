@@ -76,6 +76,9 @@ struct BotConfig: Codable, Hashable, Sendable {
     /// Id of an image the user chose, uploaded with `POST /api/bot-logos` and read at `/api/media/<id>`. Drawn instead of
     /// the emoji by the iPhone and Mac apps. None is `nil` (`NuoClient.saveDraft` sends it as an explicit null).
     var logo: String?
+    /// Id of the icon the user picked in the sets of the apps (`plush-coach`, `BotIcon`). None is `nil`, sent as an explicit
+    /// null like `logo`: the bot shows the silhouette its emoji stands for.
+    var icon: String?
     var color: String
     var description: String
     var agent: AgentID
@@ -404,6 +407,7 @@ struct BotLatency: Codable, Hashable, Sendable, Identifiable {
     var name: String
     var emoji: String
     var logo: String?
+    var icon: String?
     var color: String?
     var responses: Int
     /// From the start of the turn to the first visible word.
