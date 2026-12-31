@@ -50,7 +50,8 @@ struct MascotView: View {
 }
 
 #if os(macOS)
-/// Says whether any part of the window is on screen: not when it is minimised, fully covered or behind the login screen.
+/// Says whether any part of the window can be seen: not when it is minimised, fully covered, or when the display sleeps
+/// (half a minute after the Mac is locked, the window says it is visible again, on a black screen).
 private struct WindowVisibilityReader: NSViewRepresentable {
     let onChange: (Bool) -> Void
 
@@ -70,19 +71,24 @@ private struct WindowVisibilityReader: NSViewRepresentable {
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             super.viewWillMove(toWindow: newWindow)
             NotificationCenter.default.removeObserver(self)
+            NSWorkspace.shared.notificationCenter.removeObserver(self)
         }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
             NotificationCenter.default.addObserver(self, selector: #selector(report), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            let workspace = NSWorkspace.shared.notificationCenter
+            for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification] {
+                workspace.addObserver(self, selector: #selector(report), name: name, object: nil)
+            }
             // Not while SwiftUI is still placing the view. A window that opens is not visible yet: it says so just after.
             DispatchQueue.main.async { [weak self] in self?.report() }
         }
 
         @objc private func report() {
             guard let window else { return }
-            onChange(window.occlusionState.contains(.visible))
+            onChange(window.occlusionState.contains(.visible) && CGDisplayIsAsleep(CGMainDisplayID()) == 0)
         }
     }
 }
