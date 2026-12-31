@@ -56,6 +56,8 @@ the one of its job, and two bots share a character only once the seven are taken
 
 ## Settings
 
-The same groups on iPhone and Mac: this device, the bots, accounts and services, the gateway and computers. A setting
+The same groups on iPhone and Mac: this device, the bots, what the bots use, the gateway and computers. What the bots use
+is Connectors (accounts and services outside Nuo) and Bot Access (what each device lets them use: location, Health,
+folders). Each page says what the other one is for, and the calendars link to their own switch in Bot Access. A setting
 has one place: the Google accounts and the calendars are with the other connectors, the terminal and the code with the
 computers. The iPhone's first page only leads to other pages, apart from the first name and the theme.
