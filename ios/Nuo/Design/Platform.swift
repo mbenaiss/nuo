@@ -161,7 +161,7 @@ final class Keyboard {
     }
 
     /// The view that holds the focus.
-    fileprivate static var focused: UIView? {
+    static var focused: UIView? {
         FocusFinder.found = nil
         UIApplication.shared.sendAction(#selector(UIResponder.reportFocus), to: nil, from: nil, for: nil)
         return FocusFinder.found

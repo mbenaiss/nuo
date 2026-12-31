@@ -300,12 +300,16 @@ struct ChatView: View {
         .defaultScrollAnchor(.bottom)
         .dismissesKeyboardOnTouch(scroll: .interactively)
         .scrollTargetBehavior(TranscriptRestBehavior(scroll: scroll))
-        .onScrollGeometryChange(for: TranscriptEdge.self) { TranscriptEdge($0) } action: { _, edge in
+        .onScrollGeometryChange(for: TranscriptEdge.self) { TranscriptEdge($0) } action: { old, edge in
+            scroll.noteResize(from: old, to: edge)
             scroll.edge = edge
             settleScroll()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            moveWithKeyboard()
+            if !scroll.holdsForCardField() { moveWithKeyboard() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            scroll.revealCardField()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             moveWithKeyboard()
@@ -511,6 +515,7 @@ struct ChatView: View {
     @ObservationIgnored private(set) weak var scrollView: UIScrollView?
     @ObservationIgnored private let scrollToTop = ScrollToTopRelay()
     @ObservationIgnored var edge: TranscriptEdge?
+    @ObservationIgnored private var beforeKeyboard: TranscriptEdge?
     @ObservationIgnored var phase = ScrollPhase.idle
     @ObservationIgnored var settlePending = false
     @ObservationIgnored var growth = TranscriptGrowth()
@@ -521,9 +526,43 @@ struct ChatView: View {
     }
     private(set) var showsJump = false
 
+    /// The bottom bar alone never changes height by as much, palettes aside.
+    private static let leastKeyboardHeight: CGFloat = 150
+
     @MainActor func readerExpandsBlock() {
         guard let offsetY = follow.readerExpandedBlock(at: scrollView.map(TranscriptEdge.init)), let scrollView else { return }
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: offsetY), animated: false)
+    }
+
+    /// The focused field of a card in the transcript; the composer is outside of it.
+    @MainActor private var cardField: UIView? {
+        guard let scrollView, let field = Keyboard.focused, field.isDescendant(of: scrollView) else { return nil }
+        return field
+    }
+
+    /// The keyboard reaches the layout before its notification reaches the views: a transcript on its end has already
+    /// moved up by then, so where it stood is kept for `holdsForCardField`.
+    @MainActor func noteResize(from old: TranscriptEdge, to new: TranscriptEdge) {
+        if old.containerHeight - new.containerHeight > Self.leastKeyboardHeight { beforeKeyboard = old }
+    }
+
+    /// The keyboard is rising: holds the transcript still when it is for a field of a card.
+    @MainActor func holdsForCardField() -> Bool {
+        defer { beforeKeyboard = nil }
+        guard cardField != nil, let scrollView else { return false }
+        if let offsetY = follow.readerFillsField(at: beforeKeyboard ?? TranscriptEdge(scrollView)) {
+            scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: offsetY), animated: false)
+        }
+        return true
+    }
+
+    /// The keyboard is up: brings the caret of a card's field above the composer.
+    @MainActor func revealCardField() {
+        guard let field = cardField, let scrollView else { return }
+        follow.landed()
+        let caret = (field as? UITextInput).flatMap { input in input.selectedTextRange.map { input.caretRect(for: $0.end) } }
+        let rect = caret.flatMap { $0.minY.isFinite && $0.height.isFinite ? $0 : nil } ?? field.bounds
+        scrollView.scrollRectToVisible(field.convert(rect, to: scrollView).insetBy(dx: 0, dy: -Spacing.md), animated: true)
     }
 
     @MainActor func attach(_ scrollView: UIScrollView) {
