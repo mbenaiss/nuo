@@ -17,11 +17,14 @@ struct MascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var stateStart = Date()
+    /// Stays true where windows can't be hidden by others.
+    @State private var isWindowVisible = true
 
     /// States that can stay on screen for hours, slow enough for a third of the frames.
     private var isCalm: Bool { state == .idle || state == .sleep || state == .done }
-    /// Each frame lays the mascot out again: asleep on a locked Mac, it kept the app awake all day.
-    private var isPaused: Bool { isCalm ? scenePhase != .active : scenePhase == .background }
+    /// Each frame lays the mascot out again: asleep on a locked Mac, it kept the app awake all day. The scene stays
+    /// active there, only the window says that nobody sees it.
+    private var isPaused: Bool { !isWindowVisible || (isCalm ? scenePhase != .active : scenePhase == .background) }
     /// The flash of `done` and the blink of `idle` last a tenth of a second and more.
     private var frameInterval: Double { isCalm ? 1 / 12 : 1 / 30 }
 
@@ -31,6 +34,9 @@ struct MascotView: View {
                 TimelineView(.animation(minimumInterval: frameInterval, paused: isPaused)) { context in
                     MascotFrameView(frame: MascotFrame(state: state, time: context.date.timeIntervalSince(stateStart)), size: size)
                 }
+                #if os(macOS)
+                .background { WindowVisibilityReader { isWindowVisible = $0 } }
+                #endif
             } else {
                 MascotFrameView(frame: MascotFrame(still: state), size: size)
             }
@@ -42,6 +48,63 @@ struct MascotView: View {
         .accessibilityAddTraits(.isImage)
     }
 }
+
+#if os(macOS)
+/// Says whether any part of the window can be seen: not when it is minimised, fully covered, or when the display sleeps
+/// (half a minute after the Mac is locked, the window says it is visible again, on a black screen).
+private struct WindowVisibilityReader: NSViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeNSView(context: Context) -> Reader { Reader(onChange: onChange) }
+    func updateNSView(_ view: Reader, context: Context) { view.onChange = onChange }
+
+    final class Reader: NSView {
+        var onChange: (Bool) -> Void
+        /// Followed from the notifications: when the display goes to sleep, `CGDisplayIsAsleep` still says no.
+        private var isDisplayAsleep = false
+
+        init(onChange: @escaping (Bool) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Not used") }
+
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            NotificationCenter.default.removeObserver(self)
+            NSWorkspace.shared.notificationCenter.removeObserver(self)
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(report), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            isDisplayAsleep = CGDisplayIsAsleep(CGMainDisplayID()) != 0
+            let workspace = NSWorkspace.shared.notificationCenter
+            workspace.addObserver(self, selector: #selector(displaySlept), name: NSWorkspace.screensDidSleepNotification, object: nil)
+            workspace.addObserver(self, selector: #selector(displayWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
+            // Not while SwiftUI is still placing the view. A window that opens is not visible yet: it says so just after.
+            DispatchQueue.main.async { [weak self] in self?.report() }
+        }
+
+        @objc private func displaySlept() {
+            isDisplayAsleep = true
+            report()
+        }
+
+        @objc private func displayWoke() {
+            isDisplayAsleep = false
+            report()
+        }
+
+        @objc private func report() {
+            guard let window else { return }
+            onChange(window.occlusionState.contains(.visible) && !isDisplayAsleep)
+        }
+    }
+}
+#endif
 
 /// Where things sit on the pebble, as fractions of the square canvas (measured on the source art).
 private enum MascotGeometry {
