@@ -16,7 +16,8 @@ struct TurnLedger {
         case let .messageEnd(conversationId, messageId, _, _, _, _, _, _):
             if turns[conversationId]?.messageId == messageId { turns[conversationId] = nil }
         default:
-            guard let id = event.conversationId, var turn = turns[id] else { return }
+            // Taken out, not copied: each piece of a long answer would copy all of it again.
+            guard let id = event.conversationId, var turn = turns.removeValue(forKey: id) else { return }
             Self.reduce(&turn, event)
             turns[id] = turn
         }
