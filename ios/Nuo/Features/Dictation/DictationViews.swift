@@ -62,6 +62,8 @@ struct DictationButton: View {
                     Image(systemName: "mic")
                         .font(compact ? .body.weight(.medium) : .system(size: size * 0.44, weight: .semibold))
                         .foregroundStyle(compact ? Color.text2 : Color.ink)
+                        // The button keeps its size whatever the text size: the glyph stays inside.
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 }
             }
             .frame(width: size, height: size)

@@ -418,8 +418,13 @@ struct NowPlayingCard: View {
 struct ChartCard: View {
     let payload: ChartPayload
     private static let chartHeight: CGFloat = 170
-    /// A phone fits a week of short day names under a chart, but only five dates before they overlap.
-    private var axisLabels: Int { payload.labels.contains { $0.count > 3 } ? 5 : 7 }
+    /// A phone fits a week of short day names under a chart, but only five dates before they overlap. The accessibility
+    /// text sizes leave room for two or three.
+    private var axisLabels: Int {
+        let short = !payload.labels.contains { $0.count > 3 }
+        return typeSize.isAccessibilitySize ? (short ? 3 : 2) : (short ? 7 : 5)
+    }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var single: Bool { payload.series.count == 1 }
     private var unitSuffix: String { payload.unit.map { " \($0)" } ?? "" }
@@ -477,8 +482,12 @@ struct ChartCard: View {
             .chartXScale(domain: payload.labels, range: .plotDimension(padding: payload.isLine ? 14 : 0))
             .chartYScale(domain: domain)
             .chartXAxis {
-                AxisMarks(values: ChartAxis.labels(payload.labels, limit: axisLabels)) { _ in
-                    AxisValueLabel().font(.caption2).foregroundStyle(Color.text2)
+                // Given only some of the texts, the axis draws them all anyway: each mark decides.
+                let kept = ChartAxis.labels(payload.labels, limit: axisLabels)
+                AxisMarks(values: payload.labels) { value in
+                    if let label = value.as(String.self), kept.contains(label) {
+                        AxisValueLabel { Text(label).font(.caption2).fixedSize() }.foregroundStyle(Color.text2)
+                    }
                 }
             }
             .chartYAxis {
