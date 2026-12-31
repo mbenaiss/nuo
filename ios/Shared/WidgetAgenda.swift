@@ -155,9 +155,8 @@ struct WidgetAgendaNextView: View {
         } else if let item = snapshot.upcoming(at: date, limit: 1).first {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(AgendaWidgetText.relative(item, now: date).uppercased())
-                        .font(.caption2.weight(.bold))
-                        .tracking(0.5)
+                    Text(AgendaWidgetText.relative(item, now: date))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(item.start <= date ? WPalette.accent : WPalette.text3)
                         .lineLimit(1)
                     Spacer(minLength: 0)

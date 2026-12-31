@@ -20,7 +20,7 @@ struct MuscuSessionActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     MuscuActivityCountdown(state: context.state, isStale: context.isStale)
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .font(.system(size: 36, weight: .bold))
                         .minimumScaleFactor(0.5)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -115,7 +115,7 @@ private struct MuscuActivityWatchView: View {
             .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             MuscuActivityCountdown(state: state, isStale: isStale)
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .font(.system(size: 40, weight: .bold))
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(WPalette.ink)
                 .frame(maxWidth: 96, alignment: .trailing)
@@ -159,7 +159,7 @@ private struct MuscuActivityLockView: View {
                 }
                 Spacer(minLength: 8)
                 MuscuActivityCountdown(state: state, isStale: isStale)
-                    .font(.system(size: resting ? 64 : 34, weight: .bold, design: .rounded))
+                    .font(.system(size: resting ? 64 : 34, weight: .bold))
                     .minimumScaleFactor(0.5)
                     .foregroundStyle(WPalette.ink)
                     .frame(maxWidth: resting ? 170 : 110, alignment: .trailing)

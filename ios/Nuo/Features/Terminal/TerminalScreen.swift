@@ -123,7 +123,7 @@ struct TerminalScreen: View {
         HStack(spacing: 12) {
             Button("Done", action: onClose)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.accentInk)
             Spacer(minLength: 0)
             VStack(spacing: 1) {
                 Text(model.current?.title ?? String(localized: "Terminal"))
@@ -211,7 +211,7 @@ struct TerminalScreen: View {
                 } else if terminal.phase == .locked {
                     // Away from home each connection takes a Face ID: after a refusal, only this button asks again.
                     Button("Reconnect") { terminal.start() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(12)
                         .background(Color.card)
@@ -226,7 +226,7 @@ struct TerminalScreen: View {
                 Text("Open a shell on the gateway's machine or on one of your computers. Each one asks for Face ID, and keeps running when you leave this screen.")
             } actions: {
                 newMenu { Text("New terminal") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
                     .fixedSize()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

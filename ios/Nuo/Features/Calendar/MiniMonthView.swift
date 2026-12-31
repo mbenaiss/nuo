@@ -79,7 +79,7 @@ struct MiniMonthView: View {
             VStack(spacing: 1) {
                 Text(verbatim: "\(calendar.component(.day, from: day))")
                     .font(dayFont.weight(isToday || isSelected ? .bold : .regular).monospacedDigit())
-                    .foregroundStyle(isSelected ? Color.onInk : isToday ? Color.accent : inMonth ? Color.ink : Color.text3)
+                    .foregroundStyle(isSelected ? Color.onInk : isToday ? Color.accentInk : inMonth ? Color.ink : Color.text3)
                     .frame(width: cell * 0.82, height: cell * 0.82)
                     .background(isSelected ? Color.inkFill : Color.clear, in: Circle())
                 HStack(spacing: 2) {

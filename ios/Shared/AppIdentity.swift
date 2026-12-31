@@ -113,6 +113,8 @@ enum LocalIdentifier: String, CaseIterable, Sendable {
 
     // Mac settings.
     case macCalendarMode = "mac.calendar.mode"
+    case macSidebarLists = "mac.sidebar.lists"
+    case macDayPanel = "mac.chat.day"
     case folders
     case foldersByConversation = "folders.byConversation"
     case meetingTemplate = "meeting.template"

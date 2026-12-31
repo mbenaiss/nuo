@@ -1,12 +1,22 @@
 import SwiftUI
 
+struct WatchBotAvatar: View {
+    let bot: Bot
+    var eyes = BotCharacter.Eyes.awake
+    var size: CGFloat = 28
+
+    var body: some View {
+        BotCharacterView(character: BotCharacter(emoji: bot.config?.emoji, color: bot.config?.color, name: bot.config?.name), eyes: eyes, size: size)
+    }
+}
+
 struct RecentRow: View {
     let bot: Bot
     let conversation: Conversation
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(bot.emoji).font(.body)
+            WatchBotAvatar(bot: bot)
             VStack(alignment: .leading, spacing: 0) {
                 Text(conversation.title)
                     .font(.footnote.weight(.semibold))
@@ -26,7 +36,7 @@ struct BotRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(bot.emoji).font(.body)
+            WatchBotAvatar(bot: bot, eyes: (bot.activeTurns ?? 0) > 0 ? .working : .awake)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(bot.displayName)
@@ -49,7 +59,7 @@ struct BotRow: View {
             Spacer(minLength: 0)
             if (bot.activeTurns ?? 0) > 0 {
                 Circle()
-                    .fill(Color.accent)
+                    .fill(Color.good)
                     .frame(width: 6, height: 6)
                     .accessibilityLabel("Working")
             }

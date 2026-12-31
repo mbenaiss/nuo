@@ -246,7 +246,7 @@ enum WidgetSnapshotRenderer {
         VStack(spacing: 26) {
             ForEach(Array(states.enumerated()), id: \.offset) { _, state in
                 HStack(spacing: 0) {
-                    WidgetIslandEmoji(emoji: attributes.botEmoji)
+                    WidgetIslandBot(attributes: attributes)
                         .frame(width: 44, alignment: .leading)
                     Spacer()
                     WidgetIslandCompactTrailing(state: state)
@@ -258,7 +258,7 @@ enum WidgetSnapshotRenderer {
             }
             HStack(spacing: 8) {
                 Capsule().fill(.black).frame(width: 190, height: 37)
-                WidgetIslandEmoji(emoji: attributes.botEmoji, size: 15)
+                WidgetIslandBot(attributes: attributes, size: 20)
                     .frame(width: 37, height: 37)
                     .background(.black, in: Circle())
             }
@@ -278,7 +278,7 @@ enum WidgetSnapshotRenderer {
         }
         .padding(.vertical, 40)
         .frame(width: 440)
-        .background(LinearGradient(colors: [WPalette.rgb(0xF6F4F0), WPalette.rgb(0xFBD9C2)], startPoint: .top, endPoint: .bottom))
+        .background(LinearGradient(colors: [WPalette.rgb(0xF2F2F2), WPalette.rgb(0xFBD9C2)], startPoint: .top, endPoint: .bottom))
     }
 }
 #endif

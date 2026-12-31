@@ -11,7 +11,7 @@ final class BotLogoCache {
     func store(_ image: PlatformImage, for id: String) { images.setObject(image, forKey: id as NSString) }
 }
 
-/// A bot's image logo, rounded like its avatar tile, or `fallback` (its emoji) while it loads and when it cannot be read.
+/// A bot's image logo, with rounded corners, or `fallback` (its character) while it loads and when it cannot be read.
 struct BotLogoImage<Fallback: View>: View {
     let logo: String?
     var size: CGFloat
@@ -48,17 +48,3 @@ struct BotLogoImage<Fallback: View>: View {
     }
 }
 
-/// The bot's emoji, or its image when it has one, without the avatar's tile: for the small marks next to a bot's name.
-struct BotGlyph: View {
-    let config: BotConfig?
-    var fallback = "✨"
-    /// Font size of the emoji; the image takes `imageSize`, a little bigger since it has no glyph padding.
-    var emojiSize: CGFloat = 18
-    var imageSize: CGFloat = 22
-
-    var body: some View {
-        BotLogoImage(logo: config?.logo, size: imageSize) {
-            Text(config?.emoji ?? fallback).font(.system(size: emojiSize))
-        }
-    }
-}

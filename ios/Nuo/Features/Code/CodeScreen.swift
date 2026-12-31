@@ -55,7 +55,7 @@ private struct CodeProjectsView: View {
                     NavigationLink(value: CodeRoute.project(project.id)) { ProjectRow(project: project) }
                 }
                 Button { adding = true } label: {
-                    Label("Add a Repository", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                    Label("Add a Repository", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
             } footer: {

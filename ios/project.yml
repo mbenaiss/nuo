@@ -248,6 +248,7 @@ targets:
       - path: Shared/AppIdentity.swift
       - path: Shared/WidgetCredentials.swift
       - path: Shared/GatewayLanguage.swift
+      - path: Shared/BotCharacter.swift
       - path: Shared/ShareHandoff.swift
     info:
       path: Share/Info.plist
@@ -321,6 +322,7 @@ targets:
       - path: Shared/WidgetReminderText.swift
       - path: Shared/WidgetLoaders.swift
       - path: Shared/VoiceRecording.swift
+      - path: Shared/BotCharacter.swift
     dependencies:
       - package: argmax-oss-swift
         product: WhisperKit
@@ -396,6 +398,7 @@ targets:
       - path: Nuo/Features/Muscu/MuscuExercise3D.swift
       - path: Shared/MuscuRestLink.swift
       - path: Shared/WorkoutIntervals.swift
+      - path: Shared/BotCharacter.swift
       - path: Mac/Folders/LocalFolderTools.swift
       - path: Nuo/Cards/Scan/IngredientsReader.swift
       - path: Nuo/Network/Protocol.swift

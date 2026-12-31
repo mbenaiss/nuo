@@ -29,7 +29,7 @@ struct QueuedPromptsView: View {
                     .disabled(!store.draft.isEmpty)
                     .help("Edit")
                     Button { withAnimation(.snappy) { store.sendNow(prompt.id) } } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.body).foregroundStyle(Color.accent)
+                        Image(systemName: "arrow.up.circle.fill").font(.body).foregroundStyle(Color.accentInk)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Send now")

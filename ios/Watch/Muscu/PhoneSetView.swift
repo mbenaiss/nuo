@@ -77,7 +77,7 @@ struct PhoneSetView: View {
             }
             if let started = run.startedAt {
                 Text(timerInterval: started...Date.distantFuture, countsDown: false)
-                    .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Color.accent2)
             }
             if run.lifts.isEmpty {
@@ -139,12 +139,12 @@ struct PhoneSetView: View {
                       range: ClosedRange<Double>, step: Double) -> some View {
         let focused = focus == field
         return VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased())
+            Text(label)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(focused ? Color.black.opacity(0.7) : Color.accent)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
-                    .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if let unit {

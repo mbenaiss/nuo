@@ -50,6 +50,7 @@ struct MainSplitView: View {
     var body: some View {
         @Bindable var navigator = navigator
         splitView
+        .onGeometryChange(for: Bool.self) { $0.size.width >= MacNavigator.dayPanelWindowWidth } action: { navigator.hasRoomForDay = $0 }
         .overlay(alignment: .top) {
             AnswerBannerHost().frame(maxWidth: 460).padding(.top, 6)
         }
@@ -322,8 +323,26 @@ private struct ChatDetail: View {
     @Environment(SessionStore.self) private var session
     @Environment(BotsStore.self) private var bots
     @Environment(MacNavigator.self) private var navigator
+    @AppStorage(AppIdentity.local(.macDayPanel)) private var showsDay = true
 
     var body: some View {
+        // The day stays beside the conversation when the window has room for both.
+        chat
+            .inspector(isPresented: Binding(get: { showsDay && navigator.hasRoomForDay }, set: { if navigator.hasRoomForDay { showsDay = $0 } })) {
+                DayPanel().inspectorColumnWidth(min: 260, ideal: 296, max: 400)
+            }
+            .toolbar {
+                if navigator.hasRoomForDay {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { showsDay.toggle() } label: { Label("Today", systemImage: "sidebar.trailing") }
+                            .help(showsDay ? String(localized: "Hide the day") : String(localized: "Show the day"))
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var chat: some View {
         if let selection = navigator.chat, let bot = bots.bot(id: selection.botId), navigator.currentBotId == selection.botId {
             ChatPane(selection: selection, bot: bot, session: session, bots: bots) {
                 if navigator.currentProjectId == nil { navigator.newConversation(botId: selection.botId) } else { navigator.newThread() }

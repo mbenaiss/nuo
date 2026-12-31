@@ -143,7 +143,7 @@ struct IdeasView: View {
             ask = IdeaAsk(text: text.isEmpty ? String(localized: "In my ideas, find me ") : String(localized: "In my ideas, find me \(text)"))
         } label: {
             HStack(spacing: Spacing.xs) {
-                Image(systemName: "sparkles").foregroundStyle(Color.accentInk)
+                Image(systemName: "sparkles").foregroundStyle(Color.text2)
                 Text("Ask your ideas…").foregroundStyle(Color.text2)
                 Spacer(minLength: 0)
             }
@@ -151,7 +151,6 @@ struct IdeasView: View {
             .padding(.horizontal, 14)
             .frame(height: 46)
             .background(Color.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.line))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

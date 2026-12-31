@@ -132,7 +132,7 @@ struct AgendaCircularView: View {
                         .foregroundStyle(watchAccent)
                         .widgetAccentable()
                     Text(next.start <= entry.date ? "Now" : AgendaWidgetText.time(next.start))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
                         .minimumScaleFactor(0.7)
                 }
             } else {
@@ -142,7 +142,7 @@ struct AgendaCircularView: View {
                         .foregroundStyle(watchAccent)
                         .widgetAccentable()
                     Text("\(Calendar.current.component(.day, from: entry.date))")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .font(.system(size: 20, weight: .semibold))
                 }
             }
         }
@@ -252,7 +252,7 @@ struct RemindersCircularView: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(overdue > 0 ? .red : watchAccent)
                         .widgetAccentable()
-                    Text("\(today.count)").font(.system(size: 19, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text("\(today.count)").font(.system(size: 19, weight: .semibold).monospacedDigit())
                 }
             }
         }

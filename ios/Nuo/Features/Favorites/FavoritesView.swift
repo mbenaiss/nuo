@@ -146,7 +146,7 @@ private struct FavoriteRow: View {
                 if let image = favorite.image {
                     RemoteImage(url: ArticlePayload.secureImage(image), maxPixel: 240)
                 } else {
-                    Color.accentSoft.overlay { Image(systemName: favorite.kind.symbol).font(.title3.weight(.medium)).foregroundStyle(Color.accentInk) }
+                    Color.chip.overlay { Image(systemName: favorite.kind.symbol).font(.title3.weight(.medium)).foregroundStyle(Color.text2) }
                 }
             }
             .frame(width: 60, height: 60)
@@ -247,26 +247,9 @@ struct FavoritesHomeCard: View {
     private let store = FavoritesStore.shared
 
     var body: some View {
-        if store.available, let latest = store.list.first {
+        if store.available, !store.list.isEmpty {
             NavigationLink(value: Route.favorites) {
-                HStack(spacing: 12) {
-                    Image(systemName: "heart")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(Color.accentInk)
-                        .frame(width: 38, height: 38)
-                        .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Favorites").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                        Text(latest.title).font(.subheadline).foregroundStyle(Color.text2).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    Text(store.list.count.formatted()).font(.subheadline.monospacedDigit()).foregroundStyle(Color.text2)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
-                }
-                .padding(12)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
-                .contentShape(Rectangle())
+                HomeShelfLabel(title: "Favorites", symbol: "heart", count: store.list.count)
             }
             .buttonStyle(.plain)
         }

@@ -149,7 +149,7 @@ struct NewBotSheet: View {
                 }
                 Spacer()
                 if source?.id == bot?.id {
-                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                 }
             }
             .contentShape(Rectangle())

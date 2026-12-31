@@ -107,7 +107,7 @@ struct ConnectorsView: View {
                     } label: {
                         HStack {
                             Label(google?.accounts.isEmpty == false ? String(localized: "Add a Google account") : String(localized: "Connect Gmail, Calendar and Drive"), systemImage: "plus.circle.fill")
-                                .foregroundStyle(Color.accent)
+                                .foregroundStyle(Color.accentInk)
                             Spacer()
                             if connectingGoogle { ProgressView().controlSize(.small) }
                         }
@@ -179,9 +179,9 @@ private struct ConnectorRow: View {
         HStack(spacing: 12) {
             Image(systemName: connector.symbol)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Color.accentInk)
+                .foregroundStyle(Color.text2)
                 .frame(width: 34, height: 34)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(connector.title).foregroundStyle(Color.ink)
                 Text(connector.summary).font(.caption).foregroundStyle(Color.text2).lineLimit(2)
@@ -192,7 +192,7 @@ private struct ConnectorRow: View {
             } else if connector.signIn?.isExpired == true {
                 Text("Reconnect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.bad)
             } else {
-                Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accent)
+                Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
             }
         }
         .padding(.vertical, 2)
@@ -348,7 +348,7 @@ struct ConnectorKeysSheet: View {
                 }
                 Button { Task { await self.signIn() } } label: {
                     Label(connector.connected || signIn.isExpired ? String(localized: "Sign In Again") : String(localized: "Sign In"), systemImage: "person.crop.circle.badge.checkmark")
-                        .foregroundStyle(Color.accent)
+                        .foregroundStyle(Color.accentInk)
                 }
                 .disabled(saving)
                 if connector.connected {

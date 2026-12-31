@@ -23,7 +23,7 @@ struct QuestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
-            header
+            if questions.count > 1 || reply != nil { header }
             if let reply {
                 answered(reply)
             } else {
@@ -47,7 +47,7 @@ struct QuestionCard: View {
             Kicker(text: questions.count > 1 ? String(localized: "Questions") : String(localized: "Question"), symbol: "questionmark.bubble.fill")
             Spacer(minLength: 0)
             if reply != nil {
-                Label("Answered", systemImage: "checkmark.circle.fill")
+                Label("Answered", systemImage: "checkmark")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.good)
             } else if questions.count > 1 {
@@ -76,8 +76,14 @@ struct QuestionCard: View {
             }
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 VStack(spacing: Spacing.xs) {
-                    ForEach(question.options, id: \.self) { option in
-                        optionButton(option, in: question)
+                    if question.isEitherOr {
+                        HStack(spacing: Spacing.xs) {
+                            ForEach(question.options, id: \.self) { option in eitherButton(option, in: question) }
+                        }
+                    } else {
+                        ForEach(question.options, id: \.self) { option in
+                            optionButton(option, in: question)
+                        }
                     }
                     otherAnswer(question)
                 }
@@ -92,6 +98,23 @@ struct QuestionCard: View {
         .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 16)), removal: .opacity))
     }
 
+    private func eitherButton(_ option: String, in question: QuestionPayload) -> some View {
+        let selected = answers[index]?.choices.contains(option) == true
+        return Button { pick(option, in: question) } label: {
+            Text(option)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(selected ? Color.accentInk : Color.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, Spacing.sm)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color.chip, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private func optionButton(_ option: String, in question: QuestionPayload) -> some View {
         let selected = answers[index]?.choices.contains(option) == true
         return Button { pick(option, in: question) } label: {
@@ -99,7 +122,7 @@ struct QuestionCard: View {
                 if question.multiple {
                     Image(systemName: selected ? "checkmark.square.fill" : "square")
                         .font(.body)
-                        .foregroundStyle(selected ? Color.accent : Color.text3)
+                        .foregroundStyle(selected ? Color.accentInk : Color.text3)
                 }
                 Text(option)
                     .font(.subheadline.weight(.medium))
@@ -108,16 +131,13 @@ struct QuestionCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if selected && !question.multiple {
-                    Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Color.accent)
+                    Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Color.accentInk)
                 }
             }
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs + 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? Color.accentSoft : Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .strokeBorder(selected ? Color.accent.opacity(0.45) : Color.clear, lineWidth: 1))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -138,7 +158,7 @@ struct QuestionCard: View {
                     Button { submitOther(question) } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.title2)
-                            .foregroundStyle(trimmedOther.isEmpty ? Color.text3 : Color.accent)
+                            .foregroundStyle(trimmedOther.isEmpty ? Color.text3 : Color.accentInk)
                     }
                     .buttonStyle(.plain)
                     .disabled(trimmedOther.isEmpty)
@@ -147,8 +167,7 @@ struct QuestionCard: View {
             }
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs)
-            .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.accent.opacity(0.45), lineWidth: 1))
+            .background(Color.well, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
         } else {
             Button {
                 Haptics.selection()

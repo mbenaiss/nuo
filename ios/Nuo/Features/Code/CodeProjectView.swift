@@ -25,7 +25,7 @@ struct CodeProjectView: View {
                     row(worktree)
                 }
                 Button { creating = true } label: {
-                    Label("New Worktree", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                    Label("New Worktree", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
                 .disabled(list == nil)

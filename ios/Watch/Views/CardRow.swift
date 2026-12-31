@@ -15,12 +15,12 @@ struct CardRow: View {
         case let .weather(weather): WeatherRow(weather: weather)
         case let .questions(questions): QuestionRow(questions: questions)
         case let .event(title, when, location):
-            CompactRow(kind: String(localized: "ON CALENDAR"), symbol: "calendar", tint: Color(hex: 0x5AA9FF), title: title,
+            CompactRow(kind: String(localized: "On your calendar"), symbol: "calendar", tint: Color(hex: 0x5AA9FF), title: title,
                        detail: [when, location].compactMap { $0 }.joined(separator: " · "))
         case let .compact(compact):
             CompactRow(kind: compact.kind, symbol: compact.symbol, tint: compact.tint.color, title: compact.title, detail: compact.detail ?? "")
         case let .phoneOnly(kind, symbol, title):
-            CompactRow(kind: kind.uppercased(), symbol: symbol, tint: .secondary, title: title ?? String(localized: "See on iPhone"),
+            CompactRow(kind: kind, symbol: symbol, tint: .secondary, title: title ?? String(localized: "See on iPhone"),
                        detail: title == nil ? "" : String(localized: "See on iPhone"))
         case let .product(title, detail):
             HStack(spacing: 8) {
@@ -101,7 +101,7 @@ private struct FlightRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text([String(localized: "Flight"), flight.number, flight.date].compactMap { $0 }.joined(separator: " · ").uppercased())
+            Text([String(localized: "Flight"), flight.number, flight.date].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color.accent)
                 .lineLimit(1)
@@ -129,7 +129,7 @@ private struct FlightRow: View {
 
     private func endpoint(_ code: String, _ time: String?, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 0) {
-            Text(code).font(.system(size: 22, weight: .bold, design: .rounded))
+            Text(code).font(.system(size: 22, weight: .bold))
             if let time { Text(time).font(.caption2).foregroundStyle(.secondary) }
         }
     }
@@ -160,7 +160,7 @@ private struct FactsRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             if let title {
-                Text(title.uppercased())
+                Text(title)
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.accent)
             }
@@ -211,7 +211,7 @@ private struct WeatherRow: View {
                 .font(.system(size: 28))
             VStack(alignment: .leading, spacing: 0) {
                 Text(weather.location).font(.caption2).foregroundStyle(.secondary)
-                Text(weather.temperature).font(.system(size: 24, weight: .semibold, design: .rounded))
+                Text(weather.temperature).font(.system(size: 24, weight: .semibold))
                 Text([weather.condition, range].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption2)
                     .foregroundStyle(.secondary)

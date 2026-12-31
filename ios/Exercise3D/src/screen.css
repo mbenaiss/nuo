@@ -1,11 +1,11 @@
 :root {
   color-scheme: dark;
-  --background: #0c0c10;
-  --ink: #f4f2ee;
-  --text: #d3d0ca;
-  --quiet: #a9a7af;
-  --line: #2a2a31;
-  --chip: #232329;
+  --background: #0a0a0a;
+  --ink: #f4f4f4;
+  --text: #d0d0d0;
+  --quiet: #a8a8a8;
+  --line: #2c2c2c;
+  --chip: #2a2a2a;
   --accent: #ff6a2b;
   --accent-ink: #ffa06e;
   --good: #34c17a;
@@ -31,20 +31,20 @@ p { margin: 0; line-height: 1.38; color: var(--text); }
 #stage { touch-action: none; }
 #over, #names, #shade { pointer-events: none; }
 /* The app writes the exercise's name and its close button over this shade. */
-#shade { position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(#0c0c10d9, #0c0c1000); }
+#shade { position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(#0a0a0ad9, #0a0a0a00); }
 #views { position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 68px); display: flex; gap: 7px; }
 #views button {
   height: 38px;
   min-width: 56px;
   padding: 0 14px;
   border-radius: 19px;
-  background: #2a2a31b8;
+  background: #2c2c2cb8;
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   font-size: 14px;
   font-weight: 600;
 }
-#views button[aria-pressed="true"] { background: var(--ink); color: #16161a; }
+#views button[aria-pressed="true"] { background: var(--ink); color: #151515; }
 
 .name {
   position: absolute;
@@ -52,7 +52,7 @@ p { margin: 0; line-height: 1.38; color: var(--text); }
   top: 0;
   padding: 5px 11px;
   border-radius: 14px;
-  background: #0c0c10d6;
+  background: #0a0a0ad6;
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
@@ -69,12 +69,12 @@ p { margin: 0; line-height: 1.38; color: var(--text); }
   margin: 0 auto;
   padding: 12px 16px calc(env(safe-area-inset-bottom) + 14px);
   border-radius: 26px 26px 0 0;
-  background: #141418f5;
+  background: #141414f5;
   box-shadow: 0 -1px 0 #ffffff14;
 }
 #tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--chip); border-radius: 12px; padding: 3px; }
 #tabs button { height: 38px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--quiet); }
-#tabs button[aria-selected="true"] { background: #3a3a43; color: var(--ink); }
+#tabs button[aria-selected="true"] { background: #3a3a3a; color: var(--ink); }
 .pane { height: 252px; padding-top: 14px; overflow: auto; scrollbar-width: none; }
 .pane[hidden] { display: none; }
 .pane::-webkit-scrollbar { display: none; }
@@ -85,12 +85,12 @@ h2 { font-size: 20px; line-height: 1.2; margin: 0 0 4px; font-weight: 700; }
 #play { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #160a04; }
 #play svg { width: 22px; height: 22px; fill: currentColor; }
 #bar { position: relative; height: 44px; margin: 8px 11px 0; touch-action: none; cursor: pointer; }
-#bar i { position: absolute; top: 18px; height: 8px; border-radius: 4px; background: #3a3a43; overflow: hidden; }
+#bar i { position: absolute; top: 18px; height: 8px; border-radius: 4px; background: #3a3a3a; overflow: hidden; }
 #bar b { position: absolute; inset: 0; transform: scaleX(0); transform-origin: 0 0; background: var(--accent); }
 #knob { position: absolute; top: 11px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px #000a; }
 #steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #steps button { height: 44px; border-radius: 12px; background: var(--chip); font-size: 14px; font-weight: 600; color: var(--text); }
-#steps button[aria-current="true"] { background: #3a2318; color: var(--accent-ink); }
+#steps button[aria-current="true"] { background: #3a2415; color: var(--accent-ink); }
 #avoid { margin: 14px 0 0; padding: 12px 0 4px; border-top: 1px solid var(--line); list-style: none; font-size: 15px; color: var(--text); }
 #avoid li { position: relative; padding: 3px 0 3px 22px; }
 #avoid li::before { content: ""; position: absolute; left: 3px; top: 12px; width: 10px; height: 2.5px; border-radius: 2px; background: var(--bad); }
@@ -99,7 +99,7 @@ h2 { font-size: 20px; line-height: 1.2; margin: 0 0 4px; font-weight: 700; }
 
 #choices { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 #choices button { flex: none; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--chip); font-size: 14px; font-weight: 600; color: var(--text); }
-#choices button[aria-pressed="true"] { background: var(--ink); color: #16161a; }
+#choices button[aria-pressed="true"] { background: var(--ink); color: #151515; }
 .options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin: 0 0 12px; }
 .options button { height: 46px; border-radius: 12px; background: var(--chip); font-weight: 650; font-variant-numeric: tabular-nums; }
 .options .good { box-shadow: inset 0 0 0 1.5px #34c17a99; }
@@ -111,7 +111,7 @@ h2 { font-size: 20px; line-height: 1.2; margin: 0 0 4px; font-weight: 700; }
 #effort { display: grid; gap: 11px; }
 #effort div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; font-weight: 600; }
 #effort span { display: flex; gap: 4px; }
-#effort u { width: 30px; height: 9px; border-radius: 5px; background: #33333b; }
+#effort u { width: 30px; height: 9px; border-radius: 5px; background: #333333; }
 #effort u.on { background: var(--heat); }
 #note { margin-top: 13px; font-size: 14px; color: var(--quiet); }
 

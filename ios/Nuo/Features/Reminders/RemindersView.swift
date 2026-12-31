@@ -291,7 +291,7 @@ struct QuickAddBar: View {
             HStack(spacing: 10) {
                 Image(systemName: "plus.circle.fill")
                     .font(.system(size: 22))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .padding(.leading, 6)
                 TextField("New reminder… (in French) “demain 9h”", text: $text)
                     .font(.body)
@@ -357,22 +357,22 @@ struct ParsedPreview: View {
     var body: some View {
         WrapLayout(spacing: 6) {
                 if let date = parsed.dueAt {
-                    chip(ReminderDateText.full(date), symbol: "calendar", tint: Color.accentInk, fill: Color.accentSoft)
+                    chip(ReminderDateText.full(date), symbol: "calendar")
                 }
                 if let rule = parsed.repeat {
-                    chip(RepeatText.describe(rule), symbol: "repeat", tint: Color(hex: 0x2563EB), fill: Color(hex: 0x3B82F6).opacity(0.14))
+                    chip(RepeatText.describe(rule), symbol: "repeat")
                 }
                 if let place = parsed.place {
                     PlaceChip(name: place.name, trigger: parsed.placeTrigger, compact: false)
                 }
                 if let label = parsed.destinationLabel {
-                    chip(label, symbol: parsed.destination.map(Self.symbol) ?? "tray", tint: Color.ink, fill: Color.chip)
+                    chip(label, symbol: parsed.destination.map(Self.symbol) ?? "tray")
                 }
                 if let list = parsed.list {
-                    chip(ReminderStyle.listLabel(list), symbol: ReminderStyle.symbol(forList: list), tint: Color.ink, fill: Color.chip)
+                    chip(ReminderStyle.listLabel(list), symbol: ReminderStyle.symbol(forList: list))
                 }
                 if parsed.priority > 0 {
-                    chip(["", String(localized: "Low"), String(localized: "Medium"), String(localized: "High")][parsed.priority], symbol: "flag.fill", tint: ReminderStyle.priorityColor(parsed.priority), fill: ReminderStyle.priorityColor(parsed.priority).opacity(0.14))
+                    chip(["", String(localized: "Low"), String(localized: "Medium"), String(localized: "High")][parsed.priority], symbol: "flag.fill", tint: ReminderStyle.priorityColor(parsed.priority))
                 }
         }
         .padding(.horizontal, 4)
@@ -386,15 +386,15 @@ struct ParsedPreview: View {
         }
     }
 
-    private func chip(_ text: String, symbol: String, tint: Color, fill: Color) -> some View {
+    private func chip(_ text: String, symbol: String, tint: Color = .text2) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: symbol).font(.caption2.weight(.bold))
+            Image(systemName: symbol).font(.caption2.weight(.bold)).foregroundStyle(tint)
             Text(text).font(.footnote.weight(.semibold))
         }
-        .foregroundStyle(tint)
+        .foregroundStyle(Color.ink)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(fill, in: Capsule())
+        .background(Color.chip, in: Capsule())
     }
 }
 

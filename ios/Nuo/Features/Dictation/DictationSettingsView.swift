@@ -108,7 +108,7 @@ private struct ModelRow: View {
                             .foregroundStyle(Color.accentInk)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.accentSoft, in: Capsule())
+                            .background(Color.chip, in: Capsule())
                     }
                 }
                 Text(status).font(.footnote).foregroundStyle(statusColor)

@@ -122,7 +122,7 @@ struct AttentionBadge: View {
     var body: some View {
         if count > 0 {
             Text(count, format: .number)
-                .font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(.white)
+                .font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Color.onAccent)
                 .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
                 .background(Color.accent, in: Capsule())
                 .accessibilityLabel("\(count) to look at")
@@ -140,25 +140,9 @@ struct ThreadsHomeCard: View {
             Haptics.tap()
             router.path.append(.threads)
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "bubble.left.and.bubble.right")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Color.accentInk)
-                    .frame(width: 38, height: 38)
-                    .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Conversations").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                    Text(ThreadsSummary.text()).font(.subheadline).foregroundStyle(Color.text2).lineLimit(2).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                AttentionBadge(count: attention)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
-            }
-            .padding(12)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
-            .contentShape(Rectangle())
+            HomeShelfLabel(title: "Conversations", symbol: "bubble.left.and.bubble.right", count: attention, urgent: true)
         }
         .buttonStyle(.plain)
+        .accessibilityHint(ThreadsSummary.text())
     }
 }

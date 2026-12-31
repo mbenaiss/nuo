@@ -110,10 +110,8 @@ struct CommandPalette: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 Text("Commands")
-                    .font(.caption.weight(.bold))
-                    .tracking(0.6)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color.text3)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.text2)
                 Spacer()
                 if hasCommands {
                     Text("\(commands.count) results")
@@ -183,7 +181,7 @@ private struct CommandPaletteRow: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(highlighted ? Color.accentInk : Color.ink)
                 .frame(width: 36, height: 36)
-                .background(highlighted ? Color.accentSoft : Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     nameText.font(.body.weight(.semibold)).fixedSize()
@@ -219,7 +217,7 @@ private struct CommandPaletteRow: View {
         let matched = query.isEmpty || !name.hasPrefix(query) ? "" : query
         let rest = String(name.dropFirst(matched.count))
         let slash = Text("/").foregroundStyle(Color.text3)
-        let head = Text(matched).foregroundStyle(Color.accent)
+        let head = Text(matched).foregroundStyle(Color.accentInk)
         let tail = Text(rest).foregroundStyle(Color.ink)
         return Text("\(slash)\(head)\(tail)")
     }
@@ -231,7 +229,7 @@ struct CommandArgsHint: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: command.symbol).font(.caption.weight(.bold)).foregroundStyle(Color.accentInk)
+            Image(systemName: command.symbol).font(.caption.weight(.bold)).foregroundStyle(Color.text2)
             Text("/\(command.name)").font(.footnote.monospaced().weight(.semibold)).foregroundStyle(Color.ink)
             if let args = command.args, !args.isEmpty {
                 Text(args).font(.footnote.monospaced()).foregroundStyle(Color.text2)
@@ -252,13 +250,13 @@ struct CommandBubbleContent: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text("/\(line.name)")
                 .font(.callout.monospaced().weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.ink)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Color.ink.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] }
             if !line.args.isEmpty {
-                Text(line.args).font(.body).foregroundStyle(.white)
+                Text(line.args).font(.body).foregroundStyle(Color.ink)
             }
         }
     }

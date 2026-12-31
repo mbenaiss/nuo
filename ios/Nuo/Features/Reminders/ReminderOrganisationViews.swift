@@ -181,7 +181,7 @@ struct ReminderDestinationPicker: View {
                     .lineLimit(1)
                 Spacer(minLength: Spacing.xs)
                 if destination == selection {
-                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                 }
             }
             .padding(.leading, CGFloat(level) * Spacing.lg)
@@ -236,7 +236,7 @@ struct ReminderChecklistSection: View {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "plus")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .frame(width: 22)
                 TextField("", text: $newItem, prompt: Text("Add an item"))
                     .labelsHidden()

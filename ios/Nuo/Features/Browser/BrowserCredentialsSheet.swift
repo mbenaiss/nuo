@@ -54,7 +54,7 @@ struct BrowserCredentialsSheet: View {
                                 .font(.callout)
                                 .foregroundStyle(Color.ink)
                         } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.accent)
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.accentInk)
                         }
                     }
                     .listRowBackground(Color.card)

@@ -103,7 +103,7 @@ struct RecipeModeView: View {
                     Text(verbatim: "\(score.label)/20")
                         .font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(score.level.color)
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(score.level.color.opacity(0.16), in: Capsule())
+                        .background(Color.chip, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Quality \(score.label) out of 20, \(score.level.label)"))
@@ -212,7 +212,7 @@ struct RecipeModeView: View {
     private var finish: some View {
         VStack(spacing: Spacing.lg) {
             VStack(spacing: Spacing.xs) {
-                Image(systemName: "fork.knife.circle.fill").font(.system(size: 56)).foregroundStyle(Color.accent)
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(Color.good)
                 Text("Enjoy your meal!").font(.title.weight(.bold)).foregroundStyle(Color.ink)
                 Text("Shall I log it in today's tracking?").font(.body).foregroundStyle(Color.text2).multilineTextAlignment(.center)
             }
@@ -228,14 +228,9 @@ struct RecipeModeView: View {
                         } label: {
                             Text(option.label)
                                 .font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                                .foregroundStyle(moment == option ? Color.accentInk : Color.text2)
+                                .foregroundStyle(moment == option ? Color.onInk : Color.ink)
                                 .frame(maxWidth: .infinity).padding(.vertical, Spacing.sm)
-                                .background(moment == option ? Color.accentSoft : Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                                .overlay {
-                                    if moment == option {
-                                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.accent, lineWidth: 1.5)
-                                    }
-                                }
+                                .background(moment == option ? Color.inkFill : Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(moment == option ? .isSelected : [])
@@ -311,8 +306,7 @@ struct RecipeModeView: View {
         .padding(.top, Spacing.sm)
         .padding(.bottom, Spacing.xs)
         .background {
-            Rectangle().fill(Color.canvas).ignoresSafeArea(edges: .bottom)
-                .shadow(color: .black.opacity(0.25), radius: 12, y: -4)
+            Rectangle().fill(.bar).ignoresSafeArea(edges: .bottom)
         }
     }
 
@@ -327,7 +321,7 @@ struct RecipeModeView: View {
                 if let symbol, symbol == "chevron.right" { Image(systemName: symbol) }
             }
             .font(.headline)
-            .foregroundStyle(prominent ? Color.white : Color.ink)
+            .foregroundStyle(prominent ? Color.onAccent : Color.ink)
             .frame(maxWidth: .infinity).frame(height: 52)
             .background(prominent ? Color.accent : Color.chip, in: Capsule())
         }
@@ -497,7 +491,7 @@ private struct TimerCard: View {
                 .accessibilityLabel(mine && timer.running ? String(localized: "Pause the timer") : String(localized: "Start the timer"))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Duration.seconds(left.rounded(.up)).formatted(.time(pattern: .minuteSecond)))
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
+                        .font(.system(.largeTitle, weight: .bold).monospacedDigit())
                         .foregroundStyle(left <= 0 && mine ? Color.good : Color.ink)
                     Text(left <= 0 && mine ? String(localized: "Time's up") : String(localized: "Timer · \(RecipeIngredient.format(minutes, unit: nil)) min"))
                         .font(.caption).foregroundStyle(Color.accentInk)
@@ -510,7 +504,7 @@ private struct TimerCard: View {
                 } label: {
                     Text(verbatim: "+1 min").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentInk)
                         .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
-                        .background(Color.accent.opacity(0.16), in: Capsule())
+                        .background(Color.well, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -522,6 +516,6 @@ private struct TimerCard: View {
             }
         }
         .padding(Spacing.md)
-        .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     }
 }

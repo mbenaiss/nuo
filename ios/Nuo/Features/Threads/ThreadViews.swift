@@ -36,7 +36,7 @@ struct ThreadRow: View {
                         .lineLimit(1)
                         .contentTransition(.opacity)
                     Spacer(minLength: 0)
-                    if conversation.useDraft { Badge(text: String(localized: "Draft"), tint: Color.accentInk, fill: Color.accentSoft).fixedSize() }
+                    if conversation.useDraft { Badge(text: String(localized: "Draft")).fixedSize() }
                     if conversation.archivedAt != nil { Badge(text: String(localized: "thread.archived", defaultValue: "Archived")).fixedSize() }
                     if conversation.pinnedAt != nil {
                         Image(systemName: "pin.fill").font(.caption2).foregroundStyle(Color.text3).accessibilityLabel(Text("thread.pinned"))
@@ -78,7 +78,7 @@ struct ThreadStatusLabel: View {
         .foregroundStyle(status.tint)
         .padding(.horizontal, status.kind == .waiting ? 7 : 0)
         .padding(.vertical, status.kind == .waiting ? 2 : 0)
-        .background(status.kind == .waiting ? Color.accentSoft : .clear, in: Capsule())
+        .background(status.kind == .waiting ? Color.chip : .clear, in: Capsule())
         .layoutPriority(1)
         .accessibilityElement(children: .combine)
     }
@@ -153,7 +153,7 @@ struct ThreadArrangeMenu: View {
                 if acrossBots {
                     Menu("Bots") {
                         ForEach(bots.pinnedFirst) { bot in
-                            Toggle(isOn: binding(\.bots, bot.id)) { Text(verbatim: "\(bot.config?.emoji ?? "✨") \(bot.config?.name ?? "Bot")") }
+                            Toggle(isOn: binding(\.bots, bot.id)) { Text(verbatim: bot.config?.name ?? "Bot") }
                         }
                     }
                 }

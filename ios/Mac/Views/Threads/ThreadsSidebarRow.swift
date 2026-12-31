@@ -33,17 +33,6 @@ struct ChatTitles: ViewModifier {
     }
 }
 
-struct ChatDetailsButton: View {
-    let conversation: Conversation
-    @State private var shown: Conversation?
-
-    var body: some View {
-        Button { shown = conversation } label: { Label("Details", systemImage: "info.circle") }
-            .help("Details of this conversation")
-            .sheet(item: $shown) { ThreadDetailsView(conversationId: $0.id, opened: $0) }
-    }
-}
-
 /// A chat in the window the user works in is the one they read.
 struct ReadsWhenActive: ViewModifier {
     let store: ConversationStore

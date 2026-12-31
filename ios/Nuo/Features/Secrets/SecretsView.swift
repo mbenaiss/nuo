@@ -83,7 +83,7 @@ struct SecretsView: View {
                     Button {
                         editor = SecretEditor(source: sources.first?.id ?? state?.sources.first?.id ?? "", key: nil, value: "")
                     } label: {
-                        Label("Add a Secret", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                        Label("Add a Secret", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                     }
                 } footer: {
                     Text("Every display, copy or change asks for Face ID and shows up in “Security Activity”. Services reread their files the next time they start.")

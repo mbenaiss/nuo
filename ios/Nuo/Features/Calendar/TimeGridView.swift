@@ -86,10 +86,10 @@ struct TimeGridView: View {
                     VStack(spacing: 2) {
                         Text(AgendaText.weekdayShort(day).replacingOccurrences(of: ".", with: ""))
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(today ? Color.accent : Color.text2)
+                            .foregroundStyle(today ? Color.accentInk : Color.text2)
                         Text(verbatim: "\(calendar.component(.day, from: day))")
                             .font(.callout.weight(today ? .bold : .medium).monospacedDigit())
-                            .foregroundStyle(today ? Color.white : Color.ink)
+                            .foregroundStyle(today ? Color.onAccent : Color.ink)
                             .frame(width: Spacing.xxl - Spacing.xxs, height: Spacing.xxl - Spacing.xxs)
                             .background(today ? Color.accent : Color.clear, in: Circle())
                     }
@@ -175,18 +175,15 @@ struct TimeGridView: View {
 
     private func allDayChip(_ item: AgendaItem) -> some View {
         HStack(spacing: Spacing.xxs) {
-            if item.isBooking { Text(verbatim: "📅").font(.caption2) }
+            if item.isBooking { Image(systemName: "calendar.badge.clock").font(.caption2) }
             Text(item.displayTitle).font(.caption.weight(.semibold)).lineLimit(1)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(item.isBusyOnly ? Color.text2 : Color.ink)
+        .foregroundStyle(item.inkTint)
         .padding(.horizontal, Spacing.xs - 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background { EventFill(item: item) }
         .clipShape(RoundedRectangle(cornerRadius: CalendarMetrics.eventRadius, style: .continuous))
-        .overlay(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 1.5).fill(item.tint).frame(width: 3).padding(.vertical, 3).padding(.leading, 2)
-        }
         .overlay {
             if item.uid == selectedUid {
                 RoundedRectangle(cornerRadius: CalendarMetrics.eventRadius, style: .continuous).strokeBorder(item.tint, lineWidth: 2)
@@ -314,8 +311,7 @@ struct TimeGridView: View {
                     .foregroundStyle(Color.ink)
                     .padding(.horizontal, Spacing.xxs)
                     .frame(height: CalendarMetrics.minEventHeight - Spacing.xxs, alignment: .leading)
-                    .background(Color.card, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.line))
+                    .background(Color.well, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: columnWidth * CalendarMetrics.reminderPillShare, alignment: .trailing)
@@ -396,7 +392,6 @@ struct TimeGridView: View {
     private func ghost(_ creating: (day: Int, start: Double, end: Double), columnWidth: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: CalendarMetrics.eventRadius, style: .continuous)
             .fill(Color.accent.opacity(0.2))
-            .overlay(RoundedRectangle(cornerRadius: CalendarMetrics.eventRadius, style: .continuous).strokeBorder(Color.accent, lineWidth: 1.5))
             .overlay(alignment: .topLeading) {
                 Text(verbatim: "\(ScheduleText.time(hour: Int(creating.start) / 60, minute: Int(creating.start) % 60)) – \(ScheduleText.time(hour: Int(creating.end) / 60 % 24, minute: Int(creating.end) % 60))")
                     .font(.caption2.weight(.semibold).monospacedDigit())
@@ -498,16 +493,13 @@ private struct GridEventBlock: View {
         if narrow {
             Text(item.displayTitle)
                 .font(.system(size: CalendarMetrics.narrowEventFont, weight: .semibold))
-                .foregroundStyle(item.isBusyOnly ? Color.text2 : Color.ink)
+                .foregroundStyle(item.inkTint)
                 .lineLimit(nil)
-                .padding(.leading, Spacing.xxs + 1)
+                .padding(.leading, 3)
                 .padding(.trailing, 1)
                 .padding(.top, 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background { EventFill(item: item) }
-                .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 1).fill(item.tint).frame(width: 2).padding(.vertical, 1)
-                }
                 .overlay {
                     if selected { RoundedRectangle(cornerRadius: CalendarMetrics.eventRadius - 2, style: .continuous).strokeBorder(item.tint, lineWidth: 1.5) }
                 }
@@ -524,34 +516,30 @@ private struct GridEventBlock: View {
                 if isReminder {
                     Image(systemName: item.done == true ? "checkmark.circle.fill" : "circle").font(.caption2.weight(.bold))
                 } else if item.isBooking {
-                    Text(verbatim: "📅").font(.caption2)
+                    Image(systemName: "calendar.badge.clock").font(.caption2)
                 }
                 Text(item.displayTitle)
                     .font(.caption.weight(.semibold))
                     .strikethrough(item.isCancelled || item.done == true)
                     .lineLimit(compact ? 1 : 2)
                 if compact, !isReminder {
-                    Text(AgendaText.time(item.start)).font(.caption2.monospacedDigit()).foregroundStyle(Color.text2)
+                    Text(AgendaText.time(item.start)).font(.caption2.monospacedDigit()).opacity(0.8)
                 }
             }
             if !compact {
-                Text(AgendaText.range(item)).font(.caption2.monospacedDigit()).foregroundStyle(Color.text2).lineLimit(1)
+                Text(AgendaText.range(item)).font(.caption2.monospacedDigit()).opacity(0.8).lineLimit(1)
                 if let location = item.location, !location.isEmpty {
-                    Text(location).font(.caption2).foregroundStyle(Color.text2).lineLimit(1)
+                    Text(location).font(.caption2).opacity(0.8).lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(item.isBusyOnly ? Color.text2 : Color.ink)
-        .padding(.leading, Spacing.xs - 1)
-        .padding(.trailing, Spacing.xxs)
-        .padding(.vertical, 2)
+        .foregroundStyle(isReminder ? Color.ink : item.inkTint)
+        .padding(.horizontal, Spacing.xs - 1)
+        .padding(.vertical, compact ? 1 : 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
             if isReminder { Color.card } else { EventFill(item: item) }
-        }
-        .overlay(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 1.5).fill(item.tint).frame(width: 3).padding(.vertical, 2).padding(.leading, 1)
         }
         .overlay {
             RoundedRectangle(cornerRadius: CalendarMetrics.eventRadius, style: .continuous)

@@ -152,7 +152,7 @@ struct RowDetailView: View {
                let value = row[hero.name].double {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ValueFormat.money(value))
-                        .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(size: 34, weight: .bold).monospacedDigit())
                         .foregroundStyle(Color.ink)
                         .contentTransition(.numericText(value: value))
                     Text(hero.label).font(.subheadline).foregroundStyle(Color.text2)
@@ -377,7 +377,7 @@ struct HistoryLine: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(change.source == "app" ? Color.text2 : Color.accentInk)
                 .frame(width: 28, height: 28)
-                .background(change.source == "app" ? Color.chip : Color.accentSoft, in: Circle())
+                .background(Color.chip, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(change.source == "app" ? String(localized: "You") : change.source == "import" ? String(localized: "Import") : String(localized: "Bot"))

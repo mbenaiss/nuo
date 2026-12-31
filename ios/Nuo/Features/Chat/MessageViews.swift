@@ -62,7 +62,7 @@ struct UserBubble: View {
                 .padding(.bottom, slice.isLast ? 10 : 0)
                 .background(Color.userBubble, in: UnevenRoundedRectangle(
                     topLeadingRadius: slice.isFirst ? 20 : 0, bottomLeadingRadius: slice.isLast ? 20 : 0,
-                    bottomTrailingRadius: slice.isLast ? 6 : 0, topTrailingRadius: slice.isFirst ? 20 : 0, style: .continuous))
+                    bottomTrailingRadius: slice.isLast ? 20 : 0, topTrailingRadius: slice.isFirst ? 20 : 0, style: .continuous))
                 .contextMenu {
                     Button { PlatformPasteboard.copy(message.text) } label: { Label("Copy", systemImage: "doc.on.doc") }
                 }
@@ -75,7 +75,7 @@ struct UserBubble: View {
     private func showAllLabel(_ count: Int) -> some View {
         Label("Show all (\(count.formatted()) characters)", systemImage: "chevron.down")
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(.white.opacity(0.85))
+            .foregroundStyle(Color.text2)
     }
 
     private var whole: some View {
@@ -101,7 +101,7 @@ struct UserBubble: View {
                 }
                     .padding(.horizontal, 15)
                     .padding(.vertical, 10)
-                    .background(Color.userBubble, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20, style: .continuous))
+                    .background(Color.userBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .contextMenu {
                         Button { PlatformPasteboard.copy(message.text) } label: { Label("Copy", systemImage: "doc.on.doc") }
                     }
@@ -126,7 +126,7 @@ struct UserBubble: View {
     private func plain(_ text: Substring) -> some View {
         Text(text)
             .font(.body)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.ink)
             .textSelection(.enabled)
     }
 }
@@ -406,8 +406,7 @@ struct WorkRow: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.line))
+                .background(CardFill(), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }

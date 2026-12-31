@@ -352,8 +352,8 @@ private struct ArticleScore: View {
                 .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
-                Text(mark).font(.system(size: 23, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(Color.ink)
-                Text(verbatim: "/10").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(Color.text2)
+                Text(mark).font(.system(size: 23, weight: .bold)).monospacedDigit().foregroundStyle(Color.ink)
+                Text(verbatim: "/10").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.text2)
             }
         }
         .frame(width: Self.size, height: Self.size)

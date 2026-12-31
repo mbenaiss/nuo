@@ -48,7 +48,7 @@ struct CommandsSection: View {
                 } label: {
                     Label("Add a command", systemImage: "plus.circle.fill")
                         .font(.body.weight(.medium))
-                        .foregroundStyle(Color.accent)
+                        .foregroundStyle(Color.accentInk)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
@@ -106,30 +106,12 @@ struct CommandRow: View {
                 Text(command.description).font(.footnote).foregroundStyle(Color.text2).lineLimit(1)
             }
             Spacer(minLength: 6)
-            Badge(text: command.kind.shortLabel, tint: badgeTint, fill: badgeFill)
+            Text(command.kind.shortLabel).font(.footnote).foregroundStyle(Color.text2)
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
         .contentShape(Rectangle())
-    }
-
-    private var badgeTint: Color {
-        switch command.kind {
-        case .tool: Color.accentInk
-        case .prompt: Color(hex: 0x6D4AD6)
-        case .open: Color(hex: 0x2563EB)
-        case .app: Color.good
-        }
-    }
-
-    private var badgeFill: Color {
-        switch command.kind {
-        case .tool: Color.accentSoft
-        case .prompt: Color(hex: 0x8B5CF6).opacity(0.14)
-        case .open: Color(hex: 0x3B82F6).opacity(0.13)
-        case .app: Color.good.opacity(0.13)
-        }
     }
 }
 
@@ -245,9 +227,9 @@ struct CommandEditorSheet: View {
         HStack(spacing: 12) {
             Image(systemName: draftCommand.symbol)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentInk)
+                .foregroundStyle(Color.text2)
                 .frame(width: 38, height: 38)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text("/\(name.isEmpty ? String(localized: "command") : name)")
@@ -406,7 +388,7 @@ struct CommandEditorSheet: View {
                         template += template.isEmpty || template.hasSuffix(" ") || template.hasSuffix("\n") ? "{args}" : " {args}"
                         templateFocused = true
                     } label: {
-                        Badge(text: "+ {args}", tint: Color.accentInk, fill: Color.accentSoft)
+                        Badge(text: "+ {args}")
                     }
                     .buttonStyle(.plain)
                     Text("replaced by the text typed after the command").font(.caption).foregroundStyle(Color.text2)
@@ -465,7 +447,7 @@ struct CommandEditorSheet: View {
                         Text(option.label).foregroundStyle(Color.ink)
                         Spacer()
                         if appAction == option {
-                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accent)
+                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentInk)
                         }
                     }
                     .padding(.horizontal, 16)

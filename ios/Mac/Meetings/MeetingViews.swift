@@ -131,7 +131,7 @@ private struct MeetingHeader: View {
             Button { Task { await recorder.stop() } } label: {
                 Label("Stop", systemImage: "stop.fill").padding(.horizontal, Spacing.xxs)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
             .tint(Color.bad)
             .controlSize(.large)
             .disabled(recorder.phase == .starting)
@@ -176,7 +176,7 @@ private struct MeetingStatusPill: View {
                 .foregroundStyle(Color.bad)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Color.bad.opacity(0.12), in: Capsule())
+                .background(Color.chip, in: Capsule())
             case .stopped:
                 Text("Finished · \(MeetingFormat.clock(recorder.elapsed))")
                     .foregroundStyle(Color.text2)
@@ -265,9 +265,9 @@ private struct MeetingIdleView: View {
             Spacer(minLength: Spacing.xl)
             Image(systemName: "waveform")
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(Color.accentInk)
+                .foregroundStyle(Color.text2)
                 .frame(width: 64, height: 64)
-                .background(Color.accentSoft, in: Circle())
+                .background(Color.chip, in: Circle())
             VStack(spacing: Spacing.xs) {
                 Text("Transcribe a Meeting").font(.title2.weight(.semibold))
                 Text(paired
@@ -289,7 +289,6 @@ private struct MeetingIdleView: View {
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)
                 .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.line))
             }
             VStack(spacing: Spacing.xs) {
                 if paired {
@@ -329,7 +328,7 @@ private struct MeetingIdleView: View {
                 Button { Task { await recorder.start(event: nil) } } label: {
                     Label("Start", systemImage: "record.circle").frame(minWidth: 160)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
                 .tint(Color.accent)
                 .controlSize(.extraLarge)
                 .keyboardShortcut(.defaultAction)
@@ -581,9 +580,9 @@ private struct MeetingTurnRow: View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             Image(systemName: turn.speaker == .me ? "person.fill" : "person.2.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(turn.speaker == .me ? Color.accentInk : Color.text2)
+                .foregroundStyle(turn.speaker == .me ? Color.onInk : Color.text2)
                 .frame(width: 26, height: 26)
-                .background(turn.speaker == .me ? Color.accentSoft : Color.chip, in: Circle())
+                .background(turn.speaker == .me ? Color.inkFill : Color.chip, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                     Text(turn.displayLabel(meName: String(localized: "Me"), voices: voices)).font(.callout.weight(.semibold))
@@ -640,12 +639,12 @@ private struct MeetingNoteToolbar: View {
         return Menu {
             ForEach(bots.bots) { candidate in
                 // A bot with full access or that reaches every bot would read the others' words: chosen knowingly.
-                Button("\(candidate.config?.emoji ?? "✨") \(candidate.config?.name ?? String(localized: "Bot"))\(NoteBotChoice.isEligible(candidate) ? "" : " ⚠︎")") {
+                Button("\(candidate.config?.name ?? String(localized: "Bot"))\(NoteBotChoice.isEligible(candidate) ? "" : " ⚠︎")") {
                     if NoteBotChoice.isEligible(candidate) { recorder.botId = candidate.id } else { riskyBot = candidate }
                 }
             }
         } label: {
-            Text("\(bot?.config?.emoji ?? "✨") \(bot?.config?.name ?? String(localized: "Choose the bot that writes the summaries"))")
+            Text(bot?.config?.name ?? String(localized: "Choose the bot that writes the summaries"))
         }
         .fixedSize()
         .help("The bot that writes the summary")
@@ -713,7 +712,7 @@ struct MeetingNoteView: View {
                 Button { recorder.generate() } label: {
                     Label("Write the Summary", systemImage: "sparkles")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
                 .tint(Color.accent)
                 .disabled(!recorder.canGenerate || recorder.defaultBot(in: bots.bots) == nil)
             }
@@ -973,7 +972,7 @@ struct MeetingStartCard: View {
                 Label("Transcribe a Meeting", systemImage: "waveform")
                     .frame(maxWidth: compact ? nil : .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).foregroundStyle(Color.onAccent)
             .tint(Color.accent)
             .controlSize(compact ? .regular : .large)
             .help("Start transcribing (⇧⌘R)")

@@ -20,9 +20,8 @@ struct TableSliceCard: View {
             SlicesHorizontalScroll(key: slice.key) { grid(widths, stretch: false) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card)
+        .background(CardFill())
         .clipShape(CardSlice(top: slice.isFirst, bottom: slice.isLast))
-        .overlay(CardSlice(top: slice.isFirst, bottom: slice.isLast, outline: true).strokeBorder(Color.line, lineWidth: 1))
     }
 
     private func grid(_ widths: [CGFloat], stretch: Bool) -> some View {

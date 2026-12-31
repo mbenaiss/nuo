@@ -74,7 +74,7 @@ struct DocFileCard: View {
             }
             Button(action: open) {
                 HStack(spacing: Spacing.sm) {
-                    Image(systemName: kind.symbol).font(.title3).foregroundStyle(Color.accentInk).frame(width: 28)
+                    Image(systemName: kind.symbol).font(.title3).foregroundStyle(Color.text2).frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.body.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
                         Text([kind.label, size].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(Color.text2)
@@ -92,7 +92,6 @@ struct DocFileCard: View {
         }
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
         .quickLookPreview($preview)
         .fullScreenCover(item: $modelPage) { $0.view }
         .task(id: source) {
@@ -140,7 +139,6 @@ struct DocBookmarkCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(CardMetrics.padding)
             .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

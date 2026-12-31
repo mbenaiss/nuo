@@ -128,7 +128,7 @@ final class ProseUITextView: UITextView {
         textContainerInset = .zero
         textContainer.lineFragmentPadding = 0
         dataDetectorTypes = []
-        linkTextAttributes = [.foregroundColor: PlatformColor(Color.accent)]
+        linkTextAttributes = [.foregroundColor: PlatformColor(Color.accentInk)]
         layer.insertSublayer(bars.layer, at: 0)
     }
 
@@ -239,7 +239,7 @@ final class ProseNSTextView: NSTextView {
         container.widthTracksTextView = true
         container.heightTracksTextView = false
         isAutomaticLinkDetectionEnabled = false
-        linkTextAttributes = [.foregroundColor: PlatformColor(Color.accent), .cursor: NSCursor.pointingHand]
+        linkTextAttributes = [.foregroundColor: PlatformColor(Color.accentInk), .cursor: NSCursor.pointingHand]
         // The default also recolours the selected text: links and quotes would lose their colour.
         selectedTextAttributes = [.backgroundColor: NSColor.selectedTextBackgroundColor]
         wantsLayer = true

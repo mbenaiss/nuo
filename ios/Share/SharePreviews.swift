@@ -129,7 +129,7 @@ private struct FileCard: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(Palette.accentInk)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Palette.accentSoft)
+                    .background(Palette.chip)
             }
         }
         .frame(width: 44, height: 52)
@@ -196,10 +196,10 @@ private struct LinkCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(String(link.domain.prefix(1)).uppercased())
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Palette.accentInk)
                     .frame(width: 26, height: 26)
-                    .background(Palette.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .background(Palette.chip, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 Text(link.domain)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Palette.text2)

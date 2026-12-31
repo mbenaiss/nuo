@@ -173,7 +173,6 @@ private struct IdeaFoundTile: View {
                 ArticlePhoto(url: article.image, maxPixel: Self.width * 3)
                     .frame(width: Self.width, height: 190)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(Color.line))
                 if let badge = article.badge {
                     Text(badge).font(.footnote.weight(.semibold)).foregroundStyle(exact ? Color.good : Color.text2)
                 }
@@ -227,36 +226,13 @@ struct IdeasHomeCard: View {
 
     var body: some View {
         if store.available {
+            let asking = store.list?.asking.count ?? 0
             NavigationLink(value: Route.ideas) {
-                HStack(spacing: 12) {
-                    Image(systemName: "lightbulb")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(Color.accentInk)
-                        .frame(width: 38, height: 38)
-                        .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Ideas").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                        Text(line).font(.subheadline).foregroundStyle(Color.text2).lineLimit(2).multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.text3)
-                }
-                .padding(12)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
-                .contentShape(Rectangle())
+                HomeShelfLabel(title: "Ideas", symbol: "lightbulb", count: asking > 0 ? asking : store.list?.filed.count, urgent: asking > 0)
             }
             .buttonStyle(.plain)
             .task(id: store.session(active: scenePhase != .background)) { if scenePhase != .background { await store.follow() } }
         }
-    }
-
-    private var line: String {
-        guard let list = store.list, !list.ideas.isEmpty else { return String(localized: "The Reels you save, sorted") }
-        if !list.asking.isEmpty { return String(localized: "\(list.asking.count) questions for you") }
-        if !list.reading.isEmpty { return String(localized: "Nuo is reading \(list.reading.count) posts…") }
-        if let moment = list.moment, let idea = store.idea(moment.id) { return "\(moment.title) \(idea.title)" }
-        return String(localized: "\(list.filed.count) ideas")
     }
 }
 

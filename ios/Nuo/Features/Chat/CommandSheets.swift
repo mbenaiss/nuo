@@ -97,9 +97,9 @@ struct BarcodeScannerSheet: View {
         VStack(spacing: 18) {
             Image(systemName: symbol)
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.text2)
                 .frame(width: 72, height: 72)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             VStack(spacing: 6) {
                 Text(title).font(.title3.bold()).foregroundStyle(Color.ink)
                 Text(text).font(.subheadline).foregroundStyle(Color.text2).multilineTextAlignment(.center)
@@ -111,7 +111,6 @@ struct BarcodeScannerSheet: View {
                 .multilineTextAlignment(.center)
                 .padding(14)
                 .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.line))
             Button("Send code") { deliver(manualCode.trimmingCharacters(in: .whitespaces), symbology: nil) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(!isValid(manualCode))

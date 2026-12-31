@@ -71,7 +71,7 @@ struct FileFieldSheet: View {
                 Task { if let url = await fetch(file) { preview = url } }
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "paperclip").foregroundStyle(Color.accentInk)
+                    Image(systemName: "paperclip").foregroundStyle(Color.text2)
                     Text(file.name).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 8)
                 }

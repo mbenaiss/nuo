@@ -240,7 +240,7 @@ struct DictationBar: View {
                 Button { dictation.finish(then: onSend) } label: {
                     Image(systemName: "arrow.up")
                         .font(.system(size: size * 0.42, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.onAccent)
                         .frame(width: size, height: size)
                         .background(Color.accent, in: Circle())
                 }

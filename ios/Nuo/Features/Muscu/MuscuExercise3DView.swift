@@ -51,7 +51,7 @@ struct MuscuExercise3DButton: View {
                 .foregroundStyle(Color.accentInk)
                 .padding(.horizontal, Spacing.sm)
                 .frame(minHeight: 32)
-                .background(Color.accentSoft, in: .capsule)
+                .background(Color.chip, in: .capsule)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }

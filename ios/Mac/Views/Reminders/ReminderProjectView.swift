@@ -312,7 +312,7 @@ private struct HeadingTitle: View {
     @State private var hovering = false
 
     var body: some View {
-        ReminderGroupTitle(title: heading.title, tint: Color.accentInk, first: first) {
+        ReminderGroupTitle(title: heading.title, first: first) {
             Button(action: onAdd) { Image(systemName: "plus") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(Color.text2)
@@ -320,7 +320,7 @@ private struct HeadingTitle: View {
                 .help("Add a reminder in this section")
         }
         .onHover { hovering = $0 }
-        .background(targeted ? Color.accentSoft.opacity(0.6) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        .background(targeted ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 6))
         .dropDestination(for: String.self) { ids, _ in
             onDrop(ids)
             return true

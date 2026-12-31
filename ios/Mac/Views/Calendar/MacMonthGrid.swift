@@ -58,7 +58,7 @@ struct MacMonthGrid: View {
                 Spacer()
                 Text("\(calendar.component(.day, from: day))")
                     .font(.callout.weight(isToday ? .bold : .medium).monospacedDigit())
-                    .foregroundStyle(isToday ? Color.white : isSelected ? Color.onInk : inMonth ? Color.ink : Color.text3)
+                    .foregroundStyle(isToday ? Color.onAccent : isSelected ? Color.onInk : inMonth ? Color.ink : Color.text3)
                     .frame(minWidth: Spacing.xl, minHeight: Spacing.xl)
                     .background(isToday ? Color.accent : isSelected ? Color.inkFill : Color.clear, in: Circle())
             }
@@ -82,7 +82,7 @@ struct MacMonthGrid: View {
         .background(calendar.isDateInWeekend(day) ? Color.chip.opacity(0.4) : Color.clear)
         .opacity(inMonth ? 1 : 0.6)
         .overlay {
-            if isSelected { Rectangle().strokeBorder(Color.accent.opacity(0.5), lineWidth: 1.5) }
+            if isSelected { Rectangle().strokeBorder(Color.text3, lineWidth: 1) }
         }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { onOpenDay(day) }
@@ -105,7 +105,7 @@ struct MacMonthGrid: View {
                 Spacer(minLength: 0)
             }
         }
-        .foregroundStyle(item.isBusyOnly ? Color.text2 : Color.ink)
+        .foregroundStyle(item.allDay || item.isBusyOnly ? item.inkTint : Color.ink)
         .padding(.horizontal, Spacing.xxs + 1)
         .frame(height: CalendarMetrics.allDayRowHeight - Spacing.xxs)
         .background {

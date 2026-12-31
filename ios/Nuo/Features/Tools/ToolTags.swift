@@ -42,10 +42,8 @@ struct ToolTagPaletteView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 Text("Machine tools")
-                    .font(.caption.weight(.bold))
-                    .tracking(0.6)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color.text3)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.text2)
                 Spacer()
                 if !tools.isEmpty {
                     Text("\(tools.count) results")
@@ -140,7 +138,7 @@ struct ToolTagPaletteView: View {
     private func name(_ id: String) -> Text {
         let matched = query.isEmpty || !id.hasPrefix(query) ? "" : query
         let hash = Text(verbatim: "#").foregroundStyle(Color.text3)
-        let head = Text(matched).foregroundStyle(Color.accent)
+        let head = Text(matched).foregroundStyle(Color.accentInk)
         let tail = Text(String(id.dropFirst(matched.count))).foregroundStyle(Color.ink)
         return Text("\(hash)\(head)\(tail)")
     }
@@ -156,16 +154,16 @@ struct ToolTagBubbleContent: View {
             ForEach(Array(parsed.leading.enumerated()), id: \.offset) { _, id in
                 Text(verbatim: "#\(id)")
                     .font(.callout.monospaced().weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Color.ink.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .fixedSize()
             }
             if !parsed.rest.isEmpty {
                 Text(ToolTag.styled(parsed.rest, known: known))
                     .font(.body)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                     .padding(.leading, parsed.leading.isEmpty ? 0 : 2)
             }
         }

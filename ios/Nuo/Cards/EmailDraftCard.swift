@@ -67,9 +67,7 @@ struct EmailDraftCard: View {
 
     private func status(_ text: String, tint: Color) -> some View {
         Text(text)
-            .font(.caption.weight(.bold)).foregroundStyle(tint)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(tint.opacity(0.14), in: Capsule())
+            .font(.subheadline.weight(.semibold)).foregroundStyle(tint)
     }
 
     private var reader: some View {
@@ -121,7 +119,7 @@ struct EmailDraftCard: View {
                 .font(.body)
                 .textFieldStyle(.plain)
                 .padding(Spacing.sm)
-                .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+                .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
                 .accessibilityLabel("Message")
         }
         .disabled(phase == .busy)
@@ -141,7 +139,7 @@ struct EmailDraftCard: View {
                 .accessibilityLabel(label)
         }
         .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
-        .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+        .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
     }
 
     private func binding(_ key: WritableKeyPath<EmailDraftForm, String>) -> Binding<String> {

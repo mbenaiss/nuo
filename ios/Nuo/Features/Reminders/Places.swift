@@ -235,10 +235,10 @@ struct PlaceChip: View {
             Text("\(name) · \(LocationTriggers.label(trigger))").lineLimit(1)
         }
         .font(compact ? .caption : .subheadline)
-        .foregroundStyle(Color(hex: 0x0E7C66))
-        .padding(.horizontal, compact ? 6 : 9)
-        .padding(.vertical, compact ? 2 : 5)
-        .background(Color(hex: 0x14B8A6).opacity(0.13), in: Capsule())
+        .foregroundStyle(compact ? Color.text2 : Color.ink)
+        .padding(.horizontal, compact ? 0 : 10)
+        .padding(.vertical, compact ? 0 : 6)
+        .background(compact ? Color.clear : Color.chip, in: Capsule())
     }
 }
 
@@ -258,7 +258,7 @@ struct LocationDeniedBanner: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .background(Color(hex: 0xF59E0B).opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }

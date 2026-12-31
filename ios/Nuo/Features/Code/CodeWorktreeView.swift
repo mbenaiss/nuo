@@ -91,7 +91,7 @@ struct CodeWorktreeView: View {
             Menu {
                 Section("New conversation here") {
                     ForEach(bots.pinnedFirst.filter { $0.published != nil }) { bot in
-                        Button("\(bot.published?.config.emoji ?? "") \(bot.published?.config.name ?? "")") { Task { await converse(with: bot) } }
+                        Button(bot.published?.config.name ?? "Bot") { Task { await converse(with: bot) } }
                     }
                 }
             } label: {

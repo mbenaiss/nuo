@@ -139,7 +139,7 @@ private struct ReminderCountHeader: View {
                 if compact {
                     HStack(spacing: 4) {
                         Image(systemName: "checklist").font(.caption2.weight(.bold))
-                        Text(count > 0 ? String(localized: "TODAY · \(count)") : String(localized: "TODAY")).font(.caption2.weight(.bold)).tracking(0.5)
+                        Text(count > 0 ? String(localized: "Today · \(count)") : String(localized: "Today")).font(.caption.weight(.semibold))
                         if snapshot.status == .offline { Image(systemName: "wifi.slash").font(.caption2) }
                     }
                 } else {
@@ -185,7 +185,7 @@ private struct ReminderSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title.uppercased()).font(.caption2.weight(.bold)).tracking(0.5).foregroundStyle(tint)
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(tint)
             ForEach(items) { item in ReminderWidgetRow(item: item, date: date, compact: false) }
         }
     }

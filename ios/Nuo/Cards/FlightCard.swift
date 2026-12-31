@@ -30,7 +30,7 @@ struct FlightCard: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
-                        .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+                        .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
                     }
                 }
             }
@@ -60,7 +60,7 @@ struct FlightCard: View {
 
     private func endpoint(code: String, city: String?, time: String?, terminal: String?, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: Spacing.xxs / 2) {
-            Text(code).font(.system(payload.isTrain ? .title2 : .largeTitle, design: .default, weight: .bold)).tracking(-0.5).foregroundStyle(Color.ink)
+            Text(code).font(.system(payload.isTrain ? .title2 : .largeTitle, weight: .bold)).tracking(-0.5).foregroundStyle(Color.ink)
             let detail = [time, terminal].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
             if !detail.isEmpty {
                 Text(detail).font(.caption.weight(.medium)).foregroundStyle(Color.text2)
@@ -103,9 +103,9 @@ private struct FlightPath: View {
                 .frame(height: 2)
             Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.accentInk)
                 .padding(.horizontal, Spacing.xxs)
-                .background(Color.card)
+                .background(CardFill())
         }
     }
 
@@ -131,7 +131,6 @@ struct ImageCard: View {
                 .frame(maxWidth: .infinity)
                 .overlay { RemoteImage(url: payload.url, onLoad: { loadedSize = $0.size }) }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
                 .onTapGesture { showsFull = true }
                 .overlay(alignment: .topTrailing) { FavoriteButton(favorite: ResponseBlock.image(payload).favorite, look: .photo).padding(Spacing.xxs) }
             if let caption = payload.caption {

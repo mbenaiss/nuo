@@ -112,7 +112,7 @@ private struct RemindersAccessoryView: View {
                 VStack(spacing: -1) {
                     Image(systemName: today.isEmpty ? "checkmark" : "checklist").font(.system(size: 12, weight: .bold)).widgetAccentable()
                     if !today.isEmpty {
-                        Text("\(today.count)").font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
+                        Text("\(today.count)").font(.system(size: 20, weight: .semibold).monospacedDigit())
                     }
                 }
             }

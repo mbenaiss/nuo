@@ -266,9 +266,9 @@ struct DocNodeRow: View {
         HStack(spacing: 12) {
             Image(systemName: node.kind == .dir ? "folder.fill" : "doc.text")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(node.kind == .dir ? Color.accent : Color.text2)
+                .foregroundStyle(Color.text2)
                 .frame(width: 36, height: 36)
-                .background(node.kind == .dir ? Color.accentSoft : Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(DocNames.display(node)).font(.body.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
                 if showsFolder, let folder = DocNames.folder(of: node.path) {
@@ -421,7 +421,7 @@ struct DashboardCard: View {
                         .foregroundStyle(LinearGradient(colors: [Color.accent.opacity(0.28), Color.accent.opacity(0)], startPoint: .top, endPoint: .bottom))
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("x", index), y: .value("y", point.y ?? 0))
-                        .foregroundStyle(Color.accent)
+                        .foregroundStyle(Color.accentInk)
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                         .interpolationMethod(.catmullRom)
                 }
@@ -435,7 +435,6 @@ struct DashboardCard: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
         .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line))
         .multilineTextAlignment(.leading)
     }
 }

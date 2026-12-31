@@ -154,7 +154,7 @@ struct InlineReminderEntry: View {
         let parsed = self.parsed
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(Color.accent)
+                Image(systemName: "plus").font(.body).foregroundStyle(Color.text2)
                 TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
                     .font(.body)
@@ -165,8 +165,7 @@ struct InlineReminderEntry: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(focused ? Color.accent.opacity(0.6) : Color.line))
+            .background(Color.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             if !trimmed.isEmpty, parsed.hasExtras {
                 ParsedPreview(parsed: parsed).transition(.opacity)
             }

@@ -135,15 +135,14 @@ struct RemoteImage: View {
 struct Kicker: View {
     let text: String
     var symbol: String?
-    var tint: Color = .accent
+    var tint: Color = .text2
 
     var body: some View {
         HStack(spacing: Spacing.xxs) {
             if let symbol { Image(systemName: symbol) }
-            Text(text.uppercased())
+            Text(text)
         }
-        .font(.caption2.weight(.bold))
-        .tracking(0.9)
+        .font(.caption.weight(.semibold))
         .foregroundStyle(tint)
     }
 }
@@ -159,10 +158,10 @@ struct ChipButtonLabel: View {
             Text(title).lineLimit(1)
         }
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(prominent ? Color.onInk : Color.ink)
-        .padding(.horizontal, Spacing.sm)
+        .foregroundStyle(prominent ? Color.onAccent : Color.ink)
+        .padding(.horizontal, 14)
         .padding(.vertical, Spacing.xs)
-        .background(prominent ? Color.inkFill : Color.chip, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+        .background(prominent ? Color.accent : Color.chip, in: Capsule())
     }
 }
 
@@ -205,7 +204,7 @@ extension CardQuantity {
 /// Icon tile, title and subtitle at the top of a card, with an optional trailing badge or figure.
 struct CardHeader<Trailing: View>: View {
     let symbol: String
-    let tint: Color
+    var tint: Color = .text2
     let title: String
     var subtitle: String?
     @ViewBuilder var trailing: Trailing
@@ -213,10 +212,9 @@ struct CardHeader<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.sm) {
             Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
+                .font(.title3)
                 .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                .frame(minWidth: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
                 if let subtitle, !subtitle.isEmpty {
@@ -230,7 +228,7 @@ struct CardHeader<Trailing: View>: View {
 }
 
 extension CardHeader where Trailing == EmptyView {
-    init(symbol: String, tint: Color, title: String, subtitle: String?) {
+    init(symbol: String, tint: Color = .text2, title: String, subtitle: String?) {
         self.init(symbol: symbol, tint: tint, title: title, subtitle: subtitle) { EmptyView() }
     }
 }
@@ -256,7 +254,7 @@ struct StatTile: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
-        .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+        .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -282,7 +280,7 @@ struct CardNote: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
-        .background(Color.canvas, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
+        .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
     }
 }
 

@@ -88,7 +88,7 @@ struct WidgetActivityLockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                WidgetBotTile(emoji: attributes.botEmoji, color: attributes.botColor, size: 44)
+                WidgetBotTile(emoji: attributes.botEmoji, color: attributes.botColor, name: attributes.botName, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(attributes.botName)
                         .font(.headline)
@@ -161,7 +161,7 @@ struct WidgetIslandExpandedLeading: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            WidgetBotTile(emoji: attributes.botEmoji, color: attributes.botColor, size: 36)
+            WidgetBotTile(emoji: attributes.botEmoji, color: attributes.botColor, name: attributes.botName, size: 36)
             Text(attributes.botName)
                 .font(.headline)
                 .foregroundStyle(.white)
@@ -267,12 +267,12 @@ struct WidgetIslandCompactTrailing: View {
     }
 }
 
-struct WidgetIslandEmoji: View {
-    let emoji: String
-    var size: CGFloat = 16
+struct WidgetIslandBot: View {
+    let attributes: NuoActivityAttributes
+    var size: CGFloat = 22
 
     var body: some View {
-        Text(emoji.isEmpty ? "✨" : emoji).font(.system(size: size))
+        WidgetBotTile(emoji: attributes.botEmoji, color: attributes.botColor, name: attributes.botName, size: size)
     }
 }
 #endif

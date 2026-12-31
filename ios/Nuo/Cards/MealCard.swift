@@ -7,11 +7,11 @@ struct MealCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            CardHeader(symbol: "fork.knife", tint: .good, title: title, subtitle: subtitle) {
+            CardHeader(symbol: "fork.knife", title: title, subtitle: subtitle) {
                 if let calories = payload.calories {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(calories.value(maxFraction: 0))
-                            .font(.system(.title2, design: .rounded, weight: .bold).monospacedDigit())
+                            .font(.system(.title2, weight: .bold).monospacedDigit())
                             .foregroundStyle(Color.ink)
                             .lineLimit(1)
                         if calories.text == nil, let unit = calories.unit {

@@ -172,7 +172,7 @@ private struct Tag: View {
     var body: some View {
         Text(text).font(.caption2.weight(.semibold)).foregroundStyle(color)
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(color.opacity(0.12), in: Capsule())
+            .background(Color.well, in: Capsule())
             .fixedSize()
     }
 }

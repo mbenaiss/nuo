@@ -54,10 +54,8 @@ struct WorkspaceEmptyState: View {
                 MascotView(state: mascot, size: MascotMetrics.emptyState)
             } else {
                 Image(systemName: symbol)
-                    .font(.system(size: 30, weight: .medium))
+                    .font(.system(size: 40))
                     .foregroundStyle(Color.text3)
-                    .frame(width: 64, height: 64)
-                    .background(Color.chip, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
             }
             Text(title).font(.headline).foregroundStyle(Color.ink)
             if let message {
@@ -108,8 +106,7 @@ struct FilterChip: View {
         .foregroundStyle(active ? Color.onInk : Color.ink)
         .padding(.horizontal, Spacing.sm)
         .frame(minHeight: 34)
-        .background(active ? Color.inkFill : Color.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(active ? Color.clear : Color.line))
+        .background(active ? Color.inkFill : Color.chip, in: Capsule())
         .contentShape(Capsule())
     }
 }
@@ -118,7 +115,6 @@ extension View {
     /// Rounded card container for a group of rows.
     func groupCard() -> some View {
         background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line))
     }
 }
 

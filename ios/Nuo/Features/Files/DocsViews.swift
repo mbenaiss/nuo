@@ -690,7 +690,7 @@ struct DocFormatBar: View {
     private func icon(_ symbol: String, active: Bool) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(active ? Color.accent : Color.ink)
+            .foregroundStyle(active ? Color.accentInk : Color.ink)
             .frame(width: 40, height: 40)
             .contentShape(Rectangle())
     }

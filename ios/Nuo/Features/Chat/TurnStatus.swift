@@ -85,7 +85,7 @@ struct TurnStatusBar: View {
                     .contentTransition(.numericText())
             }
         }
-        .turnStatusCapsule(highlighted: phase == .waitingPermission)
+        .turnStatusLine()
         .animation(.snappy(duration: 0.25), value: phase)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
@@ -105,19 +105,18 @@ struct TurnDoneBar: View {
                 .lineLimit(1)
             Spacer(minLength: 6)
         }
-        .turnStatusCapsule(highlighted: false)
+        .turnStatusLine()
         .accessibilityElement(children: .combine)
     }
 }
 
 private extension View {
     /// The mascot sits close to the rounded leading edge, so that side gets a smaller inset than the text side.
-    func turnStatusCapsule(highlighted: Bool) -> some View {
+    func turnStatusLine() -> some View {
         padding(.leading, Spacing.xs)
             .padding(.trailing, 14)
             .padding(.vertical, (36 - MascotMetrics.turnStatus) / 2)
-            .background(Color.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(highlighted ? Color.accent.opacity(0.5) : Color.line))
+            .background(CardFill(), in: Capsule())
     }
 }
 
@@ -135,7 +134,7 @@ struct TurnPhaseIcon: View {
                 Image(systemName: "hand.raised.fill")
                     .symbolEffect(.bounce, options: .repeating)
                     .font(.footnote.weight(.bold))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .frame(width: MascotMetrics.turnStatus, height: MascotMetrics.turnStatus)
             }
         }
@@ -143,29 +142,17 @@ struct TurnPhaseIcon: View {
     }
 }
 
-/// « en cours » capsule on bot cards, sidebar rows and conversation rows.
+/// « En cours » on bot rows and in the sidebar. Plain green: nothing to do about it.
 struct RunningBadge: View {
-    var label = String(localized: "running")
-    @State private var lit = false
+    var label = String(localized: "thread.kind.running", defaultValue: "Running")
 
     var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(Color.accent)
-                .frame(width: 6, height: 6)
-                .opacity(lit ? 1 : 0.35)
-                .scaleEffect(lit ? 1 : 0.75)
-            Text(label).lineLimit(1)
-        }
-        .font(.caption2.weight(.semibold))
-        .foregroundStyle(Color.accentInk)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Color.accentSoft, in: Capsule())
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { lit = true }
-        }
-        .accessibilityLabel("Reply in progress")
+        Text(label)
+            .lineLimit(1)
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(Color.good)
+            .accessibilityLabel("Reply in progress")
     }
 }
 

@@ -16,9 +16,8 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                header
-                if !bots.bots.isEmpty { searchField }
+            VStack(alignment: .leading, spacing: 28) {
+                connection
                 if bots.isLoading && bots.bots.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else if let error = bots.loadError, bots.bots.isEmpty {
@@ -28,14 +27,9 @@ struct HomeView: View {
                         WorkspaceEmptyState(symbol: "sparkles", title: String(localized: "No bots yet"),
                                             message: String(localized: "Create your first bot to get started."), mascot: .idle)
                     }
-                    if !bots.bots.isEmpty { VStack(spacing: 10) {
-                        ThreadsHomeCard()
-                        ProjectsHomeCard()
-                        IdeasHomeCard()
-                        FavoritesHomeCard()
-                    }
-                    .padding(.top, -8) }
+                    HomeDecisions()
                     lists
+                    if !bots.bots.isEmpty { shelves }
                 }
             }
             .padding(.horizontal, Spacing.gutter)
@@ -51,7 +45,9 @@ struct HomeView: View {
             await health
         }
         .background(Color.canvas)
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(greeting)
+        .toolbarTitleDisplayMode(.large)
+        .toolbar { toolbar }
         .safeAreaInset(edge: .bottom) { HomeDock() }
         .navigationDestination(isPresented: $showsSchedules) { SchedulesView() }
         .navigationDestination(isPresented: $showsRecordings) { RecordingsView() }
@@ -96,133 +92,98 @@ struct HomeView: View {
         return name.isEmpty ? base : "\(base) \(name)"
     }
 
-    private var statusLine: String {
-        let ready = bots.bots.count
-        let botsPart = ready == 0 ? String(localized: "No bots") : String(localized: "\(ready) bots ready")
-        let link: String = switch session.connectionState {
-        case .connected: String(localized: "gateway online")
+    /// Said only when something is wrong: a gateway that answers needs no line on the home screen.
+    @ViewBuilder
+    private var connection: some View {
+        let label: String? = switch session.connectionState {
+        case .connected: nil
         case .connecting: String(localized: "connecting…")
         case .waiting, .idle: String(localized: "gateway offline")
         }
-        return "\(botsPart) · \(link)"
+        if let label {
+            Text(label.prefix(1).capitalized + label.dropFirst())
+                .font(.subheadline)
+                .foregroundStyle(Color.text2)
+                .contentTransition(.opacity)
+        }
     }
 
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(greeting)
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(Color.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                HStack(spacing: 6) {
-                    Circle().fill(session.connectionState == .connected ? Color.good : Color.text3).frame(width: 7, height: 7)
-                    Text(statusLine).font(.subheadline).foregroundStyle(Color.text2)
-                        .contentTransition(.opacity)
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if !bots.bots.isEmpty {
+                Button("Search conversations", systemImage: "magnifyingglass") {
+                    Haptics.tap()
+                    showsSearch = true
                 }
             }
-            Spacer()
             Button {
                 Haptics.tap()
                 showsAlerts = true
             } label: {
                 Image(systemName: alerts.unreadCount > 0 ? "bell.badge" : "bell")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(alerts.unreadCount > 0 ? Color.accentInk : Color.text2)
-                    .frame(width: 44, height: 44)
-                    .background(Color.card, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.line))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(alerts.unreadCount > 0 ? Color.accentInk : Color.ink, Color.ink)
             }
             .accessibilityLabel(alerts.unreadCount > 0 ? String(localized: "Alerts, \(alerts.unreadCount) unread") : String(localized: "Alerts"))
-            Button {
-                Haptics.tap()
-                showsSchedules = true
-            } label: {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Color.text2)
-                    .frame(width: 44, height: 44)
-                    .background(Color.card, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.line))
-            }
-            .accessibilityLabel("Scheduled Tasks")
-            Button {
-                Haptics.tap()
-                showsRecordings = true
-            } label: {
-                Image(systemName: recordings.inProgress > 0 ? "waveform.badge.mic" : "waveform")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(recordings.inProgress > 0 ? Color.accentInk : Color.text2)
-                    .frame(width: 44, height: 44)
-                    .background(Color.card, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.line))
-            }
-            .accessibilityLabel(recordings.inProgress > 0 ? String(localized: "Recordings, \(recordings.inProgress) in progress") : String(localized: "Recordings"))
-            Button {
-                router.path.append(.settings)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Color.text2)
-                    .frame(width: 44, height: 44)
-                    .background(Color.card, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.line))
-            }
-            .accessibilityLabel("Settings")
         }
-        .padding(.top, 12)
-    }
-
-    private var searchField: some View {
-        Button {
-            Haptics.tap()
-            showsSearch = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Color.text3)
-                Text("Search conversations").foregroundStyle(Color.text3)
-                Spacer(minLength: 0)
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button("Scheduled Tasks", systemImage: "clock.arrow.circlepath") { showsSchedules = true }
+                Button {
+                    showsRecordings = true
+                } label: {
+                    Label(recordings.inProgress > 0 ? String(localized: "Recordings, \(recordings.inProgress) in progress") : String(localized: "Recordings"),
+                          systemImage: "waveform")
+                }
+                Button("New bot", systemImage: "plus") { router.showsNewBot = true }
+                Divider()
+                Button("Settings", systemImage: "gearshape") { router.path.append(.settings) }
+            } label: {
+                Image(systemName: "ellipsis")
             }
-            .font(.body)
-            .padding(.horizontal, 14)
-            .frame(height: 44)
-            .background(Color.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.line))
-            .contentShape(Capsule())
+            .accessibilityLabel("More")
         }
-        .buttonStyle(.plain)
-        .padding(.top, -8)
     }
 
     @ViewBuilder
     private var lists: some View {
         let listed = bots.listed
         if !listed.pinned.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                SectionHeader(title: "Pinned")
+            VStack(alignment: .leading, spacing: 6) {
+                HomeTitle("Pinned")
                 rows(listed.pinned)
             }
         }
-        VStack(alignment: .leading, spacing: 4) {
-            if !listed.others.isEmpty { SectionHeader(title: listed.pinned.isEmpty ? String(localized: "Bots") : String(localized: "Other bots")) }
+        VStack(alignment: .leading, spacing: 6) {
+            if !listed.others.isEmpty { HomeTitle(listed.pinned.isEmpty ? "Bots" : "Other bots") }
             rows(listed.others)
             Button {
                 Haptics.tap()
                 router.showsNewBot = true
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: BotRow.gap) {
                     Image(systemName: "plus")
-                        .font(.body.weight(.medium))
-                        .frame(width: 38, height: 38)
-                        .overlay(Circle().strokeBorder(Color.text3.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                    Text("New bot").font(.subheadline.weight(.semibold))
+                        .font(.title3)
+                        .frame(width: BotRow.avatar)
+                    Text("New bot").font(.body)
                     Spacer()
                 }
                 .foregroundStyle(Color.text2)
-                .padding(.vertical, 11)
+                .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var shelves: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 32), GridItem(.flexible())], spacing: 0) {
+            ThreadsHomeCard()
+            ProjectsHomeCard()
+            IdeasHomeCard()
+            FavoritesHomeCard()
         }
     }
 
@@ -237,7 +198,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu { menu(bot) }
-                Divider().overlay(Color.line).padding(.leading, 50)
+                Divider().overlay(Color.line).padding(.leading, BotRow.avatar + BotRow.gap)
             }
         }
     }
@@ -284,31 +245,132 @@ struct HomeView: View {
     }
 }
 
+/// A heading of the home screen.
+private struct HomeTitle: View {
+    let title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) { self.title = title }
+
+    var body: some View {
+        Text(title).font(.title3.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// What goes no further without the user, first on the screen: open it, answer, done.
+private struct HomeDecisions: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(BotsStore.self) private var bots
+    private static let shown = 3
+
+    var body: some View {
+        let waiting = ThreadsStore.shared.waiting()
+        if !waiting.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(waiting.prefix(Self.shown)) { conversation in
+                    if conversation.id != waiting.first?.id { separator }
+                    row(conversation)
+                }
+                if waiting.count > Self.shown {
+                    separator
+                    Button {
+                        router.path.append(.threads)
+                    } label: {
+                        Text("Show All").font(.body).foregroundStyle(Color.accentInk)
+                            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                            .padding(.leading, 34 + BotRow.gap)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        }
+    }
+
+    private var separator: some View { Divider().overlay(Color.line).padding(.leading, 34 + BotRow.gap) }
+
+    private func row(_ conversation: Conversation) -> some View {
+        let asks = ThreadsStore.shared.status(conversation) == .question
+        let bot = bots.bot(id: conversation.botId)
+        return Button {
+            Haptics.tap()
+            router.openChat(botId: conversation.botId, conversationId: conversation.id)
+        } label: {
+            HStack(spacing: BotRow.gap) {
+                BotAvatar(config: bot?.config, eyes: .asking, size: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(conversation.title).font(.callout.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2)
+                    Text(ThreadsStore.shared.status(conversation).label).font(.footnote).foregroundStyle(Color.text2).lineLimit(1)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Text(asks ? String(localized: "home.answer", defaultValue: "Answer") : String(localized: "home.look", defaultValue: "Look"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentInk)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 34)
+                    .background(Color.chip, in: Capsule())
+            }
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One of the lists the home screen leads to: an icon, a name, how many it holds.
+struct HomeShelfLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    var count: Int?
+    /// Something in it waits for the user.
+    var urgent = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.body).foregroundStyle(Color.text2).frame(width: 24)
+            Text(title).font(.callout).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            if let count, count > 0 {
+                Text(count, format: .number)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(urgent ? Color.accentInk : Color.text2)
+            }
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+}
+
 struct BotRow: View {
+    static let avatar: CGFloat = 40
+    static let gap: CGFloat = 14
     let bot: Bot
     @Environment(SessionStore.self) private var session
 
     var body: some View {
         let config = bot.config
-        HStack(spacing: 12) {
-            BotAvatar(config: config, size: 38)
+        HStack(spacing: Self.gap) {
+            BotAvatar(config: config, eyes: ThreadsStore.shared.eyes(of: bot, turns: session.turns, connected: session.connectionState == .connected), size: Self.avatar)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(config?.name ?? String(localized: "Unnamed")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
+                    Text(config?.name ?? String(localized: "Unnamed")).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
                     if bot.draft != nil && bot.published != nil {
-                        Badge(text: String(localized: "Draft"), tint: Color.accentInk, fill: Color.accentSoft)
+                        Badge(text: String(localized: "Draft"))
                     }
                     Spacer()
                     if session.turns.isRunning(bot) {
-                        RunningBadge().transition(.scale(scale: 0.8).combined(with: .opacity))
+                        RunningBadge().transition(.opacity)
                     } else if let date = bot.lastMessageAt {
-                        Text(date.relativeLabel).font(.caption).foregroundStyle(Color.text3)
+                        Text(date.relativeLabel).font(.footnote).foregroundStyle(Color.text2)
                     }
                 }
                 Text(bot.lastMessagePreview ?? config?.description ?? "").font(.subheadline).foregroundStyle(Color.text2).lineLimit(1)
             }
         }
-        .padding(.vertical, 11)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
         .animation(.snappy, value: session.turns.isRunning(bot))
     }

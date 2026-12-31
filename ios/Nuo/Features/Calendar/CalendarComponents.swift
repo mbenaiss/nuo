@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One line of the agenda list: an event (calendar color bar, times, place, « Rejoindre »), a reminder with its
-/// checkbox, or a booking with its 📅 badge.
+/// checkbox, or a booking with its symbol.
 struct AgendaRow: View {
     let item: AgendaItem
     var now = Date()
@@ -30,7 +30,7 @@ struct AgendaRow: View {
                 .frame(maxHeight: .infinity)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                    if item.isBooking { Text(verbatim: "📅").font(.subheadline).accessibilityLabel("Booked appointment") }
+                    if item.isBooking { Image(systemName: "calendar.badge.clock").font(.footnote).foregroundStyle(Color.text2).accessibilityLabel("Booked appointment") }
                     Text(item.displayTitle)
                         .font(.body.weight(.medium))
                         .foregroundStyle(item.isBusyOnly ? Color.text2 : Color.ink)
@@ -65,7 +65,7 @@ struct AgendaRow: View {
             if item.allDay {
                 Text("All-day").font(.caption.weight(.semibold)).foregroundStyle(Color.text2)
             } else {
-                Text(AgendaText.time(item.start)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(isNow ? Color.accent : Color.ink)
+                Text(AgendaText.time(item.start)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(isNow ? Color.accentInk : Color.ink)
                 Text(AgendaText.time(item.end)).font(.caption.monospacedDigit()).foregroundStyle(Color.text3)
             }
         }
@@ -165,10 +165,10 @@ struct JoinButton: View {
             Label("Join", systemImage: "video.fill")
                 .font(.footnote.weight(.semibold))
                 .labelStyle(TightLabelStyle())
-                .foregroundStyle(prominent ? Color.white : Color(hex: 0x1A73E8))
+                .foregroundStyle(prominent ? Color.onAccent : Color.accentInk)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs - 2)
-                .background(prominent ? Color(hex: 0x1A73E8) : Color(hex: 0x1A73E8).opacity(0.12), in: Capsule())
+                .background(prominent ? Color.accent : Color.chip, in: Capsule())
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel("Join the video call")
@@ -182,12 +182,12 @@ struct ParsedEventPreview: View {
 
     var body: some View {
         WrapLayout(spacing: Spacing.xs - 2) {
-            chip(whenText, symbol: parsed.allDay ? "sun.max" : "calendar", tint: Color.accentInk, fill: Color.accentSoft)
+            chip(whenText, symbol: parsed.allDay ? "sun.max" : "calendar")
             if !parsed.allDay, parsed.hasWhen {
-                chip(AgendaText.duration(parsed.duration), symbol: "timer", tint: Color.ink, fill: Color.chip)
+                chip(AgendaText.duration(parsed.duration), symbol: "timer")
             }
             if let recurrence = parsed.recurrence {
-                chip(recurrence.label, symbol: "repeat", tint: Color(hex: 0x2563EB), fill: Color(hex: 0x3B82F6).opacity(0.14))
+                chip(recurrence.label, symbol: "repeat")
             }
             if let calendar {
                 HStack(spacing: Spacing.xxs + 1) {
@@ -199,23 +199,23 @@ struct ParsedEventPreview: View {
                 .padding(.vertical, Spacing.xs - 2)
                 .background(Color.chip, in: Capsule())
             } else if let hint = parsed.calendarHint {
-                chip("/\(hint) ?", symbol: "questionmark.circle", tint: Color.bad, fill: Color.bad.opacity(0.1))
+                chip("/\(hint) ?", symbol: "questionmark.circle", tint: Color.bad)
             }
             if let location = parsed.location {
-                chip(location, symbol: "mappin", tint: Color(hex: 0xC2410C), fill: Color(hex: 0xF97316).opacity(0.13))
+                chip(location, symbol: "mappin")
             }
             if let alarm = parsed.alarmMinutes {
-                chip(AgendaText.alarm(alarm), symbol: "bell", tint: Color.ink, fill: Color.chip)
+                chip(AgendaText.alarm(alarm), symbol: "bell")
             }
             if !parsed.attendees.isEmpty {
                 chip(parsed.attendees.count == 1 ? EventParser.displayName(parsed.attendees[0]) : String(localized: "\(parsed.attendees.count) guests"),
-                     symbol: "person.2", tint: Color(hex: 0x15803D), fill: Color.good.opacity(0.13))
+                     symbol: "person.2")
             }
             if parsed.meet {
-                chip("Google Meet", symbol: "video", tint: Color(hex: 0x1A73E8), fill: Color(hex: 0x1A73E8).opacity(0.12))
+                chip("Google Meet", symbol: "video")
             }
             if parsed.needsGoogle {
-                chip(String(localized: "Invitations sent by Google"), symbol: "envelope", tint: Color.text2, fill: Color.chip)
+                chip(String(localized: "Invitations sent by Google"), symbol: "envelope")
             }
         }
     }
@@ -232,15 +232,15 @@ struct ParsedEventPreview: View {
         return "\(day) · \(AgendaText.time(parsed.start)) – \(AgendaText.time(parsed.end))"
     }
 
-    private func chip(_ text: String, symbol: String, tint: Color, fill: Color) -> some View {
+    private func chip(_ text: String, symbol: String, tint: Color = .text2) -> some View {
         HStack(spacing: Spacing.xxs + 1) {
-            Image(systemName: symbol).font(.caption2.weight(.bold))
+            Image(systemName: symbol).font(.caption2.weight(.bold)).foregroundStyle(tint)
             Text(text).font(.footnote.weight(.semibold)).lineLimit(1)
         }
-        .foregroundStyle(tint)
+        .foregroundStyle(Color.ink)
         .padding(.horizontal, Spacing.sm - 2)
         .padding(.vertical, Spacing.xs - 2)
-        .background(fill, in: Capsule())
+        .background(Color.chip, in: Capsule())
     }
 }
 
@@ -273,7 +273,7 @@ struct CalendarAccessCard: View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             Image(systemName: "calendar.badge.plus")
                 .font(.title2)
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(Color.text2)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(bridge.access == .denied ? String(localized: "Calendar access denied") : String(localized: "Connect your calendars"))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
@@ -297,6 +297,6 @@ struct CalendarAccessCard: View {
             Spacer(minLength: 0)
         }
         .padding(CardMetrics.compactPadding)
-        .background(Color.accentSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 }

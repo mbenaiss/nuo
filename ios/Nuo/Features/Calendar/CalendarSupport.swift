@@ -138,6 +138,9 @@ extension AgendaItem {
         return color.flatMap(Color.init(hexString:)) ?? Color.text2
     }
 
+    /// The calendar's colour made readable for text on its own tint: darker in light mode, lighter in dark mode.
+    var inkTint: Color { isBusyOnly ? Color.text2 : tint.mix(with: Color.ink, by: 0.45) }
+
     /// Days the item covers, start of day each; an all-day end is exclusive.
     var days: [Date] {
         let calendar = AgendaCalendar.current
@@ -189,7 +192,7 @@ struct EventFill: View {
                 Color.chip
                 HatchPattern(color: item.tint.opacity(0.35))
             } else {
-                item.tint.opacity(item.isFree || item.status == "tentative" ? 0.1 : 0.18)
+                item.tint.opacity(item.isFree || item.status == "tentative" ? 0.1 : 0.2)
             }
         }
     }

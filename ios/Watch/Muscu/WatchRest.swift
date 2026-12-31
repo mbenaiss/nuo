@@ -173,7 +173,7 @@ struct WatchRestView: View {
                         Image(systemName: "figure.strengthtraining.traditional").font(.title)
                     } else {
                         Text(timerInterval: context.date...rest.until, countsDown: true)
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .font(.system(size: 34, weight: .bold))
                             .monospacedDigit()
                     }
                 }

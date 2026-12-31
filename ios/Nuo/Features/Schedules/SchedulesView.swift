@@ -115,9 +115,9 @@ struct SchedulesView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "clock.arrow.circlepath")
                 .font(.headline)
-                .foregroundStyle(Color.accentInk)
+                .foregroundStyle(Color.text2)
                 .frame(width: 38, height: 38)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             Text("Your bots run these prompts on their own and notify you of the answer. They can also create some when you ask “remind me…”. Commands run on the gateway, without a bot.")
                 .font(.subheadline)
                 .foregroundStyle(Color.text2)
@@ -192,7 +192,7 @@ private struct ScheduleRow: View {
                         if task.isCommand {
                             Badge(text: String(localized: "Command"))
                         } else if task.createdBy == "bot" {
-                            Badge(text: String(localized: "created by the bot"), tint: Color.accentInk, fill: Color.accentSoft)
+                            Badge(text: String(localized: "created by the bot"))
                         }
                     }
                     Text(ScheduleText.describe(task.schedule))

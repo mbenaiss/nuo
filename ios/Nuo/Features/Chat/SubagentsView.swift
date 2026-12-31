@@ -153,7 +153,7 @@ struct SubagentDetailView: View {
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).textCase(.uppercase).font(.caption.weight(.bold)).tracking(0.7).foregroundStyle(Color.text3)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.text2)
             content()
         }
     }

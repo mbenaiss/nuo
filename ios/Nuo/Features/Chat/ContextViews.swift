@@ -75,57 +75,6 @@ extension Message {
     }
 }
 
-/// Bot avatar circled by the context gauge, with the percentage in a badge: the chat header has no room for
-/// another toolbar item (the bar folds extra items into its overflow menu).
-struct ContextAvatar: View {
-    let config: BotConfig?
-    let context: ContextUsage?
-
-    var body: some View {
-        let level = ContextLevel(context)
-        ZStack {
-            Circle().stroke(Color.line, lineWidth: 2.5)
-            Circle()
-                .trim(from: 0, to: context?.fraction ?? 0)
-                .stroke(level.ringColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            BotAvatar(config: config, size: 30)
-                .clipShape(Circle())
-        }
-        .frame(width: 40, height: 40)
-        .overlay(alignment: .bottom) {
-            if context?.fraction != nil {
-                Text(label)
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(level == .low || level == .unknown ? Color.ink : .white)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1)
-                    .background(badgeFill, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.canvas, lineWidth: 1.5))
-                    .fixedSize()
-                    .offset(y: 7)
-                    .contentTransition(.numericText())
-            }
-        }
-        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: context?.usedTokens)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(context?.fraction == nil ? String(localized: "Context unknown") : String(localized: "Context used: \(label)"))
-    }
-
-    private var badgeFill: Color {
-        switch ContextLevel(context) {
-        case .unknown, .low: Color.chip
-        case .medium, .high: ContextLevel(context).color
-        }
-    }
-
-    private var label: String {
-        guard let fraction = context?.fraction else { return "—" }
-        return fraction.formatted(.percent.precision(.fractionLength(0)))
-    }
-}
-
 /// Small ring with the percentage of the context window in use.
 struct ContextGauge: View {
     let context: ContextUsage?
@@ -208,7 +157,6 @@ struct ContextSheet: View {
                 }
                 .padding(.horizontal, 14)
                 .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Color.line))
 
                 Text("Context is the agent's working memory for this conversation. As it fills up, replies slow down and the agent forgets the beginning. Compacting replaces the history with a dense summary: the conversation carries on, with much more room.")
                     .font(.footnote)
@@ -268,7 +216,7 @@ struct NoticeChip: View {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accentInk)
                     .symbolEffect(.bounce, value: appeared)
                 Text(label)
                     .font(.footnote.weight(.medium))

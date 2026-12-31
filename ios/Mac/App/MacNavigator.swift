@@ -159,6 +159,10 @@ final class MacNavigator {
     /// Bumped when a day is picked: the list view scrolls to it.
     var calendarJump = 0
 
+    /// The window is wide enough for the sidebar, a list, a conversation and the day beside it.
+    var hasRoomForDay = false
+    static let dayPanelWindowWidth: CGFloat = 1240
+
     var showsPalette = false
     var showsQuickEntry = false
     var showsNewBot = false

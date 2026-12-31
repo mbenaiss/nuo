@@ -26,7 +26,8 @@ struct CommandPaletteView: View {
 
         enum Icon {
             case symbol(String, Color)
-            case emoji(String, String?, logo: String? = nil)
+            case emoji(String)
+            case bot(BotConfig?)
         }
     }
 
@@ -37,7 +38,7 @@ struct CommandPaletteView: View {
 
         for bot in bots.bots where matches(bot.config?.name ?? "") {
             result.append(Item(id: "bot.\(bot.id)", section: String(localized: "Bots"), title: bot.config?.name ?? String(localized: "Bot"), subtitle: String(localized: "New conversation"),
-                               icon: .emoji(bot.config?.emoji ?? "✨", bot.config?.color, logo: bot.config?.logo)) {
+                               icon: .bot(bot.config)) {
                 navigator.newConversation(botId: bot.id)
             })
         }
@@ -48,21 +49,21 @@ struct CommandPaletteView: View {
             let snippet = hit.snippet.map(ConversationSearchText.oneLine)
             result.append(Item(id: "conv.\(hit.conversation.id)", section: String(localized: "Conversations"), title: hit.conversation.title,
                                subtitle: [bot?.config?.name, snippet].compactMap { $0 }.joined(separator: " · "),
-                               icon: .emoji(bot?.config?.emoji ?? "💬", bot?.config?.color, logo: bot?.config?.logo)) {
+                               icon: .bot(bot?.config)) {
                 navigator.openChat(ChatSelection(botId: hit.conversation.botId, conversationId: hit.conversation.id, useDraft: hit.conversation.useDraft))
             })
         }
 
         for summary in home.dashboards where matches(summary.title) {
             result.append(Item(id: "dash.\(summary.slug)", section: String(localized: "Dashboards"), title: summary.title, subtitle: summary.description,
-                               icon: .emoji(summary.emoji ?? "📊", nil)) {
+                               icon: .emoji(summary.emoji ?? "📊")) {
                 navigator.sidebar = .dashboards
                 navigator.dashboard = summary.slug
             })
         }
         for collection in home.collections where matches(collection.label) {
             result.append(Item(id: "col.\(collection.id)", section: String(localized: "Collections"), title: collection.label, subtitle: String(localized: "\(collection.count) items"),
-                               icon: .emoji(collection.emoji ?? "🗂️", nil)) {
+                               icon: .emoji(collection.emoji ?? "🗂️")) {
                 navigator.sidebar = .collections
                 navigator.collection = collection.id
             })
@@ -70,7 +71,7 @@ struct CommandPaletteView: View {
         for hit in rowHits.prefix(8) {
             let collection = home.collection(hit.collection)
             result.append(Item(id: "row.\(hit.collection).\(hit.row.id)", section: String(localized: "Items"), title: hit.row.title,
-                               subtitle: collection?.label, icon: .emoji(collection?.emoji ?? "🗂️", nil)) {
+                               subtitle: collection?.label, icon: .emoji(collection?.emoji ?? "🗂️")) {
                 navigator.sidebar = .collections
                 navigator.collection = hit.collection
                 navigator.pendingRow = hit.row.id
@@ -224,15 +225,15 @@ private struct PaletteRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title).font(.body).lineLimit(1)
                 if let subtitle = item.subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(.caption).foregroundStyle(highlighted ? Color.white.opacity(0.8) : .secondary).lineLimit(1)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer()
         }
-        .foregroundStyle(highlighted ? Color.white : Color.ink)
+        .foregroundStyle(Color.ink)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(highlighted ? Color.accent : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(highlighted ? Color.chip : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .contentShape(Rectangle())
     }
 
@@ -240,9 +241,11 @@ private struct PaletteRow: View {
     private var icon: some View {
         switch item.icon {
         case let .symbol(name, tint):
-            Image(systemName: name).foregroundStyle(highlighted ? Color.white : tint)
-        case let .emoji(emoji, color, logo):
-            BotAvatar(emoji: emoji, color: color ?? "", logo: logo, size: 24)
+            Image(systemName: name).foregroundStyle(tint)
+        case let .emoji(emoji):
+            EmojiTile(emoji: emoji, size: 24)
+        case let .bot(config):
+            BotAvatar(config: config, size: 24)
         }
     }
 }

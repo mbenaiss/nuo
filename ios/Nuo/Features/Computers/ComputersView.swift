@@ -20,7 +20,7 @@ struct ComputersView: View {
                     }
                 }
                 Button { adding = true } label: {
-                    Label("Add a Computer", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                    Label("Add a Computer", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                 }
                 .buttonStyle(.plain)
             } footer: {

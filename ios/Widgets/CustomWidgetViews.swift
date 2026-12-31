@@ -461,7 +461,7 @@ struct CustomWidgetBlockView: View {
         case "title": return style.small ? .headline : .title3.weight(.bold)
         case "headline": return .headline
         case "caption": return style.compact ? .caption2 : .caption
-        case "big": return .system(size: style.small ? 30 : 36, weight: .bold, design: .rounded)
+        case "big": return .system(size: style.small ? 30 : 36, weight: .bold)
         default: return style.small ? .footnote : .subheadline
         }
     }
@@ -477,7 +477,7 @@ struct CustomWidgetBlockView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(block.value ?? "–")
-                    .font(.system(size: style.lock ? (style.compact ? 17 : 20) : style.small ? (style.compact ? 22 : 28) : style.compact ? 22 : 32, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: style.lock ? (style.compact ? 17 : 20) : style.small ? (style.compact ? 22 : 28) : style.compact ? 22 : 32, weight: .bold).monospacedDigit())
                     .foregroundStyle(style.color(block.color, default: style.ink))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -661,7 +661,7 @@ struct CustomWidgetBlockView: View {
                         Text(label).font(.caption).foregroundStyle(style.secondary).lineLimit(1)
                     }
                     CustomWidgetClock(to: to, format: block.format)
-                        .font(.system(size: style.lock ? 18 : style.small ? 22 : 26, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(size: style.lock ? 18 : style.small ? 22 : 26, weight: .bold).monospacedDigit())
                         .foregroundStyle(color)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
@@ -860,7 +860,7 @@ struct CustomWidgetSpotView: View {
                 Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(style.color(block.color, default: style.tint)).widgetAccentable()
             }
             figure
-                .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: 17, weight: .bold).monospacedDigit())
                 .multilineTextAlignment(.center)
                 .lineLimit(block.type == "text" ? 2 : 1)
                 .minimumScaleFactor(0.45)

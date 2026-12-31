@@ -41,11 +41,11 @@ struct ProjectInfoView: View {
     private func instructions(_ project: NuoProject) -> some View {
         Section {
             if project.instructions.isEmpty {
-                Button { editing = true } label: { Label("Write Instructions", systemImage: "plus.circle.fill").foregroundStyle(Color.accent) }
+                Button { editing = true } label: { Label("Write Instructions", systemImage: "plus").foregroundStyle(Color.accentInk) }
                     .buttonStyle(.plain)
             } else {
                 Text(project.instructions).foregroundStyle(Color.ink).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                Button("Edit") { editing = true }.foregroundStyle(Color.accent).buttonStyle(.plain)
+                Button("Edit") { editing = true }.foregroundStyle(Color.accentInk).buttonStyle(.plain)
             }
         } header: {
             Text("Instructions")
@@ -62,7 +62,7 @@ struct ProjectInfoView: View {
                 sending(upload)
             } else {
                 Button { importing = true } label: {
-                    Label("Add Files", systemImage: "plus.circle.fill").foregroundStyle(Color.accent).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    Label("Add Files", systemImage: "plus").foregroundStyle(Color.accentInk).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -72,7 +72,7 @@ struct ProjectInfoView: View {
         } footer: {
             Text("Each bot reads its own copy of them: what it changes there stays out of the project.")
         }
-        .listRowBackground(dropping ? Color.accentSoft : Color.card)
+        .listRowBackground(dropping ? Color.well : Color.card)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case let .success(urls) = result { store.add(urls, to: id) }
         }
@@ -93,7 +93,7 @@ struct ProjectInfoView: View {
 
     private func sending(_ upload: ProjectsStore.Upload) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "arrow.up.circle").foregroundStyle(Color.accentInk).frame(width: 24)
+            Image(systemName: "arrow.up.circle").foregroundStyle(Color.text2).frame(width: 24)
             VStack(alignment: .leading, spacing: 4) {
                 Text(upload.name).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
                 ProgressView(value: Double(upload.sent), total: Double(max(upload.size, 1))).tint(Color.accent)
@@ -129,7 +129,7 @@ struct ProjectInfoView: View {
     private func openButton(_ file: NuoProjectFile) -> some View {
         Button { open(file) } label: {
             HStack(spacing: 12) {
-                Image(systemName: symbol(file)).foregroundStyle(Color.accentInk).frame(width: 24)
+                Image(systemName: symbol(file)).foregroundStyle(Color.text2).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(file.name).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
                     Text(download.map { $0.file == file.id } == true ? amount(download?.got ?? 0, of: file.size) : Int64(file.size).formatted(.byteCount(style: .file)))
@@ -149,7 +149,7 @@ struct ProjectInfoView: View {
             ForEach(project.repositories) { repository in
                 Button { WorkspaceRouter.shared.showRepository(repository.id) } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "chevron.left.forwardslash.chevron.right").foregroundStyle(Color.accentInk).frame(width: 24)
+                        Image(systemName: "chevron.left.forwardslash.chevron.right").foregroundStyle(Color.text2).frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(repository.name).foregroundStyle(Color.ink).lineLimit(1)
                             Text("\(repository.targetName) · \(repository.path)").font(.caption).foregroundStyle(Color.text2).lineLimit(1).truncationMode(.middle)
@@ -162,7 +162,7 @@ struct ProjectInfoView: View {
                 .buttonStyle(.plain)
             }
             Button { choosesRepositories = true } label: {
-                Label("Choose Repositories", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                Label("Choose Repositories", systemImage: "plus").foregroundStyle(Color.accentInk)
             }
             .buttonStyle(.plain)
         } header: {

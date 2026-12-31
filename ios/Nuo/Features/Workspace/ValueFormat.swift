@@ -166,9 +166,9 @@ struct OptionChip: View {
             Text(option.display).lineLimit(1)
         }
         .font((compact ? Font.caption2 : .caption).weight(.semibold))
-        .foregroundStyle(color.mix(with: .primary, by: 0.35))
+        .foregroundStyle(Color.ink)
         .padding(.horizontal, compact ? 7 : 9)
         .padding(.vertical, compact ? 3 : 4)
-        .background(color.opacity(0.14), in: Capsule())
+        .background(Color.well, in: Capsule())
     }
 }

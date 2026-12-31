@@ -20,7 +20,7 @@ struct IdeaPlaces: View {
                         if let coordinate = found[index] {
                             Annotation(places[index].name, coordinate: coordinate) {
                                 Text(index + 1, format: .number)
-                                    .font(.footnote.weight(.bold)).foregroundStyle(.white)
+                                    .font(.footnote.weight(.bold)).foregroundStyle(Color.onAccent)
                                     .frame(width: 28, height: 28).background(Color.accent, in: Circle())
                                     .overlay(Circle().strokeBorder(.white, lineWidth: 2))
                             }
@@ -29,7 +29,6 @@ struct IdeaPlaces: View {
                 }
                 .frame(height: 240)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Color.line))
             }
             VStack(spacing: 0) {
                 ForEach(Array(places.enumerated()), id: \.offset) { index, place in
@@ -49,8 +48,8 @@ struct IdeaPlaces: View {
         } label: {
             HStack(alignment: .top, spacing: Spacing.sm) {
                 Text(index + 1, format: .number)
-                    .font(.footnote.weight(.bold)).foregroundStyle(Color.accentInk)
-                    .frame(width: 26, height: 26).background(Color.accentSoft, in: Circle())
+                    .font(.footnote.weight(.bold)).foregroundStyle(Color.text2)
+                    .frame(width: 26, height: 26).background(Color.chip, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(place.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                     if !place.area.isEmpty { Text(place.area).font(.footnote).foregroundStyle(Color.text2) }

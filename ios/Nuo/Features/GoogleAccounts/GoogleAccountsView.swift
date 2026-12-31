@@ -37,7 +37,7 @@ struct GoogleAccountsView: View {
                     request = GoogleConnectRequest(account: nil)
                 } label: {
                     HStack {
-                        Label("Add a Google account", systemImage: "plus.circle.fill").foregroundStyle(Color.accent)
+                        Label("Add a Google account", systemImage: "plus.circle.fill").foregroundStyle(Color.accentInk)
                         Spacer()
                         if connecting { ProgressView().controlSize(.small) }
                     }
@@ -217,9 +217,9 @@ private struct GoogleAccountRow: View {
         HStack(spacing: 12) {
             Text(String(account.email.prefix(1)).uppercased())
                 .font(.headline)
-                .foregroundStyle(Color.accentInk)
+                .foregroundStyle(Color.text2)
                 .frame(width: 36, height: 36)
-                .background(Color.accentSoft, in: Circle())
+                .background(Color.chip, in: Circle())
             VStack(alignment: .leading, spacing: 5) {
                 Text(account.email).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
                 HStack(spacing: 6) {
