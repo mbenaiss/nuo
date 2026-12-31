@@ -176,10 +176,12 @@ struct WatchRestView: View {
                             .font(.system(size: 44, weight: .semibold))
                             .monospacedDigit()
                             .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            .padding(.horizontal, 12)
+                            .minimumScaleFactor(0.3)
+                            .padding(.horizontal, 10)
                     }
                 }
+                // The height sets the ring's size on a small watch: the time has to fit in the ring, not in the screen.
+                .aspectRatio(1, contentMode: .fit)
                 .padding(.horizontal, 12)
                 Text(rest.next)
                     .font(.watchDetail)
