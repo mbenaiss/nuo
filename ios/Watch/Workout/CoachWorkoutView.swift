@@ -97,7 +97,7 @@ struct CoachWorkoutView: View {
                     }
                 }
             }
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 metric(symbol: "heart.fill", tint: .bad, value: workout.heartRate.map { "\(Int($0.rounded()))" } ?? "--", unit: String(localized: "bpm"))
                 metric(symbol: "flame.fill", tint: .secondary, value: "\(Int(workout.activeCalories.rounded()))", unit: String(localized: "kcal"))
             }
@@ -225,6 +225,8 @@ struct CoachWorkoutView: View {
             Text(value).font(.system(size: 26, weight: .semibold).monospacedDigit())
             Text(unit).font(.watchDetail).foregroundStyle(.secondary)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 }
 
@@ -247,6 +249,8 @@ struct WorkoutBanner: View {
                     Image(systemName: "chevron.right").font(.watchDetail).foregroundStyle(.secondary)
                 }
                 .font(.watchTitle)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .watchRow()
             }
         }
