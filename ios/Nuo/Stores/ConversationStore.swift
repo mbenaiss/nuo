@@ -140,6 +140,10 @@ final class ConversationStore {
     /// Only a conversation not created yet can become secret, or stop being one; one of a project never does.
     var canToggleSecret: Bool { conversation == nil && messages.isEmpty && projectId == nil && !isRunning }
 
+    /// What `answerLabels` and `replies` last gave. The transcript asks for them at each piece of a streaming answer,
+    /// and SwiftUI renders a row again when it gets a new copy, even an equal one.
+    @ObservationIgnored private var heldLabels: [String: String] = [:]
+    @ObservationIgnored private var heldReplies: (ids: [String], said: [String], replies: [String: ArraySlice<String>])?
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let bots: BotsStore
     @ObservationIgnored private var listeners: [Task<Void, Never>] = []
@@ -217,13 +221,16 @@ final class ConversationStore {
             }
             previous = (agent, model)
         }
-        return labels
+        if labels != heldLabels { heldLabels = labels }
+        return heldLabels
     }
 
     /// The user's messages after each answer, oldest first, from which its question cards read what was picked.
     var replies: [String: ArraySlice<String>] {
         let shown = messages.withoutTaskPrompts
         let said = shown.filter { $0.role == .user }.map(\.text)
+        let ids = shown.map(\.id)
+        if let heldReplies, heldReplies.ids == ids, heldReplies.said == said { return heldReplies.replies }
         var replies: [String: ArraySlice<String>] = [:]
         var next = 0
         for message in shown {
@@ -233,6 +240,7 @@ final class ConversationStore {
                 replies[message.id] = said[next...]
             }
         }
+        heldReplies = (ids, said, replies)
         return replies
     }
 
