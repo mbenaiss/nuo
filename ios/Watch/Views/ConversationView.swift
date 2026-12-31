@@ -242,7 +242,7 @@ struct PillLabel: View {
             Text(label)
                 .font(.watchTitle)
                 .foregroundStyle(.white)
-                .lineLimit(label.count <= WatchSuggestions.pairable ? 1 : 2)
+                .lineLimit(WatchSuggestions.lineLimit(label))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.75)
             if needsInput {
@@ -252,7 +252,7 @@ struct PillLabel: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
         .frame(maxWidth: .infinity, minHeight: 44)
         .background(Color.surface2, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }

@@ -83,7 +83,8 @@ private struct ReminderRow: View {
                 Text(item.title)
                     .font(.watchTitle)
                     .strikethrough(ticked)
-                    .lineLimit(2)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
                 if let due = ReminderWidgetText.due(item, now: .now) {
                     Text(due)
                         .font(.watchDetail)

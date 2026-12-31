@@ -180,4 +180,9 @@ struct WatchTuningTests {
         let pills = ["Oui", "Non", "Plus tard dans la soirée", "Merci", "Dis-m'en plus", "Ok"].map { WatchSuggestion($0) }
         #expect(WatchSuggestions.rows(pills).map { $0.map(\.text) } == [["Oui", "Non"], ["Plus tard dans la soirée"], ["Merci", "Dis-m'en plus"], ["Ok"]])
     }
+
+    @Test func onlyAPillOfSeveralWordsWraps() {
+        #expect(WatchSuggestions.lineLimit("Dis-m'en plus") == 2)
+        #expect(WatchSuggestions.lineLimit("Entraînement") == 1)
+    }
 }
