@@ -13,7 +13,10 @@ final class LiveActivityCenter {
     private typealias State = NuoActivityAttributes.ContentState
 
     private struct Turn {
-        let activityId: String
+        /// Nil until the system has made the activity.
+        var activityId: String?
+        /// Tells this turn from a later one of the same conversation while its activity is being made.
+        let key = UUID()
         var state: State
         var answer = ""
         /// `answer` grew since `state.preview` was derived from it.
@@ -42,7 +45,7 @@ final class LiveActivityCenter {
 
     /// Activities left over by a previous process can no longer be updated: end them.
     func endStaleActivities() {
-        let tracked = Set(turns.values.map(\.activityId))
+        let tracked = Set(turns.values.compactMap(\.activityId))
         Self.endActivities { !tracked.contains($0.id) }
     }
 
@@ -65,33 +68,53 @@ final class LiveActivityCenter {
     // MARK: - Turn lifecycle
 
     func begin(bot: Bot, conversationId: String) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = State(phase: .thinking, steps: 0, startedAt: .now)
-        if var turn = turns[conversationId],
-           Activity<NuoActivityAttributes>.activities.contains(where: { $0.id == turn.activityId && $0.activityState == .active }) {
+        if var turn = turns[conversationId], let activityId = turn.activityId,
+           Activity<NuoActivityAttributes>.activities.contains(where: { $0.id == activityId && $0.activityState == .active }) {
             turn.state = state
             turn.answer = ""
             turns[conversationId] = turn
             push(conversationId, force: true)
             // The gateway forgets a token when it ends the turn; the same activity runs a new one.
-            if let token = pushTokens[turn.activityId], let api {
+            if let token = pushTokens[activityId], let api {
                 Task { try? await api.registerLiveActivity(conversationId: conversationId, pushToken: token, environment: APNSEnvironment.current) }
             }
             return
         }
-        Self.endActivities { $0.attributes.conversationId == conversationId }
         let config = bot.config
         let attributes = NuoActivityAttributes(
             botId: bot.id, botName: config?.name ?? "Bot", botEmoji: config?.emoji ?? "✨",
             botColor: config?.color ?? "#EFECE6", botIcon: config?.icon, conversationId: conversationId)
-        do {
-            let activity = try Activity.request(
-                attributes: attributes, content: ActivityContent(state: state, staleDate: staleDate), pushType: .token)
-            turns[conversationId] = Turn(activityId: activity.id, state: state)
-            registerPushToken(activityId: activity.id, conversationId: conversationId)
-        } catch {
+        let turn = Turn(state: state)
+        turns[conversationId] = turn
+        let key = turn.key, content = ActivityContent(state: state, staleDate: staleDate)
+        // Asking the system for an activity waits for another process, just when the message that leaves is animated.
+        Task.detached(priority: .userInitiated) {
+            let ended = Activity<NuoActivityAttributes>.activities.filter { $0.attributes.conversationId == conversationId }
+            var id: String?
+            if ActivityAuthorizationInfo().areActivitiesEnabled {
+                id = try? Activity.request(attributes: attributes, content: content, pushType: .token).id
+            }
+            await LiveActivityCenter.shared.began(id, key: key, conversationId: conversationId)
+            for activity in ended { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
+    private func began(_ activityId: String?, key: UUID, conversationId: String) {
+        guard var turn = turns[conversationId], turn.key == key else {
+            // Its turn ended, or another one began, before the activity was there.
+            if let activityId { Self.withActivity(activityId) { await $0.end(nil, dismissalPolicy: .immediate) } }
             return
         }
+        guard let activityId else {
+            turns[conversationId] = nil
+            return
+        }
+        turn.activityId = activityId
+        turns[conversationId] = turn
+        registerPushToken(activityId: activityId, conversationId: conversationId)
+        // What happened meanwhile.
+        if turn.state.phase != .thinking || turn.state.steps > 0 { push(conversationId, force: true) }
         if UIApplication.shared.applicationState == .background { beginBackgroundWindow() }
     }
 
@@ -178,11 +201,14 @@ final class LiveActivityCenter {
         if let steps { turn.state.steps = max(turn.state.steps, steps) }
         if let preview { turn.state.preview = preview }
         turn.state.currentTool = nil
+        if turns.isEmpty { endBackgroundWindow() }
+        // Still being made: `began` ends it.
+        guard let activityId = turn.activityId else { return }
         var alert: AlertConfiguration?
         if phase == .done, let excerpt = WidgetText.excerpt(answer ?? turn.answer) {
             turn.state.answer = excerpt
             turn.state.preview = nil
-            if let attributes = Activity<NuoActivityAttributes>.activities.first(where: { $0.id == turn.activityId })?.attributes {
+            if let attributes = Activity<NuoActivityAttributes>.activities.first(where: { $0.id == activityId })?.attributes {
                 let title = "\(attributes.botEmoji) \(attributes.botName)"
                 let body = WidgetText.excerpt(answer ?? turn.answer, limit: 100) ?? excerpt
                 alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: title), body: LocalizedStringResource(stringLiteral: body), sound: .default)
@@ -192,11 +218,10 @@ final class LiveActivityCenter {
         let dismissal = ActivityUIDismissalPolicy.after(.now.addingTimeInterval(Self.dismissAfter))
         // An ended activity cannot alert: the final state goes out as an alerting update, then the activity ends quietly.
         let finalAlert = alert
-        Self.withActivity(turn.activityId) { activity in
+        Self.withActivity(activityId) { activity in
             if let finalAlert { await activity.update(content, alertConfiguration: finalAlert) }
             await activity.end(content, dismissalPolicy: dismissal)
         }
-        if turns.isEmpty { endBackgroundWindow() }
     }
 
     /// The Live Activity already alerted for this conversation's answer, so a local notification can stay silent.
@@ -207,7 +232,7 @@ final class LiveActivityCenter {
 
     // ActivityKit throttles frequent local updates; deltas are coalesced to about one per second.
     private func push(_ conversationId: String, force: Bool = false) {
-        guard var turn = turns[conversationId] else { return }
+        guard var turn = turns[conversationId], let activityId = turn.activityId else { return }
         let wait = Self.minPushInterval - Date.now.timeIntervalSince(turn.lastPush)
         if force || wait <= 0 {
             pendingPush.removeValue(forKey: conversationId)?.cancel()
@@ -215,7 +240,7 @@ final class LiveActivityCenter {
             Self.settlePreview(&turn)
             turns[conversationId] = turn
             let content = ActivityContent(state: turn.state, staleDate: staleDate)
-            Self.withActivity(turn.activityId) { await $0.update(content) }
+            Self.withActivity(activityId) { await $0.update(content) }
             return
         }
         guard pendingPush[conversationId] == nil else { return }
