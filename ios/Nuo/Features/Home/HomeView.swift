@@ -4,6 +4,7 @@ struct HomeView: View {
     @Environment(SessionStore.self) private var session
     @Environment(BotsStore.self) private var bots
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pendingDelete: Bot?
     @State private var deleteError: String?
     @State private var showsSchedules = SchedulesDemo.opensScreen
@@ -181,7 +182,8 @@ struct HomeView: View {
     }
 
     private var shelves: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 0) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return layout {
             ThreadsHomeCard()
             ProjectsHomeCard()
             IdeasHomeCard()
@@ -323,8 +325,8 @@ private struct HomeDecisions: View {
 }
 
 struct BotRow: View {
-    static let avatar = HomeRowMetrics.icon
-    static let gap = HomeRowMetrics.gap
+    static let avatar: CGFloat = 40
+    static let gap: CGFloat = 14
     let bot: Bot
     @Environment(SessionStore.self) private var session
 
