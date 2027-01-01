@@ -133,6 +133,7 @@ struct Composer: View {
                 .contentShape(Circle())
         }
         .menuOrder(.fixed)
+        .tint(Color.ink)
         .accessibilityLabel("Attach, commands and model")
     }
 
