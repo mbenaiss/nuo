@@ -159,6 +159,7 @@ struct TranscriptRestTests {
         #expect(granted == TranscriptRestBudget.perLayout)
         budget.layoutEnded()
         #expect(budget.isFirst)
-        #expect(budget.take())
+        let nextLayoutIsPutBack = budget.take()
+        #expect(nextLayoutIsPutBack)
     }
 }
