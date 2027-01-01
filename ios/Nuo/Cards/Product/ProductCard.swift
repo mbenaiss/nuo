@@ -96,7 +96,7 @@ struct ProductCard: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.accentInk)
                 }
-                HStack(spacing: Spacing.xs) {
+                TileRow {
                     tile(String(localized: "Calories"), macros.kcal.map { "\(Int($0.rounded()))" }, unit: "kcal", level: level(.energy, analysis))
                     tile(String(localized: "Sugars"), macros.sugars.map { NutrientFormat.grams($0) }, unit: "g", level: level(.sugars, analysis))
                     tile(String(localized: "Protein"), macros.proteins.map { NutrientFormat.grams($0) }, unit: "g", level: level(.proteins, analysis))
