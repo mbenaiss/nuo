@@ -7,6 +7,15 @@ import WidgetKit
 typealias NuoActivityState = NuoActivityAttributes.ContentState
 
 extension NuoActivityState {
+    /// Without the step's name, which can say what the question was about.
+    var hidingWords: Self {
+        var state = self
+        state.currentTool = nil
+        state.preview = nil
+        state.answer = nil
+        return state
+    }
+
     var phaseLabel: String {
         switch phase {
         case .thinking: String(localized: "Thinking…")
@@ -84,6 +93,33 @@ struct WidgetActivityLockView: View {
     let attributes: NuoActivityAttributes
     let state: NuoActivityState
     var isStale = false
+    @Environment(\.redactionReasons) private var redactionReasons
+
+    var body: some View {
+        // A locked iPhone that hides the previews turns every text into a bar, hardly visible on black: an empty card.
+        // It says which bot answered instead, and keeps the words for the unlocked phone.
+        if redactionReasons.isDisjoint(with: [.privacy, .placeholder]) {
+            WidgetActivityCard(attributes: attributes, state: state, line: previewLine)
+        } else {
+            WidgetActivityCard(attributes: attributes, state: state.hidingWords, line: state.phase == .done ? String(localized: "Unlock to read the reply.") : nil)
+                .unredacted()
+        }
+    }
+
+    private var previewLine: String? {
+        if isStale && state.phase.isRunning { return String(localized: "Open Nuo to follow the reply.") }
+        switch state.phase {
+        case .cancelled: return String(localized: "You stopped the reply.")
+        case .failed: return state.preview ?? String(localized: "The reply was interrupted.")
+        default: return state.preview
+        }
+    }
+}
+
+private struct WidgetActivityCard: View {
+    let attributes: NuoActivityAttributes
+    let state: NuoActivityState
+    let line: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -132,7 +168,7 @@ struct WidgetActivityLockView: View {
                     .overlay(alignment: .leading) {
                         Capsule().fill(WPalette.good).frame(width: 3).padding(.vertical, 10)
                     }
-            } else if let line = previewLine {
+            } else if let line {
                 Text(line)
                     .font(.footnote)
                     .foregroundStyle(state.phase == .failed ? WPalette.bad : WPalette.text2)
@@ -144,15 +180,6 @@ struct WidgetActivityLockView: View {
             }
         }
         .padding(16)
-    }
-
-    private var previewLine: String? {
-        if isStale && state.phase.isRunning { return String(localized: "Open Nuo to follow the reply.") }
-        switch state.phase {
-        case .cancelled: return String(localized: "You stopped the reply.")
-        case .failed: return state.preview ?? String(localized: "The reply was interrupted.")
-        default: return state.preview
-        }
     }
 }
 

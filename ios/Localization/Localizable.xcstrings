@@ -23783,6 +23783,22 @@
         }
       }
     },
+    "Unlock to read the reply." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to read the reply."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouille pour lire la réponse."
+          }
+        }
+      }
+    },
     "Websites" : {
       "localizations" : {
         "en" : {
