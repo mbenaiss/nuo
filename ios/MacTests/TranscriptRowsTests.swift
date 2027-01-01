@@ -108,6 +108,33 @@ struct TranscriptRowsTests {
         #expect(!carrying.isEmpty && carrying.allSatisfy { $0.joint == .flush })
     }
 
+    /// The lines a reader looks at stay put only if the rows above them do: with its top off screen, a block whose first
+    /// lines moved up into the row of its introduction showed the lines after them instead.
+    @Test(arguments: [(1.0, 1, "swift"), (1.0, 6, "swift"), (1.0, 6, "mermaid"), (3.1, 1, "swift"), (3.1, 3, "mermaid")])
+    func expandingACodeBlockLeavesItsStartAndTheRowsAboveInPlace(textScale: Double, introductionLines: Int, language: String) {
+        let metrics = TranscriptMetrics().scaled(by: textScale)
+        let introduction = itinerary.prefix(introductionLines).map { String($0.prefix(metrics.proseCharactersPerLine)) }.joined(separator: "\n")
+        let message = answer("\(introduction)\n\n```\(language)\n\(swiftLines.joined(separator: "\n"))\n```\n\nIl couvre les 180 vols de la saison.")
+        func rows(expanded: Set<String>) -> [TranscriptRow] {
+            TranscriptRows.rows(for: message, isLive: false, isWhole: false, expanded: expanded, metrics: metrics)
+        }
+        func start(_ rows: [TranscriptRow]) -> Int? {
+            parts(rows).firstIndex { part in
+                part.pieces.contains {
+                    switch $0 {
+                    case let .code(slice), let .diagram(slice): slice.isFirst
+                    default: false
+                    }
+                }
+            }
+        }
+        let collapsed = rows(expanded: [])
+        let expanded = rows(expanded: [TranscriptRows.codeKey(messageId: message.id, block: 1)])
+        #expect(start(collapsed) != nil && start(expanded) == start(collapsed))
+        let above = start(collapsed) ?? 0
+        #expect(Array(expanded.prefix(above)) == Array(collapsed.prefix(above)))
+    }
+
     @Test func aStreamingCodeBlockShowsItsLastLines() {
         let code = swiftLines.joined(separator: "\n")
         let rows = TranscriptRows.rows(for: answer("```swift\n\(code)"), isLive: true, isWhole: false, expanded: [])

@@ -292,6 +292,8 @@ enum TranscriptRows {
         let height: CGFloat
         /// Gap above this atom when it carries on its block at the top of a row.
         let joint: TranscriptJoint
+        /// Room it needs to start under another block in a row, when more than its own height.
+        var startRoom: CGFloat = 0
     }
 
     static func assistantRows(
@@ -309,7 +311,7 @@ enum TranscriptRows {
         for atom in atoms {
             let previous = rows[rows.count - 1].last
             let gap = previous == nil ? 0 : previous?.block == atom.block ? 0 : metrics.blockGap
-            if previous != nil, height + gap + atom.height > budget {
+            if previous != nil, height + gap + max(atom.height, atom.startRoom) > budget {
                 rows.append([])
                 height = atom.height
             } else {
@@ -384,16 +386,19 @@ enum TranscriptRows {
                 return [Atom(block: index, kind: .code(atom), height: height(metrics.codeChrome + label + CGFloat(shown) * metrics.codeLine), joint: .flush)]
             }
             let limit = metrics.codeCollapsedLines
+            let shown = min(count, limit)
+            let footer = count > shown ? metrics.codeFooter : 0
+            let collapsed = height(metrics.codeChrome + footer + CGFloat(shown) * metrics.codeLine)
             guard expanded.contains(key), count > limit else {
-                let shown = min(count, limit)
                 let atom = CodeAtom(key: key, language: language, code: body, shown: .collapsed, lineCount: count, diagram: diagram, excerptLines: limit)
-                let footer = count > shown ? metrics.codeFooter : 0
-                return [Atom(block: index, kind: .code(atom), height: height(metrics.codeChrome + footer + CGFloat(shown) * metrics.codeLine), joint: .flush)]
+                return [Atom(block: index, kind: .code(atom), height: collapsed, joint: .flush)]
             }
             return (0..<count).map { line in
                 let atom = CodeAtom(key: key, language: language, code: body, shown: .line(line), lineCount: count)
                 let chrome = line == 0 ? metrics.codeChrome : 0
-                return Atom(block: index, kind: .code(atom), height: chrome + metrics.codeLine, joint: .flush)
+                // Expanded, it starts in the same row as collapsed: its first lines moving up into the row above, out of
+                // view, would carry the ones the reader looks at off the screen.
+                return Atom(block: index, kind: .code(atom), height: chrome + metrics.codeLine, joint: .flush, startRoom: line == 0 ? collapsed : 0)
             }
         case .bulletList, .numberedSteps, .table:
             return whole(metrics.tableHeader)
