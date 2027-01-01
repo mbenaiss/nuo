@@ -206,40 +206,44 @@ struct MainView: View {
             Tab("Bots", systemImage: "bubble.left.and.text.bubble.right", value: AppTab.bots) {
                 NavigationStack(path: $router.path) {
                     HomeView()
+                        .clearsLargeTitleReturn()
                         .navigationDestination(for: Route.self) { route in
-                            switch route {
-                            case let .chat(target):
-                                if let bot = bots.bot(id: target.botId) {
-                                    ChatView(
-                                        store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, projectId: target.projectId, secret: target.secret, session: session, bots: bots),
-                                        route: route,
-                                        initialPrompt: target.initialPrompt, initialDraft: target.initialDraft, shareHandoff: target.shareHandoff)
-                                        .id(target)
-                                        .toolbarVisibility(.hidden, for: .tabBar)
+                            Group {
+                                switch route {
+                                case let .chat(target):
+                                    if let bot = bots.bot(id: target.botId) {
+                                        ChatView(
+                                            store: ConversationStore(bot: bot, conversationId: target.conversationId, useDraft: target.useDraft, projectId: target.projectId, secret: target.secret, session: session, bots: bots),
+                                            route: route,
+                                            initialPrompt: target.initialPrompt, initialDraft: target.initialDraft, shareHandoff: target.shareHandoff)
+                                            .id(target)
+                                            .toolbarVisibility(.hidden, for: .tabBar)
+                                    }
+                                case let .conversations(botId):
+                                    BotConversationsView(botId: botId)
+                                case .threads:
+                                    ThreadsView()
+                                case .projects:
+                                    ProjectsView()
+                                case let .project(id):
+                                    ProjectDetailView(id: id)
+                                case let .schedule(taskId):
+                                    SchedulesView(focusTaskId: taskId)
+                                case .settings:
+                                    SettingsView()
+                                case .ideas:
+                                    IdeasView()
+                                case let .ideaSubject(id):
+                                    IdeaSubjectView(id: id)
+                                case let .idea(id):
+                                    IdeaView(id: id)
+                                case .favorites:
+                                    FavoritesView()
+                                case let .favorite(key):
+                                    FavoriteView(key: key)
                                 }
-                            case let .conversations(botId):
-                                BotConversationsView(botId: botId)
-                            case .threads:
-                                ThreadsView()
-                            case .projects:
-                                ProjectsView()
-                            case let .project(id):
-                                ProjectDetailView(id: id)
-                            case let .schedule(taskId):
-                                SchedulesView(focusTaskId: taskId)
-                            case .settings:
-                                SettingsView()
-                            case .ideas:
-                                IdeasView()
-                            case let .ideaSubject(id):
-                                IdeaSubjectView(id: id)
-                            case let .idea(id):
-                                IdeaView(id: id)
-                            case .favorites:
-                                FavoritesView()
-                            case let .favorite(key):
-                                FavoriteView(key: key)
                             }
+                            .clearsLargeTitleReturn()
                         }
                 }
             }

@@ -52,6 +52,7 @@ struct RecordingsView: View {
         .background(Color.canvas)
         .toolbarVisibility(.hidden, for: .tabBar)
         .navigationTitle("Recordings")
+        .clearsLargeTitleReturn()
         .navigationDestination(item: $opened) { id in
             RecordingDetailView(id: id)
         }

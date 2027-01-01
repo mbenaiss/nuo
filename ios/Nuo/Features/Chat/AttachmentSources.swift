@@ -27,21 +27,48 @@ struct AttachmentMenuItems: View {
 @Observable
 final class ClipboardImages {
     private(set) var offered = false
-    private var handled = -1
+    @ObservationIgnored private var seen = -1
+    @ObservationIgnored private var handled = -1
+    @ObservationIgnored private var looking = false
+    @ObservationIgnored private var looksAgain = false
+
+    /// Another process holds the clipboard and may not answer for long, when what was copied is still on its way from
+    /// a Mac nearby for instance: asked on the main thread as a chat opens, it would freeze the app until it does.
+    private nonisolated static let queue = DispatchQueue(label: AppIdentity.scoped("clipboard"), qos: .userInitiated)
 
     /// `hasImages` reads no content, so it never triggers the paste permission prompt; only pasting does.
     func refresh() {
-        let board = UIPasteboard.general
-        offered = board.hasImages && board.changeCount != handled
+        guard !looking else { return looksAgain = true }
+        looking = true
+        Task {
+            repeat {
+                looksAgain = false
+                let (count, hasImages) = await Self.look()
+                seen = count
+                offered = hasImages && count != handled
+            } while looksAgain
+            looking = false
+        }
+    }
+
+    private nonisolated static func look() async -> (count: Int, hasImages: Bool) {
+        await withCheckedContinuation { answer in
+            queue.async {
+                let board = UIPasteboard.general
+                answer.resume(returning: (board.changeCount, board.hasImages))
+            }
+        }
     }
 
     func dismiss() {
-        handled = UIPasteboard.general.changeCount
+        handled = seen
         offered = false
     }
 
     func paste(into attachments: Binding<[PendingAttachment]>) {
+        // Kept on the main thread: a paste from the system menu gets past the prompt only while that action runs.
         let board = UIPasteboard.general
+        seen = board.changeCount
         dismiss()
         let images = board.images ?? []
         guard !images.isEmpty else { return Haptics.error() }

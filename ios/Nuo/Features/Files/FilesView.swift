@@ -37,6 +37,7 @@ struct FilesView: View {
             .scrollIndicators(.hidden)
             .background(Color.canvas)
             .navigationTitle("Files")
+            .clearsLargeTitleReturn()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Invoices, customers, notes…")
             .onChange(of: search) { _, value in debouncer.send(value) }
             .refreshable { await home.load() }
@@ -65,14 +66,17 @@ struct FilesView: View {
                 Button("OK", role: .cancel) {}
             } message: { Text(createFailure ?? "") }
             .navigationDestination(for: FilesRoute.self) { route in
-                switch route {
-                case let .collection(id): CollectionView(collectionId: id)
-                case let .row(collection, id): RowDetailView(collectionId: collection, rowId: id, seed: nil)
-                case .dashboards: DashboardsListView()
-                case let .dashboard(slug): DashboardView(slug: slug)
-                case let .folder(path): DocsFolderView(path: path)
-                case let .doc(path): DocView(path: path)
+                Group {
+                    switch route {
+                    case let .collection(id): CollectionView(collectionId: id)
+                    case let .row(collection, id): RowDetailView(collectionId: collection, rowId: id, seed: nil)
+                    case .dashboards: DashboardsListView()
+                    case let .dashboard(slug): DashboardView(slug: slug)
+                    case let .folder(path): DocsFolderView(path: path)
+                    case let .doc(path): DocView(path: path)
+                    }
                 }
+                .clearsLargeTitleReturn()
             }
             .task {
                 home.attach(session.api)
