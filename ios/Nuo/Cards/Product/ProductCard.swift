@@ -37,8 +37,8 @@ struct ProductCard: View {
         .card()
         .task(id: payload.barcode) {
             guard case .loading = phase else { return }
-            let result = await ProductMemo.load(payload.barcode)
-            withAnimation(.smooth(duration: 0.3)) { phase = result }
+            // Not animated: the card changes height, and the rows of the conversation would slide over it.
+            phase = await ProductMemo.load(payload.barcode)
         }
         .sheet(isPresented: $showsSheet) {
             ProductSheetView(barcode: payload.barcode, initialPortion: payload.portion, botName: botName) { prompt in
@@ -205,10 +205,7 @@ struct ProductCard: View {
             if error == .network {
                 Button {
                     phase = .loading
-                    Task {
-                        let result = await ProductMemo.load(payload.barcode)
-                        withAnimation(.smooth) { phase = result }
-                    }
+                    Task { phase = await ProductMemo.load(payload.barcode) }
                 } label: {
                     Image(systemName: "arrow.clockwise").font(.subheadline.weight(.bold)).foregroundStyle(Color.ink)
                         .frame(width: 34, height: 34).background(Color.chip, in: Circle())

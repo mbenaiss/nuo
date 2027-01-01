@@ -44,6 +44,8 @@ struct ScoreRing: View {
                 .trim(from: 0, to: progress)
                 .stroke(verdict.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                // Only the ring: started with `withAnimation`, the spring also carried the height of the page around it.
+                .animation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.05), value: progress)
             VStack(spacing: -2) {
                 Text("\(score)")
                     .font(.system(size: size * 0.34, weight: .bold))
@@ -57,9 +59,7 @@ struct ScoreRing: View {
             }
         }
         .frame(width: size, height: size)
-        .onAppear {
-            withAnimation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.05)) { progress = max(0.02, Double(score) / 100) }
-        }
+        .onAppear { progress = max(0.02, Double(score) / 100) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Estimated health score \(score) out of 100, \(verdict.label)")
     }

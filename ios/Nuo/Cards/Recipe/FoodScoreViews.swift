@@ -36,6 +36,8 @@ struct FoodScoreRing: View {
                 .trim(from: 0, to: progress)
                 .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                // Only the ring, as in `ScoreRing`: `withAnimation` would also carry the height of the page around it.
+                .animation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.05), value: progress)
             VStack(spacing: -2) {
                 Text(score.label)
                     .font(.system(size: size * 0.34, weight: .bold).monospacedDigit())
@@ -48,9 +50,7 @@ struct FoodScoreRing: View {
             }
         }
         .frame(width: size, height: size)
-        .onAppear {
-            withAnimation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.05)) { progress = max(0.02, score.value / 20) }
-        }
+        .onAppear { progress = max(0.02, score.value / 20) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Quality \(score.label) out of 20, \(score.level.label)"))
     }
