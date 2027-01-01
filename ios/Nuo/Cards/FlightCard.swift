@@ -28,14 +28,16 @@ struct FlightCard: View {
                             Text(tile.value)
                                 .font(.headline)
                                 .foregroundStyle(tile.tint ?? Color.ink)
-                                .lineLimit(1)
+                                .lineLimit(2)
                                 .minimumScaleFactor(0.7)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
                         .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
                     }
                 }
+                // Tiles of one height when a long status takes two lines.
+                .fixedSize(horizontal: false, vertical: true)
             }
             if !payload.actions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
