@@ -516,6 +516,7 @@ targets:
       - path: Nuo/Cards/ResponseBlockParser.swift
       - path: Nuo/Cards/ProseText.swift
       - path: Nuo/Cards/InlineMarkdown.swift
+      - path: Nuo/Design/LargeTitleReturn.swift
       - path: Nuo/Design/Spacing.swift
       - path: Nuo/Cards/TextExcerpt.swift
       - path: Nuo/Cards/ArticleDetails.swift

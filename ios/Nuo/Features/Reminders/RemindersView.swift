@@ -12,12 +12,16 @@ struct RemindersView: View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.path) {
             RemindersHomeView()
+                .clearsLargeTitleReturn()
                 .navigationDestination(for: ReminderRoute.self) { route in
-                    switch route {
-                    case let .list(bucket): ReminderBucketView(bucket: bucket)
-                    case let .project(id): ProjectScreen(projectId: id)
-                    case let .area(id): AreaScreen(areaId: id)
+                    Group {
+                        switch route {
+                        case let .list(bucket): ReminderBucketView(bucket: bucket)
+                        case let .project(id): ProjectScreen(projectId: id)
+                        case let .area(id): AreaScreen(areaId: id)
+                        }
                     }
+                    .clearsLargeTitleReturn()
                 }
         }
         .sheet(item: $nav.editing) { target in
