@@ -73,8 +73,7 @@ struct TurnStatusBar: View {
             Text(TurnLabels.status(bot: botName, phase: phase, tool: tool, detail: toolDetail, steps: steps))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.ink)
-                .modifier(TurnStatusLines())
-                .truncationMode(.middle)
+                .modifier(TurnStatusLines(cut: .middle))
                 .contentTransition(.opacity)
             Spacer(minLength: 6)
             TimelineView(.periodic(from: startedAt, by: 1)) { context in
@@ -110,12 +109,16 @@ struct TurnDoneBar: View {
     }
 }
 
-/// One line, or two at the accessibility sizes, where a bot's name alone fills the first.
+/// One line, or two at the accessibility sizes, where a bot's name alone fills the first. Those are cut at their
+/// end: in the middle, they would lose the verb and keep a few letters of the tool.
 private struct TurnStatusLines: ViewModifier {
+    /// Where a text too long for one line is cut.
+    var cut = Text.TruncationMode.tail
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
-        content.lineLimit(typeSize.isAccessibilitySize ? 2 : 1).fixedSize(horizontal: false, vertical: true)
+        let large = typeSize.isAccessibilitySize
+        content.lineLimit(large ? 2 : 1).truncationMode(large ? .tail : cut).fixedSize(horizontal: false, vertical: true)
     }
 }
 
