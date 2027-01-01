@@ -3,6 +3,7 @@ import SwiftUI
 struct FlightCard: View {
     let payload: FlightPayload
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: CardMetrics.headerGap) {
@@ -11,28 +12,32 @@ struct FlightCard: View {
                 Spacer(minLength: 0)
                 FavoriteButton(favorite: ResponseBlock.flight(payload).favorite)
             }
-            HStack(alignment: .center, spacing: Spacing.xs) {
+            // Departure over arrival when the text is too large for both on a line.
+            let route = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs)) : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.xs))
+            route {
                 endpoint(code: payload.fromCode, city: payload.fromCity, time: payload.departure, terminal: payload.departureTerminal, alignment: .leading)
                 FlightPath(symbol: payload.isTrain ? "tram.fill" : "airplane").frame(maxWidth: .infinity).frame(height: 20)
-                endpoint(code: payload.toCode, city: payload.toCity, time: payload.arrival, terminal: payload.arrivalTerminal, alignment: .trailing)
+                endpoint(code: payload.toCode, city: payload.toCity, time: payload.arrival, terminal: payload.arrivalTerminal, alignment: stacked ? .leading : .trailing)
             }
             let tiles = factTiles
             if !tiles.isEmpty {
-                HStack(spacing: Spacing.xs) {
+                TileRow {
                     ForEach(tiles, id: \.label) { tile in
                         VStack(alignment: .leading, spacing: Spacing.xxs / 2) {
                             Text(tile.label).font(.caption2).foregroundStyle(Color.text2)
                             Text(tile.value)
                                 .font(.headline)
                                 .foregroundStyle(tile.tint ?? Color.ink)
-                                .lineLimit(1)
+                                .lineLimit(2)
                                 .minimumScaleFactor(0.7)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs)
                         .background(Color.well, in: RoundedRectangle(cornerRadius: CardMetrics.tileRadius, style: .continuous))
                     }
                 }
+                // Tiles of one height when a long status takes two lines.
+                .fixedSize(horizontal: false, vertical: true)
             }
             if !payload.actions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -50,6 +55,8 @@ struct FlightCard: View {
             if let link = payload.url.flatMap(URL.init(string:)) { openURL(link) }
         }
     }
+
+    private var stacked: Bool { typeSize.isAccessibilitySize }
 
     private var kicker: String {
         var parts = [payload.isTrain ? String(localized: "Train") : String(localized: "Flight")]
@@ -69,7 +76,7 @@ struct FlightCard: View {
                 Text(city).font(.caption2).foregroundStyle(Color.text3).lineLimit(1)
             }
         }
-        .fixedSize()
+        .fixedSize(horizontal: !stacked, vertical: true)
     }
 
     private struct Tile { let label: String; let value: String; var tint: Color? }

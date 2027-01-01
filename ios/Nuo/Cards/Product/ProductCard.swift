@@ -7,6 +7,7 @@ struct ProductCard: View {
     @State private var showsSheet = false
     @Environment(\.sendCardPrompt) private var sendPrompt
     @Environment(\.cardBotName) private var botName
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(payload: ProductPayload) {
         self.payload = payload
@@ -56,31 +57,18 @@ struct ProductCard: View {
         let grams = payload.portion ?? product.servingGrams ?? 100
         let macros = PortionMacros(product, grams: grams)
         return VStack(alignment: .leading, spacing: Spacing.sm) {
-            HStack(alignment: .center, spacing: Spacing.sm) {
-                ProductPhoto(url: product.imageURL, size: 64)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(product.name)
-                        .font(.headline)
-                        .foregroundStyle(Color.ink)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    Text([product.brand, product.quantity, product.origin?.primary?.label].compactMap { $0 }.joined(separator: " · "))
-                        .font(.subheadline)
-                        .foregroundStyle(Color.text2)
-                        .lineLimit(1)
-                    // Side by side, or one over the other when the text is large.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) { scores(product) }
-                        VStack(alignment: .leading, spacing: Spacing.xxs) { scores(product) }
-                    }
-                    .padding(.top, Spacing.xxs / 2)
+            if typeSize.isAccessibilitySize {
+                HStack(spacing: Spacing.sm) {
+                    ProductPhoto(url: product.imageURL, size: 64)
+                    Spacer(minLength: 0)
+                    verdict(analysis)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(spacing: Spacing.xxs) {
-                    ScoreRing(score: analysis.score.total, size: 58, lineWidth: 6, showsScale: false)
-                    Text(analysis.score.verdict.label)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(analysis.score.verdict.color)
+                title(product)
+            } else {
+                HStack(alignment: .center, spacing: Spacing.sm) {
+                    ProductPhoto(url: product.imageURL, size: 64)
+                    title(product)
+                    verdict(analysis)
                 }
             }
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -96,7 +84,7 @@ struct ProductCard: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.accentInk)
                 }
-                HStack(spacing: Spacing.xs) {
+                TileRow {
                     tile(String(localized: "Calories"), macros.kcal.map { "\(Int($0.rounded()))" }, unit: "kcal", level: level(.energy, analysis))
                     tile(String(localized: "Sugars"), macros.sugars.map { NutrientFormat.grams($0) }, unit: "g", level: level(.sugars, analysis))
                     tile(String(localized: "Protein"), macros.proteins.map { NutrientFormat.grams($0) }, unit: "g", level: level(.proteins, analysis))
@@ -104,6 +92,37 @@ struct ProductCard: View {
             }
         }
         .contentShape(Rectangle())
+    }
+
+    private func title(_ product: FoodProduct) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(product.name)
+                .font(.headline)
+                .foregroundStyle(Color.ink)
+                .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                .multilineTextAlignment(.leading)
+            Text([product.brand, product.quantity, product.origin?.primary?.label].compactMap { $0 }.joined(separator: " · "))
+                .font(.subheadline)
+                .foregroundStyle(Color.text2)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                .multilineTextAlignment(.leading)
+            // Side by side, or one over the other when the text is large.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { scores(product) }
+                VStack(alignment: .leading, spacing: Spacing.xxs) { scores(product) }
+            }
+            .padding(.top, Spacing.xxs / 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func verdict(_ analysis: ProductAnalysis) -> some View {
+        VStack(spacing: Spacing.xxs) {
+            ScoreRing(score: analysis.score.total, size: 58, lineWidth: 6, showsScale: false)
+            Text(analysis.score.verdict.label)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(analysis.score.verdict.color)
+        }
     }
 
     private func level(_ kind: NutrientAssessment.Kind, _ analysis: ProductAnalysis) -> QualityLevel? {

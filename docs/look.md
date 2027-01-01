@@ -20,6 +20,7 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
   button at the left, off centre under the composer, which has the same edges.
 - San Francisco in the system text styles, so the text follows the size chosen in Settings. The large sizes are for the one
   thing that matters on the screen (the rest timer, a score).
+- The figures of a card are a `TileRow`: side by side, one under the other at the accessibility text sizes.
 - What can be tapped is at least 44 points.
 - A menu fits the screen without scrolling: what is used most in a row of icons at the top, groups under it, the rest in a
   submenu. Its icons are in the colour of the text (`.tint(Color.ink)`), not orange.

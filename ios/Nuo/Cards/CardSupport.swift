@@ -351,3 +351,14 @@ struct TileGrid: Layout {
         }
     }
 }
+
+/// The figures of a card side by side, or one under the other at the accessibility text sizes, where three no longer fit.
+struct TileRow<Tiles: View>: View {
+    @ViewBuilder let tiles: Tiles
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.xs)) : AnyLayout(HStackLayout(spacing: Spacing.xs))
+        layout { tiles }
+    }
+}
