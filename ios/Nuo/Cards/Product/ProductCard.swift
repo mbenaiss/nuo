@@ -70,8 +70,8 @@ struct ProductCard: View {
                         .lineLimit(1)
                     // Side by side, or one over the other when the text is large.
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) { scores }
-                        VStack(alignment: .leading, spacing: Spacing.xxs) { scores }
+                        HStack(spacing: 6) { scores(product) }
+                        VStack(alignment: .leading, spacing: Spacing.xxs) { scores(product) }
                     }
                     .padding(.top, Spacing.xxs / 2)
                 }
@@ -111,7 +111,7 @@ struct ProductCard: View {
     }
 
     @ViewBuilder
-    private var scores: some View {
+    private func scores(_ product: FoodProduct) -> some View {
         if let grade = product.nutriscoreGrade {
             miniBadge("Nutri-Score", ScoreLetterBadge(text: grade.uppercased(), color: ScoreColors.nutriScore(grade), size: 18))
         }
