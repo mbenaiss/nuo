@@ -14,12 +14,15 @@ The rules every screen follows, on iPhone, iPad, Mac and Apple Watch. The colour
 ## Layout
 
 - Lists and grouped rows rather than tiles. Row icons are grey, without a tile behind them.
-- The home starts with its shortcuts (new bot, conversations, projects, ideas, favorites): neutral cards two by two, icon
-  and name in the middle (`HomeShortcutLabel`), one per line with larger text. The tab bar stays whole while scrolling:
-  minimized, it leaves one button at the left, off centre under the composer, which has the same edges.
+- The home starts with its shortcuts (conversations, projects, ideas, favorites): neutral cards, icon and name in the
+  middle (`HomeShortcutLabel`), three side by side or two by two, one per line with larger text. What creates something is
+  a plain `+` in the top bar, as everywhere on iOS. The tab bar stays whole while scrolling: minimized, it leaves one
+  button at the left, off centre under the composer, which has the same edges.
 - San Francisco in the system text styles, so the text follows the size chosen in Settings. The large sizes are for the one
   thing that matters on the screen (the rest timer, a score).
 - What can be tapped is at least 44 points.
+- A menu fits the screen without scrolling: what is used most in a row of icons at the top, groups under it, the rest in a
+  submenu. Its icons are in the colour of the text (`.tint(Color.ink)`), not orange.
 
 ## Glass and keyboard
 

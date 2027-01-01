@@ -13,9 +13,9 @@ iPhone: **Settings > Code**. Mac: **⇧⌘G**, or **Code** in the menu bar. `nuo
   without stepping on each other. A new one goes in `<repository>.worktrees/<branch>`, next to the repository, from the default
   branch as the remote has it now; an existing branch is checked out as it is. Deleting a worktree keeps its branch, and
   asks again when files are not committed. The repository's main folder is never deleted.
-- **Make a bot work there.** In a conversation, **Work in a Repository** chooses the worktree. From the next message the bot
-  is told where it is and how to reach it. It is an instruction, not a fence: the bot keeps the access its settings give
-  it. Its changes are then one tap away in the conversation.
+- **Make a bot work there.** In a conversation, **Work in a Repository** (in the `…` menu, under **Tools** on iPhone)
+  chooses the worktree. From the next message the bot is told where it is and how to reach it. It is an instruction, not a
+  fence: the bot keeps the access its settings give it. Its changes are then one tap away in the conversation.
 - **Read the changes.** The whole branch since the default one, or only what is not committed, file by file.
 - **Follow the pull request.** Its state, review, conflicts and checks come from GitHub's `gh`, installed and signed in
   (`gh auth login`) on the repository's machine. Other forges are not read.

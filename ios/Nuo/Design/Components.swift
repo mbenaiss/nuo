@@ -166,6 +166,11 @@ struct TextLinkStyle: ButtonStyle {
     }
 }
 
+extension EnvironmentValues {
+    /// Shortcuts three to a line are narrow: the icon goes over the name.
+    @Entry var stacksShortcut = false
+}
+
 /// A shortcut at the top of the home screen: an icon, a name, how many it holds, in the middle of a card of its own.
 struct HomeShortcutLabel: View {
     let title: LocalizedStringKey
@@ -173,24 +178,47 @@ struct HomeShortcutLabel: View {
     var count: Int?
     /// Something in it waits for the user.
     var urgent = false
-    /// It makes something new, where the others open a list.
-    var creates = false
+    @Environment(\.stacksShortcut) private var stacked
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol).font(.body.weight(.medium)).foregroundStyle(creates ? Color.accentInk : Color.ink)
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
-            if let count, count > 0 {
-                Text(count, format: .number)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(urgent ? Color.accentInk : Color.text2)
+        Group {
+            if stacked {
+                VStack(spacing: 6) {
+                    icon.font(.title3.weight(.medium))
+                        .frame(height: 26)
+                        // Beside the icon without moving it: the icon stays over the middle of the name.
+                        .overlay(alignment: .topTrailing) { number.fixedSize().alignmentGuide(.trailing) { $0[.leading] - 5 } }
+                    name.accessibilitySortPriority(1)
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                HStack(spacing: 6) {
+                    icon.font(.body.weight(.medium))
+                    name
+                    number
+                }
             }
         }
-        .padding(.horizontal, Spacing.xs)
-        .padding(.vertical, Spacing.xs)
+        .padding(.horizontal, stacked ? 6 : Spacing.xs)
+        .padding(.vertical, stacked ? Spacing.sm : Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: 54)
         .background(Color.raised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         .contentShape(Rectangle())
+    }
+
+    private var icon: some View { Image(systemName: symbol).foregroundStyle(Color.ink) }
+
+    private var name: some View {
+        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    @ViewBuilder
+    private var number: some View {
+        if let count, count > 0 {
+            Text(count, format: .number)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(urgent ? Color.accentInk : Color.text2)
+        }
     }
 }
 

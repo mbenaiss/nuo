@@ -24,10 +24,15 @@ struct HomeView: View {
                 } else if let error = bots.loadError, bots.bots.isEmpty {
                     errorState(error)
                 } else {
-                    shortcuts
                     if bots.bots.isEmpty {
-                        WorkspaceEmptyState(symbol: "sparkles", title: String(localized: "No bots yet"),
-                                            message: String(localized: "Create your first bot to get started."), mascot: .idle)
+                        VStack(spacing: 0) {
+                            WorkspaceEmptyState(symbol: "sparkles", title: String(localized: "No bots yet"),
+                                                message: String(localized: "Create your first bot to get started."), mascot: .idle)
+                            Button("New bot", systemImage: "plus", action: createBot)
+                                .buttonStyle(InkButtonStyle())
+                        }
+                    } else {
+                        shortcuts
                     }
                     HomeDecisions()
                     lists
@@ -86,6 +91,11 @@ struct HomeView: View {
         }
     }
 
+    private func createBot() {
+        Haptics.tap()
+        router.showsNewBot = true
+    }
+
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         let base = hour >= 18 || hour < 5 ? String(localized: "Good evening") : String(localized: "Hello")
@@ -130,7 +140,8 @@ struct HomeView: View {
             .accessibilityLabel(alerts.unreadCount > 0 ? String(localized: "Alerts, \(alerts.unreadCount) unread") : String(localized: "Alerts"))
         }
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button("New bot", systemImage: "plus", action: createBot).tint(Color.ink)
             Menu {
                 Button("Scheduled Tasks", systemImage: "clock.arrow.circlepath") { showsSchedules = true }
                 Button {
@@ -139,7 +150,6 @@ struct HomeView: View {
                     Label(recordings.inProgress > 0 ? String(localized: "Recordings, \(recordings.inProgress) in progress") : String(localized: "Recordings"),
                           systemImage: "waveform")
                 }
-                Button("New bot", systemImage: "plus") { router.showsNewBot = true }
                 Divider()
                 Button("Settings", systemImage: "gearshape") { router.path.append(.settings) }
             } label: {
@@ -167,34 +177,18 @@ struct HomeView: View {
         }
     }
 
-    /// First on the screen, two by two; an odd one out leaves the whole width to the new bot.
+    /// First on the screen: three side by side, otherwise two by two, one per line with larger text.
     private var shortcuts: some View {
-        let lists = bots.bots.isEmpty ? 0 : 1 + [ProjectsStore.shared.supported, IdeasStore.shared.available,
-                                                 FavoritesStore.shared.available && !FavoritesStore.shared.list.isEmpty].filter { $0 }.count
-        let single = typeSize > .large
-        let paired = !single && !lists.isMultiple(of: 2)
-        return VStack(spacing: Spacing.xs) {
-            if !paired { newBot }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: single ? 1 : 2), spacing: Spacing.xs) {
-                if paired { newBot }
-                if lists > 0 {
-                    ThreadsHomeCard()
-                    ProjectsHomeCard()
-                    IdeasHomeCard()
-                    FavoritesHomeCard()
-                }
-            }
+        let count = 1 + [ProjectsStore.shared.supported, IdeasStore.shared.available,
+                         FavoritesStore.shared.available && !FavoritesStore.shared.list.isEmpty].filter { $0 }.count
+        let columns = typeSize > .large ? 1 : count == 3 ? 3 : min(count, 2)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: columns), spacing: Spacing.xs) {
+            ThreadsHomeCard()
+            ProjectsHomeCard()
+            IdeasHomeCard()
+            FavoritesHomeCard()
         }
-    }
-
-    private var newBot: some View {
-        Button {
-            Haptics.tap()
-            router.showsNewBot = true
-        } label: {
-            HomeShortcutLabel(title: "New bot", symbol: "plus", creates: true)
-        }
-        .buttonStyle(PressableStyle())
+        .environment(\.stacksShortcut, columns == 3)
     }
 
     private func rows(_ list: [Bot]) -> some View {

@@ -5,6 +5,8 @@ struct ChatView: View {
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var tags = ToolTagPalette()
     @State private var composerFocused = false
     @State private var position = ScrollPosition(edge: .bottom)
@@ -357,6 +359,7 @@ struct ChatView: View {
                 }
                 .contentShape(Rectangle())
             }
+            .tint(Color.ink)
             // Past this size the bar drops the whole item, hiding the bot name.
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
@@ -376,50 +379,67 @@ struct ChatView: View {
         }
     }
 
+    /// What starts first, then this conversation, then the tools, one level down: the list has to fit without scrolling.
     private var optionsMenu: some View {
-        Menu {
+        // The system reads and shows the short names as they are: whole ones for VoiceOver and where the row becomes lines.
+        let spelledOut = voiceOver || typeSize.isAccessibilitySize
+        return Menu {
+            ControlGroup {
+                Button {
+                    router.openChat(botId: store.bot.id, useDraft: store.useDraft)
+                } label: { Label(spelledOut ? String(localized: "New conversation") : String(localized: "chat.menu.new", defaultValue: "New"), systemImage: "square.and.pencil") }
+                Button {
+                    router.openChat(botId: store.bot.id, useDraft: store.useDraft, secret: true)
+                } label: { Label(spelledOut ? String(localized: "New secret conversation") : String(localized: "chat.menu.secret", defaultValue: "Secret"), systemImage: "eye.slash") }
+                Button(action: openVoice) { Label(spelledOut ? String(localized: "Voice mode") : String(localized: "Voice"), systemImage: "waveform") }
+            }
             if store.isSecret || store.canToggleSecret {
                 Toggle(isOn: Binding(get: { store.isSecret }, set: { _ in store.toggleSecret() })) {
-                    Label("Secret conversation", systemImage: "eye.slash")
+                    Label(store.isSecret ? String(localized: "Secret conversation") : String(localized: "chat.menu.makeSecret", defaultValue: "Make secret"), systemImage: "eye.slash")
                 }
                 .disabled(!store.canToggleSecret)
-                Divider()
             }
-            Button {
-                router.openChat(botId: store.bot.id, useDraft: store.useDraft)
-            } label: { Label("New conversation", systemImage: "square.and.pencil") }
-            Button {
-                router.openChat(botId: store.bot.id, useDraft: store.useDraft, secret: true)
-            } label: { Label("New secret conversation", systemImage: "eye.slash") }
-            Button {
-                router.path.append(.conversations(botId: store.bot.id))
-            } label: { Label("Conversations", systemImage: "bubble.left.and.bubble.right") }
-            if let conversation = store.conversation {
-                Button { details = conversation } label: { Label("Details", systemImage: "info.circle") }
+            Section {
+                Button {
+                    router.path.append(.conversations(botId: store.bot.id))
+                } label: { Label("Conversations", systemImage: "bubble.left.and.bubble.right") }
+                if let conversation = store.conversation {
+                    Button { details = conversation } label: { Label("Details", systemImage: "info.circle") }
+                }
+                Button { showsContext = true } label: {
+                    Text("Context")
+                    if let used = store.context?.fraction { Text(used.formatted(.percent.precision(.fractionLength(0)))) }
+                    Image(systemName: "gauge.with.dots.needle.50percent")
+                }
+                .accessibilityHint("Shows context usage")
+                // At work, they are not left a level down.
+                if store.activeSubagentCount > 0 { subagentsButton }
             }
-            Button {
-                router.editor = EditorTarget(botId: store.bot.id)
-            } label: { Label("Edit bot", systemImage: "slider.horizontal.3") }
-            Button { showsContext = true } label: {
-                Text("Context")
-                if let used = store.context?.fraction { Text(used.formatted(.percent.precision(.fractionLength(0)))) }
-                Image(systemName: "gauge.with.dots.needle.50percent")
-            }
-            .accessibilityHint("Shows context usage")
-            Button(action: openVoice) { Label("Voice mode", systemImage: "waveform") }
-            Button { showsSubagents = true } label: {
-                Label(store.activeSubagentCount > 0 ? String(localized: "Subagents (\(store.activeSubagentCount) running)") : String(localized: "Subagents"), systemImage: "person.2.wave.2")
-            }
-            Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
-            if session.ownsComputers {
-                Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
-                Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
-                Button { WorkspaceRouter.shared.showCode(nil) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+            Section {
+                Button {
+                    router.editor = EditorTarget(botId: store.bot.id)
+                } label: { Label("Edit bot", systemImage: "slider.horizontal.3") }
+                Menu {
+                    if store.activeSubagentCount == 0 { subagentsButton }
+                    Button { WorkspaceRouter.shared.showsBrowser = true } label: { Label("Browser", systemImage: "safari") }
+                    if session.ownsComputers {
+                        Button { WorkspaceRouter.shared.showsTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
+                        Button { WorkspaceRouter.shared.showCode(nil) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+                        Button { showsWorktrees = true } label: { Label("Work in a Repository", systemImage: "arrow.triangle.branch") }
+                    }
+                } label: { Label("Tools", systemImage: "wrench.and.screwdriver") }
             }
         } label: {
             Image(systemName: "ellipsis").foregroundStyle(Color.ink)
         }
+        .tint(Color.ink)
         .accessibilityLabel("Options")
+    }
+
+    private var subagentsButton: some View {
+        Button { showsSubagents = true } label: {
+            Label(store.activeSubagentCount > 0 ? String(localized: "Subagents (\(store.activeSubagentCount) running)") : String(localized: "Subagents"), systemImage: "person.2.wave.2")
+        }
     }
 
     /// Sends what the share sheet handed over (`ShareHandoff`) like a typed message, once the history is loaded.
