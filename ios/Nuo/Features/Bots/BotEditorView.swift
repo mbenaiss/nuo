@@ -818,6 +818,7 @@ private struct CharacterButton: View {
 extension BotIcon.Series {
     var label: LocalizedStringKey {
         switch self {
+        case .lamp: "Night lights"
         case .plush: "Plush toys"
         case .clay: "Big ears"
         case .ink: "High tide"

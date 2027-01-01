@@ -50,10 +50,11 @@ A bot is a flat silhouette of its job in one colour (`ios/Shared/BotCharacter.sw
 when the emoji says nothing. Its eyes say what it is doing: asleep (gateway out of reach), awake, working, asking you
 something, done. Notifications and menus, where a drawing doesn't fit, keep the emoji. A bot with its own picture keeps it.
 
-The bot editor also offers eleven sets of seven icons (`ios/Shared/BotIcon.swift`), each acting the same five states. Any
-bot can take any icon. Five sets are drawn in the bot's colour from `ios/Shared/BotIcons/BotIcons.json`; the six others are
+The bot editor also offers twelve sets of seven icons (`ios/Shared/BotIcon.swift`), each acting the same five states. Any
+bot can take any icon. Five sets are drawn in the bot's colour from `ios/Shared/BotIcons/BotIcons.json`; the seven others are
 pictures that keep their own colours, `<set>-<character>-<state>.heic` in the same folder. The no gradient rule doesn't
-apply to them. Tinted widgets show the silhouette instead.
+apply to them. The night lights (`lamp`) come from the app icon: the same porcelain pebble, whose light at the base is low
+when the bot sleeps and fills it when it is done. Tinted widgets show the silhouette instead.
 
 Settings › Bot Icons gives one set to every bot at once (`BotIconSet`): each keeps its character from another set, else takes
 the one of its job, and two bots share a character only once the seven are taken.
