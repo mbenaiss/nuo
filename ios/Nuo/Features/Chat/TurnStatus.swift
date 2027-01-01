@@ -73,8 +73,7 @@ struct TurnStatusBar: View {
             Text(TurnLabels.status(bot: botName, phase: phase, tool: tool, detail: toolDetail, steps: steps))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.ink)
-                .lineLimit(1)
-                .truncationMode(.middle)
+                .modifier(TurnStatusLines(cut: .middle))
                 .contentTransition(.opacity)
             Spacer(minLength: 6)
             TimelineView(.periodic(from: startedAt, by: 1)) { context in
@@ -102,11 +101,24 @@ struct TurnDoneBar: View {
             Text("\(botName) finished")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.ink)
-                .lineLimit(1)
+                .modifier(TurnStatusLines())
             Spacer(minLength: 6)
         }
         .turnStatusLine()
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One line, or two at the accessibility sizes, where a bot's name alone fills the first. Those are cut at their
+/// end: in the middle, they would lose the verb and keep a few letters of the tool.
+private struct TurnStatusLines: ViewModifier {
+    /// Where a text too long for one line is cut.
+    var cut = Text.TruncationMode.tail
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        let large = typeSize.isAccessibilitySize
+        content.lineLimit(large ? 2 : 1).truncationMode(large ? .tail : cut).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -116,7 +128,7 @@ private extension View {
         padding(.leading, Spacing.xs)
             .padding(.trailing, 14)
             .padding(.vertical, (36 - MascotMetrics.turnStatus) / 2)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
     }
 }
 
