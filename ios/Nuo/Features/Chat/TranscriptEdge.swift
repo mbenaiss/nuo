@@ -114,6 +114,25 @@ enum TranscriptRestCause {
     case layout
 }
 
+/// How often a transcript is put back on its end within one layout. Above a row as tall as the screen, the end moves
+/// with the rows each correction brings in, which asks for another one: the layout never ended and the app froze.
+struct TranscriptRestBudget: Equatable {
+    static let perLayout = 12
+
+    private var used = 0
+
+    /// False once this layout had its share: it ends where it stands, and the transcript settles on its end after it.
+    mutating func take() -> Bool {
+        guard used < Self.perLayout else { return false }
+        used += 1
+        return true
+    }
+
+    var isFirst: Bool { used == 0 }
+
+    mutating func layoutEnded() { used = 0 }
+}
+
 extension TranscriptFollow {
     /// Where to come to rest instead of the proposed target: on the end, or nil to keep it.
     ///

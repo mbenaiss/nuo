@@ -151,4 +151,15 @@ struct TranscriptRestTests {
         follow.readerScrolled(to: edge(offset: 1006.7, content: 4294, container: 522, bottom: 236))
         #expect(follow.endOffset(beforeKeyboardMoves: edge(offset: 1006.7, content: 4294, container: 265, bottom: 493)) == nil)
     }
+
+    @Test func aLayoutThatNeverSettlesIsPutBackOnItsEndOnlySoManyTimes() {
+        var budget = TranscriptRestBudget()
+        var granted = 0
+        for _ in 0..<100 where budget.take() { granted += 1 }
+        #expect(granted == TranscriptRestBudget.perLayout)
+        budget.layoutEnded()
+        #expect(budget.isFirst)
+        let nextLayoutIsPutBack = budget.take()
+        #expect(nextLayoutIsPutBack)
+    }
 }
