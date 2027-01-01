@@ -364,10 +364,27 @@ extension BotCharacter.Shape {
     }
 }
 
+extension BotCharacter {
+    /// Where the eyes are when it is awake, as a fraction of the height from the top. Nil when they can't be told from the
+    /// rest: in a picture.
+    var eyeLine: CGFloat? {
+        guard let icon else { return shape.face.y / 48 }
+        return icon.series.isPicture ? nil : BotIconDrawing.all[icon.id].flatMap { $0.faceBounds(.awake) }.map { $0.midY / 48 }
+    }
+}
+
 struct BotCharacterView: View {
+    /// What of the bot is drawn: an icon that moves has its eyes apart.
+    enum Part: Hashable {
+        case whole, body, face
+        /// The picture with the eyes shut, for the icons that have one.
+        case blink
+    }
+
     let character: BotCharacter
     var eyes = BotCharacter.Eyes.awake
     var size: CGFloat = 40
+    var part = Part.whole
     /// Tinted widgets and complications keep only the shapes: the eyes are cut out of the silhouette there.
     var cutsEyes = false
 
@@ -375,7 +392,7 @@ struct BotCharacterView: View {
         Group {
             // A tint would flatten an icon into a blot.
             if let icon = character.icon, !cutsEyes {
-                BotIconView(icon: icon, color: character.color, eyes: eyes)
+                BotIconView(icon: icon, color: character.color, eyes: eyes, part: part)
             } else {
                 silhouette
             }
@@ -394,8 +411,8 @@ struct BotCharacterView: View {
                     drawEyes(in: &layer)
                 }
             } else {
-                drawBody(in: &context)
-                drawEyes(in: &context)
+                if part != .face { drawBody(in: &context) }
+                if part != .body { drawEyes(in: &context) }
             }
         }
     }

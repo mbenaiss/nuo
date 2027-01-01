@@ -16,6 +16,9 @@ struct BotIcon: Hashable, Sendable, Identifiable {
             }
         }
 
+        /// The other pictures change pose when they sleep: borrowing that one to blink would make them jump.
+        var hasBlink: Bool { self == .lamp }
+
         var icons: [BotIcon] { Role.allCases.map { BotIcon(series: self, role: $0) } }
     }
 
@@ -75,8 +78,12 @@ struct BotIconDrawing: Decodable, Sendable {
         return (try? JSONDecoder().decode([String: BotIconDrawing].self, from: data)) ?? [:]
     }()
 
-    func draw(_ eyes: BotCharacter.Eyes, tint: UInt32, in context: inout GraphicsContext) {
-        for piece in body + (faces[eyes.fileName] ?? []) {
+    func faceBounds(_ eyes: BotCharacter.Eyes) -> CGRect? {
+        faces[eyes.fileName]?.map { Self.path($0.d).boundingRect }.reduce(nil) { $0?.union($1) ?? $1 }
+    }
+
+    func draw(_ eyes: BotCharacter.Eyes, part: BotCharacterView.Part = .whole, tint: UInt32, in context: inout GraphicsContext) {
+        for piece in (part == .face ? [] : body) + (part == .body ? [] : faces[eyes.fileName] ?? []) {
             let path = Self.path(piece.d)
             if let fill = piece.fill { context.fill(path, with: .color(Self.color(fill, tint: tint))) }
             if let stroke = piece.stroke {
@@ -140,8 +147,8 @@ enum BotIconFiles {
         bundle.url(forResource: name, withExtension: nil, subdirectory: "BotIcons")
     }
 
-    static func url(_ icon: BotIcon, eyes: BotCharacter.Eyes) -> URL? {
-        file("\(icon.id)-\(eyes.fileName).heic")
+    static func url(_ icon: BotIcon, eyes: BotCharacter.Eyes, part: BotCharacterView.Part = .whole) -> URL? {
+        file("\(icon.id)-\(part == .blink ? "blink" : eyes.fileName).heic")
     }
 }
 
@@ -154,11 +161,11 @@ private enum BotIconCache {
         return cache
     }()
 
-    static func image(_ icon: BotIcon, eyes: BotCharacter.Eyes) -> CGImage? {
+    static func image(_ icon: BotIcon, eyes: BotCharacter.Eyes, part: BotCharacterView.Part) -> CGImage? {
         // The name first: finding the file searches the bundle, for every bot on every render.
-        let name = "\(icon.id)-\(eyes.fileName)" as NSString
+        let name = "\(icon.id)-\(part == .blink ? "blink" : eyes.fileName)" as NSString
         if let kept = images.object(forKey: name) { return kept }
-        guard let url = BotIconFiles.url(icon, eyes: eyes), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        guard let url = BotIconFiles.url(icon, eyes: eyes, part: part), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
         images.setObject(image, forKey: name)
         return image
@@ -169,16 +176,17 @@ struct BotIconView: View {
     let icon: BotIcon
     let color: UInt32
     var eyes = BotCharacter.Eyes.awake
+    var part = BotCharacterView.Part.whole
 
     var body: some View {
         if icon.series.isPicture {
-            if let image = BotIconCache.image(icon, eyes: eyes) {
+            if let image = BotIconCache.image(icon, eyes: eyes, part: part) {
                 Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFit()
             }
         } else {
             Canvas { context, canvas in
                 context.scaleBy(x: canvas.width / 48, y: canvas.height / 48)
-                BotIconDrawing.all[icon.id]?.draw(eyes, tint: color, in: &context)
+                BotIconDrawing.all[icon.id]?.draw(eyes, part: part, tint: color, in: &context)
             }
         }
     }

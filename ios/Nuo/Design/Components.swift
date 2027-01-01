@@ -66,10 +66,16 @@ struct BotAvatar: View {
     var icon: String?
     var eyes = BotCharacter.Eyes.awake
     var size: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         BotLogoImage(logo: logo, size: size) {
-            BotCharacterView(character: BotCharacter(emoji: emoji, color: color, name: name, icon: icon), eyes: eyes, size: size)
+            let character = BotCharacter(emoji: emoji, color: color, name: name, icon: icon)
+            if size >= BotScene.smallest, !reduceMotion {
+                LayerStage(scene: BotScene(character: character, eyes: eyes, size: size, seed: name ?? emoji)).accessibilityHidden(true)
+            } else {
+                BotCharacterView(character: character, eyes: eyes, size: size)
+            }
         }
         .frame(width: size, height: size)
     }

@@ -2,104 +2,13 @@
 import QuartzCore
 import SwiftUI
 
-/// The moving mascot. Its pictures are drawn once and the system moves them: redrawn by the app, it woke it at each
-/// frame of the screen, asleep on a Mac all day or above a conversation while an answer streams.
-struct MascotStage {
+/// The moving mascot: asleep on a Mac all day, or above a conversation while an answer streams.
+struct MascotScene: StageScene {
     let state: MascotState
     let size: CGFloat
 
-    @MainActor
-    final class Coordinator {
-        private var shown: (state: MascotState, size: CGFloat, scale: CGFloat)?
-        private var stage: CALayer?
-
-        func show(_ state: MascotState, size: CGFloat, scale: CGFloat, in host: CALayer) {
-            guard shown.map({ $0 != (state, size, scale) }) ?? true else { return }
-            shown = (state, size, scale)
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            stage?.removeFromSuperlayer()
-            let next = MascotLayers(state: state, size: size, scale: scale).make()
-            host.addSublayer(next)
-            stage = next
-            CATransaction.commit()
-        }
-    }
-
-    @MainActor func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeLayers(scale: CGFloat) -> CALayer { MascotLayers(state: state, size: size, scale: scale).make() }
 }
-
-#if os(macOS)
-extension MascotStage: NSViewRepresentable {
-    func makeNSView(context: Context) -> StageView { StageView(coordinator: context.coordinator, mascot: self) }
-
-    func updateNSView(_ view: StageView, context: Context) {
-        view.mascot = self
-        view.needsLayout = true
-    }
-
-    final class StageView: NSView {
-        let coordinator: Coordinator
-        var mascot: MascotStage
-
-        init(coordinator: Coordinator, mascot: MascotStage) {
-            self.coordinator = coordinator
-            self.mascot = mascot
-            super.init(frame: .zero)
-            wantsLayer = true
-        }
-
-        @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Not used") }
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func viewDidChangeBackingProperties() {
-            super.viewDidChangeBackingProperties()
-            needsLayout = true
-        }
-
-        override func layout() {
-            super.layout()
-            guard let layer, let window else { return }
-            coordinator.show(mascot.state, size: mascot.size, scale: window.backingScaleFactor, in: layer)
-        }
-    }
-}
-#else
-extension MascotStage: UIViewRepresentable {
-    func makeUIView(context: Context) -> StageView { StageView(coordinator: context.coordinator, mascot: self) }
-
-    func updateUIView(_ view: StageView, context: Context) {
-        view.mascot = self
-        view.setNeedsLayout()
-    }
-
-    final class StageView: UIView {
-        let coordinator: Coordinator
-        var mascot: MascotStage
-
-        init(coordinator: Coordinator, mascot: MascotStage) {
-            self.coordinator = coordinator
-            self.mascot = mascot
-            super.init(frame: .zero)
-            isUserInteractionEnabled = false
-        }
-
-        @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Not used") }
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            setNeedsLayout()
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            guard window != nil else { return }
-            coordinator.show(mascot.state, size: mascot.size, scale: traitCollection.displayScale, in: layer)
-        }
-    }
-}
-#endif
 
 /// Builds the layers of a state. Their movements are read from `MascotFrame`, the one description of how the mascot
 /// moves, then given to Core Animation.
@@ -108,13 +17,6 @@ private struct MascotLayers {
     let state: MascotState
     let size: CGFloat
     let scale: CGFloat
-
-    /// Layers count from the bottom on the Mac, from the top on the iPhone.
-    #if os(macOS)
-    private static let isYUp = true
-    #else
-    private static let isYUp = false
-    #endif
 
     private var isCalm: Bool { state == .idle || state == .sleep || state == .done }
     /// Divisors of the 60 and 120 images a second of the screens.
@@ -125,7 +27,7 @@ private struct MascotLayers {
     func make() -> CALayer {
         let stage = layer(nil), pebble = layer(nil)
         let start = MascotFrame(state: state, time: 0)
-        pebble.anchorPoint = CGPoint(x: 0.5, y: Self.isYUp ? 0 : 1)
+        pebble.anchorPoint = CGPoint(x: 0.5, y: StageSpace.isYUp ? 0 : 1)
         pebble.position = point(0.5, 1)
         let body = MascotPictures.image(.body, size: size, scale: scale)
         pebble.addSublayer(layer(body))
@@ -147,7 +49,7 @@ private struct MascotLayers {
 
         if state == .work {
             let spark = layer(MascotPictures.image(.spark, size: size, scale: scale))
-            spark.anchorPoint = CGPoint(x: MascotGeometry.spark.x, y: Self.isYUp ? 1 - MascotGeometry.spark.y : MascotGeometry.spark.y)
+            spark.anchorPoint = CGPoint(x: MascotGeometry.spark.x, y: StageSpace.isYUp ? 1 - MascotGeometry.spark.y : MascotGeometry.spark.y)
             spark.position = point(MascotGeometry.spark.x, MascotGeometry.spark.y)
             stage.addSublayer(spark)
             animate(spark, "opacity", every: 0.8) { CGFloat($0.spark) }
@@ -253,20 +155,11 @@ private struct MascotLayers {
 
     // MARK: Geometry
 
-    private func down(_ distance: CGFloat) -> CGFloat { Self.isYUp ? -distance : distance }
+    private func down(_ distance: CGFloat) -> CGFloat { StageSpace.down(distance) }
 
-    /// A point given as fractions of the square, from its top.
-    private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-        CGPoint(x: x * size, y: (Self.isYUp ? 1 - y : y) * size)
-    }
+    private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { StageSpace.point(x, y, size: size) }
 
-    private func layer(_ image: CGImage?) -> CALayer {
-        let layer = CALayer()
-        layer.frame = CGRect(x: 0, y: 0, width: size, height: size)
-        layer.contents = image
-        layer.contentsScale = scale
-        return layer
-    }
+    private func layer(_ image: CGImage?) -> CALayer { StageSpace.layer(image, size: size, scale: scale) }
 }
 
 /// The pictures the mascot is made of, drawn once per size.
