@@ -8,6 +8,8 @@ struct MuscuSessionActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MuscuActivityAttributes.self) { context in
             MuscuActivityContent(attributes: context.attributes, state: context.state, isStale: context.isStale)
+                // Read from the bench with the phone locked, where iOS can hide every text. Nothing here is private.
+                .unredacted()
                 .activityBackgroundTint(WPalette.canvas)
                 .activitySystemActionForegroundColor(WPalette.ink)
                 .widgetURL(MuscuActivityAttributes.link)
