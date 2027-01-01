@@ -20,7 +20,12 @@ struct RouteChoices {
         homeTriedAt[network] = internet ? now : nil
     }
 
-    /// True at most once per interval and network, and at the first request after a launch.
+    /// A VPN can come up without changing what identifies the network: the next request tries home again.
+    mutating func networkChanged(to network: String) {
+        homeTriedAt[network] = nil
+    }
+
+    /// True at most once per interval and network, and at the first request after a launch or a change of network.
     mutating func takeHomeRetry(on network: String, at now: Date) -> Bool {
         guard internetByNetwork[network] == true else { return false }
         if let last = homeTriedAt[network], now.timeIntervalSince(last) < Self.homeRetryInterval { return false }

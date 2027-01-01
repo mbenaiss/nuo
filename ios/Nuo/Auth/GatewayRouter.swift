@@ -14,6 +14,8 @@ actor GatewayRouter {
 
     private static let choicesKey = AppIdentity.local(.routeChoices)
     private static let lanProbeTimeout: TimeInterval = 1.5
+    /// Longer: someone waits for an answer only home gives, and a VPN that just came up is slow to its first reply.
+    private static let returnHomeTimeout: TimeInterval = 4
 
     init(lan: URL, internet: URL?, internetHeaders: [String: String]) {
         self.lan = lan
@@ -58,6 +60,16 @@ actor GatewayRouter {
         remember(true)
     }
 
+    /// The gateway takes this request from home only, and it came through the internet: the home address if it answers
+    /// now, as when a VPN came up after the internet address was chosen.
+    func returnHome() async -> GatewayRoute? {
+        guard let internet, lan.host() != internet.host() else { return nil }
+        let network = networkKey
+        guard await Self.lanAnswers(lan, within: Self.returnHomeTimeout) else { return nil }
+        if networkKey == network { remember(false) }
+        return lanRoute
+    }
+
     /// A public address or Access token configured on the gateway after this device was paired.
     func updateInternet(_ url: URL?, headers: [String: String]) {
         internet = url
@@ -92,12 +104,13 @@ actor GatewayRouter {
 
     private func setNetwork(_ key: String) {
         networkKey = key
+        choices.networkChanged(to: key)
     }
 
-    private static func lanAnswers(_ lan: URL) async -> Bool {
+    private static func lanAnswers(_ lan: URL, within timeout: TimeInterval = lanProbeTimeout) async -> Bool {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = lanProbeTimeout
-        configuration.timeoutIntervalForResource = lanProbeTimeout
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.timeoutIntervalForResource = timeout
         configuration.waitsForConnectivity = false
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }

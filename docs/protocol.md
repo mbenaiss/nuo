@@ -134,6 +134,8 @@ Each call carries `X-Nuo-Action-Nonce` (from `/api/auth/challenge`) and `X-Nuo-A
 action key's signature of `nuo-action:v1:<deviceId>:<nonce>:<METHOD>:<path?query>:<sha256 hex of the body>`.
 No key yet: `403 {actionKey: true}`; bad or replayed signature: `403 {action: true}`; more than 20 calls in
 10 min: `429`. Each call is logged and pushed to every device, with the file and the name, never the value.
+On `lanOnly`, here and on the other routes that answer it, the app tries the home address and sends the call again there
+if it answers: a VPN may have come up after the app chose the internet address.
 The gateway's own environment file (`nuo.env`, `~/nuo/config/env`) is never listed, and variables that
 change how programs start (`LD_*`, `NODE_*`, `PATH`, `BASH_ENV`, `NUO_*`…) cannot be written.
 

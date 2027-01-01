@@ -201,7 +201,8 @@ enum RelayEnrollment {
 
     private static func atHome(_ client: NuoClient) async -> Bool {
         guard let auth = client.auth else { return false }
-        return await !auth.router.route().isInternet
+        if await !auth.router.route().isInternet { return true }
+        return await auth.router.returnHome() != nil
     }
 
     /// A new key, sent to the gateway with a Face ID given for it; the key in use stays until the gateway took the new
