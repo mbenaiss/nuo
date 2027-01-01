@@ -7,7 +7,7 @@ struct BotIconTests {
     static let icons = BotIcon.Series.allCases.flatMap(\.icons)
 
     @Test func theIdOfAnIconGivesItBack() {
-        #expect(Set(Self.icons.map(\.id)).count == 77)
+        #expect(Set(Self.icons.map(\.id)).count == 84)
         for icon in Self.icons { #expect(BotIcon(id: icon.id) == icon) }
     }
 

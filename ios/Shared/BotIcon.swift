@@ -5,13 +5,13 @@ import SwiftUI
 /// (`plush-coach`); an id this version doesn't know reads as nil, and the bot shows its silhouette.
 struct BotIcon: Hashable, Sendable, Identifiable {
     enum Series: String, CaseIterable, Identifiable, Sendable {
-        case plush, clay, ink, wood, canvas, gouache, refined, outline, duo, hats, paper
+        case lamp, plush, clay, ink, wood, canvas, gouache, refined, outline, duo, hats, paper
         var id: Self { self }
 
         /// Pictures keep their own colours; the others are drawn in the bot's.
         var isPicture: Bool {
             switch self {
-            case .plush, .clay, .ink, .wood, .canvas, .gouache: true
+            case .lamp, .plush, .clay, .ink, .wood, .canvas, .gouache: true
             case .refined, .outline, .duo, .hats, .paper: false
             }
         }

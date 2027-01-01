@@ -23559,6 +23559,22 @@
         }
       }
     },
+    "Night lights" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night lights"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veilleuses"
+          }
+        }
+      }
+    },
     "On one of these computers or on the gateway." : {
       "localizations" : {
         "en" : {
