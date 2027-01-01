@@ -58,4 +58,4 @@ Rules that come out of it:
   same way, gained nothing measurable.
 - Nothing is added above the reader while a list moves: it lands weeks away. The agenda adds a page of the past once it
   rests (`AgendaPast`), and scrolls the line on top back to where it stood in the same transaction.
-- Waiting for another process (Live Activities, calendars, files) happens off the main thread.
+- Waiting for another process (Live Activities, calendars, files, the clipboard) happens off the main thread.
