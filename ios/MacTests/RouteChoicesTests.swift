@@ -26,6 +26,20 @@ struct RouteChoicesTests {
         #expect(choices.usesInternet(on: wifi) == true)
     }
 
+    @Test func triesHomeAgainWhenAVPNComesUpOnTheSameNetwork() {
+        let cellular = "cellular-pdp_ip0|"
+        var choices = RouteChoices()
+        choices.remember(internet: true, on: cellular, at: restart)
+        let before = choices.takeHomeRetry(on: cellular, at: restart + 20)
+        choices.networkChanged(to: cellular)
+        let after = choices.takeHomeRetry(on: cellular, at: restart + 21)
+        let again = choices.takeHomeRetry(on: cellular, at: restart + 22)
+        #expect(!before)
+        #expect(after)
+        #expect(!again)
+        #expect(choices.usesInternet(on: cellular) == true)
+    }
+
     @Test func leavesHomeAndUnknownNetworksAlone() {
         var choices = RouteChoices([wifi: false])
         let home = choices.takeHomeRetry(on: wifi, at: restart)

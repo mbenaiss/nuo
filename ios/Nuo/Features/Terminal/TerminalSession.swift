@@ -191,6 +191,11 @@ final class LiveTerminalTransport: TerminalTransport {
                 return
             }
             guard !Task.isCancelled else { return }
+            // Asking for the ticket found home again, which takes none: the socket follows.
+            if await !auth.router.route().isInternet {
+                await receive(into: continuation)
+                return
+            }
         }
         sentToken = token
         let task = session.webSocketTask(with: request)

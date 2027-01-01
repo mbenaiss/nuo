@@ -345,9 +345,10 @@ struct NuoClient: NuoAPI {
 
     /// Sends with a fresh access token on the current route. Retries once on the other address when the
     /// gateway is unreachable, once after a refresh when the token was refused, and once after a Face ID
-    /// step-up when the route is sensitive (403 `stepUp`). A request that is not `replayable` (a billed
-    /// transcription) goes to the other address only when it never left the device: after a timeout or a dropped
-    /// connection the gateway may already be working on it.
+    /// step-up when the route is sensitive (403 `stepUp`). Refused because it came through the internet (403 `lanOnly`),
+    /// it goes to the home address if that one answers; the gateway still decides there. A request that is not
+    /// `replayable` (a billed transcription) goes to the other address only when it never left the device: after a
+    /// timeout or a dropped connection the gateway may already be working on it.
     func perform(_ request: URLRequest, replayable: Bool = true) async throws -> (Data, HTTPURLResponse) {
         guard let auth else {
             do {
@@ -381,6 +382,14 @@ struct NuoClient: NuoAPI {
                     switched = true
                     continue
                 }
+            }
+            if http.statusCode == 403, route.isInternet, !switched, reply?["lanOnly"] as? Bool == true,
+               let home = await auth.router.returnHome() {
+                route = home
+                switched = true
+                // The refused request may have used up a single-use step-up.
+                steppedUp = false
+                continue
             }
             if http.statusCode == 401 {
                 if reply?["reauth"] as? Bool == true {
