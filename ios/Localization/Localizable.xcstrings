@@ -60902,6 +60902,22 @@
         }
       }
     },
+    "chat.menu.makeSecret" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make this one secret"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendre celle-ci secrète"
+          }
+        }
+      }
+    },
     "chat.menu.new" : {
       "localizations" : {
         "en" : {

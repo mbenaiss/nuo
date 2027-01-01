@@ -68,13 +68,10 @@ struct ProductCard: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.text2)
                         .lineLimit(1)
-                    HStack(spacing: 6) {
-                        if let grade = product.nutriscoreGrade {
-                            miniBadge("Nutri-Score", ScoreLetterBadge(text: grade.uppercased(), color: ScoreColors.nutriScore(grade), size: 18))
-                        }
-                        if let nova = product.novaGroup {
-                            miniBadge("NOVA", ScoreLetterBadge(text: "\(nova)", color: ScoreColors.nova(nova), size: 18))
-                        }
+                    // Side by side, or one over the other when the text is large.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { scores }
+                        VStack(alignment: .leading, spacing: Spacing.xxs) { scores }
                     }
                     .padding(.top, Spacing.xxs / 2)
                 }
@@ -113,9 +110,19 @@ struct ProductCard: View {
         analysis.nutrients.first { $0.kind == kind }?.level
     }
 
+    @ViewBuilder
+    private var scores: some View {
+        if let grade = product.nutriscoreGrade {
+            miniBadge("Nutri-Score", ScoreLetterBadge(text: grade.uppercased(), color: ScoreColors.nutriScore(grade), size: 18))
+        }
+        if let nova = product.novaGroup {
+            miniBadge("NOVA", ScoreLetterBadge(text: "\(nova)", color: ScoreColors.nova(nova), size: 18))
+        }
+    }
+
     private func miniBadge(_ title: String, _ badge: some View) -> some View {
         HStack(spacing: 5) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(Color.text2)
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(Color.text2).lineLimit(1).minimumScaleFactor(0.7)
             badge
         }
         .padding(.leading, 8)

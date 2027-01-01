@@ -5,6 +5,8 @@ struct ChatView: View {
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var tags = ToolTagPalette()
     @State private var composerFocused = false
     @State private var position = ScrollPosition(edge: .bottom)
@@ -379,22 +381,21 @@ struct ChatView: View {
 
     /// What starts first, then this conversation, then the tools, one level down: the list has to fit without scrolling.
     private var optionsMenu: some View {
-        Menu {
+        // The system reads and shows the short names as they are: whole ones for VoiceOver and where the row becomes lines.
+        let spelledOut = voiceOver || typeSize.isAccessibilitySize
+        return Menu {
             ControlGroup {
                 Button {
                     router.openChat(botId: store.bot.id, useDraft: store.useDraft)
-                } label: { Label(String(localized: "chat.menu.new", defaultValue: "New"), systemImage: "square.and.pencil") }
-                .accessibilityLabel("New conversation")
+                } label: { Label(spelledOut ? String(localized: "New conversation") : String(localized: "chat.menu.new", defaultValue: "New"), systemImage: "square.and.pencil") }
                 Button {
                     router.openChat(botId: store.bot.id, useDraft: store.useDraft, secret: true)
-                } label: { Label(String(localized: "chat.menu.secret", defaultValue: "Secret"), systemImage: "eye.slash") }
-                .accessibilityLabel("New secret conversation")
-                Button(action: openVoice) { Label("Voice", systemImage: "waveform") }
-                    .accessibilityLabel("Voice mode")
+                } label: { Label(spelledOut ? String(localized: "New secret conversation") : String(localized: "chat.menu.secret", defaultValue: "Secret"), systemImage: "eye.slash") }
+                Button(action: openVoice) { Label(spelledOut ? String(localized: "Voice mode") : String(localized: "Voice"), systemImage: "waveform") }
             }
             if store.isSecret || store.canToggleSecret {
                 Toggle(isOn: Binding(get: { store.isSecret }, set: { _ in store.toggleSecret() })) {
-                    Label("Secret conversation", systemImage: "eye.slash")
+                    Label(store.isSecret ? String(localized: "Secret conversation") : String(localized: "chat.menu.makeSecret", defaultValue: "Make this one secret"), systemImage: "eye.slash")
                 }
                 .disabled(!store.canToggleSecret)
             }
