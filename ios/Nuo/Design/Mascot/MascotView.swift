@@ -22,7 +22,7 @@ struct MascotView: View {
                 #if os(watchOS)
                 MascotTimeline(state: state, size: size)
                 #else
-                MascotStage(state: state, size: size)
+                LayerStage(scene: MascotScene(state: state, size: size))
                 #endif
             } else {
                 MascotFrameView(frame: MascotFrame(still: state), size: size)

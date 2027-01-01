@@ -56,6 +56,13 @@ pictures that keep their own colours, `<set>-<character>-<state>.heic` in the sa
 apply to them. The night lights (`lamp`) come from the app icon: the same porcelain pebble, whose light at the base is low
 when the bot sleeps and fills it when it is done. Tinted widgets show the silhouette instead.
 
+The bots move everywhere they are shown at 22 points or more (`BotAvatar`): awake they breathe, blink and sometimes sway,
+asleep they only breathe, at work they hop, when they ask they jump twice and wriggle, done they jump for joy
+(`BotMotion`). Each has its own moment, so a list doesn't breathe as one. Blinking needs eyes apart from the rest: the
+silhouettes, the drawn sets, and the night lights, which have a picture with their eyes shut (`lamp-<character>-blink`);
+the animals and the other pictures change pose when they sleep, so they don't blink. Nothing moves in the grids to choose
+from, in widgets, on the watch, for a bot with its own picture, nor with Reduce Motion.
+
 Settings › Bot Icons gives one set to every bot at once (`BotIconSet`): each keeps its character from another set, else takes
 the one of its job, and two bots share a character only once the seven are taken.
 

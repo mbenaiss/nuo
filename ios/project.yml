@@ -425,6 +425,7 @@ targets:
       - path: Shared/WorkoutIntervals.swift
       - path: Shared/BotCharacter.swift
       - path: Shared/BotIcon.swift
+      - path: Nuo/Design/Bots/BotMotion.swift
       - path: Shared/BotIcons
         type: folder
         buildPhase: resources
