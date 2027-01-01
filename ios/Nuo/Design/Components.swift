@@ -179,6 +179,7 @@ struct HomeShortcutLabel: View {
     /// Something in it waits for the user.
     var urgent = false
     @Environment(\.stacksShortcut) private var stacked
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -209,7 +210,9 @@ struct HomeShortcutLabel: View {
     private var icon: some View { Image(systemName: symbol).foregroundStyle(Color.ink) }
 
     private var name: some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
+            // A single word cannot go on a second line.
+            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 0.8)
     }
 
     @ViewBuilder

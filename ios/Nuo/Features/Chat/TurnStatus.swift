@@ -73,7 +73,7 @@ struct TurnStatusBar: View {
             Text(TurnLabels.status(bot: botName, phase: phase, tool: tool, detail: toolDetail, steps: steps))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.ink)
-                .lineLimit(1)
+                .modifier(TurnStatusLines())
                 .truncationMode(.middle)
                 .contentTransition(.opacity)
             Spacer(minLength: 6)
@@ -102,11 +102,20 @@ struct TurnDoneBar: View {
             Text("\(botName) finished")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.ink)
-                .lineLimit(1)
+                .modifier(TurnStatusLines())
             Spacer(minLength: 6)
         }
         .turnStatusLine()
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One line, or two at the accessibility sizes, where a bot's name alone fills the first.
+private struct TurnStatusLines: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content.lineLimit(typeSize.isAccessibilitySize ? 2 : 1).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -116,7 +125,7 @@ private extension View {
         padding(.leading, Spacing.xs)
             .padding(.trailing, 14)
             .padding(.vertical, (36 - MascotMetrics.turnStatus) / 2)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
     }
 }
 
