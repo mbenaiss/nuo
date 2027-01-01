@@ -164,6 +164,7 @@ enum WidgetSnapshotRenderer {
                 VStack(spacing: 10) {
                     banner(.light) { WidgetActivityLockView(attributes: attributes, state: ready) }
                     banner(.dark) { WidgetActivityLockView(attributes: attributes, state: ready) }
+                    banner(.dark) { WidgetActivityLockView(attributes: attributes, state: ready).redacted(reason: .privacy) }
                     banner(.light) { WidgetActivityLockView(attributes: attributes, state: failed) }
                     banner(.light) { WidgetActivityLockView(attributes: attributes, state: stopped) }
                 }
