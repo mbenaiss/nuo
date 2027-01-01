@@ -188,8 +188,9 @@ struct HomeShortcutLabel: View {
                         .frame(height: 26)
                         // Beside the icon without moving it: the icon stays over the middle of the name.
                         .overlay(alignment: .topTrailing) { number.fixedSize().alignmentGuide(.trailing) { $0[.leading] - 5 } }
-                    name
+                    name.accessibilitySortPriority(1)
                 }
+                .accessibilityElement(children: .combine)
             } else {
                 HStack(spacing: 6) {
                     icon.font(.body.weight(.medium))

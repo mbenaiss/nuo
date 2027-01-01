@@ -141,6 +141,8 @@ struct ProductCard: View {
                 Text(value ?? "–").font(.headline.monospacedDigit()).foregroundStyle(Color.ink)
                 Text(unit).font(.caption2.weight(.medium)).foregroundStyle(Color.text2)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.sm)

@@ -395,7 +395,7 @@ struct ChatView: View {
             }
             if store.isSecret || store.canToggleSecret {
                 Toggle(isOn: Binding(get: { store.isSecret }, set: { _ in store.toggleSecret() })) {
-                    Label(store.isSecret ? String(localized: "Secret conversation") : String(localized: "chat.menu.makeSecret", defaultValue: "Make this one secret"), systemImage: "eye.slash")
+                    Label(store.isSecret ? String(localized: "Secret conversation") : String(localized: "chat.menu.makeSecret", defaultValue: "Make secret"), systemImage: "eye.slash")
                 }
                 .disabled(!store.canToggleSecret)
             }
