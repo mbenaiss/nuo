@@ -554,6 +554,16 @@ struct ChatView: View {
         didSet { if showsJump == follow.following { showsJump = !follow.following } }
     }
     private(set) var showsJump = false
+    @ObservationIgnored private var restBudget = TranscriptRestBudget()
+
+    /// Whether this layout may still be put back on the end. The main queue runs again only once the layout is over.
+    func takesRest() -> Bool {
+        if restBudget.isFirst {
+            nonisolated(unsafe) let scroll = self // A layout runs on the main thread too.
+            DispatchQueue.main.async { scroll.restBudget.layoutEnded() }
+        }
+        return restBudget.take()
+    }
 
     /// The bottom bar alone never changes height by as much, palettes aside.
     private static let leastKeyboardHeight: CGFloat = 150
@@ -678,7 +688,8 @@ private struct TranscriptRestBehavior: ScrollTargetBehavior {
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
         let proposed = TranscriptTarget(
             maxY: target.rect.maxY, contentHeight: context.contentSize.height, containerHeight: context.containerSize.height)
-        guard let maxY = scroll.follow.rest(on: proposed, cause: scroll.phase.restCause) else { return }
+        let cause = scroll.phase.restCause
+        guard let maxY = scroll.follow.rest(on: proposed, cause: cause), cause != .layout || scroll.takesRest() else { return }
         target.rect = CGRect(
             x: target.rect.minX, y: maxY - context.containerSize.height, width: context.containerSize.width,
             height: context.containerSize.height)
